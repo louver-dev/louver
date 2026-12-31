@@ -1,8 +1,8 @@
 "use client";
 
-import { createStore } from "@louver/client/store";
 import type { FixedValues } from "@louver/core/definition";
 import { fixedValue } from "@louver/core/definition";
+import { createStore } from "@louver/js/store";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
 

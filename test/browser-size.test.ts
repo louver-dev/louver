@@ -41,7 +41,7 @@ const kilobytesOf = Effect.fnUntraced(function* (name: string) {
 });
 
 it.effect.each([
-  { limit: 2.5, name: "client" },
+  { limit: 2.5, name: "js" },
   { limit: 2.9, name: "react" },
 ])("a page loads little code for @louver/$name", ({ limit, name }) =>
   Effect.gen(function* () {

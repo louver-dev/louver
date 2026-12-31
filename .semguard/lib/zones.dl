@@ -3,6 +3,6 @@
 
 % Effect code is every package and app, except the ones on the next line.
 zone_code("^(apps|packages)/").
-zone_without_effect("^packages/(core|client|react)/").
+zone_without_effect("^packages/(core|js|react)/").
 
 zone_tests("(^|/)test/|[.]test[.]tsx?$").

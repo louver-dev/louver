@@ -1,5 +1,5 @@
-import { layout } from "@louver/client/test-layout";
-import { startServer } from "@louver/client/test-server";
+import { layout } from "@louver/js/test-layout";
+import { startServer } from "@louver/js/test-server";
 import { Flag, FlagsProvider, TestFlagsProvider } from "@louver/react";
 import { Profiler, StrictMode, Suspense, use } from "react";
 import type { ComponentProps, ReactNode } from "react";

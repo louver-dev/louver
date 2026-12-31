@@ -3,7 +3,7 @@
   "minimumVersion": "4.1.0",
   "includeEntryExports": true,
   "failOnParseError": true,
-  "publicPackages": ["@louver/effect", "@louver/client", "@louver/react"],
+  "publicPackages": ["@louver/effect", "@louver/react"],
   "testOnlyExports": { "includeTypes": true },
   "framework": [
     {
@@ -70,12 +70,12 @@
         },
         // The public API. Apps import it from npm.
         {
-          "pattern": "packages/{client,effect,react}/src/{index,store,id,management,postgres,text}.ts",
+          "pattern": "packages/{effect,js,react}/src/{index,store,id,management,postgres,text}.ts",
           "exports": ["*"],
         },
         { "pattern": "packages/effect/src/sqlite/*.ts", "exports": ["*"] },
         {
-          "pattern": "packages/client/src/client.ts",
+          "pattern": "packages/js/src/client.ts",
           "exports": ["createClient"],
         },
         {
@@ -101,7 +101,7 @@
       { "name": "effect", "patterns": ["packages/effect/src/**"] },
       { "name": "effect-tests", "patterns": ["packages/effect/test/**"] },
       { "name": "mcp", "patterns": ["packages/mcp/**"] },
-      { "name": "client", "patterns": ["packages/client/**"] },
+      { "name": "js", "patterns": ["packages/js/**"] },
       { "name": "react", "patterns": ["packages/react/**"] },
       { "name": "ui", "patterns": ["packages/ui/**"] },
       { "name": "i18n", "patterns": ["packages/i18n/**"] },
@@ -125,11 +125,11 @@
       },
       {
         "from": "effect-tests",
-        "allow": ["effect", "client", "contracts", "db", "server"],
+        "allow": ["effect", "js", "contracts", "db", "server"],
       },
       { "from": "mcp", "allow": ["core", "contracts", "effect"] },
-      { "from": "client", "allow": ["core"] },
-      { "from": "react", "allow": ["core", "client"] },
+      { "from": "js", "allow": ["core"] },
+      { "from": "react", "allow": ["core", "js"] },
       { "from": "ui", "allow": [] },
       { "from": "i18n", "allow": [] },
       {
@@ -159,11 +159,11 @@
   "bannedDependencies": {
     "@louver/*": {
       "reason": "Nobody can install a public package that depends on an internal one. Move it to devDependencies",
-      "workspaces": ["packages/{client,effect,react}"],
+      "workspaces": ["packages/{effect,js,react}"],
       "sections": ["dependencies", "optionalDependencies", "peerDependencies"],
       "exclude": ["**/*.{ts,tsx}"],
     },
-    "@louver/client": { "severity": "off" },
+    "@louver/js": { "severity": "off" },
     "@louver/effect": { "severity": "off" },
   },
   // Drizzle needs one schema per database, so both schemas have the same columns.
@@ -294,7 +294,7 @@
   "overrides": [
     // The app sets the address that the client calls.
     {
-      "files": ["packages/client/src/connection.ts"],
+      "files": ["packages/js/src/connection.ts"],
       "rules": { "ssrf": "off" },
     },
   ],

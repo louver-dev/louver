@@ -1,4 +1,4 @@
-import { Flag, createClient } from "@louver/client";
+import { Flag, createClient } from "@louver/js";
 import { onTestFinished, vi } from "vite-plus/test";
 
 const { setTimeout: startRealTimer } = globalThis;

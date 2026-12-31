@@ -1,5 +1,5 @@
 {
-  "name": "@louver/client",
+  "name": "@louver/js",
   "version": "0.0.0",
   "private": true,
   "license": "ISC",
@@ -9,7 +9,7 @@
   "type": "module",
   "sideEffects": false,
   "imports": {
-    "#client/*": "./src/*",
+    "#js/*": "./src/*",
     "#test/*": "./test/*"
   },
   "exports": {

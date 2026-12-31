@@ -1,4 +1,4 @@
-import { Flag } from "@louver/client";
+import { Flag } from "@louver/js";
 
 const isLayout = (value: unknown): value is { readonly columns: number } =>
   typeof value === "object" && value !== null && "columns" in value;

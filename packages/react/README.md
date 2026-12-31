@@ -30,7 +30,7 @@ When a flag changes, the component renders again. When `context` changes, for ex
 
 If you always get `false`, make sure that browsers can read the flag. In the dashboard of a Louver server, edit the flag and check "Also for browsers and mobile apps". If your own Effect app serves the flags, call `Management.allowBrowsers` once there.
 
-`Flag` also has `string`, `number`, `oneOf`, and `make`. See [Use flags with other values](../client/README.md#use-flags-with-other-values).
+`Flag` also has `string`, `number`, `oneOf`, and `make`. See [Use flags with other values](../js/README.md#use-flags-with-other-values).
 
 ## Test your components
 

@@ -1,4 +1,4 @@
-import { createClient } from "@louver/client";
+import { createClient } from "@louver/js";
 import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { commands } from "vite-plus/test/browser";
 

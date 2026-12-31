@@ -1,4 +1,4 @@
-import { createClient } from "@louver/client";
+import { createClient } from "@louver/js";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { color, passSeconds, serving } from "#test/setup/any-client.ts";
