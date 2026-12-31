@@ -77,6 +77,12 @@ export const AuditEventSchema = Schema.TaggedUnion({
   "user.renamed": user,
   "user.ownerSet": { ...user, owner: Schema.Boolean },
   "user.passwordLinkCreated": user,
+  "user.passwordLinkUsed": user,
+  "user.passwordChanged": user,
+  "user.signedIn": {
+    ...user,
+    method: Schema.Literals(["password", "appCode", "backupCode"]),
+  },
   "user.twoFactorSet": { ...user, enabled: Schema.Boolean },
   "user.backupCodesRenewed": user,
   "user.removed": user,
@@ -88,7 +94,7 @@ export const AuditEventSchema = Schema.TaggedUnion({
   "assistant.limited": { ...assistant, limits: AccessLimitsSchema },
 });
 
-/** What an event is about. A saved configuration is about its flag or its segment. */
+/** What an event is about. A saved configuration is about its flag or its segment. Sign-ins have their own subject, because there are many more of them than other events about users. */
 export const AuditSubjectSchema = Schema.Literals([
   "project",
   "environment",
@@ -97,6 +103,7 @@ export const AuditSubjectSchema = Schema.Literals([
   "flag",
   "segment",
   "user",
+  "signIn",
   "accessToken",
   "assistant",
 ]);
@@ -127,6 +134,9 @@ const subjects = {
   "user.renamed": "user",
   "user.ownerSet": "user",
   "user.passwordLinkCreated": "user",
+  "user.passwordLinkUsed": "user",
+  "user.passwordChanged": "user",
+  "user.signedIn": "signIn",
   "user.twoFactorSet": "user",
   "user.backupCodesRenewed": "user",
   "user.removed": "user",

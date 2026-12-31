@@ -1,7 +1,8 @@
 import { describe, expect, it } from "@effect/vitest";
 
-import { filtersFor } from "#test/projects/audit-log-logic.ts";
-import { lena } from "#test/setup/kiosk.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { filtersFor, subjectsAt } from "#test/projects/audit-log-logic.ts";
+import { kiosk, lena } from "#test/setup/kiosk.ts";
 
 const limit = 30;
 
@@ -16,5 +17,26 @@ describe("a full filter", () => {
     expect(pick("person", lena.id)).toStrictEqual(search);
 
     expect(pick("person", "person-3").person).toHaveLength(limit - 1);
+  });
+});
+
+describe("the filter for the kind of change", () => {
+  it("offers sign-ins only in the log of the installation", () => {
+    const inProject = subjectsAt(
+      AppRoute.AuditLog({
+        params: { projectKey: kiosk.key },
+        search: { about: [], env: [], person: [] },
+      })
+    );
+
+    const inInstallation = subjectsAt(
+      AppRoute.InstallationLog({ search: { about: [], person: [] } })
+    );
+
+    expect(inInstallation).toContain("Sign-ins");
+
+    expect(inProject).toContain("Flags");
+
+    expect(inProject).not.toContain("Sign-ins");
   });
 });

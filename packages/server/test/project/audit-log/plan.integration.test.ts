@@ -97,6 +97,12 @@ const pagesOfBigLog = Effect.gen(function* () {
     },
     { filter: actor, index: "actor", isWhole: true, place: ["bob"] },
     { filter: subject, index: "subject", isWhole: true, place: ["member"] },
+    {
+      filter: { ...actor, subjects: ["signIn"] },
+      index: "actor",
+      isWhole: true,
+      place: ["bob"],
+    },
   ];
 
   const pages = Arr.flatMap(cases, (one) => [

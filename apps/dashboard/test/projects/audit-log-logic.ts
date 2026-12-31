@@ -10,6 +10,7 @@ import {
   logFilters,
   logSearchOf,
 } from "#dashboard/projects/audit-log/log-filters.ts";
+import type { LogRoute } from "#dashboard/projects/audit-log/log-filters.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import { translator } from "#dashboard/texts/i18n.ts";
 import { lena } from "#test/setup/kiosk.ts";
@@ -40,9 +41,22 @@ export const daysIn = (
     ({ entries, title }) => [title, entries.length]
   );
 
+const filtersAt = (route: typeof LogRoute.Type) => {
+  const search = logSearchOf(route);
+
+  const filters = logFilters({
+    search,
+    environments: AsyncResult.initial(true),
+    i18n: english,
+    people: AsyncResult.success([{ ...lena, canSignIn: true }]),
+  });
+
+  return { ...filters, isFull: isFull(search), search };
+};
+
 /** The filters after an address with this many people. The list of people has only Lena. */
-export const filtersFor = (people: number) => {
-  const search = logSearchOf(
+export const filtersFor = (people: number) =>
+  filtersAt(
     AppRoute.InstallationLog({
       search: {
         about: [],
@@ -51,12 +65,8 @@ export const filtersFor = (people: number) => {
     })
   );
 
-  const { pick } = logFilters({
-    search,
-    environments: AsyncResult.initial(true),
-    i18n: english,
-    people: AsyncResult.success([{ ...lena, canSignIn: true }]),
-  });
-
-  return { isFull: isFull(search), pick, search };
-};
+/** What a person can pick in the filter "About" of the log at `route`. */
+export const subjectsAt = (route: typeof LogRoute.Type) =>
+  Arr.flatMap(filtersAt(route).facets, ({ filter, items }) =>
+    filter === "about" ? Arr.map(items, ({ label }) => label) : []
+  );

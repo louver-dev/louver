@@ -37,11 +37,21 @@ export const auditLogTextsDe: Translation<typeof auditLogTextsEn> = {
         given: "{{person}} hat <user/> die Rolle Owner gegeben.",
         taken: "{{person}} hat <user/> die Rolle Owner entzogen.",
       },
+      passwordChanged: "{{person}} hat das eigene Passwort geändert.",
       passwordLinkCreated:
         "{{person}} hat <user/> einen Link für ein neues Passwort erstellt.",
+      passwordLinkUsed:
+        "{{person}} hat über einen Link ein neues Passwort gesetzt.",
       removed: "{{person}} hat <theUser/> aus dieser Installation entfernt.",
       renamed: "{{person}} hat den Namen von <user/> geändert.",
       renamedSelf: "{{person}} hat den eigenen Namen geändert.",
+      signedIn: {
+        appCode:
+          "{{person}} hat sich mit dem Passwort und einem Code aus der Authenticator-App angemeldet.",
+        backupCode:
+          "{{person}} hat sich mit dem Passwort und einem Ersatzcode angemeldet.",
+        password: "{{person}} hat sich mit dem Passwort angemeldet.",
+      },
       twoFactorSet: {
         off: "{{person}} hat die Zwei-Faktor-Authentifizierung für das eigene Konto ausgeschaltet.",
         on: "{{person}} hat die Zwei-Faktor-Authentifizierung für das eigene Konto eingeschaltet.",
@@ -245,6 +255,7 @@ export const auditLogTextsDe: Translation<typeof auditLogTextsEn> = {
     project: "Projekt",
     sdkKey: "SDK-Keys",
     segment: "Segmente",
+    signIn: "Anmeldungen",
     user: "Nutzer",
   },
   title: "Protokoll",

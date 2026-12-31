@@ -25,7 +25,7 @@ import type { Translator } from "#dashboard/texts/i18n.ts";
 /** The pages that show the audit log. */
 export const LogRoute = AppRoute.subset(["AuditLog", "InstallationLog"]);
 
-const outsideProjects = ["user", "accessToken", "assistant"] as const;
+const outsideProjects = ["user", "signIn", "accessToken", "assistant"] as const;
 
 interface Named<A> {
   readonly label: string;

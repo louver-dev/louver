@@ -21,6 +21,7 @@ const icons = {
   project: "settings",
   sdkKey: "settings",
   segment: "segment",
+  signIn: "person",
   user: "users",
 } satisfies Record<AuditSubject, IconName>;
 

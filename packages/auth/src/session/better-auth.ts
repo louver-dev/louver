@@ -9,7 +9,6 @@ import { Secrets } from "@louver/server/secrets";
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { betterAuth } from "better-auth/minimal";
-import { twoFactor } from "better-auth/plugins/two-factor";
 import * as Arr from "effect/Array";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
@@ -27,6 +26,7 @@ import { FollowUps, needsFollowUp } from "./follow-ups.ts";
 import { oauthPlugins } from "./oauth.ts";
 import { betterAuthPasswords } from "./passwords.ts";
 import { inRequest, requestRunner } from "./request-context.ts";
+import { signInPlugins } from "./sign-ins.ts";
 import { endTurn, startTurn } from "./turns.ts";
 
 export const basePath = "/louver/auth";
@@ -62,7 +62,10 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
   const { checkSwap, passwordChanged, run: followUp } = yield* FollowUps;
   const { hostname, origin } = new URL(baseUrl);
   const secrets = yield* Secrets;
-  const { checkChange, checkSignIn, ...password } = yield* betterAuthPasswords;
+
+  const { checkChange, checkSignIn, recordLink, ...password } =
+    yield* betterAuthPasswords;
+
   const run = yield* FiberSet.makeRuntime();
 
   const runPromise = yield* requestRunner<
@@ -70,7 +73,7 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
   >();
 
   const plugins: BetterAuthPlugin[] = [
-    twoFactor({ issuer: `Louver (${hostname})` }),
+    ...(yield* signInPlugins(hostname)),
     ...(yield* oauthPlugins(origin)),
   ];
 
@@ -111,6 +114,12 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
           after: ({ id }, request) =>
             request?.path === passwordSignIn
               ? checkSignIn("verifications", id)
+              : Promise.resolve(),
+        },
+        delete: {
+          before: (verification, request) =>
+            request?.path === "/reset-password"
+              ? recordLink(verification)
               : Promise.resolve(),
         },
       },

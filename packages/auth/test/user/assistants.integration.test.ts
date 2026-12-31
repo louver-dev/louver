@@ -5,7 +5,7 @@ import { Database } from "@louver/db/database";
 import { events } from "@louver/server/audit";
 import { onEachDatabase } from "@louver/server/test-databases";
 import { outcomeOf } from "@louver/server/test-shop";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
@@ -152,7 +152,12 @@ onEachDatabase(Services, (it) => {
         const recorded = yield* db
           .select({ event: auditEvents.event })
           .from(auditEvents)
-          .where(eq(auditEvents.actorId, user.id))
+          .where(
+            and(
+              eq(auditEvents.actorId, user.id),
+              eq(auditEvents.subject, "assistant")
+            )
+          )
           .orderBy(auditEvents.id);
 
         const assistant = {
