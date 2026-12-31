@@ -1,18 +1,16 @@
 import { RevisionConflict } from "@louver/contracts/flag/config";
-import type { ExistingSegmentsSchema } from "@louver/contracts/flag/list/existing";
-import { EntityKeySchema, KeyTaken } from "@louver/contracts/key";
+import { KeyTaken } from "@louver/contracts/key";
 import { Forbidden } from "@louver/contracts/project/access";
-import { SegmentIdSchema } from "@louver/contracts/segment/id";
+import type { SegmentIdSchema } from "@louver/contracts/segment/id";
 import {
-  ProjectSegmentSchema,
   SegmentInUse,
   SegmentNotFound,
 } from "@louver/contracts/segment/segment";
-import type { SegmentDetailsSchema } from "@louver/contracts/segment/segment";
-import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
+import type { ProjectSegmentSchema } from "@louver/contracts/segment/segment";
 import type { Segment } from "@louver/core/ruleset/segment";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
+import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
@@ -21,12 +19,12 @@ import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
 import { jonas, kiosk, lena, production } from "#test/setup/kiosk.ts";
+import type { HandlersOf } from "#test/setup/louver/calls.ts";
+import type { Uses } from "#test/setup/louver/flags.ts";
+import type { Flags, KnownSegment } from "#test/setup/louver/live-server.ts";
 
-import type { HandlersOf } from "./calls.ts";
-import { usesAnswer } from "./flags.ts";
-import type { Uses } from "./flags.ts";
-import { listedOf } from "./live-server.ts";
-import type { Flags, KnownSegment } from "./live-server.ts";
+import { beta, segmentOf } from "./known.ts";
+import { segmentReads } from "./reads.ts";
 
 const pageSize = 20;
 
@@ -52,26 +50,6 @@ const empty = {
   revision: 0,
 };
 
-const segmentOf = (
-  number: number,
-  details: Pick<typeof ProjectSegmentSchema.Type, "key"> &
-    typeof SegmentDetailsSchema.Type
-) =>
-  ProjectSegmentSchema.make({
-    ...details,
-    id: SegmentIdSchema.make(`019c0000-0000-7000-8000-00000000030${number}`),
-    projectId: kiosk.id,
-    createdAt: kiosk.createdAt,
-    revision: 1,
-  });
-
-/** The first segment, which everybody has at the start. */
-export const beta = segmentOf(1, {
-  description: DescriptionSchema.make(""),
-  key: EntityKeySchema.make("beta"),
-  name: NameSchema.make("Beta testers"),
-});
-
 export interface SegmentsStart {
   /** Whether only admins can change production. The server takes nobody for an admin. */
   readonly isForAdmins?: boolean;
@@ -85,30 +63,20 @@ export interface SegmentsStart {
   readonly usesNow?: Ref.Ref<Uses>;
   /** The flags that use the first segment. */
   readonly segmentUses?: Uses;
+  /** What the project has at the start besides the first segment. Nobody has configured these. */
+  readonly moreSegments?: readonly (typeof ProjectSegmentSchema.Type)[];
+  /** How long an open page waits until it hears of a change of a segment. */
+  readonly newsDelay?: Duration.Input;
   /** Whether the project starts without the first segment. */
   readonly withoutSegments?: boolean;
 }
-
-const usesOf = ({ details }: KnownSegment, uses: Uses) =>
-  details.id === beta.id ? uses : [];
-
-const existingIn =
-  (places: (typeof ExistingSegmentsSchema.Type)["places"]) =>
-  (
-    segments: readonly KnownSegment[],
-    environments: Parameters<typeof usesAnswer>[0]["environments"]
-  ) =>
-    Arr.filter(
-      places,
-      ({ environmentId, segmentId }) =>
-        Arr.some(segments, ({ details }) => details.id === segmentId) &&
-        Arr.some(environments, ({ id }) => id === environmentId)
-    );
 
 /** The segments of Kiosk. Only production keeps what somebody saves, every other environment is empty. `changes` has all segments at the start and after every change of the project, and `first` who is in the first one in production. */
 export const startSegments = Effect.fnUntraced(function* (
   {
     isForAdmins = false,
+    moreSegments = [],
+    newsDelay,
     segmentKeys = ["ben"],
     segmentRival,
     newUses = [],
@@ -117,7 +85,7 @@ export const startSegments = Effect.fnUntraced(function* (
     withoutSegments = false,
   }: SegmentsStart,
   flags: SubscriptionRef.SubscriptionRef<Flags>,
-  environments: Effect.Effect<Parameters<typeof usesAnswer>[0]["environments"]>
+  around: Pick<Parameters<typeof segmentReads>[0], "environments" | "names">
 ) {
   const rival = yield* Ref.make(Option.fromUndefinedOr(segmentRival));
 
@@ -136,9 +104,10 @@ export const startSegments = Effect.fnUntraced(function* (
     ],
   };
 
-  const segments = yield* SubscriptionRef.make<readonly KnownSegment[]>(
-    withoutSegments ? [] : [first]
-  );
+  const segments = yield* SubscriptionRef.make<readonly KnownSegment[]>([
+    ...(withoutSegments ? [] : [first]),
+    ...Arr.map(moreSegments, (details) => ({ details, revisions: [] })),
+  ]);
 
   const known = Effect.fnUntraced(function* (
     segmentId: typeof SegmentIdSchema.Type
@@ -153,6 +122,8 @@ export const startSegments = Effect.fnUntraced(function* (
       Effect.mapError(() => new SegmentNotFound({ segmentId }))
     );
   });
+
+  const reads = segmentReads({ ...around, flags, known, segments, usesNow });
 
   const write = (changeAll: (all: readonly KnownSegment[]) => KnownSegment[]) =>
     SubscriptionRef.update(segments, changeAll).pipe(
@@ -189,16 +160,15 @@ export const startSegments = Effect.fnUntraced(function* (
   });
 
   return {
-    changes: SubscriptionRef.changes(segments).pipe(
-      Stream.zipLatest(SubscriptionRef.changes(flags)),
-      Stream.mapEffect(([all]) =>
-        Effect.zipWith(environments, Ref.get(usesNow), (places, uses) =>
-          Arr.map(all, (segment) =>
-            listedOf(segment, places, usesOf(segment, uses))
-          )
-        )
-      )
-    ),
+    changes:
+      newsDelay === undefined
+        ? reads.changes
+        : reads.changes.pipe(
+            Stream.zipWithIndex,
+            Stream.mapEffect(([all, index]) =>
+              Effect.delay(Effect.succeed(all), index === 0 ? 0 : newsDelay)
+            )
+          ),
     first: known(beta.id).pipe(
       Effect.map(({ revisions }) =>
         Arr.last(revisions).pipe(
@@ -248,12 +218,6 @@ export const startSegments = Effect.fnUntraced(function* (
           Arr.filter(({ details }) => details.id !== segmentId)
         );
       }),
-      "segments.existing": ({ places }) =>
-        Effect.zipWith(
-          SubscriptionRef.get(segments),
-          environments,
-          existingIn(places)
-        ),
       "segments.getConfig": Effect.fnUntraced(function* ({
         environmentId,
         segmentId,
@@ -320,18 +284,7 @@ export const startSegments = Effect.fnUntraced(function* (
 
         return next;
       }),
-      "segments.uses": Effect.fnUntraced(function* (question) {
-        const segment = yield* known(question.segmentId);
-        const all = yield* SubscriptionRef.get(flags);
-        const uses = yield* Ref.get(usesNow);
-
-        const used = {
-          environments: yield* environments,
-          uses: usesOf(segment, uses),
-        };
-
-        return usesAnswer(used, all, question);
-      }),
+      ...reads.handlers,
     } satisfies HandlersOf<"segments">,
   };
 });

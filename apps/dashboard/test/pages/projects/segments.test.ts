@@ -1,7 +1,6 @@
 import { layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
-import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
@@ -165,7 +164,6 @@ layer(browserAt(list, reader))("a project without segments", (it) => {
   );
 });
 
-const connectionLost = Locator.text("Connection lost.", { exact: false });
 const members = heading("Who belongs to the segment");
 
 const createStaff = Effect.fnUntraced(function* (
@@ -192,35 +190,36 @@ layer(browserAt(list, empty), { buildPerTest: true })(
         yield* app.expect(members).toExist();
       })
     );
+  }
+);
 
-    it.effect("opens as soon as a lost connection is there again", () =>
+const page = `${list}/beta`;
+
+layer(browserAt(list, withNewCheckout))(
+  "the list of the segments on a page without a live connection",
+  (it) => {
+    it.effect("does not have a segment that the person has just deleted", () =>
       Effect.gen(function* () {
-        const app = yield* openApp;
         const mood = yield* ServerMood;
 
         yield* Ref.set(mood, "deaf");
 
-        yield* TestClock.adjust("1 minute");
+        const app = yield* openApp;
 
-        yield* app.expect(connectionLost).toExist();
+        yield* goToBeta();
 
-        yield* createStaff(app);
+        yield* app.click(button("Delete"));
 
-        yield* app.expect(members).toBeAbsent();
+        yield* app.click(button("Delete segment"));
 
-        yield* Ref.set(mood, "well");
+        yield* app.expect(heading("No segment yet")).toExist();
 
-        yield* TestClock.adjust("1 minute");
-
-        yield* app.expect(members).toExist();
-
-        yield* app.expect(connectionLost).toBeAbsent();
+        yield* app.expect(role("link", { name: "Beta testers" })).toBeAbsent();
       })
     );
   }
 );
 
-const page = `${list}/beta`;
 const problem = role("alert").pipe(Locator.inside(role("alertdialog")));
 
 layer(browserAt(page, { ...withNewCheckout, isForAdmins: true }))(

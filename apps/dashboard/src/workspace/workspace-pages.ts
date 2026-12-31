@@ -27,7 +27,7 @@ import { WorkspaceRoute } from "#dashboard/routes.ts";
 import { GetCurrentUser } from "#dashboard/session/queries/get-current-user.ts";
 import { TabEvent, hearTab } from "#dashboard/session/tab-events.ts";
 import {
-  FlagOnHover,
+  ItemOnHover,
   Late,
   loadOtherPages,
 } from "#dashboard/workspace/page/late-pages.ts";
@@ -212,7 +212,7 @@ export const WorkspacePages = Html.component({
       props: { ...Option.getOrUndefined(data), route },
       slots: {
         page: [
-          FlagOnHover(html, { user, project: linked }),
+          ItemOnHover(html, { user, project: linked }),
           searched !== undefined &&
             Late.JumpSearch(html, {
               fallback: () => html.div(),

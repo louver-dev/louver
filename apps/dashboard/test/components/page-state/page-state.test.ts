@@ -154,21 +154,6 @@ layer(signedIn, { buildPerTest: true })("PageState", (it) => {
   );
 });
 
-layer(browserAt("/projects/kiosk/segments", { isSignedIn: true }))(
-  "a page that needs the live connection",
-  (it) => {
-    it.effect("says that the server has an error with it", () =>
-      Effect.gen(function* () {
-        const { app } = yield* openWith("deaf");
-
-        yield* app
-          .expect(message)
-          .toHaveText("An error happened on the server. It is not your fault.");
-      })
-    );
-  }
-);
-
 layer(signedIn, { buildPerTest: true })(
   "a section that loads more than once",
   (it) => {

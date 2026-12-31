@@ -108,6 +108,20 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
       })
     );
 
+    it.effect("are new while the form is open", () =>
+      Effect.gen(function* () {
+        const app = yield* openDetails;
+
+        yield* asSomebodyElse((louver) => louver["flags.create"](tagged));
+
+        yield* TestHost.settle;
+
+        yield* app.type(tags, "spec");
+
+        yield* app.expect(role("button", { name: "special" })).toExist();
+      })
+    );
+
     it.effect("are new when the form opens again during its save", () =>
       Effect.gen(function* () {
         const app = yield* openApp;

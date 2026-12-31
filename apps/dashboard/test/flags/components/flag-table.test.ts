@@ -51,7 +51,7 @@ layer(browserAt("/"))("the end of a list that is too long", (it) => {
     ],
   ] as const)("says how to find the rest in %s", ([language, text]) =>
     Effect.gen(function* () {
-      const play = yield* HtmlPlay.make(EndOfList, { language });
+      const play = yield* HtmlPlay.make(EndOfList, { language, of: "flags" });
 
       yield* play.expect(Locator.text(text)).toExist();
 

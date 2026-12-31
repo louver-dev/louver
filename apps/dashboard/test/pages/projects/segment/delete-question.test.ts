@@ -6,10 +6,11 @@ import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { returnMuchLater } from "#test/setup/away.ts";
+import { retryWhenWell, returnMuchLater } from "#test/setup/away.ts";
 import { browserAt, openApp } from "#test/setup/browser.ts";
 import { bakery, kiosk, production, staging } from "#test/setup/kiosk.ts";
 import type { Uses } from "#test/setup/louver/flags.ts";
+import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import {
   createNightCheckout,
@@ -32,6 +33,7 @@ const flag = role("link", { name: "New checkout" }).pipe(
 );
 
 const failed = Locator.text(/could not load which flags/u);
+const unsaved = Locator.text(/^Louver did not confirm one of your changes/u);
 const unused = Locator.text(/No flag uses it/u);
 
 const usesIn = ({ id }: typeof staging) => [
@@ -85,9 +87,43 @@ layer(browserAt(page, { ...withNewCheckout, newUses: usesIn(staging) }))(
   }
 );
 
-layer(browserAt(page, { ...withNewCheckout, newUses: usesIn(staging) }))(
+layer(browserAt(page, { ...withNewCheckout, newUses: usesIn(staging) }), {
+  buildPerTest: true,
+})(
   "a segment whose question a person asks again after a refused delete",
   (it) => {
+    it.effect("is not gone, as the tab says after the question closed", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(button("Delete"));
+
+        yield* closeEarly(app, confirm);
+
+        yield* lateAnswer;
+
+        yield* app.expect(unsaved).toExist();
+
+        yield* app.click(button("Delete"));
+
+        yield* app.expect(stillInUse).toExist();
+      })
+    );
+
+    it.effect("is not gone, as the tab says after the request got lost", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(button("Delete"));
+
+        yield* closeEarly(app, confirm, { isLost: true });
+
+        yield* lateAnswer;
+
+        yield* app.expect(unsaved).toExist();
+      })
+    );
+
     it.effect("can not go before a newer answer is there", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
@@ -261,6 +297,38 @@ layer(browserAt(page, withNewCheckout))(
   }
 );
 
+const started = Ref.makeUnsafe<Uses>([]);
+
+layer(browserAt(page, { ...withNewCheckout, usesNow: started }))(
+  "a segment that a flag starts to use while the question is open",
+  (it) => {
+    it.effect("can not go before the question knows the flag", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const mood = yield* ServerMood;
+
+        yield* app.click(button("Delete"));
+
+        yield* expectOffered(app);
+
+        yield* Ref.set(mood, "pondering");
+
+        yield* Ref.set(started, usesIn(production));
+
+        yield* describeNewCheckout("Uses the segment now.");
+
+        yield* app.expect(role("link", { name: "Used by 1" })).toExist();
+
+        yield* expectBlocked(app);
+
+        yield* TestClock.adjust("11 seconds");
+
+        yield* app.expect(stillInUse).toExist();
+      })
+    );
+  }
+);
+
 const unsure = Ref.makeUnsafe<Uses>(usesIn(production));
 
 layer(browserAt(page, { ...withNewCheckout, usesNow: unsure }))(
@@ -285,9 +353,7 @@ layer(browserAt(page, { ...withNewCheckout, usesNow: unsure }))(
 
         yield* expectBlocked(app);
 
-        yield* Ref.set(mood, "well");
-
-        yield* app.click(button("Try again"));
+        yield* retryWhenWell(app);
 
         yield* expectOffered(app);
 

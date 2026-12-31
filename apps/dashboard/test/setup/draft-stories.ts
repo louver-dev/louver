@@ -27,7 +27,7 @@ import { unwritten } from "#dashboard/flag-config/drafts/kept-drafts.ts";
 import { RunSaveConfig } from "#dashboard/flag-config/drafts/run-save-config.ts";
 import { KeepDrafts } from "#dashboard/flag-config/drafts/stored/draft-storage.ts";
 import { untouched } from "#test/setup/louver/flag-configs.ts";
-import { beta } from "#test/setup/louver/segments.ts";
+import { beta } from "#test/setup/louver/segments/known.ts";
 
 import { kiosk, lena, production } from "./kiosk.ts";
 

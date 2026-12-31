@@ -1,58 +1,69 @@
-import { isMatch, isSearch } from "@louver/contracts/list/search";
+import { isSearch } from "@louver/contracts/list/search";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
-import { ListedSegmentSchema } from "@louver/contracts/segment/listed";
-import { OtherUserSchema } from "@louver/contracts/user/listed-user";
-import { SearchField } from "@louver/ui/search-field";
-import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
-import * as Struct from "effect/Struct";
 import * as Command from "effect/ui/Command";
-import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { ListSearch } from "#dashboard/components/filters/list-search.ts";
 import { Page } from "#dashboard/components/page.ts";
 import { Drafts, hasDraft } from "#dashboard/flag-config/drafts/drafts.ts";
-import { RightsSchema } from "#dashboard/projects/can-edit.ts";
+import { LinkSearchSchema } from "#dashboard/projects/environment-at.ts";
 import { EnvironmentLinks } from "#dashboard/projects/environment-links.ts";
-import { nameOf } from "#dashboard/projects/name-of.ts";
+import { AnswerSchema } from "#dashboard/projects/queries/paged-list.ts";
+import { ShownSegmentsSchema } from "#dashboard/projects/queries/segments/list-segments.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
-import { CreateSegment } from "./create-segment.ts";
-import { NoSegmentFound, NoSegments, SegmentTable } from "./segment-table.ts";
+import {
+  NoSegmentFound,
+  NoSegments,
+  SegmentTable,
+  focusNextSegment,
+} from "./segment-table.ts";
 
-const Message = UiSchema.TaggedEnum({ TypedQuery: { query: Schema.String } });
+const Events = UiSchema.TaggedEnum({ WantedMore: {} });
+
+const Message = UiSchema.TaggedEnum({
+  FocusedSegment: { place: Schema.Natural },
+  TypedQuery: { query: Schema.String },
+  WantedMore: {},
+});
 
 const SearchInput = Html.ref("SegmentSearch", "input");
 
-/** The segments of a project with who is in them in one environment, and the search that the address has. */
+/**
+ * The segments of a project with who is in them in one environment, and the search that the address
+ * has. The button for a new segment goes into the slot `create`. `page` is what the server answered
+ * last, and `answer` says whether that is for this address. `environment` is the one that the segments
+ * are from. Without `page` it shows nothing. `WantedMore` asks for more rows, and can come several
+ * times.
+ */
 export const SegmentList = Html.component({
-  children: ({ props: { environment, rights, route, segments } }) => ({
-    create: Component.child(CreateSegment, {
-      props: { projectId: environment.projectId, rights, route, segments },
-    }),
-  }),
+  events: Events,
   message: Message,
-  model: Schema.Struct({}),
+  model: Schema.Struct({ firstNew: Schema.optional(Schema.Natural) }),
   name: "SegmentList",
   props: Schema.Struct({
+    answer: AnswerSchema,
     environment: EnvironmentSchema,
     environments: Schema.Array(EnvironmentSchema),
+    linkSearch: LinkSearchSchema,
     now: Schema.Date,
-    people: Schema.Array(OtherUserSchema),
-    rights: RightsSchema,
+    page: Schema.optional(ShownSegmentsSchema),
     route: AppRoute.subset(["Segments"]),
-    segments: Schema.Array(ListedSegmentSchema),
   }),
   reads: { drafts: Drafts, i18n: Texts },
+  slots: ["create"],
 }).make({
   init: () => ({}),
   update: {
+    FocusedSegment: (state, { place }) =>
+      state.evolve({ firstNew: place }).run(focusNextSegment),
     TypedQuery: (state, { query }) => {
       const next = state.run(
         Router.patchSearch(AppRoute, state.props.route, { query }).pipe(
@@ -66,33 +77,23 @@ export const SegmentList = Html.component({
           )
         : next;
     },
+    WantedMore: (state) => state.emit(Events.WantedMore()),
   },
-  view: (html) => {
-    const { environment, environments, now, people } = html.props;
-    const { route, segments } = html.props;
+  view: (html, { firstNew }) => {
+    const { answer, environment, environments, now, page, route } = html.props;
     const { drafts, i18n } = html.reads;
     const { text } = segmentsTexts(i18n);
     const { params, search } = route;
-    const { projectId } = environment;
 
-    const create = html.children.create();
-
-    if (Arr.isReadonlyArrayEmpty(segments)) {
-      return NoSegments(html, { create: [create], i18n });
+    if (page === undefined) {
+      return html.div();
     }
 
-    const fits = isMatch(search.query);
+    const { count, question, total } = page;
 
-    const shown = Arr.filter(segments, ({ description, key, name }) =>
-      fits(Arr.join([name, key, description], " "))
-    );
-
-    const count = isSearch(search.query)
-      ? text("countOf", {
-          count: segments.length,
-          shown: i18n.number(shown.length),
-        })
-      : text("count", { count: segments.length });
+    if (total === 0) {
+      return NoSegments(html, { create: [html.slots.create], i18n });
+    }
 
     return Page(html, {
       bar: [
@@ -109,56 +110,60 @@ export const SegmentList = Html.component({
           html.div
             .class("mb-4 flex flex-wrap items-center gap-x-4 gap-y-3")
             .children(
-              html.search
-                .class(
-                  "max-w-85 min-w-45 flex-1 max-tablet:max-w-none max-tablet:flex-[1_0_100%]"
-                )
-                .children(
-                  SearchField(html, {
-                    clear: {
-                      label: i18n.text("flags.searchClear"),
-                      onPress: Message.TypedQuery({ query: "" }),
-                    },
-                    element: html.input.ref(SearchInput).attrs({
-                      autocapitalize: "none",
-                      autocorrect: "off",
-                      enterkeyhint: "search",
-                    }),
-                    label: text("list.search"),
-                    onUpdate: (query) => Message.TypedQuery({ query }),
-                    value: search.query,
-                  })
-                ),
+              ListSearch(html, {
+                i18n,
+                label: text("list.search"),
+                onUpdate: (query) => Message.TypedQuery({ query }),
+                ref: SearchInput,
+                value: search.query,
+              }),
               html.p
                 .attr("role", "status")
                 .class("me-auto text-soft tabular-nums")
-                .children(count),
-              create
+                .children(
+                  isSearch(question.query)
+                    ? text("countOf", {
+                        count: total,
+                        shown: i18n.number(count),
+                      })
+                    : text("count", { count: total })
+                ),
+              html.slots.create
             ),
-          Arr.isReadonlyArrayEmpty(shown)
-            ? NoSegmentFound(html, {
-                i18n,
-                onClear: Message.TypedQuery({ query: "" }),
-                query: search.query,
-              })
-            : SegmentTable(html, {
-                environment,
-                i18n,
-                now,
-                hasDraft: ({ id }) =>
-                  hasDraft(drafts, {
-                    projectId,
-                    environmentId: environment.id,
-                    segmentId: id,
-                  }),
-                hrefOf: (segmentKey) =>
-                  AppRoute.Segment.href({
-                    params: { ...params, segmentKey },
-                    search: Struct.pick(search, ["env"]),
-                  }),
-                personOf: nameOf(people, i18n),
-                segments: shown,
-              })
+          html.div
+            .attr("aria-busy", answer === "answered" ? undefined : "true")
+            .class(
+              answer !== "answered" &&
+                "opacity-60 transition-opacity delay-300 duration-200"
+            )
+            .children(
+              count === 0
+                ? NoSegmentFound(html, {
+                    i18n,
+                    onClear: Message.TypedQuery({ query: "" }),
+                    query: question.query,
+                  })
+                : SegmentTable(html, {
+                    firstNew,
+                    i18n,
+                    now,
+                    page,
+                    environmentName: environment.name,
+                    hasDraft: (segmentId) =>
+                      hasDraft(drafts, {
+                        segmentId,
+                        environmentId: environment.id,
+                        projectId: environment.projectId,
+                      }),
+                    hrefOf: (segmentKey) =>
+                      AppRoute.Segment.href({
+                        params: { ...params, segmentKey },
+                        search: html.props.linkSearch,
+                      }),
+                    onFocus: (place) => Message.FocusedSegment({ place }),
+                    onMore: Message.WantedMore(),
+                  })
+            )
         ),
       ],
       title: text("title"),

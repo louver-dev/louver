@@ -40,6 +40,9 @@ export const segmentsTextsEn = {
   },
   list: {
     heading: "Segments in {{environment}}",
+    more: "Show more segments",
+    mostShown:
+      "This list ends after {{rows}} segments. Search to find the others.",
     noHits: "“{{query}}” is not in a name, key or description.",
     noHitsTitle: "No segment found",
     none: "A segment is a group that you use in the rules of many flags, such as “Beta testers” with the people who see new features first. When the group changes, every flag follows.",
@@ -89,11 +92,15 @@ export const segmentsTextsEn = {
     active_other: "It changes who gets what from {{count}} active flags:",
     activeNone: "No active flag uses the segment here.",
     failed: "Louver could not load which flags use the segment.",
+    found_one: "{{shown}} of {{count}} flag that uses the segment",
+    found_other: "{{shown}} of {{count}} flags that use the segment",
     lead: "The rules of these flags ask for the segment.",
     left_one: "and {{count}} more flag",
     left_other: "and {{count}} more flags",
     loading: "The flags that use the segment are still loading.",
+    noHits: "No flag that uses the segment has this in its name or key.",
     none: "No flag uses this segment. Add it as a condition in the rules of a flag.",
+    search: "Search these flags",
   },
   view: {
     history: "History",

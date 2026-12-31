@@ -18,6 +18,11 @@ import { SegmentDialog, SegmentForm } from "./segment-form.ts";
 
 const PartSchema = Schema.Literals(["name", "description"]);
 
+const PartsSchema = Schema.Struct({
+  description: Schema.String,
+  name: Schema.String,
+});
+
 const Message = UiSchema.TaggedEnum({
   ArrivedRevision: {},
   ChangedField: { field: SegmentForm.FieldSchema, text: Schema.String },
@@ -31,7 +36,7 @@ const ModelSchema = Schema.Struct({
   ...SegmentForm.ModelSchema.fields,
   base: ProjectSegmentSchema,
   contested: PartSchema.pipe(Schema.Array, Schema.Option),
-  sent: Schema.Option(SegmentForm.ModelSchema.fields.form),
+  sent: Schema.Option(Schema.Struct({ before: PartsSchema, now: PartsSchema })),
 });
 
 const start = (base: typeof ProjectSegmentSchema.Type) => ({
@@ -46,26 +51,37 @@ const newest = (
   right: typeof ProjectSegmentSchema.Type
 ) => (left.revision > right.revision ? left : right);
 
-const pickParts = ({
-  description,
-  name,
-}: Readonly<Record<typeof PartSchema.Type, string>>) => ({
+const pickParts = ({ description, name }: typeof PartsSchema.Type) => ({
   description,
   name,
 });
+
+const knownBy = ({ base, form, sent }: typeof ModelSchema.Type) => {
+  const opened = pickParts(base);
+
+  return Option.match(sent, {
+    onNone: () => [opened] as const,
+    onSome: ({ before, now }) => {
+      const waiting = Arr.filter(
+        PartSchema.literals,
+        (part) => before[part] !== now[part] && form.values[part] === now[part]
+      );
+
+      return [
+        { ...opened, ...Struct.pick(before, waiting) },
+        opened,
+        now,
+      ] as const;
+    },
+  });
+};
 
 const catchUp = (
   model: typeof ModelSchema.Type,
   now: typeof ProjectSegmentSchema.Type
 ) => {
   const { hasNews, isSaved, ...rebased } = rebaseParts(PartSchema.literals, {
-    known: [
-      pickParts(model.base),
-      ...model.sent.pipe(
-        Option.map(({ values }) => pickParts(values)),
-        Option.toArray
-      ),
-    ],
+    known: knownBy(model),
     mine: pickParts(model.form.values),
     now: pickParts(now),
   });
@@ -76,14 +92,19 @@ const catchUp = (
   );
 
   return {
-    ...model,
-    base: now,
-    contested: hasNews ? Option.some(contested) : model.contested,
-    form: Arr.reduce(rebased.untouched, model.form, (form, part) =>
-      SegmentForm.change(form, part, now[part])
-    ),
-    isOpen: model.isSaving || !isSaved || Option.isNone(model.sent),
-    refusal: Option.none(),
+    isSaved,
+    model: {
+      ...model,
+      base: now,
+      contested: hasNews ? Option.some(contested) : model.contested,
+      form: Arr.reduce(rebased.untouched, model.form, (form, part) =>
+        SegmentForm.change(form, part, now[part])
+      ),
+      refusal: Option.none(),
+      sent: Option.map(model.sent, (sent) =>
+        isSaved ? { ...sent, before: sent.now } : sent
+      ),
+    },
   };
 };
 
@@ -103,24 +124,40 @@ const EditSegmentNoDeps = Html.component({
   update: {
     ArrivedRevision: (state) => {
       const { segment } = state.props;
-      const { base, isOpen } = state.model;
+      const { base, isOpen, isSaving, sent } = state.model;
 
-      return isOpen && segment.revision > base.revision
-        ? state.set(catchUp(state.model, segment))
-        : state.model;
+      if (!isOpen || segment.revision <= base.revision) {
+        return state.model;
+      }
+
+      const { isSaved, model } = catchUp(state.model, segment);
+
+      return state.set({
+        ...model,
+        isOpen: isSaving || !isSaved || Option.isNone(sent),
+      });
     },
     ChangedField: (state, { field, text }) =>
       state.model.isSaving
         ? state.model
         : state.evolve({ form: SegmentForm.change(field, text) }),
-    FailedRunUpdateSegment: (state, { refusal }) =>
-      state.model.isOpen
-        ? state.evolve({
-            isSaving: false,
-            refusal: Option.some(refusal),
-            sent: refusal === "unavailable" ? state.model.sent : Option.none(),
-          })
-        : state.set(start(state.model.base)).run(SayUnsaved.make()),
+    FailedRunUpdateSegment: (state, { refusal }) => {
+      const { base, isOpen, sent } = state.model;
+      const now = newest(state.props.segment, base);
+      const { isSaved } = catchUp(state.model, now);
+
+      if (isSaved || !isOpen) {
+        const closed = state.set(start(now));
+
+        return isSaved ? closed : closed.run(SayUnsaved.make());
+      }
+
+      return state.evolve({
+        isSaving: false,
+        refusal: Option.some(refusal),
+        sent: refusal === "unavailable" ? sent : Option.none(),
+      });
+    },
     SubmittedForm: (state) => {
       const { base, sent } = state.model;
       const { details, ...submitted } = SegmentForm.submit(state.model);
@@ -149,19 +186,26 @@ const EditSegmentNoDeps = Html.component({
       return state
         .evolve({
           ...submitted,
-          sent: Option.isSome(details) ? Option.some(submitted.form) : sent,
+          sent: Option.isSome(details)
+            ? Option.some({
+                before: pickParts(base),
+                now: pickParts(submitted.form.values),
+              })
+            : sent,
         })
         .run(...commands);
     },
     SucceededRunUpdateSegment: (state, { segment }) =>
       state.set(start(newest(segment, state.model.base))),
-    Toggled: (state, { isOpen }) =>
-      state.model.isSaving
-        ? state.evolve({ isOpen })
-        : state.set({
-            ...start(newest(state.props.segment, state.model.base)),
-            isOpen,
-          }),
+    Toggled: (state, { isOpen }) => {
+      const { base, isSaving } = state.model;
+      const now = newest(state.props.segment, base);
+
+      return state.set({
+        ...(isSaving ? catchUp(state.model, now).model : start(now)),
+        isOpen,
+      });
+    },
   },
   view: (html, model) => {
     const { base, contested } = model;

@@ -79,13 +79,15 @@ layer(browserAt("/projects/kiosk/segments/beta", withNewCheckout), {
 
       yield* renameBeta("Night owls");
 
+      yield* Ref.set(mood, "late");
+
       yield* app.click(save);
+
+      yield* TestClock.adjust("15 seconds");
 
       yield* app.expect(error).toHaveText(/^Somebody else has just saved/u);
 
-      yield* Ref.set(mood, "well");
-
-      yield* TestClock.adjust("1 minute");
+      yield* TestClock.adjust("10 seconds");
 
       yield* app.expect(name).toHaveValue("Night owls");
 

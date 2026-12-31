@@ -16,7 +16,7 @@ import { LiveClient } from "#dashboard/api/services/live-client.ts";
 import { LouverClient } from "#dashboard/api/services/louver-client.ts";
 import { kiosk, production } from "#test/setup/kiosk.ts";
 import { project } from "#test/setup/live-page.ts";
-import { beta } from "#test/setup/louver/segments.ts";
+import { beta } from "#test/setup/louver/segments/known.ts";
 
 const slowly = (pieces: number) =>
   Stream.make("piece").pipe(

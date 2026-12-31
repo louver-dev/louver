@@ -27,7 +27,7 @@ import { targetsOf } from "#dashboard/flag-config/targets/lists.ts";
 import { membership } from "#dashboard/flag-config/targets/membership.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import { segmentOwner } from "#dashboard/segments/members/segment-owner.ts";
-import { beta } from "#test/setup/louver/segments.ts";
+import { beta } from "#test/setup/louver/segments/known.ts";
 
 import type { AnyTargetEditSchema, PersonSchema } from "./flag-config.ts";
 import { contextFor, evaluateConfig } from "./flag-config.ts";
@@ -269,17 +269,24 @@ export const replaceBeta = asSomebodyElse((client) =>
   )
 );
 
-/** Gives the first segment another name on the server, like somebody else in another browser. */
-export const renameBeta = (name: string) =>
+/** Saves the name and the description of the first segment on the server, like somebody else in another browser. */
+export const describeBeta = (
+  { description, name }: Readonly<Record<"description" | "name", string>>,
+  expectedRevision = beta.revision
+) =>
   asSomebodyElse((client) =>
     client["segments.update"]({
-      description: beta.description,
-      expectedRevision: beta.revision,
+      expectedRevision,
+      description: DescriptionSchema.make(description),
       name: NameSchema.make(name),
       projectId: kiosk.id,
       segmentId: beta.id,
     })
   );
+
+/** Gives the first segment another name on the server, like somebody else in another browser. */
+export const renameBeta = (name: string) =>
+  describeBeta({ description: beta.description, name });
 
 /** Saves who is in the first segment on the server, like somebody else in another browser. */
 export const saveBeta = (config: Segment, expectedRevision = 1) =>

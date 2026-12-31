@@ -2,6 +2,7 @@ import { assert, layer } from "@effect/vitest";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
+import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
@@ -117,6 +118,27 @@ layer(browserAt(page, withNewCheckout), { buildPerTest: true })(
         yield* app.expect(Locator.text("Saved in Production")).toExist();
 
         yield* app.expect(button("Person is ben or ann")).toExist();
+      })
+    );
+
+    it.effect("are saved without the live connection too", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const mood = yield* ServerMood;
+
+        yield* addKeys(app, "ann");
+
+        yield* Ref.set(mood, "deaf");
+
+        yield* TestClock.adjust("1 minute");
+
+        yield* Ref.set(mood, "mute");
+
+        yield* saveDraft(app);
+
+        yield* app.expect(role("link", { name: "History 2" })).toExist();
+
+        yield* app.expect(Locator.text("Saved in Production")).toExist();
       })
     );
 

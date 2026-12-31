@@ -22,13 +22,13 @@ import {
   refusalText,
 } from "#dashboard/flags/details/refusal.ts";
 import { RefreshEnvironments } from "#dashboard/projects/queries/project/list-environments.ts";
-import { WatchVersion } from "#dashboard/projects/queries/project/watch-version.ts";
-import { FindUses } from "#dashboard/segments/uses/find-uses.ts";
+import { FindUses } from "#dashboard/projects/queries/segments/find-uses.ts";
 import {
   UsesEverywhere,
   usedAnywhere,
   usesEverywhere,
 } from "#dashboard/segments/uses/uses-everywhere.ts";
+import { SayUnsaved } from "#dashboard/session/take-back.ts";
 import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
@@ -39,7 +39,7 @@ const about = { segmentId: SegmentIdSchema };
 const LoadUses = loadAgain("segments/LoadUses", FindUses);
 
 const Events = UiSchema.TaggedEnum({
-  DeletedSegment: about,
+  DeletedItem: { id: SegmentIdSchema },
   RequestedClose: {},
 });
 
@@ -59,22 +59,18 @@ const PropsSchema = Schema.Struct({
   segment: ListedSegmentSchema,
 });
 
-const isAsking = (
+const isOpenFor = (
   { isOpen, segment }: typeof PropsSchema.Type,
   segmentId: typeof SegmentIdSchema.Type
 ) => isOpen && segment.id === segmentId;
 
-const usesNow = (
-  queries: Parameters<typeof usedAnywhere>[0],
-  { environments, segment }: typeof PropsSchema.Type,
-  { hasFoundUses }: { readonly hasFoundUses: boolean }
-) => usedAnywhere(queries, { environments, segment, hasRefused: hasFoundUses });
+const start = { isAsking: true, refusal: Option.none() };
 
 const DeleteSegmentNoDeps = Html.component({
   events: Events,
   message: Message,
   model: Schema.Struct({
-    hasFoundUses: Schema.Boolean,
+    isAsking: Schema.Boolean,
     refusal: Schema.Option(RefusalSchema),
   }),
   name: "DeleteSegment",
@@ -88,37 +84,30 @@ const DeleteSegmentNoDeps = Html.component({
       query: FindUses,
       restore: false,
     },
-    version: {
-      args: ({ props: { isOpen, segment } }) =>
-        isOpen ? { projectId: segment.projectId } : undefined,
-      query: WatchVersion,
-      restore: false,
-    },
   },
   reads: { i18n: Texts },
 }).make({
-  init: () => ({ hasFoundUses: false, refusal: Option.none() }),
+  init: () => start,
   update: {
     ChangedUses: (state) => {
-      const next = state.evolve({
-        hasFoundUses: (hasFound) => hasFound && !hasArrived(state.queries.uses),
-      });
+      const { uses } = state.queries;
+      const { environments, segment } = state.props;
+      const isAsking = state.model.isAsking && !hasArrived(uses);
+      const next = state.evolve({ isAsking });
 
-      return usesNow(state.queries, state.props, next.model).isMissingPlace
+      return usedAnywhere(uses, { environments, isAsking, segment })
+        .isMissingPlace
         ? next.run(RefreshEnvironments.make())
         : next;
     },
     FailedRunDeleteSegment: (state, { refusal, segmentId }) =>
-      isAsking(state.props, segmentId)
+      isOpenFor(state.props, segmentId)
         ? state.evolve({ refusal: Option.some(refusal) })
-        : state.model,
-    FoundUses: (state, { segmentId }) => {
-      const next = state.evolve({ hasFoundUses: true });
-
-      return isAsking(state.props, segmentId)
-        ? next.run(LoadUses.make())
-        : next;
-    },
+        : state.run(SayUnsaved.make()),
+    FoundUses: (state, { segmentId }) =>
+      isOpenFor(state.props, segmentId)
+        ? state.evolve({ isAsking: true }).run(LoadUses.make())
+        : state.run(SayUnsaved.make()),
     PressedDelete: (state) => {
       const { id: segmentId, projectId } = state.props.segment;
 
@@ -137,19 +126,22 @@ const DeleteSegmentNoDeps = Html.component({
         )
       );
     },
-    RequestedClose: (state) =>
-      state.evolve({ refusal: Option.none() }).emit(Events.RequestedClose()),
+    RequestedClose: (state) => state.set(start).emit(Events.RequestedClose()),
     SucceededRunDeleteSegment: (state, { segmentId }) =>
-      state.emit(Events.DeletedSegment({ segmentId })),
+      state.set(start).emit(Events.DeletedItem({ id: segmentId })),
   },
-  view: (html, model) => {
-    const { refusal } = model;
+  view: (html, { isAsking, refusal }) => {
     const { environments, isOpen, projectKey, segment } = html.props;
     const { i18n } = html.reads;
     const { text } = segmentsTexts(i18n);
     const { name } = segment;
 
-    const used = usesNow(html.queries, html.props, model);
+    const used = usedAnywhere(html.queries.uses, {
+      environments,
+      isAsking,
+      segment,
+    });
+
     const isUsed = used.use === "used";
 
     return Dialog(html, {
@@ -195,8 +187,8 @@ const DeleteSegmentNoDeps = Html.component({
 
 /**
  * Asks before a segment goes away everywhere. While flags use it, it leads to them instead, and until it knows that, nobody can delete it. Keep it
- * on the page after `DeletedSegment` until the page changes. The person can close it before the answer and
- * open it for another segment, so `DeletedSegment` says which one is gone.
+ * on the page after `DeletedItem` until the page changes. The person can close it before the answer and
+ * open it for another segment, so `DeletedItem` says which one is gone.
  */
 export const DeleteSegment = DeleteSegmentNoDeps.pipe(
   Component.provide(RunDeleteSegment.live)

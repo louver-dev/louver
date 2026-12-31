@@ -12,6 +12,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { liveItems } from "#dashboard/api/known-items.ts";
 import { loadAgain } from "#dashboard/components/page-state/load.ts";
 import { revisionIn } from "#dashboard/domain/revision-in.ts";
+import type { AllDraftsSchema } from "#dashboard/flag-config/drafts/all-drafts.ts";
 import {
   DraftSection,
   lookedAt,
@@ -29,7 +30,11 @@ import { AppRoute } from "#dashboard/routes.ts";
 
 import { ConfigView } from "./config-view.ts";
 
-const Message = UiSchema.TaggedEnum({ ArrivedConfig: {}, PressedRetry: {} });
+const Message = UiSchema.TaggedEnum({
+  ArrivedConfig: {},
+  FailedConfig: {},
+  PressedRetry: {},
+});
 
 const RetryConfig = loadAgain("flags/RetryConfig", GetConfig, WatchSegments);
 
@@ -52,6 +57,19 @@ const placeOf = ({
   projectId: flag.projectId,
 });
 
+const configOf = ({
+  props,
+  reads,
+}: {
+  readonly props: typeof InEnvironmentPropsSchema.Type;
+  readonly reads: { readonly drafts: typeof AllDraftsSchema.Type };
+}) =>
+  versionToLoad(
+    reads.drafts,
+    placeOf(props),
+    revisionIn(props.flag, props.environment.id)
+  );
+
 /** Loads what a flag serves in an environment, and tells the drafts about every new revision. */
 export const FlagInEnvironment = Html.component({
   message: Message,
@@ -60,12 +78,7 @@ export const FlagInEnvironment = Html.component({
   props: InEnvironmentPropsSchema,
   queries: {
     config: {
-      args: ({ props, reads }) =>
-        versionToLoad(
-          reads.drafts,
-          placeOf(props),
-          revisionIn(props.flag, props.environment.id)
-        ),
+      args: configOf,
       query: GetConfig,
     },
     members: {
@@ -92,6 +105,10 @@ export const FlagInEnvironment = Html.component({
             ),
         })
       ),
+    FailedConfig: (state) =>
+      state.run(
+        loadAgain("flags/RepeatConfig", GetConfig.entry(configOf(state))).make()
+      ),
     PressedRetry: (state) =>
       state.evolve({ attempt: Num.increment }).run(RetryConfig.make()),
   },
@@ -108,6 +125,7 @@ export const FlagInEnvironment = Html.component({
         drafts: html.reads.drafts,
         loaded: config,
         onNews: Message.ArrivedConfig(),
+        onRepeat: Message.FailedConfig(),
         onRetry: Message.PressedRetry(),
       },
       (current) =>

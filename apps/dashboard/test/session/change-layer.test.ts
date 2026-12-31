@@ -9,7 +9,7 @@ import { browserAt, openApp } from "#test/setup/browser.ts";
 import { jonas, kiosk, mira, staging, tom } from "#test/setup/kiosk.ts";
 import { claudeTwice, releaseToken } from "#test/setup/louver/access.ts";
 import { lateAnswer } from "#test/setup/louver/late-answer.ts";
-import { beta } from "#test/setup/louver/segments.ts";
+import { beta } from "#test/setup/louver/segments/known.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import {
   deleteNewCheckout,

@@ -80,33 +80,3 @@ export const LoadedSection = <M, R>(
       ),
     },
   });
-
-/**
- * The page of one thing that a person can delete, such as a flag. `section` shows the thing, and
- * `missing` stands there if it does not exist. The `question` before the deletion stays when somebody
- * else is faster. While it `isAsking`, the page does not say that the thing is missing.
- */
-export const OneThing = <M, Thing, Asked, S, N, Q>(
-  html: Html.H<M>,
-  options: {
-    readonly attempt: number;
-    readonly isAsking: boolean;
-    readonly missing: () => View.Child<M, N>;
-    readonly onRetry: M;
-    readonly question: (asked: Asked) => View.Child<M, Q>;
-    readonly section: (thing: Thing) => View.Child<M, S>;
-    readonly thing: Option.Option<Thing>;
-    readonly toDelete: Option.Option<Asked>;
-  }
-) => {
-  const { attempt, isAsking, missing, onRetry, question, section } = options;
-
-  return html.div.children(
-    Option.match(options.thing, {
-      onNone: () => !isAsking && missing(),
-      onSome: (thing) =>
-        guardedSection(html, section(thing), { attempt, onRetry }),
-    }),
-    Option.match(options.toDelete, { onNone: () => false, onSome: question })
-  );
-};

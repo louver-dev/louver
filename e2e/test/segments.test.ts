@@ -3,6 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 import * as Arr from "effect/Array";
 import * as Str from "effect/String";
 
+import { reload } from "#test/setup/late-code.ts";
 import { shopTest as test } from "#test/setup/shop.ts";
 
 type Tab = Pick<Page, "getByRole" | "getByText">;
@@ -57,6 +58,26 @@ const createSegment = async (page: Page) => {
 const longList = Arr.makeBy(300, (index) => `ann-${index}`);
 const column = Arr.join(longList, "\n\n");
 
+const copy = async (page: Page, copied: string) => {
+  await page.evaluate((text) => {
+    const area = document.createElement("textarea");
+
+    area.value = text;
+
+    document.body.append(area);
+
+    area.focus();
+
+    area.select();
+  }, copied);
+
+  await page.keyboard.press("ControlOrMeta+c");
+
+  await page.evaluate(() => {
+    document.activeElement?.remove();
+  });
+};
+
 const openKeys = async (page: Page, copied: string) => {
   await page.goto("/projects/kiosk/flags/new-checkout?env=production");
 
@@ -64,17 +85,11 @@ const openKeys = async (page: Page, copied: string) => {
     page.getByRole("heading", { level: 1, name: "New checkout" })
   ).toBeVisible();
 
+  await copy(page, copied);
+
   await button(page, "Add exception").click();
 
-  const field = page.getByLabel("Keys", { exact: true });
-
-  await field.fill(copied);
-
-  await field.press("ControlOrMeta+a");
-
-  await field.press("ControlOrMeta+x");
-
-  return field;
+  return page.getByLabel("Keys", { exact: true });
 };
 
 const pasteAndUndo = async (field: Locator) => {
@@ -154,6 +169,41 @@ test.describe("the segments of a project", () => {
     await field.press("ControlOrMeta+v");
 
     await expect(field).toHaveValue(quote);
+  });
+
+  test("a user searches the segments, and finds the same ones after a reload and Back", async ({
+    page,
+    shop: _shop,
+  }) => {
+    await page.goto("/projects/kiosk/segments?env=production");
+
+    const search = page.getByRole("searchbox", { name: "Search segments" });
+
+    const press = page.getByRole("link", { exact: true, name: "Press" });
+
+    await search.click();
+
+    await search.fill("press");
+
+    await expect(page.getByText("1 of 3 segments")).toBeVisible();
+
+    await reload(page);
+
+    await expect(search).toHaveValue("press");
+
+    await press.focus();
+
+    await page.keyboard.press("Enter");
+
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Press" })
+    ).toBeFocused();
+
+    await page.goBack();
+
+    await expect(page.getByText("1 of 3 segments")).toBeVisible();
+
+    await expect(press).toBeVisible();
   });
 
   test("a segment from copied columns decides who gets a flag, and cannot be deleted while it does", async ({

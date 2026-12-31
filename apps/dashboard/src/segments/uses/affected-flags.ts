@@ -3,10 +3,13 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
 import * as Html from "effect/ui/html/Html";
 
+import {
+  FindUses,
+  rowsInDialog,
+} from "#dashboard/projects/queries/segments/find-uses.ts";
 import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
-import { FindUses, rowsInDialog } from "./find-uses.ts";
 import { FlagLinks } from "./flag-links.ts";
 import { UsesAnswer } from "./uses-answer.ts";
 import { UsesPlaceSchema, usesFound, usesQuestion } from "./uses-place.ts";

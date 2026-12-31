@@ -14,7 +14,7 @@ import type { ItemMemory, Overview } from "#server/watch/remember-items.ts";
 
 import { segmentOverviewReader } from "./overview.ts";
 
-type SegmentOverview = typeof SegmentOverviewSchema.Type;
+export type SegmentOverview = typeof SegmentOverviewSchema.Type;
 
 type ListedSegment = typeof ListedSegmentSchema.Type;
 
@@ -35,7 +35,8 @@ export class SegmentOverviews extends Context.Service<
   );
 }
 
-const countUses = Fn.memoize(
+/** A segment with only the number of the flags that use it. */
+export const listedSegment = Fn.memoize(
   ({ environments, uses, ...segment }: SegmentOverview) => {
     const byEnvironment = Map.groupBy(
       uses,
@@ -55,7 +56,7 @@ const countUses = Fn.memoize(
 const listed = Fn.memoize(
   ({ items, version }: Overview<SegmentOverview>) =>
     ({
-      items: Arr.map(items, (segment) => countUses(segment)),
+      items: Arr.map(items, (segment) => listedSegment(segment)),
       version,
     }) satisfies Overview<ListedSegment>
 );

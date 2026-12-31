@@ -105,6 +105,7 @@ export const SegmentInEnvironment = Html.component({
         place,
         loaded: config,
         onNews: Message.ArrivedConfig(),
+        onRepeat: Message.PressedRetry(),
         onRetry: Message.PressedRetry(),
       },
       (loaded) =>

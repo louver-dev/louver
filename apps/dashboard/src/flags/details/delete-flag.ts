@@ -23,7 +23,10 @@ import { RefusalSchema, refusalOf, refusalText } from "./refusal.ts";
 
 const about = { flagId: FlagIdSchema };
 
-const Events = UiSchema.TaggedEnum({ DeletedFlag: about, RequestedClose: {} });
+const Events = UiSchema.TaggedEnum({
+  DeletedItem: { id: FlagIdSchema },
+  RequestedClose: {},
+});
 
 class RunDeleteFlag extends UiRpc.CommandService<RunDeleteFlag>()(
   "flags/RunDeleteFlag",
@@ -84,7 +87,7 @@ const DeleteFlagNoDeps = Html.component({
     RequestedClose: (state) =>
       state.evolve({ refusal: Option.none() }).emit(Events.RequestedClose()),
     SucceededRunDeleteFlag: (state, { flagId }) =>
-      state.emit(Events.DeletedFlag({ flagId })),
+      state.emit(Events.DeletedItem({ id: flagId })),
   },
   view: (html, { refusal }) => {
     const { environments, flag, isOpen } = html.props;
@@ -137,10 +140,10 @@ const DeleteFlagNoDeps = Html.component({
 });
 
 /**
- * Asks for the key of a flag and then deletes it everywhere. Keep it on the page after `DeletedFlag`
+ * Asks for the key of a flag and then deletes it everywhere. Keep it on the page after `DeletedItem`
  * and while the flag goes off the page, because a component that goes away cannot tell you
  * how its request ended. The person can close it before the answer and open it for another flag, so
- * `DeletedFlag` says which one is gone.
+ * `DeletedItem` says which one is gone.
  */
 export const DeleteFlag = DeleteFlagNoDeps.pipe(
   Component.provide(RunDeleteFlag.live)

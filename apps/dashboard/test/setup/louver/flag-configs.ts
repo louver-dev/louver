@@ -21,8 +21,8 @@ import { listHandlers } from "./flags.ts";
 import type { ListStart } from "./flags.ts";
 import { liveRoute } from "./live-server.ts";
 import type { Flags } from "./live-server.ts";
-import { startSegments } from "./segments.ts";
-import type { SegmentsStart } from "./segments.ts";
+import { startSegments } from "./segments/segments.ts";
+import type { SegmentsStart } from "./segments/segments.ts";
 
 /** The configuration of a flag of `flagOf` that nobody has configured. */
 export const untouched = {
@@ -88,11 +88,10 @@ export const startFlags = Effect.fnUntraced(function* (
   const revisions = yield* Ref.make(start.revisions ?? []);
   const rival = yield* Ref.make(Option.fromUndefinedOr(start.rival));
 
-  const segments = yield* startSegments(
-    start,
-    flags,
-    around.environmentsOf(kiosk.id)
-  );
+  const segments = yield* startSegments(start, flags, {
+    environments: around.environmentsOf(kiosk.id),
+    names: around.names,
+  });
 
   const revisionNow = Effect.gen(function* () {
     const saved = yield* Ref.get(revisions);

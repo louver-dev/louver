@@ -1,6 +1,7 @@
 import { pageOf } from "@louver/contracts/flag/list/page";
 import type { FlagQuestion } from "@louver/contracts/flag/list/question";
 import { mostRows } from "@louver/contracts/list/answer";
+import { segmentPageOf } from "@louver/contracts/segment/list/page";
 import { createdAt, flagOf } from "@louver/contracts/test-overview";
 import { SaveCookie } from "@louver/i18n/save-cookie";
 import * as Arr from "effect/Array";
@@ -16,9 +17,11 @@ import {
 } from "#dashboard/components/filters/filter-menus.ts";
 import { FlagTable } from "#dashboard/flags/components/flag-table.ts";
 import { preferencesAddress } from "#dashboard/routes.ts";
+import { SegmentTable } from "#dashboard/segments/list/segment-table.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
 import { kiosk, production } from "./kiosk.ts";
+import { segmentOf } from "./louver/segments/known.ts";
 
 const question: FlagQuestion = {
   environmentId: production.id,
@@ -31,6 +34,12 @@ const question: FlagQuestion = {
   state: [],
   tag: [],
 };
+
+const segmentWith = (index: number) => ({
+  ...segmentOf(index + 1),
+  environments: [],
+  uses: [],
+});
 
 const Pressed = UiSchema.TaggedEnum({ PressedAny: {} });
 const pressed = Pressed.PressedAny();
@@ -47,34 +56,56 @@ const longestPage = {
   version: "",
 };
 
-const LongestTable = Html.component({
+const longestSegments = {
+  ...segmentPageOf(
+    { names: new Map(), items: Arr.makeBy(50, segmentWith) },
+    { ...question, rows: 50 }
+  ),
+  asked: mostRows,
+  count: 7000,
+  digest: "",
+  question,
+  version: "",
+};
+
+const LongestList = Html.component({
   message: Pressed,
   model: Schema.Struct({}),
   name: "EndOfList",
-  props: Schema.Struct({ language: Schema.Literals(["de", "en"]) }),
+  props: Schema.Struct({
+    language: Schema.Literals(["de", "en"]),
+    of: Schema.Literals(["flags", "segments"]),
+  }),
   reads: { i18n: Texts },
 }).make({
   init: () => ({}),
   update: { PressedAny: (state) => state.model },
-  view: (html) =>
-    html.div.children(
-      FlagTable(html, {
-        environmentName: production.name,
-        firstNew: 1,
-        hasDraft: () => false,
-        hrefOf: String,
-        i18n: html.reads.i18n,
-        now: createdAt,
-        onFocus: () => pressed,
-        onMore: pressed,
-        onSort: () => pressed,
-        page: longestPage,
-      })
-    ),
+  view: (html) => {
+    const shared = {
+      environmentName: production.name,
+      firstNew: 1,
+      hasDraft: () => false,
+      hrefOf: String,
+      i18n: html.reads.i18n,
+      now: createdAt,
+      onFocus: () => pressed,
+      onMore: pressed,
+    };
+
+    return html.div.children(
+      html.props.of === "flags"
+        ? FlagTable(html, {
+            ...shared,
+            onSort: () => pressed,
+            page: longestPage,
+          })
+        : SegmentTable(html, { ...shared, page: longestSegments })
+    );
+  },
 });
 
-/** A table whose list has more flags than a page can get. */
-export const EndOfList = Component.provide(LongestTable, [
+/** A table whose list has more flags or segments than a page can get. */
+export const EndOfList = Component.provide(LongestList, [
   {
     props: ({ language }) => ({ language, timeZone: "UTC" }),
     provider: Texts,

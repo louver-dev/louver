@@ -3,17 +3,17 @@ import type { FlagCountSchema } from "@louver/contracts/flag/list/count";
 import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import type { ProjectId } from "@louver/contracts/id";
 import type { EntityKey } from "@louver/contracts/key";
-import { SamePageSchema } from "@louver/contracts/list/answer";
+import type { SamePageSchema } from "@louver/contracts/list/answer";
 import type { ProjectNotFound } from "@louver/contracts/project/project";
-import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
+import * as Fn from "effect/Function";
 import * as Layer from "effect/Layer";
-import * as Option from "effect/Option";
 
-import { digestMaker } from "#server/watch/digest.ts";
+import { itemByKey } from "#server/watch/visible-items.ts";
 
+import type { FlagOverview } from "./overview.ts";
 import { FlagOverviews, visibleOverviewReader } from "./overviews.ts";
 
 /** Answers questions about the flags of a project, without a list. Everything fails with `ProjectNotFound` if the caller has no role in the project. */
@@ -40,29 +40,19 @@ export class FlagLookup extends Context.Service<
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
-      const digestOf = yield* digestMaker;
-      const digestOfFlag = digestOf(FlagOverviewSchema);
       const overviewOf = yield* visibleOverviewReader;
 
+      const byKey = yield* itemByKey({
+        found: (flag, about) => FoundFlagSchema.make({ ...about, flag }),
+        none: (about) => NoFlagSchema.make(about),
+        read: overviewOf,
+        shown: FlagOverviewSchema,
+        shownOf: Fn.identity<FlagOverview>,
+      });
+
       return FlagLookup.of({
-        byKey: Effect.fn("FlagLookup.byKey")(function* ({
-          key,
-          known,
-          projectId,
-        }) {
-          const { items, version } = yield* overviewOf(projectId);
-          const found = Arr.findFirst(items, (flag) => flag.key === key);
-
-          if (Option.isNone(found)) {
-            return NoFlagSchema.make({ version });
-          }
-
-          const flag = found.value;
-          const digest = yield* digestOfFlag(flag);
-
-          return digest === known
-            ? SamePageSchema.make({ version })
-            : FoundFlagSchema.make({ digest, flag, version });
+        byKey: Effect.fn("FlagLookup.byKey")(function* (question) {
+          return yield* byKey(question);
         }),
         count: Effect.fn("FlagLookup.count")(function* ({ projectId }) {
           const { items, version } = yield* overviewOf(projectId);

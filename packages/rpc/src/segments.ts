@@ -10,7 +10,8 @@ import {
 import { ProjectIdSchema } from "@louver/contracts/id";
 import { InvalidConfig } from "@louver/contracts/invalid-input";
 import { KeyTaken } from "@louver/contracts/key";
-import { SamePageSchema } from "@louver/contracts/list/answer";
+import { RowCountSchema, SamePageSchema } from "@louver/contracts/list/answer";
+import { ListQuestionSchema } from "@louver/contracts/list/question";
 import {
   NewDescriptionSchema,
   NewNameSchema,
@@ -19,10 +20,15 @@ import { Forbidden } from "@louver/contracts/project/access";
 import { EnvironmentNotFound } from "@louver/contracts/project/environment";
 import { ProjectNotFound } from "@louver/contracts/project/project";
 import {
+  FoundSegmentSchema,
+  NoSegmentSchema,
+} from "@louver/contracts/segment/by-key";
+import {
   CurrentSegmentConfigSchema,
   SegmentConfigRefSchema,
   SegmentRevisionSchema,
 } from "@louver/contracts/segment/config";
+import { SegmentPageSchema } from "@louver/contracts/segment/list/answer";
 import {
   ProjectSegmentSchema,
   SegmentInUse,
@@ -45,6 +51,28 @@ export const segments = RpcGroup.make(
     error: ProjectNotFound,
     payload: ExistingSegmentsSchema,
     success: Schema.Array(SegmentPlaceSchema),
+  }),
+  Rpc.make("page", {
+    error: ProjectNotFound,
+    payload: {
+      ...ListQuestionSchema.fields,
+      known: Schema.optionalKey(SegmentPageSchema.fields.digest),
+      rows: RowCountSchema,
+    },
+    success: Schema.Union([SegmentPageSchema, SamePageSchema]),
+  }),
+  Rpc.make("byKey", {
+    error: ProjectNotFound,
+    payload: {
+      ...projectRef,
+      key: ProjectSegmentSchema.fields.key,
+      known: Schema.optionalKey(FoundSegmentSchema.fields.digest),
+    },
+    success: Schema.Union([
+      FoundSegmentSchema,
+      NoSegmentSchema,
+      SamePageSchema,
+    ]),
   }),
   Rpc.make("get", {
     error: Schema.Union(segmentMissing),

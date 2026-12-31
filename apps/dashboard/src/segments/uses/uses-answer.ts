@@ -13,19 +13,18 @@ import {
   answerState,
 } from "#dashboard/projects/components/kept-current.ts";
 import { WatchVersion } from "#dashboard/projects/queries/project/watch-version.ts";
+import { FindUses } from "#dashboard/projects/queries/segments/find-uses.ts";
 import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
-import { FindUses } from "./find-uses.ts";
-
 const Answer = Html.ref("UsesAnswer", "p");
 
-const RetryUses = loadAgain("segments/RetryUses", FindUses, WatchVersion);
 const RefreshUses = loadAgain("segments/RefreshUses", FindUses);
 
 const Message = UiSchema.TaggedEnum({
   BlurredRetry: {},
   ChangedKnown: {},
+  FailedUses: {},
   FocusedRetry: {},
   FoundOutdated: {},
   PressedRetry: {},
@@ -87,10 +86,25 @@ export const UsesAnswer = Html.component({
             .run(HtmlCommand.focus(Answer, () => Component.noop))
         : next;
     },
+    FailedUses: (state) =>
+      state.run(
+        loadAgain(
+          "segments/RepeatUses",
+          FindUses.entry(state.props.question)
+        ).make()
+      ),
     FocusedRetry: (state) => state.evolve({ isOnRetry: true }),
     FoundOutdated: (state) => state.run(RefreshUses.make()),
     PressedRetry: (state) =>
-      state.evolve({ hasPressed: true }).run(RetryUses.make()),
+      state
+        .evolve({ hasPressed: true })
+        .run(
+          loadAgain(
+            "segments/RetryUses",
+            FindUses.entry(state.props.question),
+            WatchVersion
+          ).make()
+        ),
   },
   view: (html, { hasFailed, hasPressed }) => {
     const { answer, isSaidBeside = false } = html.props;
@@ -106,6 +120,7 @@ export const UsesAnswer = Html.component({
     return html.div.children(
       KeptCurrent(html, {
         newest: version,
+        onFailed: Message.FailedUses(),
         onOutdated: Message.FoundOutdated(),
         shown: uses,
       }),

@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
+import type * as Renderer from "effect/ui/Renderer";
 import type * as View from "effect/ui/View";
 
 import { TextLink } from "#ui/links/text-link.ts";
@@ -51,6 +52,27 @@ const Cell = <M, R>(html: Html.H<M>, column: string, cell: TableCell<M, R>) => {
         );
 };
 
+const Title = <M>(
+  html: Html.H<M>,
+  {
+    href,
+    linkRef,
+    title,
+  }: {
+    readonly href?: string | undefined;
+    readonly linkRef?: Renderer.Ref<HTMLAnchorElement> | undefined;
+    readonly title: string;
+  }
+) => {
+  if (href === undefined) {
+    return title;
+  }
+
+  const link = TextLink(html, { href }).children(title);
+
+  return linkRef === undefined ? link : link.ref(linkRef);
+};
+
 /**
  * A short table about things that have a name, such as tokens. Below 672 px of its own width, each
  * row becomes a card and each cell gets the name of its column.
@@ -65,6 +87,8 @@ export const Table = <M, R = never>(
     readonly actionColumn?: string | undefined;
     /** The names of the columns, the first one for `title`, the others for `cells`. */
     readonly columns: readonly [string, ...string[]];
+    /** How many rows there are in all, if `rows` has only the first ones. */
+    readonly count?: number | undefined;
     readonly labelledBy: string;
     readonly rows: readonly {
       /** One quiet button or the button of a menu. */
@@ -73,6 +97,8 @@ export const Table = <M, R = never>(
       /** The address of the page about this row. The title then leads there. */
       readonly href?: string | undefined;
       readonly key: string;
+      /** A way to the link of the title, for a command that moves the focus there. */
+      readonly linkRef?: Renderer.Ref<HTMLAnchorElement> | undefined;
       /** A line below the title. */
       readonly note: string;
       /** A mark after the title, such as "Draft". */
@@ -81,14 +107,17 @@ export const Table = <M, R = never>(
     }[];
   }
 ) => {
-  const { actionColumn, columns, labelledBy, rows } = options;
+  const { actionColumn, columns, count, labelledBy, rows } = options;
   const [titleColumn, ...cellColumns] = columns;
 
   return Panel(html)
     .class("@container")
     .children(
       html.table
-        .attr("aria-labelledby", labelledBy)
+        .attrs({
+          "aria-labelledby": labelledBy,
+          "aria-rowcount": count === undefined ? undefined : String(count + 1),
+        })
         .class("w-full border-separate border-spacing-0 @max-2xl:block")
         .children(
           html.thead.class("text-sm text-soft @max-2xl:hidden").children(
@@ -126,11 +155,7 @@ export const Table = <M, R = never>(
                       html.span
                         .class("block font-bold")
                         .children(
-                          row.href === undefined
-                            ? row.title
-                            : TextLink(html, { href: row.href }).children(
-                                row.title
-                              ),
+                          Title(html, row),
                           row.tag !== undefined &&
                             html.span
                               .class("ms-1.5")

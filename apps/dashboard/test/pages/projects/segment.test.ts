@@ -83,20 +83,6 @@ layer(browserAt(page, inUse), { buildPerTest: true })(
       })
     );
 
-    it.effect("wait in a draft that the list marks", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-
-        yield* addKeys(app, "ann");
-
-        yield* goToSegments;
-
-        yield* app
-          .expect(Locator.text("Draft").pipe(Locator.inside(role("rowheader"))))
-          .toExist();
-      })
-    );
-
     it.effect("change after a review that names the active flags", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
