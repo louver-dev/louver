@@ -69,13 +69,11 @@ export const watchFlag = Effect.fnUntraced(function* (project: string) {
     name: NameSchema.make("Mail service"),
   });
 
-  const dashboard = owner
-    .live("live.watch", { parts: [{ part: "project" }], projectId })
-    .pipe(
-      Stream.filter(({ _tag }) => _tag === "ProjectChanged"),
-      Stream.mapEffect(() => owner.rpc("flags.getConfig", flag)),
-      Stream.map(({ config }) => config.on)
-    );
+  const dashboard = owner.live("live.watch", { projectId }).pipe(
+    Stream.filter(({ _tag }) => _tag === "ProjectChanged"),
+    Stream.mapEffect(() => owner.rpc("flags.getConfig", flag)),
+    Stream.map(({ config }) => config.on)
+  );
 
   const sdk = HttpClientRequest.get(`${address}/louver/sdk/rulesets`).pipe(
     HttpClientRequest.bearerToken(secret),

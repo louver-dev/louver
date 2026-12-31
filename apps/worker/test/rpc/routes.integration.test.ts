@@ -155,10 +155,7 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
         const { id: projectId } = yield* rpc("projects.create", named("shop"));
         const other = yield* openBrowser(href);
 
-        const watch = other.live("live.watch", {
-          parts: [{ part: "project" }],
-          projectId,
-        });
+        const watch = other.live("live.watch", { projectId });
 
         const { id: environmentId } = yield* rpc("environments.create", {
           ...named("production"),
@@ -236,7 +233,7 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
 
       const watched = yield* live(
         "live.watch",
-        { parts: [{ part: "project" }], projectId },
+        { projectId },
         { headers }
       ).pipe(Stream.runDrain, Effect.flip);
 
@@ -266,16 +263,11 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
 
         const elements = yield* Queue.unbounded<string>();
 
-        const watching = yield* browser
-          .live("live.watch", {
-            parts: [{ part: "project" }],
-            projectId,
-          })
-          .pipe(
-            Stream.runForEach(({ _tag }) => Queue.offer(elements, _tag)),
-            Effect.flip,
-            Effect.forkScoped
-          );
+        const watching = yield* browser.live("live.watch", { projectId }).pipe(
+          Stream.runForEach(({ _tag }) => Queue.offer(elements, _tag)),
+          Effect.flip,
+          Effect.forkScoped
+        );
 
         const first = yield* Queue.take(elements);
 

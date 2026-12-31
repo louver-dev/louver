@@ -1,6 +1,6 @@
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 
-/** Whether a live list is complete. Before that, and while the tab connects again, something new can be missing in it. */
+/** Whether a list has loaded, and no newer one is on its way. Before that, something new can be missing in it. */
 export const hasArrived = (list: AsyncResult.AsyncResult<unknown, unknown>) =>
   AsyncResult.isSuccess(list) && !list.waiting;
 

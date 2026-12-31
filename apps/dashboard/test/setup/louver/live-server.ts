@@ -1,5 +1,5 @@
-import { LiveFlagsSchema } from "@louver/contracts/flag/live";
 import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
+import { ProjectNewsSchema } from "@louver/contracts/project/live";
 import type { ProjectNotFound } from "@louver/contracts/project/project";
 import type { SegmentRevisionSchema } from "@louver/contracts/segment/config";
 import type { ListedSegmentSchema } from "@louver/contracts/segment/listed";
@@ -20,7 +20,7 @@ import * as RpcServer from "effect/rpc/RpcServer";
 import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
-const { ProjectChanged } = LiveFlagsSchema.cases;
+const { ProjectChanged } = ProjectNewsSchema.cases;
 
 /** A segment with everything that somebody saved for it in production, the oldest first. */
 export interface KnownSegment {
@@ -31,7 +31,7 @@ export interface KnownSegment {
 const keysIn = (lists: Segment["included"]) =>
   Num.sumAll(Arr.map(lists, ({ keys }) => keys.length));
 
-/** What the live connection sends about a segment that has these `uses`. Nobody has configured it outside of production. */
+/** What the server sends about a segment that has these `uses`. Nobody has configured it outside of production. */
 export const listedOf = (
   { details, revisions }: KnownSegment,
   environments: readonly {
@@ -67,7 +67,7 @@ export const versionOf = Fn.memoize((_: Flags) => SecureRandom.uuidV7Unsafe());
 
 /** What a server sends to a page that asks for the version of the project. */
 export type ProjectVersions = Stream.Stream<
-  typeof LiveFlagsSchema.Type,
+  typeof ProjectNewsSchema.Type,
   ProjectNotFound
 >;
 
@@ -98,7 +98,6 @@ export const liveRoute = (
   }).pipe(
     Layer.provide([
       LiveRpcs.toLayer({
-        "live.snapshot": () => Effect.die("No page asks for a snapshot"),
         "live.watch": () => version,
       }),
     ])

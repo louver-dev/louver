@@ -3,7 +3,7 @@ import { CurrentUser } from "@louver/rpc/current-user";
 import { SetupRpcs, UserRpcs } from "@louver/rpc/users";
 import { Access } from "@louver/server/access";
 import { Actor } from "@louver/server/actor";
-import { CallerSession } from "@louver/server/live-flags";
+import { CallerSession } from "@louver/server/live-versions";
 import { RolesOf } from "@louver/server/maintainer";
 import { HoldUser } from "@louver/server/members";
 import * as Context from "effect/Context";

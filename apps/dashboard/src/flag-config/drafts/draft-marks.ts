@@ -20,7 +20,7 @@ import { DraftStep } from "./draft-step.ts";
 import { DraftsMessage, entryAt, hasDraft } from "./drafts.ts";
 
 /**
- * What a page asks for in a `place`, when the live list has the revision `live`. While the server
+ * What a page asks for in a `place`, when `live` is the newest revision that the page knows. While the server
  * saves a draft, it is the revision that the page has already, because the answer brings the next one
  * without a load. That ends when another tab has loaded the saved revision first: the draft is then
  * gone, or on top of that revision.
