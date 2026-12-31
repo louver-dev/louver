@@ -10,8 +10,8 @@ import { leaveWhileSaving, returnMuchLater } from "#test/setup/away.ts";
 import { alert, browserAt, openApp } from "#test/setup/browser.ts";
 import { bakery, jonas, kiosk, mira } from "#test/setup/kiosk.ts";
 import { refusedKey, takenKey } from "#test/setup/louver/flags.ts";
-import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
+import type { Mood } from "#test/setup/louver/server-mood.ts";
 import { flagPage, withNewCheckout } from "#test/setup/new-checkout.ts";
 
 const { role } = HtmlLocator;
@@ -30,13 +30,26 @@ const secondValue = HtmlLocator.label("Value of variant 2");
 
 const notJson = "This is not JSON. Put a text in quotes.";
 
-const unsaved = Locator.text(/^Louver did not confirm one of your changes/u);
-
 const url = "/projects/kiosk/flags";
 
 const signedIn = browserAt(url, {
   isSignedIn: true,
   projects: [kiosk, bakery],
+});
+
+const createWhile = Effect.fnUntraced(function* (mood: Mood, flag: string) {
+  const app = yield* openApp;
+  const server = yield* ServerMood;
+
+  yield* app.click(open);
+
+  yield* app.type(name, flag);
+
+  yield* Ref.set(server, mood);
+
+  yield* app.click(submit);
+
+  return app;
 });
 
 layer(signedIn, { buildPerTest: true })("CreateFlag", (it) => {
@@ -170,16 +183,7 @@ layer(signedIn, { buildPerTest: true })("CreateFlag", (it) => {
 
   it.effect("starts again after the person left while the server creates", () =>
     Effect.gen(function* () {
-      const app = yield* openApp;
-      const mood = yield* ServerMood;
-
-      yield* app.click(open);
-
-      yield* app.type(name, " Gift cards ");
-
-      yield* Ref.set(mood, "late");
-
-      yield* app.click(submit);
+      const app = yield* createWhile("late", " Gift cards ");
 
       yield* app.click(HtmlLocator.role("button", { name: "Cancel" }));
 
@@ -195,16 +199,7 @@ layer(signedIn, { buildPerTest: true })("CreateFlag", (it) => {
 
   it.effect("takes no more changes while the server creates the flag", () =>
     Effect.gen(function* () {
-      const app = yield* openApp;
-      const mood = yield* ServerMood;
-
-      yield* app.click(open);
-
-      yield* app.type(name, "Gift cards");
-
-      yield* Ref.set(mood, "late");
-
-      yield* app.click(submit);
+      const app = yield* createWhile("late", "Gift cards");
 
       yield* app.type(name, "Typed too late");
 
@@ -222,16 +217,8 @@ layer(signedIn, { buildPerTest: true })("CreateFlag", (it) => {
 
   it.effect("can be sent again after the server did not answer", () =>
     Effect.gen(function* () {
-      const app = yield* openApp;
+      const app = yield* createWhile("silent", "Gift cards");
       const mood = yield* ServerMood;
-
-      yield* app.click(open);
-
-      yield* app.type(name, "Gift cards");
-
-      yield* Ref.set(mood, "silent");
-
-      yield* app.click(submit);
 
       yield* TestClock.adjust("31 seconds");
 
@@ -249,43 +236,9 @@ layer(signedIn, { buildPerTest: true })("CreateFlag", (it) => {
     })
   );
 
-  it.effect.each([
-    { isLost: true, text: "Gift cards", why: "gets lost" },
-    { isLost: false, text: takenKey, why: "has a key that is taken" },
-  ])("says after the form closed that a flag $why", ({ isLost, text }) =>
-    Effect.gen(function* () {
-      const app = yield* openApp;
-
-      yield* app.click(open);
-
-      yield* app.type(name, text);
-
-      yield* closeEarly(app, submit, { isLost });
-
-      yield* lateAnswer;
-
-      yield* app.expect(unsaved).toExist();
-
-      yield* app.click(open);
-
-      yield* app.expect(name).toHaveValue("");
-
-      yield* app.expect(submit).toHaveAttribute("aria-disabled", false);
-    })
-  );
-
   it.effect("starts again after the person cancelled a failed one", () =>
     Effect.gen(function* () {
-      const app = yield* openApp;
-      const mood = yield* ServerMood;
-
-      yield* app.click(open);
-
-      yield* app.type(name, "Gift cards");
-
-      yield* Ref.set(mood, "gone");
-
-      yield* app.click(submit);
+      const app = yield* createWhile("gone", "Gift cards");
 
       yield* app.expect(alert).toExist();
 

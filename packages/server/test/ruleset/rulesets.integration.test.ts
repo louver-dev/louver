@@ -12,7 +12,10 @@ import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
 import { onEachDatabase, onPostgres } from "#test/setup/databases.ts";
-import { readWhileWriting } from "#test/setup/read-while-writing.ts";
+import {
+  createSavedTesters,
+  readWhileWriting,
+} from "#test/setup/read-while-writing.ts";
 import {
   Services,
   checkout,
@@ -173,19 +176,10 @@ onEachDatabase(Services, (it) => {
 onPostgres(Services, (it) => {
   it.effect("the version always belongs to the rules next to it", () =>
     Effect.gen(function* () {
-      const segments = yield* Segments;
       const db = yield* Database;
       const { environments, flagRevisions, segmentRevisions } = db.tables;
-      const { inProduction, segmentInProduction } = yield* createTesters;
+      const { inProduction } = yield* createSavedTesters;
       const { environmentId } = inProduction;
-
-      yield* serveFirst(inProduction, "on");
-
-      yield* segments.saveConfig({
-        ...segmentInProduction,
-        config: withMembers(),
-        expectedRevision: 0,
-      });
 
       const read = Effect.gen(function* () {
         const rules = yield* currentRules(environmentId);

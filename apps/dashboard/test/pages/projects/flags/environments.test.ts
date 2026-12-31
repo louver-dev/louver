@@ -1,5 +1,4 @@
 import { layer } from "@effect/vitest";
-import { EntityKeySchema } from "@louver/contracts/key";
 import { flagOf, serves } from "@louver/contracts/test-overview";
 import { NameSchema } from "@louver/contracts/text";
 import * as Arr from "effect/Array";
@@ -10,25 +9,21 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as TestHost from "effect/ui/testing/TestHost";
 
 import { browserAt, openApp } from "#test/setup/browser.ts";
-import { kiosk, production, staging } from "#test/setup/kiosk.ts";
+import { production, staging } from "#test/setup/kiosk.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
-import { withNewCheckout } from "#test/setup/new-checkout.ts";
-import { asSomebodyElse } from "#test/setup/segment-config.ts";
+import {
+  createCanary,
+  deleteEnvironment,
+  flagPage,
+  withNewCheckout,
+} from "#test/setup/new-checkout.ts";
 
 const { role } = HtmlLocator;
 
-const createCanary = asSomebodyElse((louver) =>
-  louver["environments.create"]({
-    key: EntityKeySchema.make("canary"),
-    name: NameSchema.make("Canary"),
-    projectId: kiosk.id,
-  })
-);
-
 layer(browserAt("/projects/kiosk/flags?env=staging", withNewCheckout))(
-  "the open list of flags while somebody changes the environments",
+  "the open list of flags while somebody creates an environment",
   (it) => {
-    it.effect("can show the new one, and not a deleted one", () =>
+    it.effect("can show it", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
 
@@ -37,17 +32,6 @@ layer(browserAt("/projects/kiosk/flags?env=staging", withNewCheckout))(
         yield* createCanary;
 
         yield* app.expect(role("link", { name: "Canary" })).toExist();
-
-        yield* asSomebodyElse((louver) =>
-          louver["environments.delete"]({
-            environmentId: staging.id,
-            projectId: kiosk.id,
-          })
-        );
-
-        yield* app
-          .expect(role("heading", { name: "This environment does not exist" }))
-          .toExist();
       })
     );
   }
@@ -72,31 +56,47 @@ layer(browserAt("/projects/kiosk/flags?env=canary", withNewCheckout))(
   }
 );
 
-layer(
-  browserAt("/projects/kiosk/flags?env=staging", {
-    ...withNewCheckout,
-    flags: [],
-  })
-)("the open list of a project without flags", (it) => {
-  it.effect("notices a deleted environment too", () =>
-    Effect.gen(function* () {
-      const app = yield* openApp;
+for (const { address, louver, shown, what } of [
+  {
+    address: "/projects/kiosk/flags",
+    louver: withNewCheckout,
+    shown: role("link", { name: "New checkout" }),
+    what: "list of flags",
+  },
+  {
+    address: "/projects/kiosk/flags",
+    louver: { ...withNewCheckout, flags: [] },
+    shown: role("heading", { name: "No flag yet" }),
+    what: "list without flags",
+  },
+  {
+    address: flagPage,
+    louver: withNewCheckout,
+    shown: role("heading", { name: "New checkout" }),
+    what: "flag",
+  },
+]) {
+  layer(browserAt(`${address}?env=staging`, louver))(
+    `an open ${what} in an environment that somebody deletes`,
+    (it) => {
+      it.effect("says that the environment does not exist", () =>
+        Effect.gen(function* () {
+          const app = yield* openApp;
 
-      yield* app.expect(role("heading", { name: "No flag yet" })).toExist();
+          yield* app.expect(shown).toExist();
 
-      yield* asSomebodyElse((louver) =>
-        louver["environments.delete"]({
-          environmentId: staging.id,
-          projectId: kiosk.id,
+          yield* deleteEnvironment(staging.id);
+
+          yield* app
+            .expect(
+              role("heading", { name: "This environment does not exist" })
+            )
+            .toExist();
         })
       );
-
-      yield* app
-        .expect(role("heading", { name: "This environment does not exist" }))
-        .toExist();
-    })
+    }
   );
-});
+}
 
 const flagsInTwoPlaces = {
   ...withNewCheckout,
@@ -122,12 +122,7 @@ layer(browserAt("/projects/kiosk/flags", flagsInTwoPlaces))(
 
         yield* Ref.set(mood, "placeless");
 
-        yield* asSomebodyElse((louver) =>
-          louver["environments.delete"]({
-            environmentId: production.id,
-            projectId: kiosk.id,
-          })
-        );
+        yield* deleteEnvironment(production.id);
 
         yield* TestHost.settle;
 

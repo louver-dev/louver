@@ -25,8 +25,7 @@ onEachDatabase(Services, (it) => {
   it.effect("creates, updates and deletes one segment of a project", () =>
     Effect.gen(function* () {
       const segments = yield* Segments;
-      const { projectId } = yield* createShop;
-      const segment = yield* segments.create({ ...testers, projectId });
+      const { projectId, segment } = yield* createTesters;
       const ref = { projectId, segmentId: segment.id };
 
       const staff = yield* segments.create({
@@ -41,13 +40,9 @@ onEachDatabase(Services, (it) => {
 
       assert.strictEqual(duplicate, "KeyTaken");
 
-      const bothSegments = yield* segments.list(projectId);
-
-      assert.deepStrictEqual(bothSegments, [segment, staff]);
-
       const changes = {
         description: DescriptionSchema.make(""),
-        name: NameSchema.make("Beta testers"),
+        name: NameSchema.make("Zeta testers"),
       };
 
       const edit = { ...ref, ...changes, expectedRevision: segment.revision };
@@ -64,9 +59,12 @@ onEachDatabase(Services, (it) => {
         new RevisionConflict({ currentRevision: 2 })
       );
 
-      const stored = yield* segments.get(ref);
+      const stored = yield* Effect.all(
+        { all: segments.list(projectId), one: segments.get(ref) },
+        { concurrency: 1 }
+      );
 
-      assert.deepStrictEqual(stored, changed);
+      assert.deepStrictEqual(stored, { all: [changed, staff], one: changed });
 
       yield* segments.delete(ref);
 

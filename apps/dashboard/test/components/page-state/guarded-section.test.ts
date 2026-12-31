@@ -4,6 +4,7 @@ import * as Ref from "effect/Ref";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
+import { retryWhenWell } from "#test/setup/away.ts";
 import { browserAt, openApp } from "#test/setup/browser.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import { flagPage, withNewCheckout } from "#test/setup/new-checkout.ts";
@@ -11,7 +12,6 @@ import { flagPage, withNewCheckout } from "#test/setup/new-checkout.ts";
 const { role } = HtmlLocator;
 
 const problem = Locator.text("Something went wrong. It is not your fault.");
-const retry = role("button", { name: "Try again" });
 
 for (const { address, title, section } of [
   {
@@ -40,9 +40,7 @@ for (const { address, title, section } of [
 
           yield* app.expect(role("heading", { name: title })).toExist();
 
-          yield* Ref.set(server, "well");
-
-          yield* app.click(retry);
+          yield* retryWhenWell(app);
 
           yield* app.expect(section).toExist();
 
@@ -72,9 +70,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* app.expect(role("button", { name: "Add rule" })).toExist();
 
-        yield* Ref.set(server, "well");
-
-        yield* app.click(retry);
+        yield* retryWhenWell(app);
 
         yield* app.expect(person).toExist();
       })

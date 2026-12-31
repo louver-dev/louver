@@ -17,6 +17,16 @@ const changeIn = (tab: Tab) =>
     .getByRole("listitem")
     .filter({ hasText: "First Owner created the segment Press." });
 
+const openOldChange = async (
+  page: Pick<Page, "evaluate" | "getByRole" | "goto">
+) => {
+  await page.goto("/projects/kiosk/audit-log");
+
+  await page.getByRole("button", { name: "Show older" }).click();
+
+  await changeIn(page).getByRole("link", { name: /:\d\d/u }).click();
+};
+
 const focusedRegion = (tab: Tab) =>
   tab.evaluate(
     () => document.activeElement?.closest("section")?.ariaLabel ?? ""
@@ -69,11 +79,7 @@ test.describe("the audit log", () => {
     shop: _shop,
     visitor,
   }) => {
-    await page.goto("/projects/kiosk/audit-log");
-
-    await page.getByRole("button", { name: "Show older" }).click();
-
-    await changeIn(page).getByRole("link", { name: /:\d\d/u }).click();
+    await openOldChange(page);
 
     await page.waitForURL(/\/audit-log\?entry=/u);
 
@@ -114,11 +120,7 @@ test.describe("the audit log", () => {
       const arrival = Promise.withResolvers<Route>();
       const filter = page.getByRole("dialog", { name: "About" });
 
-      await page.goto("/projects/kiosk/audit-log");
-
-      await page.getByRole("button", { name: "Show older" }).click();
-
-      await changeIn(page).getByRole("link", { name: /:\d\d/u }).click();
+      await openOldChange(page);
 
       await page
         .getByRole("link", { name: "Show the newest changes" })

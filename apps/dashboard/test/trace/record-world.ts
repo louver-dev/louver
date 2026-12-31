@@ -6,6 +6,14 @@ import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import { createTrace } from "vitest-spock";
 
+/** Enough picks for a story of a world whose steps open a page, for `recordAny`. */
+export const somePicks = {
+  picks: Schema.Array(Schema.Natural).check(
+    Schema.isMinLength(30),
+    Schema.isMaxLength(80)
+  ),
+};
+
 /** Enough picks for a long story of a world, for `recordAny`. */
 export const manyPicks = {
   picks: Schema.Array(Schema.Natural).check(

@@ -1,59 +1,39 @@
 import { expect, layer } from "@effect/vitest";
-import { flagOf } from "@louver/contracts/test-overview";
-import { NameSchema } from "@louver/contracts/text";
-import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
-import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 
-import { browserAt, openApp } from "#test/setup/browser.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
-
-const { role } = HtmlLocator;
-const search = role("combobox", { name: "Go to a flag" });
-
-const names = ["Apple Pay", "New checkout", "Old checkout"];
-
-const flags = Arr.map(names, (name, index) =>
-  flagOf(index + 1, { name: NameSchema.make(name) })
-);
-
-const auditLog = browserAt("/projects/kiosk/audit-log", {
-  flags,
-  isSignedIn: true,
-});
+import {
+  besideAuditLog,
+  openSearch,
+  option,
+  search,
+} from "#test/setup/pages/flag-search.ts";
 
 const expectUrl = (url: string) =>
   Effect.map(Router.Router, (router) => {
     expect(router.location().url).toBe(url);
   });
 
-const option = (name: string) =>
-  role("option", { name: new RegExp(name, "u") });
+const typeWhileLate = Effect.gen(function* () {
+  const app = yield* openSearch;
+  const mood = yield* ServerMood;
 
-const openSearch = Effect.gen(function* () {
-  const app = yield* openApp;
+  yield* Ref.set(mood, "late");
 
-  yield* app.click(search);
-
-  yield* app.expect(option("Apple Pay")).toExist();
+  yield* app.type(search, "old");
 
   return app;
 });
 
-layer(auditLog, { buildPerTest: true })(
+layer(besideAuditLog, { buildPerTest: true })(
   "the search beside a page while the server is late",
   (it) => {
     it.effect("waits with Enter for the results of the typed text", () =>
       Effect.gen(function* () {
-        const app = yield* openSearch;
-        const mood = yield* ServerMood;
-
-        yield* Ref.set(mood, "late");
-
-        yield* app.type(search, "old");
+        const app = yield* typeWhileLate;
 
         yield* app.keydown(search, "Enter");
 
@@ -67,12 +47,7 @@ layer(auditLog, { buildPerTest: true })(
 
     it.effect("stays when a person goes on typing after Enter", () =>
       Effect.gen(function* () {
-        const app = yield* openSearch;
-        const mood = yield* ServerMood;
-
-        yield* Ref.set(mood, "late");
-
-        yield* app.type(search, "old");
+        const app = yield* typeWhileLate;
 
         yield* app.keydown(search, "Enter");
 
@@ -90,12 +65,7 @@ layer(auditLog, { buildPerTest: true })(
 
     it.effect("opens an older result that a person presses", () =>
       Effect.gen(function* () {
-        const app = yield* openSearch;
-        const mood = yield* ServerMood;
-
-        yield* Ref.set(mood, "late");
-
-        yield* app.type(search, "old");
+        const app = yield* typeWhileLate;
 
         yield* app.click(option("Apple Pay"));
 

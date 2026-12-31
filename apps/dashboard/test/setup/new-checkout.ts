@@ -1,3 +1,5 @@
+import type { EnvironmentId } from "@louver/contracts/id";
+import { EntityKeySchema } from "@louver/contracts/key";
 import { flagOf, serves } from "@louver/contracts/test-overview";
 import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
@@ -143,3 +145,18 @@ export const turnOffNewCheckout = saveNewCheckout(
   { ...released, on: false },
   revisions.length
 );
+
+/** Creates the environment "Canary" on the server, like somebody else in another browser. */
+export const createCanary = asSomebodyElse((client) =>
+  client["environments.create"]({
+    key: EntityKeySchema.make("canary"),
+    name: NameSchema.make("Canary"),
+    projectId: kiosk.id,
+  })
+);
+
+/** Deletes an environment on the server, like somebody else in another browser. */
+export const deleteEnvironment = (environmentId: EnvironmentId) =>
+  asSomebodyElse((client) =>
+    client["environments.delete"]({ environmentId, projectId: kiosk.id })
+  );

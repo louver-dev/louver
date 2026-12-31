@@ -63,8 +63,14 @@ const createKey = async (page: Page) => {
   return sdkKey;
 };
 
-const waitUntilOpen = async (page: Pick<Page, "getByRole">) => {
+const closeSlowly = async (
+  page: Pick<Page, "evaluate" | "getByRole" | "keyboard">
+) => {
   await expect(page.getByRole("dialog")).toHaveCSS("opacity", "1");
+
+  await slowDown(page, "[role=dialog]");
+
+  await page.keyboard.press("Escape");
 };
 
 test.describe("the settings of a project", () => {
@@ -119,11 +125,7 @@ test.describe("the settings of a project", () => {
 
     await name.fill("Checkout");
 
-    await waitUntilOpen(page);
-
-    await slowDown(page, "[role=dialog]");
-
-    await name.press("Escape");
+    await closeSlowly(page);
 
     await expect(
       page.getByRole("dialog", { includeHidden: true })
@@ -148,7 +150,6 @@ test.describe("the settings of a project", () => {
     page,
     shop: _shop,
   }) => {
-    const key = page.getByLabel("Enter kiosk");
     const what = page.getByText(/^It has .+ in .+\.$/u);
 
     await page.goto("/projects/kiosk/settings?view=project");
@@ -157,11 +158,7 @@ test.describe("the settings of a project", () => {
 
     await expect(what).toBeVisible();
 
-    await waitUntilOpen(page);
-
-    await slowDown(page, "[role=dialog]");
-
-    await key.press("Escape");
+    await closeSlowly(page);
 
     await expect(
       page.getByRole("dialog", { includeHidden: true })

@@ -19,7 +19,7 @@ const signedIn = { cookie: sessionCookie };
 const nonceOf = (text: string, before: string) =>
   new RegExp(`${before}(?<nonce>[^'"]+)`, "u").exec(text)?.groups?.["nonce"];
 
-describe("the dashboard on the server", () => {
+describe("an address that leads to another one", () => {
   it.effect.each([
     {
       headers: {},
@@ -59,6 +59,30 @@ describe("the dashboard on the server", () => {
       path: "/sign-in?next=https://example.com",
       title: "never leads to another origin",
     },
+    {
+      headers: signedIn,
+      location: "/projects/kiosk/flags?ref=mail",
+      path: "/projects/kiosk/flags?group=bogus&ref=mail",
+      title: "takes only the wrong value out of an address",
+    },
+    {
+      headers: signedIn,
+      location: "/projects/kiosk/flags",
+      path: "/projects/kiosk/flags/?group=bogus",
+      title: "takes the wrong value and the last slash out of an address",
+    },
+    {
+      headers: signedIn,
+      location: "/projects/kiosk/flags?ref=mail",
+      path: "//projects//kiosk/flags?group=bogus&ref=mail",
+      title: "takes the wrong value and double slashes out of an address",
+    },
+    {
+      headers: signedIn,
+      location: `/sign-in?${signedQuery}`,
+      path: `/sign-in?notice=bogus&${signedQuery}`,
+      title: "takes only the wrong value out of a signed request",
+    },
   ])("$title", ({ headers, location, path }) =>
     Effect.gen(function* () {
       const fetchPage = yield* startServer(louverRoutes());
@@ -69,7 +93,9 @@ describe("the dashboard on the server", () => {
       assert.strictEqual(response.headers.get("location"), location);
     })
   );
+});
 
+describe("the dashboard on the server", () => {
   it.effect("shows the sign-in to a user whom an assistant sent", () =>
     Effect.gen(function* () {
       const fetchPage = yield* startServer(louverRoutes());
@@ -260,36 +286,6 @@ describe("the dashboard on the server", () => {
       assert.strictEqual(slash.headers.get("location"), "/profile");
 
       assert.strictEqual(asset.status, HttpStatus.fromLiteral("NotFound"));
-    })
-  );
-});
-
-describe("an address with a wrong value", () => {
-  it.effect.each([
-    {
-      location: "/projects/kiosk/flags?ref=mail",
-      path: "/projects/kiosk/flags?group=bogus&ref=mail",
-    },
-    {
-      location: "/projects/kiosk/flags",
-      path: "/projects/kiosk/flags/?group=bogus",
-    },
-    {
-      location: "/projects/kiosk/flags?ref=mail",
-      path: "//projects//kiosk/flags?group=bogus&ref=mail",
-    },
-    {
-      location: `/sign-in?${signedQuery}`,
-      path: `/sign-in?notice=bogus&${signedQuery}`,
-    },
-  ])("takes only the wrong value out of $path", ({ location, path }) =>
-    Effect.gen(function* () {
-      const fetchPage = yield* startServer(louverRoutes());
-      const response = yield* fetchPage(path, signedIn);
-
-      assert.strictEqual(response.status, HttpStatus.fromLiteral("Found"));
-
-      assert.strictEqual(response.headers.get("location"), location);
     })
   );
 });

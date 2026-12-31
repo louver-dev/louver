@@ -1,6 +1,4 @@
 import { layer } from "@effect/vitest";
-import { EntityKeySchema } from "@louver/contracts/key";
-import { NameSchema } from "@louver/contracts/text";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
@@ -9,11 +7,13 @@ import * as Locator from "effect/ui/testing/Locator";
 
 import { visitProfile } from "#test/setup/away.ts";
 import { browserAt, openApp } from "#test/setup/browser.ts";
-import { kiosk } from "#test/setup/kiosk.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
-import { flagPage, withNewCheckout } from "#test/setup/new-checkout.ts";
+import {
+  createCanary,
+  flagPage,
+  withNewCheckout,
+} from "#test/setup/new-checkout.ts";
 import { flagSwitch } from "#test/setup/pages/flag-editor.ts";
-import { asSomebodyElse } from "#test/setup/segment-config.ts";
 
 const { label, role } = HtmlLocator;
 
@@ -109,13 +109,7 @@ layer(signedIn, { buildPerTest: true })(
 
     it.effect("does not wait for an environment that was picked before", () =>
       Effect.gen(function* () {
-        yield* asSomebodyElse((louver) =>
-          louver["environments.create"]({
-            key: EntityKeySchema.make("canary"),
-            name: NameSchema.make("Canary"),
-            projectId: kiosk.id,
-          })
-        );
+        yield* createCanary;
 
         const app = yield* openApp;
         const mood = yield* ServerMood;

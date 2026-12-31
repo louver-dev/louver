@@ -1,7 +1,8 @@
+import * as Effect from "effect/Effect";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { alert } from "#test/setup/browser.ts";
+import { alert, openApp } from "#test/setup/browser.ts";
 
 const { label, role } = HtmlLocator;
 
@@ -20,3 +21,8 @@ export const detailsForm = {
   open: role("button", { name: "Edit details" }),
   save: role("button", { name: "Save details" }),
 };
+
+/** Opens the dashboard at a flag or a segment, and the form for its details. */
+export const openDetails = Effect.tap(openApp, (app) =>
+  app.click(detailsForm.open)
+);

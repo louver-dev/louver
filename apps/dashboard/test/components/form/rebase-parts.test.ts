@@ -8,7 +8,7 @@ import * as Locator from "effect/ui/testing/Locator";
 import { browserAt, openApp } from "#test/setup/browser.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import { withNewCheckout } from "#test/setup/new-checkout.ts";
-import { detailsForm } from "#test/setup/pages/details-form.ts";
+import { detailsForm, openDetails } from "#test/setup/pages/details-form.ts";
 import { renameBeta } from "#test/setup/segment-config.ts";
 
 const { role } = HtmlLocator;
@@ -22,9 +22,7 @@ layer(browserAt("/projects/kiosk/segments/beta", withNewCheckout), {
 })("the details of a segment that two people change", (it) => {
   it.effect("keep what each of them changed", () =>
     Effect.gen(function* () {
-      const app = yield* openApp;
-
-      yield* app.click(open);
+      const app = yield* openDetails;
 
       yield* app.type(description, "They try it first.");
 
@@ -50,9 +48,7 @@ layer(browserAt("/projects/kiosk/segments/beta", withNewCheckout), {
 
   it.effect("say what the next save replaces", () =>
     Effect.gen(function* () {
-      const app = yield* openApp;
-
-      yield* app.click(open);
+      const app = yield* openDetails;
 
       yield* app.type(name, "Early birds");
 
@@ -99,10 +95,8 @@ layer(browserAt("/projects/kiosk/segments/beta", withNewCheckout), {
 
   it.effect("are saved although the answer gets lost", () =>
     Effect.gen(function* () {
-      const app = yield* openApp;
+      const app = yield* openDetails;
       const mood = yield* ServerMood;
-
-      yield* app.click(open);
 
       yield* app.type(name, "Early birds ");
 
