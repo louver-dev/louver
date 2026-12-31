@@ -16,6 +16,20 @@ describe(highlight, () => {
     ]);
   });
 
+  it("marks a short word only where a word starts", () => {
+    expect(highlight("ab b", "b")).toStrictEqual([
+      { isHit: false, text: "ab " },
+      { isHit: true, text: "b" },
+    ]);
+  });
+
+  it("marks places that overlap", () => {
+    expect(highlight("aaaa b", "aaa")).toStrictEqual([
+      { isHit: true, text: "aaaa" },
+      { isHit: false, text: " b" },
+    ]);
+  });
+
   it.effect.prop(
     "marks the word that was searched, whatever stands around it",
     { after: Schema.String, before: Schema.String, word: WordSchema },

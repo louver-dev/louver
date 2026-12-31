@@ -4,8 +4,8 @@ import * as Predicate from "effect/Predicate";
 import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
 
-import { reasonsOf } from "#contracts/flag/rank.ts";
-import { isMatch, isSearch, wordsOf } from "#contracts/flag/search.ts";
+import { phraseOf, reasonsOf } from "#contracts/flag/rank.ts";
+import { isMatch, isSearch } from "#contracts/flag/search.ts";
 import { isOnAndOff } from "#contracts/flag/variants.ts";
 
 import type {
@@ -28,6 +28,7 @@ export const listed = (
   { language, query }: Pick<FlagQuestion, "language" | "query">
 ) => {
   const nameOf = nameIn(known, language);
+  const reasonsFor = reasonsOf(query);
 
   return (row: FoundFlag) => {
     const { flag, maintainer, serving } = row;
@@ -38,7 +39,7 @@ export const listed = (
       changedAt: serving.changedAt,
       changedBy: Option.map(serving.changedBy, nameOf),
       maintainer,
-      reasons: isSearch(query) ? reasonsOf(row, query) : [],
+      reasons: reasonsFor(row),
       serving: Struct.pick(serving, [
         "dividedBy",
         "hasTargets",
@@ -132,10 +133,10 @@ const nearestTo = (
   options: (typeof FilterOptionsSchema.Type)["options"],
   text: string
 ) => {
-  const wanted = Arr.join(wordsOf(text), " ");
+  const wanted = phraseOf(text);
 
   const { begun, exact, others } = Arr.groupBy(options, ({ label }) => {
-    const words = Arr.join(wordsOf(label), " ");
+    const words = phraseOf(label);
 
     if (words === wanted) {
       return "exact";
@@ -163,6 +164,8 @@ export const filterOptions = (
     readonly text: string;
   }
 ) => {
+  const fits = isMatch(text);
+
   const fitting = Arr.filter(
     labelled(
       arrangeFlags(known, question).optionsOf(filter),
@@ -170,7 +173,7 @@ export const filterOptions = (
         ? (tag) => tag
         : maintainerLabel(known, question.language)
     ),
-    (option) => isNobody(option) || isMatch(option.label, text)
+    (option) => isNobody(option) || fits(option.label)
   );
 
   const { exact, others } = isSearch(text)

@@ -1,8 +1,10 @@
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
+import * as Option from "effect/Option";
 import * as Str from "effect/String";
+import * as Struct from "effect/Struct";
 
-import { hasWord, plain, wordsOf } from "./search.ts";
+import { findersOf, plain } from "./search.ts";
 import type { Flag } from "./serving.ts";
 import { isOnAndOff } from "./variants.ts";
 
@@ -12,28 +14,66 @@ export interface Searchable {
   readonly maintainer: string;
 }
 
-const begins = (texts: readonly string[], word: string) =>
-  Arr.some(texts, (text) => Str.includes(` ${word}`)(` ${text}`));
+/** A text in its `plain` form, with one space between its words. */
+export const phraseOf = Fn.flow(plain, Str.trim, Str.replaceAll(/\s+/gu, " "));
 
-const every = (
-  words: readonly string[],
-  test: (texts: readonly string[], word: string) => boolean,
-  texts: readonly string[]
-) => Arr.every(words, (word) => test(texts, word));
+const begins = (text: string, word: string) =>
+  Str.startsWith(word)(text) || Str.includes(` ${word}`)(text);
 
 const variantsOf = (flag: Flag) =>
   isOnAndOff(flag) ? [] : Arr.map(flag.variants, ({ id }) => id);
 
-const plainTextsOf = Fn.memoize((flag: Flag) => {
-  const name = plain(flag.name);
-
-  return {
-    name,
-    beside: Arr.map([...flag.tags, ...variantsOf(flag)], (text) => plain(text)),
-    description: plain(flag.description),
-    title: [name, plain(flag.key)],
-  };
+const plainPlace = <Kind extends string>(kind: Kind, text: string) => ({
+  kind,
+  text,
+  plainText: plain(text),
 });
+
+const placesIn = Fn.memoize((flag: Flag) => ({
+  beside: [
+    ...Arr.map(flag.tags, (tag) => plainPlace("tag", tag)),
+    ...Arr.map(variantsOf(flag), (id) => plainPlace("variant", id)),
+  ],
+  description: plainPlace("description", flag.description),
+  title: [plain(flag.name), plain(flag.key)] as const,
+}));
+
+const personIn = Fn.memoize(({ maintainer }: Searchable) =>
+  plainPlace("maintainer", maintainer)
+);
+
+const wordRank = (
+  row: Searchable,
+  { isIn, word }: ReturnType<typeof findersOf>[number]
+) => {
+  const { beside, description, title } = placesIn(row.flag);
+  const [name, key] = title;
+
+  return Arr.findFirstIndex(
+    [
+      () => begins(name, word),
+      () => begins(key, word),
+      () => isIn(name) || isIn(key),
+      () =>
+        Arr.some(beside, ({ plainText }) => isIn(plainText)) ||
+        isIn(personIn(row).plainText),
+      () => isIn(description.plainText),
+    ],
+    (isMatch) => isMatch()
+  );
+};
+
+const firstWordRank = 2;
+
+const worstRank = (
+  row: Searchable,
+  finders: readonly Parameters<typeof wordRank>[1][]
+) =>
+  Arr.reduce(finders, Option.some(0), (rank, finder) =>
+    Option.flatMap(rank, (worst) =>
+      Option.map(wordRank(row, finder), (own) => Math.max(worst, own))
+    )
+  );
 
 /**
  * How well a flag fits a search, 0 for the best. Every word has to be somewhere in the flag, in any
@@ -43,50 +83,43 @@ const plainTextsOf = Fn.memoize((flag: Flag) => {
  * then tags, variants and the maintainer, and the description comes last.
  */
 export const rankOf = (query: string) => {
-  const words = wordsOf(query);
-  const whole = Arr.join(words, " ");
+  const phrase = phraseOf(query);
+  const finders = findersOf(query);
 
-  return ({ flag, maintainer }: Searchable) => {
-    const { beside, description, name, title } = plainTextsOf(flag);
-    const near = [...title, ...beside, plain(maintainer)];
+  return (row: Searchable) => {
+    const { title } = placesIn(row.flag);
 
-    return Arr.findFirstIndex(
-      [
-        () => Arr.contains(title, whole),
-        () => Arr.some(title, Str.startsWith(whole)),
-        () => every(words, begins, [name]),
-        () => every(words, begins, title),
-        () => every(words, hasWord, title),
-        () => every(words, hasWord, near),
-        () => every(words, hasWord, [...near, description]),
-      ],
-      (isMatch) => isMatch()
-    );
+    if (Arr.contains(title, phrase)) {
+      return Option.some(0);
+    }
+
+    if (Arr.some(title, Str.startsWith(phrase))) {
+      return Option.some(1);
+    }
+
+    return Option.map(worstRank(row, finders), (rank) => rank + firstWordRank);
   };
 };
 
-/** Where the words of a search are that are neither in the name nor in the key of the flag. */
-export const reasonsOf = ({ flag, maintainer }: Searchable, query: string) => {
-  const { title } = plainTextsOf(flag);
+/** Finds where the words of a search are that are neither in the name nor in the key of a flag. */
+export const reasonsOf = (query: string) => {
+  const finders = findersOf(query);
 
-  const places = [
-    ...Arr.map(flag.tags, (text) => ({ kind: "tag" as const, text })),
-    ...Arr.map(variantsOf(flag), (text) => ({
-      kind: "variant" as const,
-      text,
-    })),
-    { kind: "maintainer" as const, text: maintainer },
-    { kind: "description" as const, text: flag.description },
-  ];
+  return (row: Searchable) => {
+    const { beside, description, title } = placesIn(row.flag);
+    const [name, key] = title;
 
-  return Arr.dedupeWith(
-    Arr.getSomes(
-      Arr.map(
-        Arr.filter(wordsOf(query), (word) => !hasWord(title, word)),
-        (word) =>
-          Arr.findFirst(places, ({ text }) => hasWord([plain(text)], word))
-      )
-    ),
-    (one, other) => one.kind === other.kind
-  );
+    const places = [...beside, personIn(row), description];
+
+    return Fn.pipe(
+      finders,
+      Arr.filter(({ isIn }) => !isIn(name) && !isIn(key)),
+      Arr.map(({ isIn }) =>
+        Arr.findFirst(places, ({ plainText }) => isIn(plainText))
+      ),
+      Arr.getSomes,
+      Arr.dedupeWith((one, other) => one.kind === other.kind),
+      Arr.map(Struct.pick(["kind", "text"]))
+    );
+  };
 };

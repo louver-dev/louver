@@ -23,11 +23,7 @@ export const highlight = (text: string, query: string) => {
   );
 
   const hits = HashSet.fromIterable(
-    Arr.flatMap(words, (word) =>
-      Arr.flatMap(placesOf(flat, word), (at) =>
-        owners.slice(at, at + word.length)
-      )
-    )
+    Arr.flatMap(placesOf(flat, query), ([from, to]) => owners.slice(from, to))
   );
 
   return Fn.pipe(

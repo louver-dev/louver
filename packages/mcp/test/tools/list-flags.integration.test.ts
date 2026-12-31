@@ -93,6 +93,21 @@ it.live("the list has what the assistant needs to choose a flag", () =>
   }).pipe(Effect.scoped, Effect.provide(WithFixedTimes))
 );
 
+it.live("the server refuses a search that is too long", () =>
+  Effect.gen(function* () {
+    const { call } = yield* connect("viewer");
+
+    const answer = yield* call("list_flags", {
+      project: "shop",
+      search: Str.repeat(1001)("a"),
+    });
+
+    assert.hasAllKeys(answer, ["refused"]);
+
+    assert.include(answer.refused, "at most 1000");
+  }).pipe(Effect.scoped, Effect.provide(App))
+);
+
 it.live("the assistant learns that a list does not show every flag", () =>
   Effect.gen(function* () {
     const { call } = yield* connect("editor");

@@ -24,6 +24,11 @@ const checkout = flagNamed("New checkout", {
   tags: ["Billing"],
 });
 
+const colours = [
+  { id: "blue", value: "blue" },
+  { id: "green", value: "green" },
+] as const;
+
 const finds = (query: string) => Option.isSome(rankOf(query)(checkout));
 
 const WordSchema = Schema.String.check(Schema.isPattern(/^[a-zäöü]{3,8}$/u));
@@ -71,6 +76,22 @@ describe(rankOf, () => {
       })
   );
 
+  it("puts the exact name first when it has more words than count", () => {
+    const words = Arr.join(
+      Arr.makeBy(10, (index) => `word${index}`),
+      " "
+    );
+
+    const rank = rankOf(`${words} last`);
+
+    const ranks = Arr.map(
+      [`${words} last`, `${words} other`, "word0 last"],
+      (name) => Option.getOrNull(rank(flagNamed(name)))
+    );
+
+    expect(ranks).toStrictEqual([0, 2, null]);
+  });
+
   it("puts a better place before a worse one", () => {
     const names = [
       flagNamed("Cart"),
@@ -89,13 +110,70 @@ describe(rankOf, () => {
     expect(ranks).toStrictEqual(Arr.sortBy(Order.Number)(ranks));
   });
 
+  it("puts the name first that repeats a word like the search", () => {
+    const names = [flagNamed("Beta beta"), flagNamed("Beta")];
+
+    expect(Arr.map(names, rankOf("beta beta"))).toStrictEqual([
+      Option.some(0),
+      Option.some(2),
+    ]);
+  });
+
+  it("counts the worst place of all words, in any order", () => {
+    const ranks = Arr.map(
+      ["checkout", "new billing", "billing new", "four new", "new four"],
+      (query) => rankOf(query)(checkout)
+    );
+
+    expect(ranks).toStrictEqual(
+      Arr.map([2, 5, 5, 6, 6], (rank) => Option.some(rank))
+    );
+  });
+
+  it("puts the exact name first when the search has more spaces", () => {
+    expect(rankOf(" new  checkout ")(checkout)).toStrictEqual(Option.some(0));
+  });
+
+  it("puts the maintainer before the description", () => {
+    const names = [
+      flagNamed("Shop"),
+      {
+        ...flagNamed("Shop", {
+          description: DescriptionSchema.make("From Jonas"),
+        }),
+        maintainer: "Lena",
+      },
+    ];
+
+    expect(Arr.map(names, rankOf("jonas"))).toStrictEqual([
+      Option.some(5),
+      Option.some(6),
+    ]);
+  });
+
+  it("finds a flag by its variants, but not by the ones of on and off", () => {
+    const names = [flagNamed("Shop", { variants: colours }), checkout];
+
+    expect(Arr.map(names, rankOf("green"))).toStrictEqual([
+      Option.some(5),
+      Option.none(),
+    ]);
+
+    expect(rankOf("off")(checkout)).toStrictEqual(Option.none());
+  });
+
+  it("does not read two tags as one word", () => {
+    const flag = flagNamed("Shop", { tags: ["check", "out"] });
+
+    expect(rankOf("checkout")(flag)).toStrictEqual(Option.none());
+  });
+
   it.each([
     { isHit: true, query: "ne ch" },
     { isHit: false, query: "ew" },
     { isHit: true, query: "eck" },
     { isHit: true, query: "ozturk bill" },
     { isHit: false, query: "checkout apple" },
-    { isHit: false, query: "off" },
     { isHit: true, query: " " },
   ])("finds the flag with $query: $isHit", ({ isHit, query }) => {
     expect(finds(query)).toBe(isHit);
@@ -104,10 +182,22 @@ describe(rankOf, () => {
 
 describe(reasonsOf, () => {
   it("names each place outside of the name and the key once", () => {
-    expect(reasonsOf(checkout, "new bill billing jonas four")).toStrictEqual([
+    expect(reasonsOf("new bill billing jonas four")(checkout)).toStrictEqual([
       { kind: "tag", text: "Billing" },
       { kind: "maintainer", text: "Jonas Öztürk" },
       { kind: "description", text: "One page instead of four" },
+    ]);
+  });
+
+  it("names a variant, and the maintainer before the description", () => {
+    const flag = flagNamed("Shop", {
+      description: DescriptionSchema.make("Green, from Jonas"),
+      variants: colours,
+    });
+
+    expect(reasonsOf("green jonas")(flag)).toStrictEqual([
+      { kind: "variant", text: "green" },
+      { kind: "maintainer", text: "Jonas Öztürk" },
     ]);
   });
 });

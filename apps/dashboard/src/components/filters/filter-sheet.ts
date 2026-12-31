@@ -40,6 +40,15 @@ const FacetSearch = <M, F extends string>(
     })
   );
 
+const itemsFor = <Item extends { readonly label: string }>(
+  items: readonly Item[],
+  query = ""
+) => {
+  const fits = isMatch(query);
+
+  return Arr.filter(items, ({ label }) => fits(label));
+};
+
 const SheetFacet = <M, F extends string, S extends View.Content<M> = never>(
   html: Html.H<M>,
   facet: Facet<F, S>,
@@ -50,9 +59,7 @@ const SheetFacet = <M, F extends string, S extends View.Content<M> = never>(
   const hasSearch = more !== undefined || query !== undefined;
   const none = more?.none ?? options.i18n.text("flags.filter.none");
 
-  const items = Arr.filter(facet.items, ({ label }) =>
-    isMatch(label, query ?? "")
-  );
+  const items = itemsFor(facet.items, query);
 
   return html.div
     .key(filter)
