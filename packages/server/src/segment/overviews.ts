@@ -27,6 +27,12 @@ export class SegmentOverviews extends Context.Service<
   );
 }
 
+/** The ids of the people that the overview of a segment mentions: the last person who changed it in each environment. */
+export const peopleInSegment = ({
+  environments,
+}: Pick<SegmentOverview, "environments">) =>
+  Arr.map(environments, ({ lastChange }) => lastChange?.actorId);
+
 /** A segment with only the number of the flags that use it. */
 export const listedSegment = Fn.memoize(
   ({ environments, uses, ...segment }: SegmentOverview) => {

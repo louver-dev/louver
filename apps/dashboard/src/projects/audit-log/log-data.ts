@@ -8,7 +8,6 @@ import type * as Query from "effect/ui/Query";
 import { loadStatus } from "#dashboard/components/page-state/load.ts";
 import type { LogSearch } from "#dashboard/domain/log-search.ts";
 import type { ListEnvironments } from "#dashboard/projects/queries/project/list-environments.ts";
-import type { ListPeople } from "#dashboard/projects/queries/project/list-people.ts";
 import type { ListProjects } from "#dashboard/projects/queries/project/list-projects.ts";
 
 import { directoryOf } from "./directory.ts";
@@ -19,7 +18,6 @@ import type { Entries } from "./loaded-entries.ts";
 export interface LogQueries {
   readonly entries: Entries;
   readonly environments: Query.Result<typeof ListEnvironments>;
-  readonly people: Query.Result<typeof ListPeople>;
   readonly projects: Query.Result<typeof ListProjects>;
 }
 
@@ -51,14 +49,14 @@ export const isWithoutEntry = (
 
 /** The status of the log. While `isBusy`, the entries are still those of the last `search`, so an empty list says nothing about this one. */
 export const logStatus = (
-  queries: Pick<LogQueries, "entries" | "environments" | "people">,
+  queries: Pick<LogQueries, "entries" | "environments">,
   options: {
     readonly isBusy: boolean;
     readonly project: typeof ProjectSchema.Type | undefined;
     readonly search: LogSearch;
   }
 ) => {
-  const { entries, environments, people } = queries;
+  const { entries, environments } = queries;
   const { isBusy, project, search } = options;
 
   if (isWithoutHit(search, environments)) {
@@ -70,33 +68,25 @@ export const logStatus = (
   }
 
   return project === undefined
-    ? loadStatus(people, entries)
-    : loadStatus(environments, people, entries);
+    ? loadStatus(entries)
+    : loadStatus(environments, entries);
 };
 
-/** Finds what the entries are about, with the people and projects that have loaded so far. */
-export const knownIn = (
-  queries: Pick<LogQueries, "entries" | "people" | "projects">
-) =>
+/** Finds what the entries are about, with the projects that have loaded so far. */
+export const knownIn = (queries: Pick<LogQueries, "entries" | "projects">) =>
   directoryOf({
     entries: itemsOf(queries.entries),
-    people: queries.people,
     projects: AsyncResult.value(queries.projects).pipe(
       Option.getOrElse(() => [])
     ),
   });
 
-/** Whether an entry is about a person or a project that is not in the lists, although they have loaded. */
+/** Whether an entry is about a project that is not in the list. */
 export const isIncomplete = (queries: Parameters<typeof knownIn>[0]) => {
   const directory = knownIn(queries);
 
   return Fn.pipe(
     itemsOf(queries.entries),
-    Arr.some((entry) =>
-      Arr.some(
-        ["actor", "project", "user"] as const,
-        (kind) => directory(entry)[kind].state === "gone"
-      )
-    )
+    Arr.some((entry) => directory(entry).project.state === "gone")
   );
 };

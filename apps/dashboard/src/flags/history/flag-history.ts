@@ -21,7 +21,10 @@ import { PageState } from "#dashboard/components/page-state/page-state.ts";
 import { VersionPropsSchema } from "#dashboard/flag-config/drafts/owner.ts";
 import { startConfig } from "#dashboard/flag-config/start-config.ts";
 import { revisionNames } from "#dashboard/flags/history/revision-names.ts";
-import { ListRevisions } from "#dashboard/flags/queries/list-revisions.ts";
+import {
+  ListRevisions,
+  savedBy,
+} from "#dashboard/flags/queries/list-revisions.ts";
 import { nameOf } from "#dashboard/projects/name-of.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
@@ -150,7 +153,7 @@ export const historyOf = (options: {
       PressedRetry: (state) => state.run(RetryHistory.make()),
     },
     view: (html, { firstOlder }) => {
-      const { canEdit, current, environment, flag, people } = html.props;
+      const { canEdit, current, environment, flag } = html.props;
       const { route } = html.props;
       const { revision: linked } = route.search;
       const { revisions } = html.queries;
@@ -207,7 +210,7 @@ export const historyOf = (options: {
                     canEdit && version.revision !== current.revision
                       ? Message.PressedRestore({ config: version.config })
                       : undefined,
-                  personOf: nameOf(people, i18n),
+                  personOf: nameOf(savedBy([version]), i18n),
                   revision: version,
                   titleRef:
                     version.revision === firstOlder ? FirstOlder : undefined,

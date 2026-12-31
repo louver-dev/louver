@@ -1,4 +1,3 @@
-import type { FlagRevisionSchema } from "@louver/contracts/flag/config";
 import { CurrentConfigSchema } from "@louver/contracts/flag/config";
 import { Button } from "@louver/ui/button";
 import * as Arr from "effect/Array";
@@ -15,7 +14,11 @@ import { changesBetween } from "#dashboard/flag-config/config-changes.ts";
 import { DraftPropsSchema } from "#dashboard/flag-config/drafts/owner.ts";
 import { changeWords } from "#dashboard/flags/change-words.ts";
 import { ChangeList } from "#dashboard/flags/history/change-list.ts";
-import { ListRevisions } from "#dashboard/flags/queries/list-revisions.ts";
+import {
+  ListRevisions,
+  savedBy,
+} from "#dashboard/flags/queries/list-revisions.ts";
+import type { Revision } from "#dashboard/flags/queries/list-revisions.ts";
 import { nameOf, segmentNameOf } from "#dashboard/projects/name-of.ts";
 import { editorTexts } from "#dashboard/texts/areas/editor/editor-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
@@ -80,18 +83,22 @@ export const OutdatedDraft = Html.component({
     TookOverDraft: (state) => state.emit(Events.TookOverDraft()),
   },
   view: (html) => {
-    const { base, current, flag, isSaving, people, segments } = html.props;
+    const { base, current, flag, isSaving, segments } = html.props;
     const { i18n } = html.reads;
 
-    const personOf = nameOf(people, i18n);
-
-    const names = html.queries.revisions.pipe(
+    const newer = html.queries.revisions.pipe(
       AsyncResult.value,
       Option.map(({ items }) => items),
       Option.filter((items) => namesEverybody(items, base)),
-      Option.getOrElse(Arr.empty<typeof FlagRevisionSchema.Type>),
+      Option.getOrElse(Arr.empty<Revision>),
       Arr.take(enoughRevisions),
-      Arr.filter(({ revision }) => revision > base.revision),
+      Arr.filter(({ revision }) => revision > base.revision)
+    );
+
+    const personOf = nameOf(savedBy(newer), i18n);
+
+    const names = Fn.pipe(
+      newer,
       Arr.flatMap(({ actorId }) => Arr.fromNullishOr(actorId)),
       Arr.dedupe,
       Arr.map((userId) => personOf(userId))

@@ -3,13 +3,15 @@ import * as Struct from "effect/Struct";
 
 import { EnvironmentIdSchema, ProjectIdSchema } from "#contracts/id.ts";
 import { KeySchema } from "#contracts/key.ts";
+import { MentionedPeopleSchema } from "#contracts/user/person-name.ts";
 
 import { ListedSegmentSchema } from "./listed.ts";
 import { ProjectSegmentSchema } from "./segment.ts";
 
-/** A segment that somebody asked for by its key. The `digest` names what is in it, and `version` the state of the project that it is from. */
+/** A segment that somebody asked for by its key. `people` are the last person who changed it in each environment. The `digest` names all of that, and `version` the state of the project that it is from. */
 export const FoundSegmentSchema = Schema.TaggedStruct("Segment", {
   digest: Schema.String,
+  people: MentionedPeopleSchema,
   segment: ListedSegmentSchema,
   version: Schema.String,
 });

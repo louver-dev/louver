@@ -76,6 +76,28 @@ layer(pageAt(""))("the filters of the audit log", (it) => {
   );
 });
 
+layer(pageAt(""))("the filters of the audit log on a phone", (it) => {
+  it.effect("have the people in one sheet", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.click(role("button", { name: "Filter" }));
+
+      yield* app.expect(role("checkbox", { name: "Jonas Öztürk" })).toExist();
+    })
+  );
+});
+
+layer(pageAt("?person=jonas"))("a link to the changes of one person", (it) => {
+  it.effect("has their name in the filter", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.expect(filter("Person, Jonas Öztürk")).toExist();
+    })
+  );
+});
+
 layer(pageAt("?env=deleted-long-ago"))("a filter without a hit", (it) => {
   it.effect("shows no change until the person removes it", () =>
     Effect.gen(function* () {

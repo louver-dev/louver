@@ -32,7 +32,6 @@ describe("the question about one thing", () => {
           waiting,
         }),
         now: AsyncResult.initial(),
-        people: AsyncResult.initial(),
         version: AsyncResult.initial(),
       },
     });

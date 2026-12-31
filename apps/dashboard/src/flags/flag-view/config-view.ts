@@ -1,4 +1,5 @@
 import { EvaluationContextSchema } from "@louver/contracts/ruleset/context";
+import { MentionedPeopleSchema } from "@louver/contracts/user/person-name";
 import * as Arr from "effect/Array";
 import * as Num from "effect/Number";
 import * as Option from "effect/Option";
@@ -38,7 +39,11 @@ export const ConfigView = Html.component({
     retries: Schema.Natural,
   }),
   name: "ConfigView",
-  props: ConfigPropsSchema,
+  props: Schema.Struct({
+    ...ConfigPropsSchema.fields,
+    /** The people that the flag mentions. */
+    people: MentionedPeopleSchema,
+  }),
   queries: { segmentConfigs: usedSegmentConfigs },
   reads: { drafts: Drafts, i18n: Texts },
 }).make({
@@ -68,13 +73,13 @@ export const ConfigView = Html.component({
       }),
   },
   view: (html, { decidingRow, question, retries }) => {
-    const { current, flag, people, place, route } = html.props;
-    const { segments, segmentsFailed } = html.props;
+    const { people, ...parts } = html.props;
+    const { current, flag, place, route, segments, segmentsFailed } = parts;
     const { drafts, i18n } = html.reads;
 
     return ConfigParts(html, {
       props: {
-        ...html.props,
+        ...parts,
         decidingRow,
         used: checkFields(
           current.config,

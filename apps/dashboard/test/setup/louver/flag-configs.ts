@@ -9,7 +9,6 @@ import type { FlagConfig } from "@louver/core/ruleset/flag";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as SubscriptionRef from "effect/SubscriptionRef";
@@ -19,7 +18,7 @@ import { jonas, kiosk, lena, production } from "#test/setup/kiosk.ts";
 import type { HandlersOf } from "./calls.ts";
 import { listHandlers } from "./flags.ts";
 import type { ListStart } from "./flags.ts";
-import { liveRoute } from "./live-server.ts";
+import { historyPage, liveRoute } from "./live-server.ts";
 import type { Flags } from "./live-server.ts";
 import { startSegments } from "./segments/segments.ts";
 import type { SegmentsStart } from "./segments/segments.ts";
@@ -164,12 +163,9 @@ export const startFlags = Effect.fnUntraced(function* (
     "flags.history": ({ before = Infinity }) =>
       Effect.gen(function* () {
         const all = yield* Ref.get(revisions);
+        const names = yield* around.names;
 
-        return Fn.pipe(
-          Arr.filter(all, ({ revision }) => revision < before),
-          Arr.reverse,
-          Arr.take(start.pageSize ?? 20)
-        );
+        return historyPage(names, all, { before, size: start.pageSize ?? 20 });
       }),
     "flags.saveConfig": Effect.fnUntraced(function* ({
       config,

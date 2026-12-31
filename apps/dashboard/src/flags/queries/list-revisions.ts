@@ -4,6 +4,7 @@ import * as Effect from "effect/Effect";
 import * as Num from "effect/Number";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
 import * as Query from "effect/ui/Query";
 import * as UiRpc from "effect/ui/UiRpc";
 
@@ -20,6 +21,17 @@ const { error: segmentError } = UiRpc.schemas({
   group: ManagementRpcs,
   tag: "segments.history",
 });
+
+/** A saved configuration with the name of the person who saved it. */
+export type Revision = (typeof success.Type)[number];
+
+/** The people who saved these `revisions`. Somebody whom an owner removed is missing. */
+export const savedBy = (revisions: readonly Revision[]) =>
+  Arr.flatMap(revisions, ({ actorId, actorName }) =>
+    actorId === null || actorName === undefined
+      ? []
+      : [{ id: actorId, name: actorName }]
+  );
 
 /**
  * The saved configurations of a flag or a segment in an environment, the newest first. They begin
@@ -57,14 +69,7 @@ export class ListRevisions extends Query.InfiniteService<ListRevisions>()(
             : UiRpc.wrap(
                 client["segments.history"]({ ...place, ...from })
               ).pipe(
-                Effect.map(
-                  Arr.map(({ actorId, config, createdAt, revision }) => ({
-                    actorId,
-                    createdAt,
-                    revision,
-                    config: configOfSegment(config),
-                  }))
-                )
+                Effect.map(Arr.map(Struct.evolve({ config: configOfSegment })))
               );
         }
     )

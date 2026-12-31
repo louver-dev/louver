@@ -16,7 +16,6 @@ import { PageState } from "#dashboard/components/page-state/page-state.ts";
 import { FocusIfLost } from "#dashboard/components/page/focus-next.ts";
 import { LogSearchSchema } from "#dashboard/domain/log-search.ts";
 import { ListEnvironments } from "#dashboard/projects/queries/project/list-environments.ts";
-import { ListPeople } from "#dashboard/projects/queries/project/list-people.ts";
 import { ListProjects } from "#dashboard/projects/queries/project/list-projects.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
@@ -52,11 +51,10 @@ const MoreButton = Html.ref("OlderEntries", "button");
 const RetryEntries = loadAgain(
   "projects/RetryEntries",
   ListEntries,
-  ListEnvironments,
-  ListPeople
+  ListEnvironments
 );
 
-const LoadNames = loadAgain("projects/LoadNames", ListPeople, ListProjects);
+const LoadProjects = loadAgain("projects/LoadProjects", ListProjects);
 
 const EntryIdSchema = Schema.Option(AuditRecordIdSchema);
 
@@ -65,7 +63,7 @@ const ModelSchema = Schema.Struct({
   isOnMore: Schema.Boolean,
   lastBeforeMore: EntryIdSchema,
   marked: EntryIdSchema,
-  namesLoadedFor: EntryIdSchema,
+  projectsLoadedFor: EntryIdSchema,
   newestShown: EntryIdSchema,
 });
 
@@ -74,7 +72,7 @@ const start: typeof ModelSchema.Type = {
   isOnMore: false,
   lastBeforeMore: Option.none(),
   marked: Option.none(),
-  namesLoadedFor: Option.none(),
+  projectsLoadedFor: Option.none(),
   newestShown: Option.none(),
 };
 
@@ -118,7 +116,6 @@ const Definition = Html.component({
       args: ({ props: { project } }) => project && { projectId: project.id },
       query: ListEnvironments,
     },
-    people: { args: () => ({}), query: ListPeople },
     projects: { args: () => ({}), query: ListProjects },
   },
   reads: { i18n: Texts },
@@ -171,9 +168,9 @@ const showArrived = Definition.update("ArrivedEntries", (state) => {
     newestShown: (shown) => Option.orElse(shown, () => newest),
   });
 
-  return !Equal.equals(newest, state.model.namesLoadedFor) &&
+  return !Equal.equals(newest, state.model.projectsLoadedFor) &&
     isIncomplete(state.queries)
-    ? arrived.evolve({ namesLoadedFor: newest }).run(LoadNames.make())
+    ? arrived.evolve({ projectsLoadedFor: newest }).run(LoadProjects.make())
     : arrived;
 });
 

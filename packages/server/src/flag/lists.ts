@@ -10,7 +10,6 @@ import type { FlagQuestionSchema } from "@louver/contracts/flag/list/question";
 import { hitsOf } from "@louver/contracts/flag/list/search-hits";
 import type { SamePageSchema } from "@louver/contracts/list/answer";
 import type { ProjectNotFound } from "@louver/contracts/project/project";
-import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
@@ -22,6 +21,7 @@ import { listMemory } from "#server/watch/list-memory.ts";
 import { namedItems } from "#server/watch/named-items.ts";
 
 import { existingPlaces } from "./existing.ts";
+import { peopleInFlag } from "./overview.ts";
 import { FlagOverviews, visibleOverviewReader } from "./overviews.ts";
 
 const ShownSchema = Schema.Struct(
@@ -68,13 +68,7 @@ export class FlagLists extends Context.Service<
 
       const lists = yield* listMemory({
         pageOf,
-        latest: yield* namedItems(
-          overviews,
-          ({ environments, maintainerId }) => [
-            maintainerId,
-            ...Arr.map(environments, ({ lastChange }) => lastChange?.actorId),
-          ]
-        ),
+        latest: yield* namedItems(overviews, peopleInFlag),
         shown: ShownSchema,
       });
 

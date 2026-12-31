@@ -6,6 +6,8 @@ import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
 import * as Router from "effect/ui/Router";
 
+import { ListRevisions } from "#dashboard/flags/queries/list-revisions.ts";
+import { ListEntries } from "#dashboard/projects/audit-log/list-entries.ts";
 import { staleFlags } from "#dashboard/projects/queries/flags/list-flags.ts";
 import { ListMembers } from "#dashboard/projects/queries/project/list-members.ts";
 import { ListPeople } from "#dashboard/projects/queries/project/list-people.ts";
@@ -32,8 +34,10 @@ export class ChangeUser extends Command.Service<ChangeUser>()(
     group: ["change"],
     invalidates: ({ isOwn }) => [
       ListUsers,
+      ListEntries,
       ListMembers,
       ListPeople,
+      ListRevisions,
       ...staleFlags(),
       ...(isOwn ? [GetCurrentUser, ListProjects] : []),
     ],

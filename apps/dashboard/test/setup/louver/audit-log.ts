@@ -97,7 +97,7 @@ const pageOf = (
     )
   );
 
-/** The environments, flags and segments that exist. */
+/** The environments, flags, segments and people that exist. */
 export type Existing = Effect.Effect<Parameters<typeof namedRecord>[1]>;
 
 /** The handlers for the audit log, which read `log` at every request. Its entries have the names of what is `existing`. */

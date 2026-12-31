@@ -13,6 +13,7 @@ import * as Layer from "effect/Layer";
 
 import { itemByKey } from "#server/watch/visible-items.ts";
 
+import { peopleInFlag } from "./overview.ts";
 import type { FlagOverview } from "./overview.ts";
 import { FlagOverviews, visibleOverviewReader } from "./overviews.ts";
 
@@ -20,7 +21,7 @@ import { FlagOverviews, visibleOverviewReader } from "./overviews.ts";
 export class FlagLookup extends Context.Service<
   FlagLookup,
   {
-    /** The flag with a key, in every environment, or that the project has none. Pass the digest of the flag that you have as `known`, and you get `Same` if it is still right. */
+    /** The flag with a key, in every environment and with the names of the people in it, or that the project has none. Pass the digest of the flag that you have as `known`, and you get `Same` if it is still right. */
     readonly byKey: (question: {
       readonly key: EntityKey;
       readonly known?: string;
@@ -44,6 +45,7 @@ export class FlagLookup extends Context.Service<
 
       const byKey = yield* itemByKey({
         found: (flag, about) => FoundFlagSchema.make({ ...about, flag }),
+        idsIn: peopleInFlag,
         none: (about) => NoFlagSchema.make(about),
         read: overviewOf,
         shown: FlagOverviewSchema,

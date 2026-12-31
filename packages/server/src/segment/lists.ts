@@ -31,7 +31,11 @@ import { listMemory } from "#server/watch/list-memory.ts";
 import { namedItems } from "#server/watch/named-items.ts";
 import { itemByKey, visibleItems } from "#server/watch/visible-items.ts";
 
-import { SegmentOverviews, listedSegment } from "./overviews.ts";
+import {
+  SegmentOverviews,
+  listedSegment,
+  peopleInSegment,
+} from "./overviews.ts";
 
 const ShownSchema = Schema.Struct(
   Struct.omit(SegmentPageSchema.fields, ["_tag", "digest", "version"])
@@ -51,7 +55,7 @@ export class SegmentLists extends Context.Service<
       typeof SegmentPageSchema.Type | typeof SamePageSchema.Type,
       ProjectNotFound
     >;
-    /** The segment with a key, in every environment, or that the project has none. Pass the digest of the segment that you have as `known`, and you get `Same` if it is still right. */
+    /** The segment with a key, in every environment and with the names of the people in it, or that the project has none. Pass the digest of the segment that you have as `known`, and you get `Same` if it is still right. */
     readonly byKey: (question: {
       readonly key: EntityKey;
       readonly known?: string;
@@ -85,9 +89,7 @@ export class SegmentLists extends Context.Service<
       const overviews = yield* SegmentOverviews;
 
       const lists = yield* listMemory({
-        latest: yield* namedItems(overviews, ({ environments: places }) =>
-          Arr.map(places, ({ lastChange }) => lastChange?.actorId)
-        ),
+        latest: yield* namedItems(overviews, peopleInSegment),
         pageOf: segmentPageOf,
         shown: ShownSchema,
       });
@@ -98,6 +100,7 @@ export class SegmentLists extends Context.Service<
         read,
         found: (segment, about) =>
           FoundSegmentSchema.make({ ...about, segment }),
+        idsIn: peopleInSegment,
         none: (about) => NoSegmentSchema.make(about),
         shown: ListedSegmentSchema,
         shownOf: listedSegment,

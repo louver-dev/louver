@@ -88,7 +88,6 @@ export const SegmentView = Html.component({
           key: `${segment.id} ${environment.id}`,
           props: {
             environment,
-            people,
             route,
             segment,
             user,

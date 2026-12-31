@@ -2,6 +2,7 @@ import type { ProjectSchema } from "@louver/contracts/project/project";
 import { WrongSetupCode } from "@louver/contracts/user/setup";
 import { Authenticated } from "@louver/rpc/authenticated";
 import { CurrentUser } from "@louver/rpc/current-user";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
 import * as Layer from "effect/Layer";
@@ -18,6 +19,7 @@ import { dashboardCalls } from "#test/setup/louver/calls.ts";
 import { consentRoutes } from "#test/setup/louver/consent.ts";
 import { startFlags } from "#test/setup/louver/flag-configs.ts";
 import type { FlagsStart } from "#test/setup/louver/flag-configs.ts";
+import { mentioned } from "#test/setup/louver/live-server.ts";
 import { startPeople, userListHandlers } from "#test/setup/louver/people.ts";
 import type { PeopleStart } from "#test/setup/louver/people.ts";
 import { startProjects } from "#test/setup/louver/projects.ts";
@@ -81,11 +83,15 @@ export const louverRoutes = (start: Start = {}) =>
       ...flags.handlers,
       ...logHandlers(
         start.log ?? logOf([]),
-        Effect.zipWith(
-          flags.existing,
-          settings.environments,
-          (existing, environment) => ({ ...existing, environment })
-        )
+        Effect.gen(function* () {
+          const names = yield* people.names;
+
+          return {
+            ...(yield* flags.existing),
+            environment: yield* settings.environments,
+            people: mentioned(names, Arr.fromIterable(names.keys())),
+          };
+        })
       ),
       ...people.handlers,
       ...projects,

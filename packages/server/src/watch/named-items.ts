@@ -8,13 +8,14 @@ import * as HashSet from "effect/HashSet";
 import * as Option from "effect/Option";
 
 import { UserNames } from "#server/audit/audit.ts";
+import type { MentionsOf } from "#server/audit/mentioned-people.ts";
 
 import type { ItemMemory } from "./remember-items.ts";
 
 /** Reads the items of a list and the names of the people in them, such as who changed them last. It is the `latest` of a `listMemory`. `idsIn` finds the people in an item. */
 export const namedItems = <Item, E>(
   { latest }: ItemMemory<Item, E>,
-  idsIn: (item: Item) => readonly (string | null | undefined)[]
+  idsIn: MentionsOf<Item>
 ) =>
   Effect.map(UserNames, (namesOf) => {
     const peopleOf = Fn.memoize((items: readonly Item[]) =>

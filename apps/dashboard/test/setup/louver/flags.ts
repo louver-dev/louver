@@ -24,7 +24,7 @@ import * as Option from "effect/Option";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
 import type { HandlersOf } from "./calls.ts";
-import { versionOf } from "./live-server.ts";
+import { mentionedIn, versionOf } from "./live-server.ts";
 import type { Flags, ProjectVersions } from "./live-server.ts";
 
 /** The key that another flag of the project has. */
@@ -121,11 +121,14 @@ export const listHandlers = (
           onNone: () => NoFlagSchema.make({ version }),
           onSome: (found) => {
             const flag = inEach(places, found);
-            const digest = String(Hash.hash(flag));
+
+            const people = mentionedIn(known.names, flag);
+
+            const digest = String(Hash.hash({ flag, people }));
 
             return digest === before
               ? SamePageSchema.make({ version })
-              : FoundFlagSchema.make({ digest, flag, version });
+              : FoundFlagSchema.make({ digest, flag, people, version });
           },
         }
       );

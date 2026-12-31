@@ -1,5 +1,6 @@
 import type { EnvironmentId, ProjectId } from "@louver/contracts/id";
 import type { EntityKey } from "@louver/contracts/key";
+import type { MentionedPeopleSchema } from "@louver/contracts/user/person-name";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
@@ -16,7 +17,6 @@ import {
   ListEnvironments,
   ofProject,
 } from "#dashboard/projects/queries/project/list-environments.ts";
-import { ListPeople } from "#dashboard/projects/queries/project/list-people.ts";
 import { WatchVersion } from "#dashboard/projects/queries/project/watch-version.ts";
 
 /** Something of a project that has a place in each environment, such as a flag. */
@@ -30,8 +30,14 @@ export type ItemArgs = Schema.Codec<
   unknown
 >;
 
-/** What the server answers then. The `version` is the one of the project. */
-export type ItemAnswer = Schema.Codec<{ readonly version: string }, unknown>;
+/** What the server answers then. The `version` is the one of the project, and `people` has the names in the thing, if there is one. */
+export type ItemAnswer = Schema.Codec<
+  {
+    readonly people?: typeof MentionedPeopleSchema.Type;
+    readonly version: string;
+  },
+  unknown
+>;
 
 /** Why it did not answer. */
 export type ItemFailure = Schema.Codec<{ readonly _tag: string }, unknown>;
@@ -84,7 +90,6 @@ export const loadedItem = <
     readonly environments: Query.Result<typeof ListEnvironments>;
     readonly item: AsyncResult.AsyncResult<Answer["Type"], Failure["Type"]>;
     readonly now: Query.Result<typeof CurrentTime>;
-    readonly people: Query.Result<typeof ListPeople>;
     readonly version: Query.Result<typeof WatchVersion>;
   }
 
@@ -119,7 +124,6 @@ export const loadedItem = <
         restore: false as const,
       },
       now: { onChange, args: () => ({}), query: CurrentTime },
-      people: { args: () => ({}), query: ListPeople },
       version: {
         args: ofProject,
         query: WatchVersion,
@@ -127,7 +131,7 @@ export const loadedItem = <
       },
     }),
     read: ({ model: { own }, queries }: Page) => {
-      const { environments, item, now, people, version } = queries;
+      const { environments, item, now, version } = queries;
 
       const answer = AsyncResult.value(item).pipe(Option.orElse(() => own));
       const isKnown = Option.isSome(answer);
@@ -141,7 +145,10 @@ export const loadedItem = <
         isOld: isKnown && !isUnasked && (AsyncResult.isFailure(item) || isLost),
         item: Option.flatMap(answer, itemOf),
         itemStatus: item.waiting ? "loading" : loadStatus(asked),
-        people: AsyncResult.value(people).pipe(Option.getOrElse(() => [])),
+        people: answer.pipe(
+          Option.flatMapNullishOr(({ people }) => people),
+          Option.getOrElse(() => [])
+        ),
         status: around === "ready" && !isKnown ? loadStatus(item) : around,
       } as const;
     },

@@ -2,12 +2,10 @@ import type { AuditEventSchema } from "@louver/contracts/audit/event";
 import type { ProjectId } from "@louver/contracts/id";
 import type { EntityKey } from "@louver/contracts/key";
 import type { ProjectSchema } from "@louver/contracts/project/project";
-import type { OtherUserSchema } from "@louver/contracts/user/listed-user";
-import { thingsIn } from "@louver/rpc/named-record";
+import { peopleInRecord, thingsIn } from "@louver/rpc/named-record";
 import type { NamedRecordSchema } from "@louver/rpc/named-record";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
-import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Rec from "effect/Record";
 
 /** An entry of the log. */
@@ -15,8 +13,9 @@ export type AuditRecord = typeof NamedRecordSchema.Type;
 
 /**
  * What the dashboard knows about a thing in an entry. The `name` of a deleted thing is its key, and
- * the `name` of a removed person is their last name in the entries, if the log has it. `key` is for a link, so a deleted thing and a person have none. A person is
- * `unknown` until the list of people has loaded.
+ * the `name` of a removed person is their last name in the entries, if the log has it. `key` is for
+ * a link, so a deleted thing and a person have none. Something that the entry does not have is
+ * `unknown`.
  */
 export interface Found {
   readonly key: Option.Option<EntityKey>;
@@ -90,6 +89,21 @@ const lastNamesIn = (entries: readonly AuditRecord[]) =>
     ])
   );
 
+const namesIn = (entries: readonly AuditRecord[]) =>
+  new Map<string, string | undefined>(
+    Arr.flatMap(entries, (entry) => {
+      const { actor, user } = peopleInRecord(entry);
+
+      return Arr.flatMap(
+        [
+          [actor, entry.names.actor],
+          [user, entry.names.user],
+        ] as const,
+        ([id, name]) => (id === undefined ? [] : [[id, name] as const])
+      );
+    })
+  );
+
 const thingsOf = (entry: AuditRecord) => {
   const { event, names } = entry;
 
@@ -109,15 +123,12 @@ const thingsOf = (entry: AuditRecord) => {
  */
 export const directoryOf = (options: {
   readonly entries: readonly AuditRecord[];
-  readonly people: AsyncResult.AsyncResult<
-    readonly (typeof OtherUserSchema.Type)[],
-    unknown
-  >;
   readonly projects: readonly (typeof ProjectSchema.Type)[];
 }) => {
-  const { entries, people, projects } = options;
+  const { entries, projects } = options;
   const keys = keysIn(entries);
   const lastNames = lastNamesIn(entries);
+  const names = namesIn(entries);
 
   const things = new Map<string, AuditRecord["names"]["flag"]>(
     Arr.flatMap(entries, (entry) => thingsOf(entry))
@@ -143,20 +154,13 @@ export const directoryOf = (options: {
       : existing(thing);
   };
 
-  const personAt = (id: string) => {
-    const lastName = Option.fromUndefinedOr(lastNames.get(id));
-
-    return AsyncResult.value(people).pipe(
-      Option.map(Arr.findFirst((one) => one.id === id)),
+  const personAt = (id: string) =>
+    Option.fromUndefinedOr(names.get(id)).pipe(
       Option.match({
-        onNone: () => found("unknown", lastName),
-        onSome: Option.match({
-          onNone: () => found("gone", lastName),
-          onSome: ({ name }) => found("here", Option.some(name)),
-        }),
+        onNone: () => found("gone", Option.fromUndefinedOr(lastNames.get(id))),
+        onSome: (name) => found("here", Option.some(name)),
       })
     );
-  };
 
   return ({ actorId, event }: AuditRecord) => ({
     actor: actorId === null ? nothing : personAt(actorId),

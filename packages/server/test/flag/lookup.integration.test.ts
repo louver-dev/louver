@@ -1,9 +1,13 @@
 import { assert } from "@effect/vitest";
+import { Actor } from "@louver/server/actor";
+import { UserNames } from "@louver/server/audit";
 import { Flags } from "@louver/server/flags";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Predicate from "effect/Predicate";
+import * as Rec from "effect/Record";
+import * as Ref from "effect/Ref";
 import * as Struct from "effect/Struct";
 
 import { FlagLookup } from "#server/flag/lookup.ts";
@@ -79,6 +83,51 @@ onEachDatabase(WithFlag, (it) => {
 });
 
 onSqlite(WithFlag, (it) => {
+  it.effect("only a new name of somebody in the flag is a new state", () =>
+    Effect.gen(function* () {
+      const shop = yield* createShop;
+      const { flag, projectId } = shop;
+
+      yield* Effect.forEach(
+        [shop.inProduction, shop.inStaging],
+        (place) => serveFirst(place, "on"),
+        { concurrency: 1 }
+      ).pipe(Effect.provideService(Actor, "ann"));
+
+      const names = yield* Ref.make({ ann: "Ann", bob: "Bob" });
+
+      const WithNames = FlagLookup.layer.pipe(
+        Layer.provide(
+          Layer.succeed(UserNames, () =>
+            names.pipe(
+              Ref.get,
+              Effect.map((all) => new Map(Rec.toEntries(all)))
+            )
+          )
+        )
+      );
+
+      yield* Effect.gen(function* () {
+        const { byKey } = yield* FlagLookup;
+        const question = { key: flag.key, projectId };
+        const { digest: known, people } = yield* foundFlag(question);
+
+        yield* Ref.set(names, { ann: "Ann", bob: "Robert" });
+
+        const same = yield* byKey({ ...question, known });
+
+        yield* Ref.set(names, { ann: "Anna", bob: "Robert" });
+
+        const renamed = yield* foundFlag({ ...question, known });
+
+        assert.deepStrictEqual(
+          [people, same._tag, renamed.people],
+          [[{ id: "ann", name: "Ann" }], "Same", [{ id: "ann", name: "Anna" }]]
+        );
+      }).pipe(Effect.provide(WithNames, { local: true }));
+    })
+  );
+
   it.effect("nobody learns of a flag without access to the project", () =>
     Effect.gen(function* () {
       const { byKey, count } = yield* FlagLookup;

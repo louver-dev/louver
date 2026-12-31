@@ -3,6 +3,7 @@ import { ManagementRpcs } from "@louver/rpc/management";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
+import { namedRevisions } from "#server/audit/named-revisions.ts";
 import { Flags } from "#server/flag/flags.ts";
 import { FlagLists } from "#server/flag/lists.ts";
 import { FlagLookup } from "#server/flag/lookup.ts";
@@ -25,6 +26,7 @@ export const ManagementHandlers = ManagementRpcs.toLayer(
     const lists = yield* FlagLists;
     const lookup = yield* FlagLookup;
     const members = yield* Members;
+    const named = yield* namedRevisions;
     const projects = yield* Projects;
     const sdkKeys = yield* SdkKeys;
     const segments = yield* Segments;
@@ -48,7 +50,7 @@ export const ManagementHandlers = ManagementRpcs.toLayer(
       "flags.filterOptions": lists.options,
       "flags.get": flags.get,
       "flags.getConfig": flags.getConfig,
-      "flags.history": flags.history,
+      "flags.history": (place) => Effect.flatMap(flags.history(place), named),
       "flags.hits": lists.hits,
       "flags.page": lists.page,
       "flags.saveConfig": flags.saveConfig,
@@ -71,7 +73,8 @@ export const ManagementHandlers = ManagementRpcs.toLayer(
       "segments.existing": segmentLists.existing,
       "segments.get": segments.get,
       "segments.getConfig": segments.getConfig,
-      "segments.history": segments.history,
+      "segments.history": (place) =>
+        Effect.flatMap(segments.history(place), named),
       "segments.page": segmentLists.page,
       "segments.saveConfig": segments.saveConfig,
       "segments.update": segments.update,
