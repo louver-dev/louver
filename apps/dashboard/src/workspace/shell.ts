@@ -26,7 +26,7 @@ import { Session } from "#dashboard/session/services/session.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
 
-import { Account, AccountButton } from "./account.ts";
+import { Account } from "./account.ts";
 import { Navigation } from "./navigation.ts";
 
 const MenuSchema = Schema.Literals(["account", "projects"]);
@@ -42,8 +42,6 @@ const Message = UiSchema.TaggedEnum({
 });
 
 const Content = Html.ref("Content", "main");
-
-const focusAccount = HtmlCommand.focus(AccountButton, () => Component.noop);
 
 const Definition = Html.component({
   message: Message,
@@ -129,7 +127,6 @@ const view = Definition.view((html, { isDrawerOpen, openMenu }) => {
             onToggle: (isOpen) =>
               Message.ToggledMenu({ isOpen, menu: "account" }),
             i18n,
-            isInSight,
             isRail,
             user,
           }),
@@ -229,10 +226,7 @@ const ShellNoDeps = Definition.make({
     ConfirmedSignOut: (state) =>
       state.send(SigningOut, SigningOutMessage.ConfirmedSignOut()),
     PressedSignOut: (state) =>
-      state.send(
-        SigningOut,
-        SigningOutMessage.PressedSignOut({ place: "menu" })
-      ),
+      state.send(SigningOut, SigningOutMessage.PressedSignOut()),
     PressedSkip: (state) =>
       state.run(HtmlCommand.focus(Content, () => Component.noop)),
     ToggledDrawer: (state, { isOpen }) =>
@@ -246,11 +240,7 @@ const ShellNoDeps = Definition.make({
         return state.model;
       }
 
-      const closed = state.send(SigningOut, SigningOutMessage.ClosedQuestion());
-
-      return state.reads.signingOut.place === "menu"
-        ? closed.run(focusAccount)
-        : closed;
+      return state.send(SigningOut, SigningOutMessage.ClosedQuestion());
     },
   },
   view,

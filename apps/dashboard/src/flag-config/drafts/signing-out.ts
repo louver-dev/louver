@@ -10,27 +10,24 @@ import { Answer } from "#dashboard/session/tab-session.ts";
 
 import { Drafts, DraftsMessage, hasDrafts } from "./drafts.ts";
 
-const PlaceSchema = Schema.Literals(["menu", "page"]);
-
 /**
  * What a page can ask for.
  *
  * - `CompletedSignOut`: who is signed in after the sign-out.
  * - `ClosedQuestion`: the person wants to stay.
  * - `ConfirmedSignOut`: the person signs out, also if they lose the drafts that the question was about.
- * - `PressedSignOut`: the person wants to sign out, with the button at `place`.
+ * - `PressedSignOut`: the person wants to sign out.
  */
 export const SigningOutMessage = UiSchema.TaggedEnum({
   ClosedQuestion: {},
   CompletedSignOut: { answer: Answer },
   ConfirmedSignOut: {},
-  PressedSignOut: { place: PlaceSchema },
+  PressedSignOut: {},
 });
 
 /** `question` is what the open question is about: the drafts that the person loses, or a sign-out that did not work. It stays the same while the question is open. */
 export const SigningOutSchema = Schema.Struct({
   isRunning: Schema.Boolean,
-  place: PlaceSchema,
   question: Schema.Literals(["drafts", "failure"]),
   stage: Schema.Literals(["asking", "failed", "idle", "unsure"]),
 });
@@ -58,7 +55,6 @@ export const SigningOut = Component.define({
 }).make({
   init: () => ({
     isRunning: false,
-    place: "menu",
     question: "failure",
     stage: "idle",
   }),
@@ -89,16 +85,14 @@ export const SigningOut = Component.define({
         ? state.evolve({ question: "drafts", stage: "asking" })
         : state.evolve({ isRunning: true }).run(signOut);
     },
-    PressedSignOut: (state, { place }) => {
+    PressedSignOut: (state) => {
       if (state.model.isRunning) {
         return state.model;
       }
 
       return hasDrafts(state.reads.drafts)
-        ? state.evolve({ place, question: "drafts", stage: "asking" })
-        : state
-            .evolve({ isRunning: true, question: "failure", place })
-            .run(signOut);
+        ? state.evolve({ question: "drafts", stage: "asking" })
+        : state.evolve({ isRunning: true, question: "failure" }).run(signOut);
     },
   },
 });
