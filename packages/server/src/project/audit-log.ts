@@ -19,13 +19,14 @@ type AuditRecord = typeof AuditRecordSchema.Type;
 
 type Page = typeof AuditFilterSchema.Type & {
   readonly before?: AuditRecord["id"];
+  readonly from?: AuditRecord["id"];
 };
 
 /** Reads who changed what. The log is empty if the app does not record changes. */
 export class AuditLog extends Context.Service<
   AuditLog,
   {
-    /** Returns one page of the changes in a project, newest first. For the next page, pass the same filters and the `id` of the last record as `before`. An owner can also read the changes of a deleted project. */
+    /** Returns one page of the changes in a project, newest first. For the next page, pass the same filters and the `id` of the last record as `before`. To begin at one record, pass its `id` as `from`. If the log does not have it, or it does not match the filters, the page is empty. An owner can also read the changes of a deleted project. */
     readonly ofProject: (
       input: Page & { readonly projectId: ProjectId }
     ) => Effect.Effect<readonly AuditRecord[], ProjectNotFound>;
@@ -43,7 +44,9 @@ export class AuditLog extends Context.Service<
       const readPage = Effect.fnUntraced(function* (
         page: Page & { readonly projectId?: ProjectId }
       ) {
-        const rows = yield* readNewest(page);
+        const { from } = page;
+        const found = yield* readNewest(page);
+        const rows = from === undefined || found[0]?.id === from ? found : [];
 
         return yield* Effect.forEach(
           rows,

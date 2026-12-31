@@ -1,4 +1,4 @@
-import { Button } from "@louver/ui/button";
+import { Button, LinkButton } from "@louver/ui/button";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
@@ -15,19 +15,33 @@ import { daysOf } from "./days.ts";
 import type { AuditRecord, Directory } from "./directory.ts";
 import { EntryRow } from "./entry-row.ts";
 import type { moreOf } from "./loaded-entries.ts";
+import type { LogAddress } from "./log-address.ts";
 import { sentenceOf } from "./sentence.ts";
 
-/** What stands in place of the log when it has no entry. A filter without a hit offers `onReset`. */
+/** What stands in place of the log when it has no entry. A filter without a hit offers `onReset`, and a link to an entry that the log does not have leads to the `newest` ones. */
 export const NoEntries = <M>(
   html: Html.H<M>,
   options: {
+    readonly address: LogAddress;
     readonly i18n: Translator;
     readonly onReset: M;
     readonly search: LogSearch;
   }
 ) => {
-  const { i18n, onReset, search } = options;
+  const { address, i18n, onReset, search } = options;
   const texts = auditLogTexts(i18n);
+
+  if (search.entry !== undefined) {
+    return Empty(html, {
+      action: [
+        LinkButton(html, { href: address.newest }).children(
+          texts.text("newest")
+        ),
+      ],
+      lead: texts.text("missing.lead"),
+      title: texts.text("missing.title"),
+    });
+  }
 
   const isFiltered = isLogFiltered(search);
   const key = isFiltered ? "noHits" : "empty";
@@ -42,17 +56,18 @@ export const NoEntries = <M>(
   });
 };
 
-/** The start of the log: how many entries show, and the button for `newer` ones that wait. The button lies over the day, so nothing moves when it comes. */
+/** The start of the log: how many entries show, and the button for `newer` ones that wait. The button lies over the day, so nothing moves when it comes. A log that begins at one entry has the link to the `newest` ones instead. */
 export const LogStart = <M>(
   html: Html.H<M>,
   options: {
     readonly i18n: Translator;
     readonly newer: number;
+    readonly newestHref: string | undefined;
     readonly onNewer: M;
     readonly shown: number;
   }
 ) => {
-  const { i18n, newer, onNewer, shown } = options;
+  const { i18n, newer, newestHref, onNewer, shown } = options;
   const texts = auditLogTexts(i18n);
 
   return [
@@ -60,6 +75,12 @@ export const LogStart = <M>(
       .attr("role", "status")
       .class("sr-only")
       .children(texts.text("shown", { count: shown })),
+    newestHref !== undefined &&
+      html.div
+        .class("px-6 pb-3 max-tablet:px-4")
+        .children(
+          LinkButton(html, { href: newestHref }).children(texts.text("newest"))
+        ),
     newer > 0 &&
       html.div
         .class(
@@ -85,6 +106,7 @@ export const LogStart = <M>(
 export const EntryDays = <M>(
   html: Html.H<M>,
   options: {
+    readonly address: LogAddress;
     readonly directory: Directory;
     readonly entries: readonly AuditRecord[];
     readonly i18n: Translator;
@@ -93,16 +115,19 @@ export const EntryDays = <M>(
     readonly marked: Option.Option<AuditRecord["id"]>;
     readonly markedRef: Renderer.Ref<HTMLLIElement>;
     readonly now: Date;
-    readonly scope: LogSearch["scope"];
+    readonly search: LogSearch;
   }
 ) => {
-  const { directory, entries, i18n, isOwner, marked, markedRef, now, scope } =
-    options;
+  const { address, directory, entries, i18n, isOwner } = options;
+  const { marked, markedRef, now, search } = options;
+  const { entry: linked, scope } = search;
 
   const rowOf = (entry: AuditRecord) =>
     EntryRow(html, {
       entry,
       i18n,
+      href: address.entry(entry),
+      isLinked: entry.id === linked,
       mark: Option.contains(marked, entry.id) ? markedRef : undefined,
       sentence: sentenceOf(html, { directory, entry, i18n, isOwner, scope }),
     });
@@ -129,23 +154,24 @@ export const LogEnd = <M>(
   options: {
     readonly endRef: Renderer.Ref<HTMLParagraphElement>;
     readonly i18n: Translator;
-    readonly isFiltered: boolean;
     readonly more: ReturnType<typeof moreOf>;
     readonly moreRef: Renderer.Ref<HTMLButtonElement>;
     readonly onBlur: M;
     readonly onFocus: M;
     readonly onMore: M;
+    readonly search: LogSearch;
   }
 ) => {
-  const { endRef, i18n, isFiltered, more, moreRef } = options;
+  const { endRef, i18n, more, moreRef, search } = options;
   const texts = auditLogTexts(i18n);
+  const ofWhole = isLogFiltered(search) ? "allHits" : "allEntries";
 
   if (more === "End") {
     return html.p
       .ref(endRef)
       .attr("tabindex", "-1")
       .class("px-6 py-4 text-soft outline-none max-tablet:px-4")
-      .children(texts.text(isFiltered ? "allHits" : "allEntries"));
+      .children(texts.text(search.entry === undefined ? ofWhole : "allOlder"));
   }
 
   return MoreRow(html, {

@@ -7,7 +7,6 @@ import * as Command from "effect/ui/Command";
 import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
-import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { CurrentTime } from "#dashboard/api/current-time.ts";
@@ -24,9 +23,11 @@ import {
   LogSearchSchema,
   withoutLogFilters,
 } from "#dashboard/domain/log-search.ts";
-import type { LogFilter, LogSearch } from "#dashboard/domain/log-search.ts";
+import type { LogFilter } from "#dashboard/domain/log-search.ts";
 import { EntryList } from "#dashboard/projects/audit-log/entry-list.ts";
 import {
+  LogRoute,
+  arrangeLog,
   isFull,
   logFilters,
   logSearchOf,
@@ -48,27 +49,6 @@ const Entries = Html.ref("AuditLogEntries", "section");
 const focusEntries = HtmlCommand.Focus.make({ ref: Entries }).pipe(
   Command.asNoop
 );
-
-const LogRoute = AppRoute.subset(["AuditLog", "InstallationLog"]);
-
-const arrange = (
-  route: typeof LogRoute.Type,
-  { about, env, person }: LogSearch
-) =>
-  (AppRoute.guards.AuditLog(route)
-    ? Router.patchSearch(
-        AppRoute,
-        route,
-        { about, env, person },
-        { history: "push" }
-      )
-    : Router.patchSearch(
-        AppRoute,
-        route,
-        { about, person },
-        { history: "push" }
-      )
-  ).pipe(Command.asNoop);
 
 const { onClosed, onSearch, onToggle, onToggleSheet } = menuHandlers((change) =>
   Message.ChangedMenus({ change })
@@ -98,7 +78,7 @@ export const AuditLogPage = Html.component({
   init: () => closedMenus,
   update: {
     ArrangedLog: (state, { isReset, search }) => {
-      const arranged = state.run(arrange(state.props.route, search));
+      const arranged = state.run(arrangeLog(state.props.route, search));
 
       return isReset ? arranged.run(focusEntries) : arranged;
     },
@@ -197,7 +177,7 @@ export const AuditLogPage = Html.component({
               .class("outline-none")
               .children(
                 EntryList(html, {
-                  key: project?.id ?? "",
+                  key: `${search.scope} ${project?.id ?? ""}`,
                   onEmit: { RequestedReset: () => shared.onReset },
                   props: {
                     project,

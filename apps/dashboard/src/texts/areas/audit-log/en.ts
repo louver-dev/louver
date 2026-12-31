@@ -2,6 +2,7 @@
 export const auditLogTextsEn = {
   allEntries: "These are all changes.",
   allHits: "These are all changes that fit the filters.",
+  allOlder: "There are no older changes.",
   anywhere: {
     accessToken: {
       created: "{{person}} created a token.",
@@ -108,11 +109,16 @@ export const auditLogTextsEn = {
     },
   },
   lead: "Who changed what, and when. What an assistant or a token changes is here under the name of its person.",
+  missing: {
+    lead: "This log has no change at this address.",
+    title: "Change not found",
+  },
   more: "Show older",
   newer_one: "Show {{count}} new change",
   newer_other: "Show {{count}} new changes",
   newerShort_one: "{{count}} new",
   newerShort_other: "{{count}} new",
+  newest: "Show the newest changes",
   noHits: {
     lead: "No change fits these filters.",
     reset: "Remove filters",

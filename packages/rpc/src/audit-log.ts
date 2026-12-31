@@ -12,6 +12,7 @@ import { NamedRecordSchema } from "./named-record.ts";
 const page = {
   ...AuditFilterSchema.fields,
   before: Schema.optionalKey(AuditRecordIdSchema),
+  from: Schema.optionalKey(AuditRecordIdSchema),
 };
 
 const success = Schema.Array(NamedRecordSchema);

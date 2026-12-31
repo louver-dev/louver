@@ -1,13 +1,17 @@
-import { AuditSubjectSchema } from "@louver/contracts/audit/event";
+import {
+  AuditRecordIdSchema,
+  AuditSubjectSchema,
+} from "@louver/contracts/audit/event";
 import { EntityKeySchema } from "@louver/contracts/key";
 import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";
 
 import { TextSchema, severalOf } from "./search-fields.ts";
 
-/** Which changes the audit log shows: who changed something, in which environments, what the change is about, and whether the log is that of a project or of the whole installation. */
+/** Which changes the audit log shows: who changed something, in which environments, what the change is about, and whether the log is that of a project or of the whole installation. With an `entry`, the log begins there. */
 export const LogSearchSchema = Schema.Struct({
   about: severalOf(AuditSubjectSchema),
+  entry: Schema.optionalKey(AuditRecordIdSchema),
   env: severalOf(EntityKeySchema),
   person: severalOf(TextSchema),
   scope: Schema.Literals(["installation", "project"]),
