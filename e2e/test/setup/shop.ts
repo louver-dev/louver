@@ -30,15 +30,18 @@ const askForEnvironments = async (route: Route) => {
   });
 };
 
-/** Signs the owner in on the page for it. */
+/** Sends the form for the sign-in of the owner. WebKit gives a field with `autofocus` the focus when it first draws the page, even if a test types somewhere else already, so this clicks there first: a click waits until the page is drawn. */
 export const enterPassword = async (
-  page: Pick<Page, "getByLabel" | "getByRole">
+  page: Pick<Page, "getByLabel" | "getByRole">,
+  typed = Redacted.value(password)
 ) => {
-  await page.getByLabel("Email").fill(owner.email);
+  const email = page.getByLabel("Email");
 
-  await page
-    .getByLabel("Password", { exact: true })
-    .fill(Redacted.value(password));
+  await email.click();
+
+  await email.fill(owner.email);
+
+  await page.getByLabel("Password", { exact: true }).fill(typed);
 
   await page.getByRole("button", { name: "Sign in" }).click();
 };

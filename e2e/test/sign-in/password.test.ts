@@ -11,19 +11,13 @@ import {
 const segments = "/projects/kiosk/segments";
 
 const enterWrongPassword = async (page: Page) => {
-  const field = page.getByLabel("Password", { exact: true });
-
-  await page.getByLabel("Email").fill(owner.email);
-
-  await field.fill("a wrong password");
-
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await enterPassword(page, "a wrong password");
 
   await expect(page.getByRole("alert")).toHaveText(
     "The email or the password is wrong."
   );
 
-  await expect(field).toBeFocused();
+  await expect(page.getByLabel("Password", { exact: true })).toBeFocused();
 
   await expect(page.getByLabel("Email")).toHaveValue(owner.email);
 };
