@@ -3,7 +3,6 @@ import { LiveFlagsSchema } from "@louver/contracts/flag/live";
 import { ForgottenSchema } from "@louver/contracts/flag/live-parts";
 import { Unauthorized } from "@louver/contracts/user/unauthorized";
 import { Database } from "@louver/db/database";
-import { Access } from "@louver/server/access";
 import { CallerSession, LiveFlags } from "@louver/server/live-flags";
 import { Segments } from "@louver/server/segments";
 import { eq } from "drizzle-orm";
@@ -13,6 +12,7 @@ import * as Equal from "effect/Equal";
 import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
 
+import { withoutRole } from "#test/flag/without-role.ts";
 import { onSqlite } from "#test/setup/databases.ts";
 import { createShop, editFlag, testers } from "#test/setup/shop.ts";
 import { Watching, firstOf } from "#test/setup/watched-lists.ts";
@@ -26,10 +26,7 @@ onSqlite(Watching, (it) => {
       const { projectId } = yield* createShop;
       const loading = snapshot({ part: "segments", projectId });
 
-      const withoutRole = yield* loading.pipe(
-        Effect.provideService(Access, { roles: Effect.succeed(new Map()) }),
-        Effect.flip
-      );
+      const fromStranger = yield* loading.pipe(withoutRole, Effect.flip);
 
       const withoutSession = yield* loading.pipe(
         Effect.provideService(CallerSession, Effect.fail(new Unauthorized())),
@@ -37,7 +34,7 @@ onSqlite(Watching, (it) => {
       );
 
       assert.deepStrictEqual(
-        [withoutRole._tag, withoutSession._tag],
+        [fromStranger._tag, withoutSession._tag],
         ["ProjectNotFound", "Unauthorized"]
       );
     })

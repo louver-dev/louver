@@ -11,7 +11,7 @@ import { leaveFor } from "#test/setup/away.ts";
 import { browserAt, openApp } from "#test/setup/browser.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import { flagPage, withNewCheckout } from "#test/setup/new-checkout.ts";
-import { detailsForm } from "#test/setup/pages/details-form.ts";
+import { detailsForm, openDetails } from "#test/setup/pages/details-form.ts";
 import { asSomebodyElse } from "#test/setup/segment-config.ts";
 
 const { label, role } = HtmlLocator;
@@ -29,6 +29,14 @@ const manyTagged = Arr.makeBy(6, (flag) =>
 
 const { environments: _, ...tagged } = flagOf(3, { tags: ["special"] });
 
+const searchSpecial = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openApp>
+) {
+  yield* app.click(open);
+
+  yield* app.type(tags, "spec");
+});
+
 layer(
   browserAt(flagPage, {
     ...withNewCheckout,
@@ -43,9 +51,7 @@ layer(
     { tag: "check-out", typed: "check out" },
   ])("have $tag for $typed", ({ tag, typed }) =>
     Effect.gen(function* () {
-      const app = yield* openApp;
-
-      yield* app.click(open);
+      const app = yield* openDetails;
 
       yield* app.type(tags, typed);
 
@@ -84,9 +90,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
     it.effect("are new each time that the form opens", () =>
       Effect.gen(function* () {
-        const app = yield* openApp;
-
-        yield* app.click(open);
+        const app = yield* openDetails;
 
         yield* app.click(role("button", { name: "Cancel" }));
 
@@ -98,9 +102,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* leaveFor(`/projects/kiosk/flags/${tagged.key}`);
 
-        yield* app.click(open);
-
-        yield* app.type(tags, "spec");
+        yield* searchSpecial(app);
 
         yield* app.expect(role("button", { name: "special" })).toExist();
       })
@@ -127,9 +129,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* Ref.set(mood, "well");
 
-        yield* app.click(open);
-
-        yield* app.type(tags, "spec");
+        yield* searchSpecial(app);
 
         yield* app.expect(role("button", { name: "special" })).toExist();
       })
@@ -145,9 +145,7 @@ layer(
 )("the tags of a project with many", (it) => {
   it.effect("are all found by what the person types", () =>
     Effect.gen(function* () {
-      const app = yield* openApp;
-
-      yield* app.click(open);
+      const app = yield* openDetails;
 
       yield* app.type(tags, "shop, 5-19");
 

@@ -1,9 +1,8 @@
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
-import * as Schema from "effect/Schema";
 
 import { likeThePage, pageRecorder } from "#test/trace/record-page.ts";
-import { fewRuns } from "#test/trace/record-world.ts";
+import { fewRuns, somePicks } from "#test/trace/record-world.ts";
 
 describe("a page that shows a part of a list", () => {
   it.effect(
@@ -47,12 +46,7 @@ describe("a page that shows a part of a list", () => {
 
   it.effect.prop(
     "follows the model, whatever happens",
-    {
-      picks: Schema.Array(Schema.Natural).check(
-        Schema.isMinLength(30),
-        Schema.isMaxLength(80)
-      ),
-    },
+    somePicks,
     ({ picks }) =>
       Effect.gen(function* () {
         const trace = yield* pageRecorder.recordAny(picks);

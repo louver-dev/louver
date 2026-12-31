@@ -19,6 +19,18 @@ const offShare = label("Share of Off in percent");
 const suggested = (list: string, value: string) =>
   Locator.attr("value", value).pipe(Locator.inside(Locator.attr("id", list)));
 
+const openWithSeats = Effect.fnUntraced(function* (values: string) {
+  const app = yield* openApp;
+
+  yield* app.click(button("Add rule"));
+
+  yield* app.type(label("Attribute"), "seats");
+
+  yield* app.type(label("Values", { exact: false }), values);
+
+  return app;
+});
+
 const signedIn = browserAt(flagPage, withNewCheckout);
 
 layer(signedIn, { buildPerTest: true })("the editor of a flag", (it) => {
@@ -126,13 +138,7 @@ layer(signedIn, { buildPerTest: true })("the editor of a flag", (it) => {
 
   it.effect("takes back one field with each undo", () =>
     Effect.gen(function* () {
-      const app = yield* openApp;
-
-      yield* app.click(button("Add rule"));
-
-      yield* app.type(label("Attribute"), "seats");
-
-      yield* app.type(label("Values", { exact: false }), "5");
+      const app = yield* openWithSeats("5");
 
       yield* app.click(inDock("Undo"));
 
@@ -144,13 +150,7 @@ layer(signedIn, { buildPerTest: true })("the editor of a flag", (it) => {
 
   it.effect("shows values from several lines in one for a single number", () =>
     Effect.gen(function* () {
-      const app = yield* openApp;
-
-      yield* app.click(button("Add rule"));
-
-      yield* app.type(label("Attribute"), "seats");
-
-      yield* app.type(label("Values", { exact: false }), "10\n\n20\n");
+      const app = yield* openWithSeats("10\n\n20\n");
 
       yield* app.change(label("Comparison"), "greaterThanOrEqual.is");
 

@@ -1,5 +1,4 @@
 import { assert } from "@effect/vitest";
-import { Access } from "@louver/server/access";
 import { Flags } from "@louver/server/flags";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -8,6 +7,7 @@ import * as Predicate from "effect/Predicate";
 import * as Struct from "effect/Struct";
 
 import { FlagLookup } from "#server/flag/lookup.ts";
+import { withoutRole } from "#test/flag/without-role.ts";
 import { onEachDatabase, onSqlite } from "#test/setup/databases.ts";
 import {
   Services,
@@ -15,7 +15,7 @@ import {
   createShop,
   named,
   outcomeOf,
-  serving,
+  serveFirst,
 } from "#test/setup/shop.ts";
 
 const foundFlag = Effect.fnUntraced(function* (
@@ -52,11 +52,7 @@ onEachDatabase(WithFlag, (it) => {
 
       assert.notStrictEqual(same.version, first.version);
 
-      yield* flags.saveConfig({
-        ...inProduction,
-        config: serving("on"),
-        expectedRevision: 0,
-      });
+      yield* serveFirst(inProduction, "on");
 
       const saved = yield* foundFlag({ ...question, known: first.digest });
 
@@ -97,9 +93,7 @@ onSqlite(WithFlag, (it) => {
           outcomeOf(count({ projectId })),
         ],
         { concurrency: 1 }
-      ).pipe(
-        Effect.provideService(Access, { roles: Effect.succeed(new Map()) })
-      );
+      ).pipe(withoutRole);
 
       assert.deepStrictEqual(
         refused,

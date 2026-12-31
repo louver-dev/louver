@@ -5,16 +5,10 @@ import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as TestGlobalEvents from "effect/ui/html/testing/TestGlobalEvents";
-import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
-import {
-  PageLoads,
-  alert,
-  browserAt,
-  goToAuditLog,
-  openApp,
-} from "#test/setup/browser.ts";
+import { visitProfile } from "#test/setup/away.ts";
+import { PageLoads, alert, browserAt, openApp } from "#test/setup/browser.ts";
 import { kiosk, lena } from "#test/setup/kiosk.ts";
 import {
   brokenQuery,
@@ -37,6 +31,31 @@ const visit = (query: string, isSignedIn = true) =>
   );
 
 const openReady = Effect.tap(openApp, () => TestClock.adjust("500 millis"));
+
+const expectIgnoredAfter = Effect.fnUntraced(function* <A, E, R>(
+  comeBack: (app: Effect.Success<typeof openApp>) => Effect.Effect<A, E, R>
+) {
+  const app = yield* openApp;
+  const loads = yield* PageLoads;
+
+  yield* app.click(allow);
+
+  yield* app.expectIgnored();
+
+  yield* TestClock.adjust("500 millis");
+
+  yield* comeBack(app);
+
+  yield* app.click(allow);
+
+  yield* app.expectIgnored();
+
+  yield* TestClock.adjust("500 millis");
+
+  yield* app.click(allow);
+
+  assert.deepStrictEqual(loads.all(), [readAll]);
+});
 
 layer(visit(signedQuery), { buildPerTest: true })("AnswerRequest", (it) => {
   it.effect("says who asks, in the words of the assistant", () =>
@@ -110,56 +129,11 @@ layer(visit(signedQuery), { buildPerTest: true })("AnswerRequest", (it) => {
   );
 
   it.effect("ignores a press right after the window comes to the front", () =>
-    Effect.gen(function* () {
-      const app = yield* openApp;
-      const loads = yield* PageLoads;
-
-      yield* app.click(allow);
-
-      yield* app.expectIgnored();
-
-      yield* TestClock.adjust("500 millis");
-
-      yield* TestGlobalEvents.fire("window", "focus");
-
-      yield* app.click(allow);
-
-      yield* app.expectIgnored();
-
-      yield* TestClock.adjust("500 millis");
-
-      yield* app.click(allow);
-
-      assert.deepStrictEqual(loads.all(), [readAll]);
-    })
+    expectIgnoredAfter(() => TestGlobalEvents.fire("window", "focus"))
   );
-});
 
-layer(visit(signedQuery))("a request that a person comes back to", (it) => {
-  it.effect("waits again before it can be allowed", () =>
-    Effect.gen(function* () {
-      const app = yield* openReady;
-      const loads = yield* PageLoads;
-      const router = yield* Router.Router;
-
-      yield* app.expect(allow).toBeEnabled();
-
-      yield* goToAuditLog(kiosk);
-
-      yield* app.expect(allow).toBeAbsent();
-
-      yield* router.back;
-
-      yield* app.click(allow);
-
-      yield* app.expectIgnored();
-
-      yield* TestClock.adjust("500 millis");
-
-      yield* app.click(allow);
-
-      assert.deepStrictEqual(loads.all(), [readAll]);
-    })
+  it.effect("ignores a press right after the person comes back", () =>
+    expectIgnoredAfter(visitProfile)
   );
 });
 

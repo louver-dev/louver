@@ -10,6 +10,7 @@ import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, openApp, openAppIn } from "#test/setup/browser.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
+import type { Mood } from "#test/setup/louver/server-mood.ts";
 import { english, german } from "#test/setup/translators.ts";
 
 const { role } = HtmlLocator;
@@ -66,20 +67,27 @@ layer(page, { buildPerTest: true })("a search without a connection", (it) => {
   );
 });
 
+const enterWhile = Effect.fnUntraced(function* (mood: Mood) {
+  const app = yield* openApp;
+  const server = yield* ServerMood;
+
+  yield* app.expect(checkout).toExist();
+
+  yield* Ref.set(server, mood);
+
+  yield* app.type(search, "apple");
+
+  yield* app.submit(search);
+
+  return app;
+});
+
 layer(page, { buildPerTest: true })("Enter in the search", (it) => {
   it.effect("waits for the flags that fit the text", () =>
     Effect.gen(function* () {
-      const app = yield* openApp;
       const router = yield* Router.Router;
-      const server = yield* ServerMood;
 
-      yield* app.expect(checkout).toExist();
-
-      yield* Ref.set(server, "late");
-
-      yield* app.type(search, "apple");
-
-      yield* app.submit(search);
+      yield* enterWhile("late");
 
       expect(router.location().url).toBe(`${list}?query=apple`);
 
@@ -91,17 +99,9 @@ layer(page, { buildPerTest: true })("Enter in the search", (it) => {
 
   it.effect("opens nothing after the search failed", () =>
     Effect.gen(function* () {
-      const app = yield* openApp;
+      const app = yield* enterWhile("fading");
       const router = yield* Router.Router;
       const server = yield* ServerMood;
-
-      yield* app.expect(checkout).toExist();
-
-      yield* Ref.set(server, "fading");
-
-      yield* app.type(search, "apple");
-
-      yield* app.submit(search);
 
       yield* TestClock.adjust("11 seconds");
 

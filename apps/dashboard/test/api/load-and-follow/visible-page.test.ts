@@ -56,15 +56,19 @@ describe("a page whose version the server forgot", () => {
 
       const whileHidden = yield* Ref.get(attempts);
 
-      assert.deepStrictEqual([beforeHiding, whileHidden], [1, 1]);
-
       yield* Ref.set(isBroken, false);
 
       yield* setVisible(true);
 
       yield* pass(0);
 
+      const afterwards = yield* Ref.get(attempts);
       const events = yield* Ref.get(received);
+
+      assert.deepStrictEqual(
+        [beforeHiding, whileHidden, afterwards],
+        [1, 1, 2]
+      );
 
       assert.deepStrictEqual(events, [allSegments, unchanged]);
     }).pipe(Effect.provide(TestQuery.layer()))

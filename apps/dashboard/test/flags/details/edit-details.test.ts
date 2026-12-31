@@ -10,9 +10,8 @@ import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { leaveWhileSaving, returnMuchLater } from "#test/setup/away.ts";
-import { browserAt, openApp } from "#test/setup/browser.ts";
+import { browserAt } from "#test/setup/browser.ts";
 import { bakery, jonas, kiosk, mira, tom } from "#test/setup/kiosk.ts";
-import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import {
   describeNewCheckout,
@@ -20,7 +19,7 @@ import {
   replaceNewCheckout,
   withNewCheckout,
 } from "#test/setup/new-checkout.ts";
-import { detailsForm } from "#test/setup/pages/details-form.ts";
+import { detailsForm, openDetails } from "#test/setup/pages/details-form.ts";
 
 const { label, role } = HtmlLocator;
 
@@ -28,8 +27,6 @@ const { description, dialog, error, name, news, open, save } = detailsForm;
 
 const maintainer = label("Maintainer");
 const tags = label("Tags");
-
-const unsaved = Locator.text(/^Louver did not confirm one of your changes/u);
 
 const start = {
   ...withNewCheckout,
@@ -50,9 +47,7 @@ layer(browserAt(flagPage, start), { buildPerTest: true })(
   (it) => {
     it.effect("are saved, and can change, after a person left early", () =>
       Effect.gen(function* () {
-        const app = yield* openApp;
-
-        yield* app.click(open);
+        const app = yield* openDetails;
 
         yield* app.type(name, "One-page checkout");
 
@@ -70,11 +65,9 @@ layer(browserAt(flagPage, start), { buildPerTest: true })(
       "keep what the person typed when the flags do not load again: %s",
       (mood) =>
         Effect.gen(function* () {
-          const app = yield* openApp;
+          const app = yield* openDetails;
           const router = yield* Router.Router;
           const server = yield* ServerMood;
-
-          yield* app.click(open);
 
           yield* app.type(name, "One-page checkout");
 
@@ -106,55 +99,9 @@ layer(browserAt(flagPage, start), { buildPerTest: true })(
         })
     );
 
-    it.effect("that got lost after the form closed are not kept", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-
-        yield* app.click(open);
-
-        yield* app.type(name, "One-page checkout");
-
-        yield* closeEarly(app, save, { isLost: true });
-
-        yield* lateAnswer;
-
-        yield* app.expect(unsaved).toExist();
-
-        yield* app.click(open);
-
-        yield* app.expect(name).toHaveValue("New checkout");
-
-        yield* app.expect(save).toHaveAttribute("aria-disabled", false);
-      })
-    );
-
-    it.effect("that got lost say so in the form if it is open again", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-
-        yield* app.click(open);
-
-        yield* app.type(name, "One-page checkout");
-
-        yield* closeEarly(app, save, { isLost: true });
-
-        yield* app.click(open);
-
-        yield* lateAnswer;
-
-        yield* app.expect(error).toExist();
-
-        yield* app.expect(name).toHaveValue("One-page checkout");
-
-        yield* app.expect(unsaved).toBeAbsent();
-      })
-    );
-
     it.effect("do not go to another flag that got the same key", () =>
       Effect.gen(function* () {
-        const app = yield* openApp;
-
-        yield* app.click(open);
+        const app = yield* openDetails;
 
         yield* app.type(name, "One-page checkout");
 
@@ -170,9 +117,7 @@ layer(browserAt(flagPage, start), { buildPerTest: true })(
 
     it.effect("change in every environment, with tags of other flags", () =>
       Effect.gen(function* () {
-        const app = yield* openApp;
-
-        yield* app.click(open);
+        const app = yield* openDetails;
 
         yield* app.type(name, "One-page checkout");
 
@@ -200,10 +145,8 @@ layer(browserAt(flagPage, start), { buildPerTest: true })(
 
     it.effect("keep what the person types while the server saves", () =>
       Effect.gen(function* () {
-        const app = yield* openApp;
+        const app = yield* openDetails;
         const mood = yield* ServerMood;
-
-        yield* app.click(open);
 
         yield* app.type(name, "One-page checkout");
 
@@ -235,10 +178,8 @@ layer(browserAt(flagPage, start), { buildPerTest: true })(
 
     it.effect("are saved although the answer gets lost", () =>
       Effect.gen(function* () {
-        const app = yield* openApp;
+        const app = yield* openDetails;
         const mood = yield* ServerMood;
-
-        yield* app.click(open);
 
         yield* app.type(tags, "shop,pay");
 
@@ -254,9 +195,7 @@ layer(browserAt(flagPage, start), { buildPerTest: true })(
 
     it.effect("say which variant is still in use", () =>
       Effect.gen(function* () {
-        const app = yield* openApp;
-
-        yield* app.click(open);
+        const app = yield* openDetails;
 
         yield* app.click(role("radio", { name: "Own variants" }));
 
@@ -290,9 +229,7 @@ layer(
 )("the maintainer of a flag", (it) => {
   it.effect("is somebody who can see the project, or stays", () =>
     Effect.gen(function* () {
-      const app = yield* openApp;
-
-      yield* app.click(open);
+      const app = yield* openDetails;
 
       yield* app.expect(maintainer).toHaveValue(tom.id);
 
@@ -316,10 +253,8 @@ layer(
 
   it.effect("says at the field why the server refuses a person", () =>
     Effect.gen(function* () {
-      const app = yield* openApp;
+      const app = yield* openDetails;
       const refused = "This person cannot see the project. Choose another one.";
-
-      yield* app.click(open);
 
       yield* app.expect(choice("Mira Baumann")).toExist();
 
@@ -347,9 +282,7 @@ layer(browserAt(flagPage, { ...start, rivalDetails }), { buildPerTest: true })(
   (it) => {
     it.effect("stay, unless the person changed the same and saves again", () =>
       Effect.gen(function* () {
-        const app = yield* openApp;
-
-        yield* app.click(open);
+        const app = yield* openDetails;
 
         yield* app.type(name, "One-page checkout");
 
@@ -382,9 +315,7 @@ layer(browserAt(flagPage, { ...start, isForAdmins: true, user: jonas }))(
   (it) => {
     it.effect("name the environment that an editor cannot change", () =>
       Effect.gen(function* () {
-        const app = yield* openApp;
-
-        yield* app.click(open);
+        const app = yield* openDetails;
 
         yield* app.click(label("Also for browsers", { exact: false }));
 

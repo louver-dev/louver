@@ -11,6 +11,7 @@ import * as Predicate from "effect/Predicate";
 import * as Struct from "effect/Struct";
 
 import { SegmentUses } from "#server/flag/segment-uses.ts";
+import { withoutRole } from "#test/flag/without-role.ts";
 import { onEachDatabase, onSqlite } from "#test/setup/databases.ts";
 import { readWhileWriting } from "#test/setup/read-while-writing.ts";
 import {
@@ -217,9 +218,7 @@ onSqlite(WithUses, (it) => {
           outcomeOf(find({ ...question, segmentId: unknownId })),
         ],
         { concurrency: 1 }
-      ).pipe(
-        Effect.provideService(Access, { roles: Effect.succeed(new Map()) })
-      );
+      ).pipe(withoutRole);
 
       assert.deepStrictEqual(refused, Arr.replicate("ProjectNotFound", 3));
     })

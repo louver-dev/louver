@@ -1,4 +1,4 @@
-import { layer } from "@effect/vitest";
+import { assert, layer } from "@effect/vitest";
 import { NameSchema } from "@louver/contracts/text";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
@@ -6,7 +6,6 @@ import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
-import { expect } from "vite-plus/test";
 
 import { changeElsewhere, visitProfile } from "#test/setup/away.ts";
 import { browserAt, comeBack, openApp } from "#test/setup/browser.ts";
@@ -33,6 +32,25 @@ const renameProject = Effect.fnUntraced(function* (
   yield* app.type(name, "Corner shop");
 
   yield* app.click(button("Save name"));
+});
+
+const deleteProject = Effect.fnUntraced(function* <A, E, R>(
+  meanwhile: Effect.Effect<A, E, R>
+) {
+  const app = yield* openApp;
+  const router = yield* Router.Router;
+
+  yield* app.click(button("Delete project"));
+
+  yield* app.type(projectKey, "kiosk");
+
+  yield* meanwhile;
+
+  yield* app.click(confirm);
+
+  yield* app.expect(projectKey).toBeAbsent();
+
+  assert.strictEqual(router.location().url, "/");
 });
 
 layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
@@ -92,43 +110,17 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
     );
 
     it.effect("goes away with everything in it, and the start page opens", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-        const router = yield* Router.Router;
-
-        yield* app.click(button("Delete project"));
-
-        yield* app.type(projectKey, "kiosk");
-
-        yield* app.click(confirm);
-
-        yield* app.expect(projectKey).toBeAbsent();
-
-        expect(router.location().url).toBe("/");
-      })
+      deleteProject(Effect.void)
     );
 
     it.effect(
       "that somebody else deleted meanwhile leads to the start page",
       () =>
-        Effect.gen(function* () {
-          const app = yield* openApp;
-          const router = yield* Router.Router;
-
-          yield* app.click(button("Delete project"));
-
-          yield* app.type(projectKey, "kiosk");
-
-          yield* asSomebodyElse((louver) =>
+        deleteProject(
+          asSomebodyElse((louver) =>
             louver["projects.delete"]({ projectId: kiosk.id })
-          );
-
-          yield* app.click(confirm);
-
-          yield* app.expect(projectKey).toBeAbsent();
-
-          expect(router.location().url).toBe("/");
-        })
+          )
+        )
     );
 
     it.effect("leads to the start page after a refusal before the answer", () =>
@@ -157,7 +149,7 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
 
         yield* lateAnswer;
 
-        expect(router.location().url).toBe("/");
+        assert.strictEqual(router.location().url, "/");
       })
     );
   }

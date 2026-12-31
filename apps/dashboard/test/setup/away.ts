@@ -77,6 +77,17 @@ export const loseAccess = Effect.gen(function* () {
   yield* comeBack;
 });
 
+/** Lets the server feel well again, and asks it once more for what did not load. */
+export const retryWhenWell = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openApp>
+) {
+  const server = yield* ServerMood;
+
+  yield* Ref.set(server, "well");
+
+  yield* app.click(button("Try again"));
+});
+
 /** Makes a change in another tab, and returns to this one ten minutes later. */
 export const changeElsewhere = <A, E>(
   change: (louver: LouverClient["Service"]) => Effect.Effect<A, E>

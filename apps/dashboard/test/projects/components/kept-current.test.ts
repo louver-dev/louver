@@ -1,49 +1,24 @@
 import { expect, layer } from "@effect/vitest";
 import { flagOf } from "@louver/contracts/test-overview";
-import { NameSchema } from "@louver/contracts/text";
-import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
-import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 import * as TestHost from "effect/ui/testing/TestHost";
 
-import { browserAt, openApp } from "#test/setup/browser.ts";
 import { kiosk } from "#test/setup/kiosk.ts";
 import { ServerCalls, ServerMood } from "#test/setup/louver/server-mood.ts";
+import {
+  besideAuditLog,
+  openSearch,
+  option,
+  search,
+} from "#test/setup/pages/flag-search.ts";
 import { asSomebodyElse } from "#test/setup/segment-config.ts";
-
-const { role } = HtmlLocator;
-const search = role("combobox", { name: "Go to a flag" });
-
-const names = ["Apple Pay", "New checkout", "Old checkout"];
-
-const flags = Arr.map(names, (name, index) =>
-  flagOf(index + 1, { name: NameSchema.make(name) })
-);
-
-const auditLog = browserAt("/projects/kiosk/audit-log", {
-  flags,
-  isSignedIn: true,
-});
-
-const option = (name: string) =>
-  role("option", { name: new RegExp(name, "u") });
 
 const noAnswer = Locator.text("Louver does not answer. Check your connection.");
 
-const openSearch = Effect.gen(function* () {
-  const app = yield* openApp;
-
-  yield* app.click(search);
-
-  yield* app.expect(option("Apple Pay")).toExist();
-
-  return app;
-});
-
-layer(auditLog, { buildPerTest: true })(
+layer(besideAuditLog, { buildPerTest: true })(
   "the open search beside a page",
   (it) => {
     it.effect("shows what somebody else changes", () =>

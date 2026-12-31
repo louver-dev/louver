@@ -205,32 +205,24 @@ const manyTags = Arr.join(
   "&"
 );
 
+const showsFirstTag = Effect.gen(function* () {
+  const app = yield* openApp;
+
+  yield* app.expect(role("link", { name: "Flag 12" })).toExist();
+
+  yield* app.expect(role("link", { name: "Flag 11" })).toBeAbsent();
+});
+
 layer(
   browserAt(`${flagsUrl}?tag=Tag+11&tag=Tag+11`, { flags, isSignedIn: true })
 )("a link to the flags that has a tag twice", (it) => {
-  it.effect("shows the flags with that tag", () =>
-    Effect.gen(function* () {
-      const app = yield* openApp;
-
-      yield* app.expect(role("link", { name: "Flag 12" })).toExist();
-
-      yield* app.expect(role("link", { name: "Flag 11" })).toBeAbsent();
-    })
-  );
+  it.effect("shows the flags with that tag", () => showsFirstTag);
 });
 
 layer(browserAt(`${flagsUrl}?${manyTags}`, { flags, isSignedIn: true }))(
   "a link to the flags with more tags than the server takes",
   (it) => {
-    it.effect("shows the flags with the first ones", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-
-        yield* app.expect(role("link", { name: "Flag 12" })).toExist();
-
-        yield* app.expect(role("link", { name: "Flag 11" })).toBeAbsent();
-      })
-    );
+    it.effect("shows the flags with the first ones", () => showsFirstTag);
   }
 );
 
