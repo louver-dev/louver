@@ -1,8 +1,9 @@
 import { assert } from "@effect/vitest";
-import type { EnvironmentId, ProjectId } from "@louver/contracts/id";
+import type { EnvironmentId } from "@louver/contracts/id";
 import { Database } from "@louver/db/database";
 import { Flags } from "@louver/server/flags";
 import { Rulesets } from "@louver/server/rulesets";
+import { Segments } from "@louver/server/segments";
 import * as Arr from "effect/Array";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
@@ -12,7 +13,13 @@ import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 
 import { onEachDatabase, onPostgres } from "#test/setup/databases.ts";
-import { createShop, serveFirst, serving } from "#test/setup/shop.ts";
+import {
+  createShop,
+  createTesters,
+  serveFirst,
+  serving,
+  withMembers,
+} from "#test/setup/shop.ts";
 import { Watching, watchedLists } from "#test/setup/watched-lists.ts";
 
 const shownIn = (
@@ -39,49 +46,16 @@ const shown = (variant: string, revision: number) => [
   { revision, fallthrough: serving(variant).fallthrough, savedAt: 0 },
 ];
 
-const saveAfterRollback = Effect.fnUntraced(function* <A, E, R>(
-  read: (projectId: ProjectId) => Effect.Effect<A, E, R>
-) {
-  const flags = yield* Flags;
-  const { transaction } = yield* Database;
-  const { inProduction, projectId } = yield* createShop;
-  const { environmentId } = inProduction;
-  const uncommitted = yield* Ref.make<ReturnType<typeof shownIn>>([]);
+const rollBack = <A, E, R>(change: Effect.Effect<A, E, R>) =>
+  Effect.gen(function* () {
+    const { transaction } = yield* Database;
 
-  const save = (variant: string) => serveFirst(inProduction, variant);
-
-  const overview = Effect.map(flags.overview(projectId), (list) =>
-    shownIn({ flags: list }, environmentId)
-  );
-
-  yield* watchedLists(projectId);
-
-  yield* save("beta").pipe(
-    Effect.andThen(read(projectId)),
-    Effect.andThen(overview),
-    Effect.flatMap((list) => Ref.set(uncommitted, list)),
-    Effect.andThen(Effect.fail(new Cause.NoSuchElementError())),
-    transaction,
-    Effect.flip
-  );
-
-  yield* save("on");
-
-  const lists = yield* watchedLists(projectId);
-
-  assert.deepStrictEqual(
-    {
-      list: shownIn(lists, environmentId),
-      overview: yield* overview,
-      uncommitted: yield* Ref.get(uncommitted),
-    },
-    {
-      list: shown("on", 1),
-      overview: shown("on", 1),
-      uncommitted: shown("beta", 1),
-    }
-  );
-});
+    return yield* change.pipe(
+      Effect.andThen(Effect.fail(new Cause.NoSuchElementError())),
+      transaction,
+      Effect.flip
+    );
+  });
 
 onEachDatabase(Watching, (it) => {
   it.effect("the second of two saves at the same time wins", () =>
@@ -132,16 +106,74 @@ onEachDatabase(Watching, (it) => {
   it.effect(
     "a read in a transaction that rolls back leaves nothing behind",
     () =>
-      saveAfterRollback(() => Effect.void).pipe(
-        Effect.provide(TestClock.layer())
-      )
+      Effect.gen(function* () {
+        const flags = yield* Flags;
+        const { inProduction, projectId } = yield* createShop;
+        const { environmentId } = inProduction;
+        const uncommitted = yield* Ref.make<ReturnType<typeof shownIn>>([]);
+
+        const overview = Effect.map(flags.overview(projectId), (list) =>
+          shownIn({ flags: list }, environmentId)
+        );
+
+        yield* watchedLists(projectId);
+
+        yield* serveFirst(inProduction, "beta").pipe(
+          Effect.andThen(overview),
+          Effect.flatMap((list) => Ref.set(uncommitted, list)),
+          rollBack
+        );
+
+        yield* serveFirst(inProduction, "on");
+
+        const lists = yield* watchedLists(projectId);
+
+        assert.deepStrictEqual(
+          {
+            list: shownIn(lists, environmentId),
+            overview: yield* overview,
+            uncommitted: yield* Ref.get(uncommitted),
+          },
+          {
+            list: shown("on", 1),
+            overview: shown("on", 1),
+            uncommitted: shown("beta", 1),
+          }
+        );
+      }).pipe(Effect.provide(TestClock.layer()))
   );
 });
 
 onPostgres(Watching, (it) => {
   it.effect(
-    "a list that starts in a transaction that rolls back stays right",
+    "a live list that starts in a transaction that rolls back stays right",
     () =>
-      saveAfterRollback(watchedLists).pipe(Effect.provide(TestClock.layer()))
+      Effect.gen(function* () {
+        const segments = yield* Segments;
+        const { projectId, segmentInProduction } = yield* createTesters;
+
+        const save = (...members: readonly string[]) =>
+          segments.saveConfig({
+            ...segmentInProduction,
+            config: withMembers(...members),
+            expectedRevision: 0,
+          });
+
+        yield* watchedLists(projectId);
+
+        yield* save("ada", "ben").pipe(
+          Effect.andThen(watchedLists(projectId)),
+          rollBack
+        );
+
+        yield* save("ada");
+
+        const { segments: known } = yield* watchedLists(projectId);
+
+        assert.deepStrictEqual(
+          Arr.map(known, ({ environments }) => environments[0]?.included),
+          [1]
+        );
+      }).pipe(Effect.provide(TestClock.layer()))
   );
 });

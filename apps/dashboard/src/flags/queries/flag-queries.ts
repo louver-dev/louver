@@ -5,7 +5,6 @@ import { CurrentTime } from "./current-time.ts";
 import { EvaluateFlag } from "./evaluate-flag.ts";
 import { ExistingFlags } from "./existing-flags.ts";
 import { ListRevisions } from "./list-revisions.ts";
-import { WatchFlags } from "./watch-flags.ts";
 
 /** The queries that only what belongs to the flags uses. */
 export const FlagQueries = Layer.mergeAll(
@@ -13,6 +12,5 @@ export const FlagQueries = Layer.mergeAll(
   CurrentTime.layer,
   EvaluateFlag.layer,
   ExistingFlags.layer,
-  ListRevisions.layer,
-  WatchFlags.layer
+  ListRevisions.layer
 );

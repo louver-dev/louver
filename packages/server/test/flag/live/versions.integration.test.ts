@@ -7,6 +7,7 @@ import { Access } from "@louver/server/access";
 import { CallerSession, LiveFlags } from "@louver/server/live-flags";
 import { Segments } from "@louver/server/segments";
 import { eq } from "drizzle-orm";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Queue from "effect/Queue";
@@ -16,14 +17,14 @@ import { onSqlite } from "#test/setup/databases.ts";
 import { createShop, editFlag, testers } from "#test/setup/shop.ts";
 import { Watching, firstOf } from "#test/setup/watched-lists.ts";
 
-const { Changed, ProjectChanged } = LiveFlagsSchema.cases;
+const { ProjectChanged, SegmentsChanged } = LiveFlagsSchema.cases;
 
 onSqlite(Watching, (it) => {
   it.effect("loads nothing for somebody without a role or a session", () =>
     Effect.gen(function* () {
       const { snapshot } = yield* LiveFlags;
       const { projectId } = yield* createShop;
-      const loading = snapshot({ part: "flags", projectId });
+      const loading = snapshot({ part: "segments", projectId });
 
       const withoutRole = yield* loading.pipe(
         Effect.provideService(Access, { roles: Effect.succeed(new Map()) }),
@@ -44,33 +45,32 @@ onSqlite(Watching, (it) => {
 
   it.effect("says which version it forgot, and goes on with the rest", () =>
     Effect.gen(function* () {
-      const { snapshot, watch } = yield* LiveFlags;
+      const { watch } = yield* LiveFlags;
       const segments = yield* Segments;
-      const { flag, projectId } = yield* createShop;
-      const { version } = yield* snapshot({ part: "flags", projectId });
+      const { projectId } = yield* createShop;
 
       const elements = yield* watch({
         parts: [
           { part: "segments", version: "forgotten" },
-          { part: "flags", version },
+          { part: "project" },
         ],
         projectId,
       }).pipe(Stream.toQueue({ capacity: "unbounded" }));
 
       const first = yield* Queue.takeN(elements, 2);
 
-      assert.sameDeepMembers(first, [
-        Changed.make({ deleted: [], flags: [], version }),
-        ForgottenSchema.make({ part: "segments" }),
-      ]);
+      assert.sameMembers(
+        Arr.map(first, ({ _tag }) => _tag),
+        ["Forgotten", "ProjectChanged"]
+      );
+
+      assert.deepInclude(first, ForgottenSchema.make({ part: "segments" }));
 
       yield* segments.create({ ...testers, projectId });
 
-      yield* editFlag({ flagId: flag.id, projectId }, { tags: ["new"] });
-
       const next = yield* Queue.take(elements);
 
-      assert.strictEqual(next._tag, "Changed");
+      assert.strictEqual(next._tag, "ProjectChanged");
     })
   );
 
@@ -122,19 +122,19 @@ onSqlite(Watching, (it) => {
       const { projectId } = yield* createShop;
 
       const { snapshot } = yield* LiveFlags;
-      const { version } = yield* snapshot({ part: "flags", projectId });
+      const { version } = yield* snapshot({ part: "segments", projectId });
 
       const afterRestart = yield* Effect.gen(function* () {
         const { watch } = yield* LiveFlags;
 
         return yield* firstOf(
-          watch({ parts: [{ part: "flags", version }], projectId })
+          watch({ parts: [{ part: "segments", version }], projectId })
         );
       }).pipe(Effect.provide(LiveFlags.layer, { local: true }));
 
       assert.deepStrictEqual(
         afterRestart,
-        Changed.make({ deleted: [], flags: [], version })
+        SegmentsChanged.make({ deleted: [], segments: [], version })
       );
     })
   );

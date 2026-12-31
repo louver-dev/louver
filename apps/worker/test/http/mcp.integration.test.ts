@@ -288,7 +288,7 @@ it.layer(Shop.layer)((test) => {
         project: "shop",
       });
 
-      const flagsInShop = yield* rpc("flags.list", { projectId: project.id });
+      const { total } = yield* rpc("flags.count", { projectId: project.id });
 
       assert.include(projects, '"key":"shop"');
 
@@ -296,7 +296,7 @@ it.layer(Shop.layer)((test) => {
 
       assert.include(flag, String.raw`This needs the role \"editor\"`);
 
-      assert.deepStrictEqual(flagsInShop, []);
+      assert.strictEqual(total, 0);
     })
   );
 });

@@ -1,6 +1,5 @@
 import * as NodeHttpClient from "@effect/platform-node/NodeHttpClient";
 import { assert, it } from "@effect/vitest";
-import { applyLiveEvent } from "@louver/contracts/flag/live";
 import { NameSchema } from "@louver/contracts/text";
 import { expectedUserHeader } from "@louver/contracts/user/expected-user";
 import { EmailSchema } from "@louver/contracts/user/user";
@@ -146,70 +145,73 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
     })
   );
 
-  test.effect("sends a saved config to everybody who watches the project", () =>
-    Effect.gen(function* () {
-      const installation = yield* startApp();
-      const { href, logs } = installation;
-      const { rpc } = yield* setUpOwner(installation);
-      const { id: projectId } = yield* rpc("projects.create", named("shop"));
-      const other = yield* openBrowser(href);
-      const watch = other.live("live.watch", { projectId });
+  test.effect(
+    "tells everybody who watches the project about a saved config",
+    () =>
+      Effect.gen(function* () {
+        const installation = yield* startApp();
+        const { href, logs } = installation;
+        const { rpc } = yield* setUpOwner(installation);
+        const { id: projectId } = yield* rpc("projects.create", named("shop"));
+        const other = yield* openBrowser(href);
 
-      const { id: environmentId } = yield* rpc("environments.create", {
-        ...named("production"),
-        projectId,
-      });
+        const watch = other.live("live.watch", {
+          parts: [{ part: "project" }],
+          projectId,
+        });
 
-      const { id: flagId } = yield* rpc("flags.create", {
-        ...checkout,
-        projectId,
-      });
+        const { id: environmentId } = yield* rpc("environments.create", {
+          ...named("production"),
+          projectId,
+        });
 
-      const page = yield* openBrowser(href, "https://attacker.test");
-      const { status } = yield* page.post("/louver/live", {});
-      const refused = yield* watch.pipe(Stream.runDrain, Effect.flip);
+        const { id: flagId } = yield* rpc("flags.create", {
+          ...checkout,
+          projectId,
+        });
 
-      yield* signIn(other);
+        const page = yield* openBrowser(href, "https://attacker.test");
+        const { status } = yield* page.post("/louver/live", {});
+        const refused = yield* watch.pipe(Stream.runDrain, Effect.flip);
 
-      yield* Queue.takeAll(logs);
+        yield* signIn(other);
 
-      const elements = yield* Stream.toQueue(watch, { capacity: "unbounded" });
-      const snapshot = yield* Queue.take(elements);
+        yield* Queue.takeAll(logs);
 
-      yield* rpc("flags.saveConfig", {
-        config: serving("beta"),
-        expectedRevision: 0,
-        environmentId,
-        flagId,
-        projectId,
-      });
+        const elements = yield* Stream.toQueue(watch, {
+          capacity: "unbounded",
+        });
 
-      const changed = yield* Queue.take(elements);
+        const first = yield* Queue.take(elements);
 
-      const entry = yield* Queue.take(logs);
+        yield* rpc("flags.saveConfig", {
+          config: serving("beta"),
+          expectedRevision: 0,
+          environmentId,
+          flagId,
+          projectId,
+        });
 
-      const seen = Arr.map([snapshot, changed], (event) => [
-        event._tag,
-        ...Arr.map(
-          applyLiveEvent([], event),
-          ({ environments }) => environments[0]?.on
-        ),
-      ]);
+        const changed = yield* Queue.take(elements);
 
-      assert.strictEqual(status, HttpStatus.fromLiteral("Forbidden"));
+        const entry = yield* Queue.take(logs);
 
-      assert.strictEqual(refused._tag, "Unauthorized");
+        assert.strictEqual(status, HttpStatus.fromLiteral("Forbidden"));
 
-      assert.deepStrictEqual(seen, [
-        ["Snapshot", false],
-        ["Changed", true],
-      ]);
+        assert.strictEqual(refused._tag, "Unauthorized");
 
-      assert.match(
-        entry,
-        /"rpcs":\[\{"outcome":"streaming","durationMs":\d+,"name":"live.watch"\}\]/u
-      );
-    })
+        assert.deepStrictEqual(
+          [first._tag, changed._tag],
+          ["ProjectChanged", "ProjectChanged"]
+        );
+
+        assert.notDeepEqual(first, changed);
+
+        assert.match(
+          entry,
+          /"rpcs":\[\{"outcome":"streaming","durationMs":\d+,"name":"live.watch"\}\]/u
+        );
+      })
   );
 
   test.effect("does nothing for a page that shows somebody else", () =>
@@ -234,7 +236,7 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
 
       const watched = yield* live(
         "live.watch",
-        { projectId },
+        { parts: [{ part: "project" }], projectId },
         { headers }
       ).pipe(Stream.runDrain, Effect.flip);
 
@@ -264,11 +266,16 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
 
         const elements = yield* Queue.unbounded<string>();
 
-        const watching = yield* browser.live("live.watch", { projectId }).pipe(
-          Stream.runForEach(({ _tag }) => Queue.offer(elements, _tag)),
-          Effect.flip,
-          Effect.forkScoped
-        );
+        const watching = yield* browser
+          .live("live.watch", {
+            parts: [{ part: "project" }],
+            projectId,
+          })
+          .pipe(
+            Stream.runForEach(({ _tag }) => Queue.offer(elements, _tag)),
+            Effect.flip,
+            Effect.forkScoped
+          );
 
         const first = yield* Queue.take(elements);
 
@@ -281,7 +288,7 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
         const { _tag } = yield* Fiber.join(watching);
         const sentAfterwards = yield* Queue.size(elements);
 
-        assert.strictEqual(first, "Snapshot");
+        assert.strictEqual(first, "ProjectChanged");
 
         assert.strictEqual(_tag, "Unauthorized");
 

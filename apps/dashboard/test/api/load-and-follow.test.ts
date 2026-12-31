@@ -1,7 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
 import { LiveFlagsSchema } from "@louver/contracts/flag/live";
 import { ForgottenSchema } from "@louver/contracts/flag/live-parts";
-import { flagOf } from "@louver/contracts/test-overview";
 import { Unauthorized } from "@louver/contracts/user/unauthorized";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -15,39 +14,40 @@ import type { Parts } from "#dashboard/api/live-server.ts";
 import { loadAndFollow } from "#dashboard/api/load-and-follow.ts";
 import { followOn, lost, pass, project } from "#test/setup/live-page.ts";
 import {
+  allSegments,
   recordingServer,
-  snapshots,
   unchanged,
 } from "#test/setup/louver/live-server.ts";
 
-const flags = { ...project, part: "flags" } as const;
 const segments = { ...project, part: "segments" } as const;
 
 const isAskedWithVersion = ({ parts }: { readonly parts: Parts }) =>
   Arr.every(parts, ({ version }) => version !== undefined);
 
 describe(loadAndFollow, () => {
-  it.effect("loads only the part whose version the server forgot", () =>
+  it.effect("loads the list whose version the server forgot", () =>
     Effect.gen(function* () {
       const { loads, server } = recordingServer();
-      const { start } = yield* followOn(server);
+      const { followVersion, start } = yield* followOn(server);
+      const { received } = yield* start({ ...segments, version: "old" });
 
-      const forgotten = yield* start({ ...flags, version: "old" });
-      const known = yield* start({ ...segments, version: "no segments" });
+      const versions = yield* followVersion(project.projectId).pipe(
+        Stream.toQueue({ capacity: "unbounded" })
+      );
 
       yield* pass(0);
 
       const loaded = yield* Ref.get(loads);
 
-      assert.deepStrictEqual(loaded, ["flags"]);
+      assert.deepStrictEqual(loaded, ["segments"]);
 
-      const flagEvents = yield* Ref.get(forgotten.received);
+      const events = yield* Ref.get(received);
 
-      assert.deepStrictEqual(flagEvents, [snapshots.flags, unchanged.flags]);
+      assert.deepStrictEqual(events, [allSegments, unchanged]);
 
-      const segmentEvents = yield* Ref.get(known.received);
+      const first = yield* Queue.takeN(versions, 2);
 
-      assert.deepStrictEqual(segmentEvents.at(-1), unchanged.segments);
+      assert.deepStrictEqual(first, [{}, { version: "first" }]);
     }).pipe(Effect.provide(TestQuery.layer()))
   );
 
@@ -56,7 +56,7 @@ describe(loadAndFollow, () => {
       const { loads, requests, server } = recordingServer();
       const { followVersion, start } = yield* followOn(server);
 
-      yield* start({ ...flags, version: "first flags" });
+      yield* start({ ...segments, version: "first segments" });
 
       const versions = yield* followVersion(project.projectId).pipe(
         Stream.toQueue({ capacity: "unbounded" })
@@ -72,7 +72,12 @@ describe(loadAndFollow, () => {
 
       assert.deepStrictEqual(seen, [
         [],
-        [[{ part: "flags", version: "first flags" }, { part: "project" }]],
+        [
+          [
+            { part: "segments", version: "first segments" },
+            { part: "project" },
+          ],
+        ],
       ]);
     }).pipe(Effect.provide(TestQuery.layer()))
   );
@@ -89,7 +94,7 @@ describe(loadAndFollow, () => {
           Ref.get(isRestarted).pipe(
             Effect.map((hasForgotten) =>
               hasForgotten && isAskedWithVersion(question)
-                ? Stream.make(ForgottenSchema.make({ part: "flags" }))
+                ? Stream.make(ForgottenSchema.make({ part: "segments" }))
                 : Stream.interruptWhen(
                     server.watch(question),
                     Effect.sleep("5 minutes")
@@ -99,7 +104,7 @@ describe(loadAndFollow, () => {
           ),
       });
 
-      const { received } = yield* start({ ...flags, version: "old" });
+      const { received } = yield* start({ ...segments, version: "old" });
 
       yield* pass(0);
 
@@ -111,15 +116,15 @@ describe(loadAndFollow, () => {
 
       const loaded = yield* Ref.get(loads);
 
-      assert.deepStrictEqual(loaded, ["flags", "flags"]);
+      assert.deepStrictEqual(loaded, ["segments", "segments"]);
 
       const events = yield* Ref.get(received);
 
       assert.deepStrictEqual(events, [
-        snapshots.flags,
-        unchanged.flags,
-        snapshots.flags,
-        unchanged.flags,
+        allSegments,
+        unchanged,
+        allSegments,
+        unchanged,
       ]);
     }).pipe(Effect.provide(TestQuery.layer()))
   );
@@ -128,8 +133,8 @@ describe(loadAndFollow, () => {
     Effect.gen(function* () {
       const { requests, server } = recordingServer();
 
-      const ofAnotherServer = LiveFlagsSchema.cases.Snapshot.make({
-        flags: [],
+      const ofAnotherServer = LiveFlagsSchema.cases.SegmentsSnapshot.make({
+        segments: [],
         version: "of another server",
       });
 
@@ -138,40 +143,35 @@ describe(loadAndFollow, () => {
         load: () => Effect.succeed(ofAnotherServer),
       });
 
-      const { received } = yield* start(flags);
+      const { received } = yield* start(segments);
 
       yield* pass(0);
 
       const events = yield* Ref.get(received);
 
-      assert.deepStrictEqual(events, [ofAnotherServer, snapshots.flags]);
+      assert.deepStrictEqual(events, [ofAnotherServer, allSegments]);
 
       const asked = yield* Ref.get(requests);
 
       assert.deepStrictEqual(asked, [
-        [{ part: "flags", version: "of another server" }],
-        [{ part: "flags" }],
+        [{ part: "segments", version: "of another server" }],
+        [{ part: "segments" }],
       ]);
     }).pipe(Effect.provide(TestQuery.layer()))
   );
 
   it.effect.each([{ page: "stays open" }, { page: "is closed" }])(
-    "keeps the flags current while the segments do not load, and their page $page",
+    "keeps the version current while the segments do not load, and their page $page",
     ({ page }) =>
       Effect.gen(function* () {
         const { server } = recordingServer();
 
-        const changed = LiveFlagsSchema.cases.Changed.make({
-          deleted: [],
-          flags: [flagOf(2)],
-          version: "second flags",
+        const changed = LiveFlagsSchema.cases.ProjectChanged.make({
+          version: "second",
         });
 
-        const { start } = yield* followOn({
-          load: (question) =>
-            question.part === "segments"
-              ? Effect.fail(lost)
-              : server.load(question),
+        const { followVersion, start } = yield* followOn({
+          load: () => Effect.fail(lost),
           watch: (question) =>
             Stream.merge(
               server.watch(question),
@@ -182,7 +182,13 @@ describe(loadAndFollow, () => {
             ),
         });
 
-        const { received } = yield* start({ ...flags, version: "first flags" });
+        const versions = yield* Ref.make(Arr.empty<object>());
+
+        yield* followVersion(project.projectId).pipe(
+          Stream.runForEach((next) => Ref.update(versions, Arr.append(next))),
+          Effect.forkScoped
+        );
+
         const { fiber } = yield* start({ ...segments, version: "old" });
 
         yield* pass(0);
@@ -193,9 +199,9 @@ describe(loadAndFollow, () => {
 
         yield* pass("30 seconds");
 
-        const events = yield* Ref.get(received);
+        const seen = yield* Ref.get(versions);
 
-        assert.deepStrictEqual(events.at(-1), changed);
+        assert.deepStrictEqual(seen.at(-1), { version: "second" });
       }).pipe(Effect.provide(TestQuery.layer()))
   );
 
@@ -214,7 +220,7 @@ describe(loadAndFollow, () => {
           ),
       });
 
-      const { received } = yield* start({ ...flags, version: "old" });
+      const { received } = yield* start({ ...segments, version: "old" });
 
       yield* pass(0);
 
@@ -222,7 +228,7 @@ describe(loadAndFollow, () => {
 
       const events = yield* Ref.get(received);
 
-      assert.deepStrictEqual(events, [snapshots.flags, unchanged.flags]);
+      assert.deepStrictEqual(events, [allSegments, unchanged]);
     }).pipe(Effect.provide(TestQuery.layer()))
   );
 
@@ -236,7 +242,7 @@ describe(loadAndFollow, () => {
         load: () => Effect.fail(refusal),
       });
 
-      const { fiber } = yield* start(flags);
+      const { fiber } = yield* start(segments);
 
       const reason = yield* fiber.pipe(Fiber.join, Effect.flip);
 
@@ -255,7 +261,7 @@ describe(loadAndFollow, () => {
         const { loads, requests, server } = recordingServer();
         const { takeOne } = yield* followOn(server);
 
-        yield* takeOne(flags);
+        yield* takeOne(segments);
 
         yield* pass(0);
 
@@ -264,7 +270,7 @@ describe(loadAndFollow, () => {
 
         assert.deepStrictEqual(
           { asked, loaded },
-          { asked: [], loaded: ["flags"] }
+          { asked: [], loaded: ["segments"] }
         );
       }).pipe(Effect.provide(TestQuery.layer()))
   );

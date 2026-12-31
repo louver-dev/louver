@@ -130,11 +130,10 @@ describe("the limit for silence", () => {
     Effect.gen(function* () {
       const { followList } = yield* LiveClient;
 
-      const following = yield* followList({ ...project, part: "flags" }).pipe(
-        Stream.runDrain,
-        Effect.flip,
-        Effect.forkScoped
-      );
+      const following = yield* followList({
+        ...project,
+        part: "segments",
+      }).pipe(Stream.runDrain, Effect.flip, Effect.forkScoped);
 
       yield* TestClock.adjust("35 seconds");
 

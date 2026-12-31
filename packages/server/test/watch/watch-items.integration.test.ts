@@ -2,11 +2,11 @@ import { assert, vi } from "@effect/vitest";
 import { FlagIdSchema } from "@louver/contracts/id";
 import { Flags } from "@louver/server/flags";
 import { LiveFlags } from "@louver/server/live-flags";
+import { Segments } from "@louver/server/segments";
 import * as Arr from "effect/Array";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import * as Order from "effect/Order";
 import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
@@ -15,7 +15,7 @@ import * as TestClock from "effect/testing/TestClock";
 import { rememberItems } from "#server/watch/remember-items.ts";
 import { watchItems } from "#server/watch/watch-items.ts";
 import { onSqlite } from "#test/setup/databases.ts";
-import { Services, createShop, editFlag, serving } from "#test/setup/shop.ts";
+import { Services, createShop, editFlag, testers } from "#test/setup/shop.ts";
 import { spyOnDatabase } from "#test/setup/spied-database.ts";
 
 const FlagRevision = Schema.Struct({
@@ -26,14 +26,13 @@ const FlagRevision = Schema.Struct({
 onSqlite(Services, (it) => {
   it.effect("while nothing changes, the lists are not read again", () =>
     Effect.gen(function* () {
-      const flags = yield* Flags;
-      const { inProduction } = yield* createShop;
-      const { projectId } = inProduction;
+      const segments = yield* Segments;
+      const { projectId } = yield* createShop;
       const { provideTo, snapshots } = yield* spyOnDatabase;
 
       const seen = yield* Effect.gen(function* () {
         const { watch } = yield* LiveFlags;
-        const parts = [{ part: "flags" }, { part: "segments" }] as const;
+        const parts = [{ part: "segments" }] as const;
 
         const events = yield* watch({ parts, projectId }).pipe(
           Stream.filter((event) => "version" in event),
@@ -41,32 +40,28 @@ onSqlite(Services, (it) => {
           Stream.toQueue({ capacity: "unbounded" })
         );
 
-        const first = yield* Queue.takeN(events, 2);
+        const first = yield* Queue.take(events);
         const readsAtFirst = snapshots.mock.calls.length;
 
         yield* TestClock.adjust("4 minutes");
 
         const readsLater = snapshots.mock.calls.length;
 
-        yield* flags.saveConfig({
-          ...inProduction,
-          config: serving("on"),
-          expectedRevision: 0,
-        });
+        yield* segments.create({ ...testers, projectId });
 
         return {
           afterSave: yield* Queue.take(events),
-          first: Arr.sort(first, Order.String),
+          first,
           readsAtFirst,
           readsLater,
         };
       }).pipe(provideTo(LiveFlags.layer));
 
       assert.deepStrictEqual(seen, {
-        afterSave: "Changed",
-        first: ["SegmentsSnapshot", "Snapshot"],
-        readsAtFirst: 2,
-        readsLater: 2,
+        afterSave: "SegmentsChanged",
+        first: "SegmentsSnapshot",
+        readsAtFirst: 1,
+        readsLater: 1,
       });
     }).pipe(Effect.provide(TestClock.layer()))
   );

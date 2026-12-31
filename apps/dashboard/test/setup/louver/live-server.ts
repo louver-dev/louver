@@ -1,5 +1,4 @@
 import { LiveFlagsSchema } from "@louver/contracts/flag/live";
-import type { LiveSnapshotSchema } from "@louver/contracts/flag/live";
 import { ForgottenSchema } from "@louver/contracts/flag/live-parts";
 import type {
   LiveListSchema,
@@ -7,12 +6,15 @@ import type {
   LivePartsSchema,
 } from "@louver/contracts/flag/live-parts";
 import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
+import { EntityKeySchema } from "@louver/contracts/key";
 import type { ProjectNotFound } from "@louver/contracts/project/project";
 import type { SegmentRevisionSchema } from "@louver/contracts/segment/config";
-import type { ListedSegmentSchema } from "@louver/contracts/segment/listed";
+import { SegmentIdSchema } from "@louver/contracts/segment/id";
+import { ListedSegmentSchema } from "@louver/contracts/segment/listed";
 import type { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
 import type { ProjectSegmentSchema } from "@louver/contracts/segment/segment";
-import { flagOf, kioskIds } from "@louver/contracts/test-overview";
+import { createdAt, kioskIds } from "@louver/contracts/test-overview";
+import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
 import type { Segment } from "@louver/core/ruleset/segment";
 import { LiveRpcs } from "@louver/rpc/live";
 import * as Arr from "effect/Array";
@@ -31,24 +33,21 @@ type Parts = typeof LivePartsSchema.Type;
 
 type List = typeof LiveListSchema.Type;
 
-const { Changed, ProjectChanged, SegmentsChanged, SegmentsSnapshot, Snapshot } =
+const { ProjectChanged, SegmentsChanged, SegmentsSnapshot } =
   LiveFlagsSchema.cases;
 
-/** All flags and all segments that `recordingServer` has. */
-export const snapshots = {
-  flags: Snapshot.make({ flags: [flagOf(1)], version: "first flags" }),
-  segments: SegmentsSnapshot.make({ segments: [], version: "no segments" }),
-};
-
-/** What `recordingServer` sends for a version that it knows. */
-export const unchanged = {
-  flags: Changed.make({ deleted: [], flags: [], version: "first flags" }),
-  segments: SegmentsChanged.make({
-    deleted: [],
-    segments: [],
-    version: "no segments",
-  }),
-};
+/** A segment that nobody has configured. `number` makes its id and its name. */
+export const listedSegment = (number: number) =>
+  ListedSegmentSchema.make({
+    createdAt,
+    description: DescriptionSchema.make(""),
+    environments: [],
+    id: SegmentIdSchema.make(`019c0000-0000-7000-8000-00000000040${number}`),
+    key: EntityKeySchema.make(`segment-${number}`),
+    name: NameSchema.make(`Segment ${number}`),
+    projectId: kioskIds.project,
+    revision: 1,
+  });
 
 /** A segment with everything that somebody saved for it in production, the oldest first. */
 export interface KnownSegment {
@@ -87,21 +86,32 @@ export const listedOf = (
   })),
 });
 
+/** All segments that `recordingServer` has. */
+export const allSegments = SegmentsSnapshot.make({
+  segments: [listedSegment(1)],
+  version: "first segments",
+});
+
+/** What `recordingServer` sends for the version that it knows. */
+export const unchanged = SegmentsChanged.make({
+  deleted: [],
+  segments: [],
+  version: allSegments.version,
+});
+
 const answer = ({ part, version }: Parts[number]) => {
   if (part === "project") {
     return ProjectChanged.make({ version: "first" });
   }
 
-  if (version === snapshots[part].version) {
-    return unchanged[part];
+  if (version === allSegments.version) {
+    return unchanged;
   }
 
-  return version === undefined
-    ? snapshots[part]
-    : ForgottenSchema.make({ part });
+  return version === undefined ? allSegments : ForgottenSchema.make({ part });
 };
 
-/** A server that never ends a connection. It knows only the versions of `snapshots`. `loads` has the parts that somebody loaded, `requests` the parts that each connection asked for, and `connected` how many connections are open. */
+/** A server that never ends a connection. It knows only the version of `allSegments`. `loads` has the parts that somebody loaded, `requests` the parts that each connection asked for, and `connected` how many connections are open. */
 export const recordingServer = () => {
   const connected = Ref.makeUnsafe(0);
   const loads = Ref.makeUnsafe(Arr.empty<List>());
@@ -109,7 +119,7 @@ export const recordingServer = () => {
 
   const server = {
     load: ({ part }: { readonly part: List }) =>
-      Ref.update(loads, Arr.append(part)).pipe(Effect.as(snapshots[part])),
+      Ref.update(loads, Arr.append(part)).pipe(Effect.as(allSegments)),
     watch: ({ parts }: { readonly parts: Parts }) =>
       Stream.fromIterable(parts).pipe(
         Stream.map(answer),
@@ -139,7 +149,7 @@ export type ProjectVersions = Stream.Stream<
   ProjectNotFound
 >;
 
-/** Sends the version of all flags, all flags, and all segments to a page that asks for them, at the start and after every change. */
+/** Sends the version of all flags and all segments to a page that asks for them, at the start and after every change. */
 export const liveRoute = (
   flags: SubscriptionRef.SubscriptionRef<Flags>,
   segments: Stream.Stream<readonly (typeof ListedSegmentSchema.Type)[]>,
@@ -149,39 +159,19 @@ export const liveRoute = (
     readonly version?: ProjectVersions | undefined;
   }
 ) => {
-  const lists: Readonly<
-    Record<
-      typeof LiveListSchema.Type,
-      Stream.Stream<typeof LiveSnapshotSchema.Type>
-    >
-  > = {
-    flags: flags.pipe(
-      SubscriptionRef.changes,
-      Stream.map((all) =>
-        LiveFlagsSchema.cases.Snapshot.make({ flags: all, version: "flags" })
-      )
-    ),
-    segments: Stream.map(segments, (all) =>
-      LiveFlagsSchema.cases.SegmentsSnapshot.make({
-        segments: all,
-        version: "segments",
-      })
-    ),
-  };
+  const lists = Stream.map(segments, (all) =>
+    SegmentsSnapshot.make({ segments: all, version: "segments" })
+  );
 
   const events: Readonly<Record<typeof LivePartSchema.Type, ProjectVersions>> =
     {
-      ...lists,
       project:
         version ??
         flags.pipe(
           SubscriptionRef.changes,
-          Stream.map((all) =>
-            LiveFlagsSchema.cases.ProjectChanged.make({
-              version: versionOf(all),
-            })
-          )
+          Stream.map((all) => ProjectChanged.make({ version: versionOf(all) }))
         ),
+      segments: lists,
     };
 
   return RpcServer.layerHttp({
@@ -192,13 +182,13 @@ export const liveRoute = (
   }).pipe(
     Layer.provide([
       LiveRpcs.toLayer({
-        "live.snapshot": ({ part }) =>
-          lists[part].pipe(
+        "live.snapshot": () =>
+          lists.pipe(
             Stream.runHead,
             Effect.flatMap(Effect.fromOption),
             Effect.orDie
           ),
-        "live.watch": ({ parts = [{ part: "flags" }] }) =>
+        "live.watch": ({ parts }) =>
           Stream.fromIterable(parts).pipe(
             Stream.flatMap(({ part }) => events[part], {
               concurrency: "unbounded",

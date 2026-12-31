@@ -200,8 +200,6 @@ export const listHandlers = (
         ...hitsOf(known, question),
         version,
       })),
-    "flags.list": ({ projectId }) =>
-      Effect.map(everythingIn(projectId), ({ known }) => known.flags),
     "flags.page":
       answers?.page ??
       (({ known: before, ...question }) =>
@@ -283,7 +281,6 @@ export const listHandlers = (
     | "flags.existing"
     | "flags.filterOptions"
     | "flags.hits"
-    | "flags.list"
     | "flags.page"
     | "flags.update"
   >;

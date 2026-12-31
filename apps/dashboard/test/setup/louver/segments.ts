@@ -190,6 +190,9 @@ export const startSegments = Effect.fnUntraced(function* (
       ),
       Effect.orDie
     ),
+    details: SubscriptionRef.get(segments).pipe(
+      Effect.map(Arr.map(({ details }) => details))
+    ),
     handlers: {
       "segments.create": Effect.fnUntraced(function* ({
         projectId: _projectId,
@@ -254,10 +257,6 @@ export const startSegments = Effect.fnUntraced(function* (
           Arr.take(pageSize)
         );
       }),
-      "segments.list": () =>
-        SubscriptionRef.get(segments).pipe(
-          Effect.map(Arr.map(({ details }) => details))
-        ),
       "segments.saveConfig": Effect.fnUntraced(function* ({
         config,
         expectedRevision,

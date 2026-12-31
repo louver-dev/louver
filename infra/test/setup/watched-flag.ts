@@ -1,8 +1,6 @@
-import { applyLiveEvent } from "@louver/contracts/flag/live";
 import { EntityKeySchema } from "@louver/contracts/key";
 import { RulesetSchema } from "@louver/contracts/ruleset/ruleset";
 import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
-import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
@@ -71,11 +69,13 @@ export const watchFlag = Effect.fnUntraced(function* (project: string) {
     name: NameSchema.make("Mail service"),
   });
 
-  const dashboard = owner.live("live.watch", { projectId }).pipe(
-    Stream.map((event) => applyLiveEvent([], event)),
-    Stream.filter(Arr.isReadonlyArrayNonEmpty),
-    Stream.map(([{ environments }]) => environments[0]?.on)
-  );
+  const dashboard = owner
+    .live("live.watch", { parts: [{ part: "project" }], projectId })
+    .pipe(
+      Stream.filter(({ _tag }) => _tag === "ProjectChanged"),
+      Stream.mapEffect(() => owner.rpc("flags.getConfig", flag)),
+      Stream.map(({ config }) => config.on)
+    );
 
   const sdk = HttpClientRequest.get(`${address}/louver/sdk/rulesets`).pipe(
     HttpClientRequest.bearerToken(secret),

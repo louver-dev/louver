@@ -14,11 +14,11 @@ import {
   pass,
   project,
   setVisible,
-  shownFlags,
+  shownSegments,
 } from "#test/setup/live-page.ts";
 import {
+  allSegments,
   recordingServer,
-  snapshots,
   unchanged,
 } from "#test/setup/louver/live-server.ts";
 
@@ -42,7 +42,7 @@ describe("a page whose version the server forgot", () => {
 
       const { received } = yield* start({
         ...project,
-        part: "flags",
+        part: "segments",
         version: "old",
       });
 
@@ -66,7 +66,7 @@ describe("a page whose version the server forgot", () => {
 
       const events = yield* Ref.get(received);
 
-      assert.deepStrictEqual(events, [snapshots.flags, unchanged.flags]);
+      assert.deepStrictEqual(events, [allSegments, unchanged]);
     }).pipe(Effect.provide(TestQuery.layer()))
   );
 
@@ -77,7 +77,7 @@ describe("a page whose version the server forgot", () => {
     return Effect.gen(function* () {
       yield* open;
 
-      const current = yield* shownFlags;
+      const current = yield* shownSegments;
 
       yield* setVisible(false);
 
@@ -89,7 +89,7 @@ describe("a page whose version the server forgot", () => {
 
       yield* pass(0);
 
-      const loading = yield* shownFlags;
+      const loading = yield* shownSegments;
 
       assert.deepStrictEqual([current.waiting, loading.waiting], [false, true]);
     }).pipe(
@@ -105,7 +105,7 @@ describe("a page whose version the server forgot", () => {
             Ref.get(isRestarted).pipe(
               Effect.map((is) =>
                 is
-                  ? Stream.make(ForgottenSchema.make({ part: "flags" }))
+                  ? Stream.make(ForgottenSchema.make({ part: "segments" }))
                   : server.watch(question)
               ),
               Stream.unwrap

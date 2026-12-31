@@ -29,7 +29,6 @@ import {
   HitsQuestionSchema,
 } from "@louver/contracts/flag/list/hits";
 import { FlagQuestionSchema } from "@louver/contracts/flag/list/question";
-import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { ProjectIdSchema } from "@louver/contracts/id";
 import { InvalidConfig, InvalidFlag } from "@louver/contracts/invalid-input";
 import { KeyTaken } from "@louver/contracts/key";
@@ -58,16 +57,6 @@ const flagMissing = [FlagNotFound, ProjectNotFound];
 const configMissing = [EnvironmentNotFound, ...flagMissing];
 
 export const flags = RpcGroup.make(
-  Rpc.make("list", {
-    error: ProjectNotFound,
-    payload: projectRef,
-    success: Schema.Array(ProjectFlagSchema),
-  }),
-  Rpc.make("overview", {
-    error: ProjectNotFound,
-    payload: projectRef,
-    success: Schema.Array(FlagOverviewSchema),
-  }),
   Rpc.make("page", {
     error: ProjectNotFound,
     payload: {

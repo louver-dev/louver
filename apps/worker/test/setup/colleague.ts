@@ -23,14 +23,27 @@ export const workBeside = Effect.fnUntraced(function* ({
 
   const projectId = project.id;
   const environments = yield* rpc("environments.list", { projectId });
-  const flags = yield* rpc("flags.list", { projectId });
+  const { id: shownId } = yield* Random.choice(environments);
+
+  const page = yield* rpc("flags.page", {
+    projectId,
+    environmentId: shownId,
+    group: "auto",
+    language: "en",
+    maintainer: [],
+    query: "",
+    rows: flagsAtWork,
+    sort: ["", "name"],
+    state: [],
+    tag: [],
+  });
+
+  const flags = "rows" in page ? page.rows : [];
 
   const save = Effect.gen(function* () {
     const { id: environmentId } = yield* Random.choice(environments);
 
-    const { id: flagId, variants } = yield* Random.choice(
-      Arr.take(flags, flagsAtWork)
-    );
+    const { id: flagId, variants } = yield* Random.choice(flags);
 
     const weight = yield* Random.nextIntBetween(0, wholeWeight);
     const place = { environmentId, flagId, projectId };
