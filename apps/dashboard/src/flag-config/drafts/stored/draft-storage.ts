@@ -1,7 +1,6 @@
 import { UserSchema } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
-import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Rec from "effect/Record";
@@ -13,21 +12,17 @@ import * as Component from "effect/ui/Component";
 import * as Subscription from "effect/ui/Subscription";
 
 import {
+  KeptDraftsSchema,
+  keysOf,
+} from "#dashboard/flag-config/drafts/kept-drafts.ts";
+import {
   BrowserStorage,
   StorageBlocked,
 } from "#dashboard/session/browser-storage.ts";
 
-import { KeptDraftsSchema, keysOf } from "./kept-drafts.ts";
+import { readDraft, writtenDraft } from "./draft-text.ts";
 
 const { value: StoredDraftSchema } = KeptDraftsSchema.fields.stored;
-
-const RecordSchema = Schema.Struct({
-  ...StoredDraftSchema.fields,
-  changedAt: Schema.DateTimeUtc,
-}).pipe(Schema.toCodecJson, Schema.fromJsonString);
-
-const lifetimeOf = (isMissing: boolean) =>
-  Duration.fromInputUnsafe(isMissing ? "1 day" : "30 days");
 
 const person = { userId: UserSchema.fields.id };
 
@@ -66,15 +61,7 @@ const readAt = Effect.fnUntraced(function* (key: string) {
   const now = yield* DateTime.now;
   const text = yield* use((storage) => storage.getItem(key) ?? "");
 
-  const { changedAt, ...draft } =
-    yield* Schema.decodeEffect(RecordSchema)(text);
-
-  const isFresh = Duration.isLessThan(
-    DateTime.distance(changedAt, now),
-    lifetimeOf(draft.isMissing)
-  );
-
-  return Option.liftPredicate(draft, () => isFresh);
+  return readDraft(text, now);
 });
 
 const readAll = Effect.fnUntraced(
@@ -106,10 +93,7 @@ const writeAt = Effect.fnUntraced(function* (
 ) {
   const changedAt = yield* DateTime.now;
 
-  const text = yield* Schema.encodeEffect(RecordSchema)({
-    ...draft,
-    changedAt,
-  });
+  const text = yield* Effect.fromOption(writtenDraft(draft, changedAt));
 
   yield* use((storage) => {
     storage.setItem(key, text);
@@ -124,7 +108,10 @@ export const ForgetDrafts = Command.make(
     Effect.as(removeAll(Str.startsWith(keysOf(userId).own)), Component.noop)
 );
 
-/** Writes the drafts, and removes the places that have none. The result has only those that worked, because the storage can be full or blocked. */
+/**
+ * Writes the drafts, and removes the places that have none. The result has only those that worked,
+ * because the storage can be full or blocked.
+ */
 export const KeepDrafts = Command.make(
   "KeepDrafts",
   {
@@ -154,8 +141,7 @@ export const KeepDrafts = Command.make(
  * Sends what the browser keeps for the person who is signed in: at the start, whenever another tab
  * has changed it, and when the browser shows a page from its memory again, which has not heard of
  * that. The start throws away what the browser has of everybody else. Drafts that this version
- * cannot read, that nobody has changed for 30 days, or whose flag has been missing for a day are
- * left out and removed.
+ * cannot read, or that nobody has changed for 30 days, are left out and removed.
  */
 export const keptDrafts = <M>(
   userId: (typeof UserSchema.Type)["id"],

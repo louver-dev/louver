@@ -10,12 +10,12 @@ import {
   writesAfterOldTab,
 } from "#test/trace/record-saving.ts";
 import type { SavingStep } from "#test/trace/record-saving.ts";
+import { fewRuns, manyPicks } from "#test/trace/record-world.ts";
 import {
   likeTheBrowser,
   recordAnyTabs,
   recordTabs,
-} from "#test/trace/record-tabs.ts";
-import { fewRuns, manyPicks } from "#test/trace/record-world.ts";
+} from "#test/trace/tabs/record-tabs.ts";
 
 const waysToWrite = {
   "one tab saves and leaves, and the other one changes the flag": [
@@ -83,8 +83,14 @@ describe("the drafts in a browser with two tabs", () => {
     const trace = recordTabs(
       ...(["signInLeftAnn", "editLeftRules", "openRight"] as const),
       ...(["editRightSwitch", "hearLeft", "finishLeft", "hearRight"] as const),
-      ...(["editRightRules", "closeRight", "hearLeft"] as const),
-      ...(["endSession", "signInRightBob", "turnAwayLeft"] as const),
+      ...(["editRightRules", "othersDelete", "checkRight"] as const),
+      ...(["markAnn", "hearLeft", "othersRestore", "checkRight"] as const),
+      ...([
+        "closeRight",
+        "endSession",
+        "signInRightBob",
+        "turnAwayLeft",
+      ] as const),
       ...(["editRightRules", "signOutRight"] as const)
     );
 
@@ -93,6 +99,18 @@ describe("the drafts in a browser with two tabs", () => {
         ...likeTheBrowser,
         requireAllActions: true,
       })
+    );
+  });
+
+  it.effect("count again when another tab changes one of a gone flag", () => {
+    const trace = recordTabs(
+      ...(["signInLeftAnn", "openRight", "editLeftRules"] as const),
+      ...(["hearRight", "othersDelete", "checkRight"] as const),
+      ...(["editLeftSwitch", "hearRight", "checkRight"] as const)
+    );
+
+    return Effect.promise(() =>
+      expect(trace).toConformTo("spec/stored-drafts.spock", likeTheBrowser)
     );
   });
 

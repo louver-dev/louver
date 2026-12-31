@@ -2,17 +2,32 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Rec from "effect/Record";
 
-import { recordWorld } from "./record-world.ts";
-import { emptyBrowser, keptFor, seenTab, tabActions } from "./stored-world.ts";
+import { recordWorld } from "#test/trace/record-world.ts";
+
+import {
+  emptyBrowser,
+  isMarked,
+  keptFor,
+  seenTab,
+  tabActions,
+} from "./stored-world.ts";
 import type { TwoTabs } from "./stored-world.ts";
 
+const people = ["ann", "bob"];
+
 const observe = (world: TwoTabs) => ({
+  deleted: world.isDeleted,
+  marked: Arr.filter(people, (person) => isMarked(world, person)),
   session: Option.getOrNull(world.session),
-  stored: Arr.map(["ann", "bob"], (person) => [person, keptFor(world, person)]),
+  stored: Arr.map(people, (person) => [person, keptFor(world, person)]),
   tabs: Arr.map(Rec.toEntries(world.tabs), ([name, tab]) => [
     name,
-    tab.pipe(Option.map(seenTab), Option.getOrNull),
+    tab.pipe(
+      Option.map((page) => seenTab(world, page)),
+      Option.getOrNull
+    ),
   ]),
+  warned: world.hasWarned,
 });
 
 export const {

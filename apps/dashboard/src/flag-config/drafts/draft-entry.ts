@@ -30,9 +30,11 @@ const SaveSchema = Schema.Struct({
 });
 
 export const DraftEntrySchema = Schema.Struct({
+  /** How often the tab has stopped believing that the place is gone, because another tab changed the draft. */
+  doubts: Schema.Natural,
   draft: Schema.Option(DraftSchema),
   flagKey: Schema.String,
-  /** Whether the last answer about the flag or the segment did not have it, or not its environment. */
+  /** Whether the server has told this tab that the flag or the segment is gone, or its environment. */
   isMissing: Schema.Boolean,
   /** The newest revision that a page has loaded. */
   newest: Schema.Option(CurrentConfigSchema),
@@ -50,6 +52,7 @@ export const DraftEntrySchema = Schema.Struct({
 export type DraftEntry = typeof DraftEntrySchema.Type;
 
 export const emptyEntry: DraftEntry = {
+  doubts: 0,
   draft: Option.none(),
   flagKey: "",
   isMissing: false,

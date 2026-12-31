@@ -5,7 +5,6 @@ import {
 import { SegmentConfigRefSchema } from "@louver/contracts/segment/config";
 import { UserSchema } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
-import * as HashSet from "effect/HashSet";
 import * as Option from "effect/Option";
 import * as Rec from "effect/Record";
 import * as Schema from "effect/Schema";
@@ -14,6 +13,11 @@ import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import {
+  ForgetDrafts,
+  KeepDrafts,
+  keptDrafts,
+} from "#dashboard/flag-config/drafts/stored/draft-storage.ts";
 import { TabEvent, hearTab } from "#dashboard/session/tab-events.ts";
 import { warnBeforeLeaving } from "#dashboard/session/warn-before-leaving.ts";
 
@@ -28,12 +32,11 @@ import {
   startSave,
   stepEntry,
 } from "./draft-step.ts";
-import { ForgetDrafts, KeepDrafts, keptDrafts } from "./draft-storage.ts";
 import {
   KeptDraftsSchema,
+  hearChecked,
   hearStored,
   isAtRisk,
-  markMissing,
   unwritten,
 } from "./kept-drafts.ts";
 import { loadAfter, saveDraft } from "./save-draft.ts";
@@ -43,8 +46,7 @@ import { loadAfter, saveDraft } from "./save-draft.ts";
  * of either, and `current` is the newest revision that the page has loaded.
  *
  * - `CompletedSaveDraft`: the server has answered to a save.
- * - `CheckedPlaces`: the server has said which of these places exist. The drafts of all others among them are out of sight.
- * - `ArrivedList`: the page has loaded all flags, or all segments, and all environments of a project. The drafts of all others are out of sight until they and their environment are on a list again.
+ * - `CheckedPlaces`: the server has told this tab which of the `checked` places exist. The drafts of all others among them are out of sight until it finds them again. Other tabs do not hear of it.
  * - `ForgotDrafts`: throws all drafts away.
  * - `CompletedKeepDrafts`: the browser keeps these places like this.
  * - `LostSubject`: throws the drafts of a flag, a segment, an environment or a project away, because the person deleted it.
@@ -54,17 +56,6 @@ import { loadAfter, saveDraft } from "./save-draft.ts";
  * - `SteppedDraft`: changes the draft.
  */
 export const DraftsMessage = UiSchema.TaggedEnum({
-  ArrivedList: {
-    environmentIds: Schema.Array(FlagConfigRefSchema.fields.environmentId),
-    ids: Schema.Array(
-      Schema.Union([
-        FlagConfigRefSchema.fields.flagId,
-        SegmentConfigRefSchema.fields.segmentId,
-      ])
-    ),
-    projectId: FlagConfigRefSchema.fields.projectId,
-    shelf: Schema.Literals(["flags", "segments"]),
-  },
   CheckedPlaces: {
     checked: Schema.Array(DraftPlaceSchema),
     existing: Schema.Array(DraftPlaceSchema),
@@ -124,7 +115,7 @@ export const hasDraft = (
   place: DraftPlace
 ) => isUnsaved(entryAt(drafts, place));
 
-/** Whether there is a draft of any flag or segment that still exists. */
+/** Whether there is a draft that the person can still need. That is every one, except where the server has told this tab that the flag, the segment or the environment is gone. */
 export const hasDrafts = (drafts: typeof AllDraftsSchema.Type) =>
   Rec.some(drafts.entries, (entry) => !entry.isMissing && isUnsaved(entry));
 
@@ -162,7 +153,6 @@ const Definition = Component.define({
   restore: false,
   shares: {
     receives: [
-      "ArrivedList",
       "CheckedPlaces",
       "ForgotDrafts",
       "LostSubject",
@@ -203,7 +193,6 @@ export const Drafts = Definition.make({
   init: () => ({
     entries: {},
     isRestored: false,
-    lists: {},
     stored: {},
     userId: Option.none(),
   }),
@@ -216,32 +205,13 @@ export const Drafts = Definition.make({
     isAtRisk(model) && warnBeforeLeaving,
   ],
   update: {
-    ArrivedList: (state, { environmentIds, ids, projectId, shelf }) => {
-      const marked = markMissing(state.model, shelfOf(projectId, shelf), {
-        environmentIds,
-        ids,
-      });
-
-      return state.combine(() => state.evolve(marked), keep);
-    },
-
-    CheckedPlaces: (state, { checked, existing }) => {
-      const asked = HashSet.fromIterable(
-        Arr.map(checked, (place) => keyOf(place))
-      );
-
-      const known = HashSet.fromIterable(
-        Arr.map(existing, (place) => keyOf(place))
-      );
-
-      const entries = Rec.map(state.model.entries, (entry, place) =>
-        HashSet.has(asked, place)
-          ? { ...entry, isMissing: !HashSet.has(known, place) }
-          : entry
-      );
-
-      return state.combine(() => state.evolve({ entries }), keep);
-    },
+    CheckedPlaces: (state, { checked, existing }) =>
+      state.evolve({
+        entries: hearChecked(state.model.entries, {
+          checked: Arr.map(checked, (place) => keyOf(place)),
+          existing: Arr.map(existing, (place) => keyOf(place)),
+        }),
+      }),
 
     CompletedKeepDrafts: (state, { drafts }) =>
       state.evolve({

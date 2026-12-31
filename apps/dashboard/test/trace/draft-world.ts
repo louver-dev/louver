@@ -212,15 +212,13 @@ const here = "project/flags/flag/environment";
 
 const openAgain = (world: World) => {
   const entries = hearStored(
-    { ...none, isRestored: false, lists: {}, userId: Option.none() },
+    none,
     Rec.getSomes(unwritten({ ...none, entries: { [here]: world.entry } }))
   );
 
-  const entry = Rec.get(entries, here).pipe(Option.getOrElse(() => emptyEntry));
-
   return {
     ...world,
-    entry: { ...entry, isMissing: false },
+    entry: Rec.get(entries, here).pipe(Option.getOrElse(() => emptyEntry)),
     loaded: world.saved,
     loading: Option.none(),
   } satisfies World;

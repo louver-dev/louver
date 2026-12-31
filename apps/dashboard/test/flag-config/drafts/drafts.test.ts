@@ -7,7 +7,7 @@ import {
   current,
   exploreDrafts,
   found,
-  listOf,
+  loseFlag,
   place,
   saveSwitchedOn,
   segmentPlace,
@@ -22,51 +22,35 @@ describe("the drafts of all flags and segments", () => {
   });
 
   it.each([
-    { missing: "subject", shelf: "flags" },
-    { missing: "environment", shelf: "flags" },
-    { missing: "subject", shelf: "segments" },
-    { missing: "environment", shelf: "segments" },
+    { others: [segmentPlace], own: place, shelf: "flags" },
+    { others: [place], own: segmentPlace, shelf: "segments" },
   ] as const)(
-    "of $shelf come back when their $missing was missing only on one list",
-    ({ missing, shelf }) => {
-      expect(whatIsLeft(shelf, listOf(shelf, missing))).toStrictEqual({
+    "of $shelf come back when the server finds them again",
+    ({ others, own, shelf }) => {
+      expect(whatIsLeft(shelf, found(others))).toStrictEqual({
         isKept: false,
         isLost: true,
       });
 
-      expect(
-        whatIsLeft(shelf, listOf(shelf, missing), listOf(shelf))
-      ).toStrictEqual({ isKept: true, isLost: false });
+      expect(whatIsLeft(shelf, found(others), found([own]))).toStrictEqual({
+        isKept: true,
+        isLost: false,
+      });
     }
   );
 
-  it("of a flag come back when the server finds it again", () => {
-    const missing = found([segmentPlace]);
-
-    expect(whatIsLeft("flags", missing)).toStrictEqual({
-      isKept: false,
-      isLost: true,
-    });
-
-    expect(whatIsLeft("flags", missing, found([place]))).toStrictEqual({
-      isKept: true,
-      isLost: false,
-    });
-  });
-
-  it("of a flag stay when the server did not look for it", () => {
-    expect(whatIsLeft("flags", found([], [segmentPlace]))).toStrictEqual({
-      isKept: true,
-      isLost: false,
-    });
-  });
-
-  it("of segments stay when a list of flags does not have them", () => {
-    expect(whatIsLeft("segments", listOf("flags", "subject"))).toStrictEqual({
-      isKept: true,
-      isLost: false,
-    });
-  });
+  it.each([
+    { others: [segmentPlace], shelf: "flags" },
+    { others: [place], shelf: "segments" },
+  ] as const)(
+    "of $shelf stay when the server did not look for them",
+    ({ others, shelf }) => {
+      expect(whatIsLeft(shelf, found([], others))).toStrictEqual({
+        isKept: true,
+        isLost: false,
+      });
+    }
+  );
 
   it.each([
     { id: place.flagId, shelf: "flags", what: "flag" },
@@ -100,6 +84,10 @@ describe("the drafts of all flags and segments", () => {
       expect(written).toStrictEqual([{ drafts: missing, userId: lena.id }]);
     }
   );
+
+  it("stay the same in the browser when the server says that their flag is gone", () => {
+    expect(writtenAfter(loseFlag)).toStrictEqual({ missing: {}, written: [] });
+  });
 
   it("save the changes on top of the revision that the person saw", () => {
     expect(saveSwitchedOn()).toStrictEqual([
