@@ -4,6 +4,7 @@ import type { editorTextsEn } from "./en.ts";
 
 /** The texts of the editor for the rules of a flag, and of the draft that comes from it, in German. */
 export const editorTextsDe: Translation<typeof editorTextsEn> = {
+  chooseSegment: "Segment auswählen",
   draft: {
     bringBack: "Zurückholen",
     change: "Änderung ansehen",

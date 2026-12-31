@@ -1,6 +1,7 @@
 import { CurrentConfigSchema } from "@louver/contracts/flag/config";
+import { EnvironmentIdSchema } from "@louver/contracts/id";
 import { EntityKeySchema } from "@louver/contracts/key";
-import { ListedSegmentSchema } from "@louver/contracts/segment/listed";
+import { RuleSegmentSchema } from "@louver/contracts/segment/by-key";
 import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";
 import * as UiSchema from "effect/ui/UiSchema";
@@ -87,11 +88,20 @@ export const EditorPropsSchema = Schema.Struct({
   decidingRow: Schema.Option(Schema.String),
   draft: Schema.Option(DraftSchema),
   flag: OwnerSchema,
-  /** The project and the environment of a flag, for the links to its segments. */
+  /** Where a flag finds segments for its rules. Without it, a rule cannot ask for one. */
   scope: Schema.optionalKey(
-    Schema.Struct({ env: EntityKeySchema, projectKey: EntityKeySchema })
+    Schema.Struct({
+      env: EntityKeySchema,
+      environmentId: EnvironmentIdSchema,
+      /** The keys in the rules that belong to no segment any more. */
+      goneSegments: Schema.Array(Schema.String),
+      /** Whether the project has segments, or nobody knows yet. */
+      hasSegments: Schema.Boolean,
+      projectKey: EntityKeySchema,
+    })
   ),
-  segments: Schema.Array(ListedSegmentSchema),
+  /** The segments that the rules ask for, as far as they are loaded and still there. */
+  segments: Schema.Array(RuleSegmentSchema),
   /** What the saved flag and its segments depend on, to suggest it beside what the draft has. */
   used: Schema.Array(CheckFieldSchema),
 });

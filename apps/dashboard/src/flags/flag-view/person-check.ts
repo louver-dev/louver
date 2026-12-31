@@ -5,7 +5,7 @@ import {
 import { ServedVariantSchema } from "@louver/contracts/flag/evaluation";
 import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { EvaluationContextSchema } from "@louver/contracts/ruleset/context";
-import { ListedSegmentSchema } from "@louver/contracts/segment/listed";
+import { RuleSegmentSchema } from "@louver/contracts/segment/by-key";
 import { Button } from "@louver/ui/button";
 import { TextField } from "@louver/ui/field";
 import { Form } from "@louver/ui/form";
@@ -65,7 +65,8 @@ const PropsSchema = Schema.Struct({
   hasDraft: Schema.Boolean,
   place: FlagConfigRefSchema,
   question: Schema.Option(QuestionSchema),
-  segments: Schema.Array(ListedSegmentSchema),
+  segments: Schema.Array(RuleSegmentSchema),
+  segmentsFailed: Schema.Boolean,
 });
 
 const labelOf = (i18n: Translator, { attribute, kind }: CheckField) => {
@@ -79,7 +80,7 @@ const labelOf = (i18n: Translator, { attribute, kind }: CheckField) => {
 };
 
 const segmentsByKey = (
-  segments: readonly (typeof ListedSegmentSchema.Type)[],
+  segments: readonly (typeof RuleSegmentSchema.Type)[],
   known: typeof GetSegmentConfigs.success.Type
 ) =>
   Rec.fromEntries(
@@ -100,7 +101,7 @@ const missingText = (i18n: Translator, kind: string) =>
  *
  * The caller keeps the `question`: `AskedQuestion` has the context for the next one, and after `ChangedField`
  * the answer does not fit the fields any more. `FoundDecidingRow` has the row of the rules that the answer
- * comes from.
+ * comes from. With `segmentsFailed`, the `segments` are not all that the rules ask for, and it says so.
  */
 export const PersonCheck = Html.component({
   events: Events,
@@ -118,7 +119,7 @@ export const PersonCheck = Html.component({
           place,
           {
             revision: current.revision,
-            segments: usedSegments({ current, place, segments }),
+            segments: usedSegments({ current, segments }),
           },
           question
         ),
@@ -168,7 +169,9 @@ export const PersonCheck = Html.component({
     },
   },
   view: (html, { hasTried, typed }) => {
-    const { current, flag, hasDraft, question, segments } = html.props;
+    const { current, flag, hasDraft, question, segments, segmentsFailed } =
+      html.props;
+
     const { answer, segmentConfigs } = html.queries;
     const { i18n } = html.reads;
     const config = withoutNobody(current.config);
@@ -247,7 +250,7 @@ export const PersonCheck = Html.component({
       Form(html, {
         children: [
           ...Arr.map(fields, (field) => Field(field)),
-          AsyncResult.isFailure(segmentConfigs) &&
+          (segmentsFailed || AsyncResult.isFailure(segmentConfigs)) &&
             html.p
               .class("text-pretty text-soft")
               .children(i18n.text("check.segmentsFailed")),

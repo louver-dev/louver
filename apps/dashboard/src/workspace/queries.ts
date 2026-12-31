@@ -20,7 +20,7 @@ import { GetSegmentConfig } from "#dashboard/projects/queries/segments/get-segme
 import { GetSegmentConfigs } from "#dashboard/projects/queries/segments/get-segment-configs.ts";
 import { GetSegment } from "#dashboard/projects/queries/segments/get-segment.ts";
 import { ListSegments } from "#dashboard/projects/queries/segments/list-segments.ts";
-import { WatchSegments } from "#dashboard/projects/queries/segments/watch-segments.ts";
+import { SegmentsByKey } from "#dashboard/projects/queries/segments/segments-by-key.ts";
 import { GetCurrentUser } from "#dashboard/session/queries/get-current-user.ts";
 
 /** Every query that a page for signed-in people can use. All pages share their results. */
@@ -43,6 +43,6 @@ export const Queries = Layer.mergeAll(
   ListPeople.layer,
   ListProjects.layer,
   ListSegments.layer,
-  WatchSegments.layer,
+  SegmentsByKey.layer,
   WatchVersion.layer
 ).pipe(Layer.provide([LiveClient.layer, LouverClient.layer]));

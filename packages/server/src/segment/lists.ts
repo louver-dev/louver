@@ -8,9 +8,14 @@ import {
   FoundSegmentSchema,
   NoSegmentSchema,
 } from "@louver/contracts/segment/by-key";
+import type {
+  SegmentsByKeySchema,
+  SegmentsQuestionSchema,
+} from "@louver/contracts/segment/by-key";
 import { SegmentPageSchema } from "@louver/contracts/segment/list/answer";
 import { segmentPageOf } from "@louver/contracts/segment/list/page";
 import { ListedSegmentSchema } from "@louver/contracts/segment/listed";
+import { ruleSegmentsOf } from "@louver/contracts/segment/rule-segments";
 import { Database } from "@louver/db/database";
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
@@ -57,6 +62,10 @@ export class SegmentLists extends Context.Service<
       | typeof SamePageSchema.Type,
       ProjectNotFound
     >;
+    /** The segments that have one of these keys, for the rules that ask for them. */
+    readonly byKeys: (
+      question: typeof SegmentsQuestionSchema.Type
+    ) => Effect.Effect<typeof SegmentsByKeySchema.Type, ProjectNotFound>;
     /** Which of these places the project has: the segment and the environment are both there. */
     readonly existing: (
       question: typeof ExistingSegmentsSchema.Type
@@ -83,11 +92,13 @@ export class SegmentLists extends Context.Service<
         shown: ShownSchema,
       });
 
+      const read = visibleItems(overviews);
+
       const byKey = yield* itemByKey({
+        read,
         found: (segment, about) =>
           FoundSegmentSchema.make({ ...about, segment }),
         none: (about) => NoSegmentSchema.make(about),
-        read: visibleItems(overviews),
         shown: ListedSegmentSchema,
         shownOf: listedSegment,
       });
@@ -95,6 +106,11 @@ export class SegmentLists extends Context.Service<
       return SegmentLists.of({
         byKey: Effect.fn("SegmentLists.byKey")(function* (question) {
           return yield* byKey(question);
+        }),
+        byKeys: Effect.fn("SegmentLists.byKeys")(function* (question) {
+          const { items, version } = yield* read(question.projectId);
+
+          return { ...ruleSegmentsOf(items, question), version };
         }),
         existing: Effect.fn("SegmentLists.existing")(function* ({
           places,

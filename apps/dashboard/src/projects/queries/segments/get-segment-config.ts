@@ -6,8 +6,8 @@ import * as UiRpc from "effect/ui/UiRpc";
 import { LouverClient } from "#dashboard/api/services/louver-client.ts";
 
 /**
- * Who belongs to a segment in an environment. Pass the `revision` that `WatchSegments`
- * knows, so that a change of somebody else loads by itself.
+ * Who belongs to a segment in an environment. Pass the newest `revision` that the page knows, so that
+ * a change of somebody else loads by itself.
  */
 export class GetSegmentConfig extends UiRpc.QueryService<GetSegmentConfig>()(
   "segments/GetSegmentConfig",

@@ -1,16 +1,5 @@
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 
-/** What a live query has loaded. */
-export interface Known<Item> {
-  readonly items: readonly Item[];
-  readonly version?: string | undefined;
-}
-
-/** What a live query has loaded, such as the segments of a project. */
-export const liveItems = <Item, E>(
-  result: AsyncResult.AsyncResult<Known<Item>, E>
-) => AsyncResult.map(result, ({ items }) => items);
-
 /** Whether a live list is complete. Before that, and while the tab connects again, something new can be missing in it. */
 export const hasArrived = (list: AsyncResult.AsyncResult<unknown, unknown>) =>
   AsyncResult.isSuccess(list) && !list.waiting;

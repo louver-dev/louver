@@ -70,7 +70,7 @@ layer(client)("a refused request", (it) => {
         Effect.forkScoped({ startImmediately: true })
       );
 
-      yield* followVersion(kiosk.id).pipe(
+      yield* followVersion({ projectId: kiosk.id }).pipe(
         Stream.runDrain,
         Effect.exit,
         Effect.forkScoped

@@ -1,8 +1,5 @@
 import { assert, expect } from "@effect/vitest";
-import {
-  LiveFlagsSchema,
-  applySegmentsEvent,
-} from "@louver/contracts/flag/live";
+import { LiveFlagsSchema } from "@louver/contracts/flag/live";
 import type { ListedSegmentSchema } from "@louver/contracts/segment/listed";
 import { UserIdSchema } from "@louver/contracts/user/user";
 import { Access } from "@louver/server/access";
@@ -13,7 +10,6 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Fiber from "effect/Fiber";
-import * as Fn from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
@@ -25,7 +21,8 @@ import * as TestClock from "effect/testing/TestClock";
 import { createTrace } from "vitest-spock";
 
 import { onEachDatabase, onSqlite } from "#test/setup/databases.ts";
-import { loseSignals } from "#test/setup/lost-signals.ts";
+import { loseSignals } from "#test/setup/live/lost-signals.ts";
+import { applySegmentsEvent, revisionsOf } from "#test/setup/live/segments.ts";
 import {
   Services,
   createProject,
@@ -42,16 +39,6 @@ const isLiveEvent = (element: Element) =>
   !Predicate.isTagged(element, "Forgotten");
 
 const signOfLife = LiveFlagsSchema.cases.SignOfLife.make({});
-
-const revisionsOf = (all: readonly Pick<Listed, "key" | "revision">[]) =>
-  Arr.map(["testers", "partners"], (name) => [
-    name,
-    Fn.pipe(
-      all,
-      Arr.findFirst(({ key }) => key === name),
-      Option.match({ onNone: () => 0, onSome: ({ revision }) => revision })
-    ),
-  ]);
 
 const watchSegments = Effect.fnUntraced(function* (
   untilTheServerReads: Effect.Effect<void>

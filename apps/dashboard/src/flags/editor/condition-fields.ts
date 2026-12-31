@@ -13,6 +13,7 @@ import type { ConditionPart } from "#dashboard/flag-config/editable/broken-field
 import { gapOf } from "#dashboard/flag-config/editable/condition.ts";
 import type { EditableCondition } from "#dashboard/flag-config/editable/condition.ts";
 import { ruleRow } from "#dashboard/flag-config/rows.ts";
+import { SegmentPicker } from "#dashboard/flags/rules/segment-picker.ts";
 import { editorTexts } from "#dashboard/texts/areas/editor/editor-texts.ts";
 
 import { EditorMessage } from "./editor-message.ts";
@@ -42,36 +43,39 @@ const changeTo = (
     edit: ConfigEdit.ChangedCondition({ condition, index, rule }),
   });
 
+const partOf =
+  (
+    { i18n, model }: EditorView,
+    { condition, index, rule }: ConditionOptions<EditableCondition>
+  ) =>
+  (name: ConditionPart) => {
+    const field = conditionField({ index, rule }, name);
+
+    return {
+      error: gapOf(condition).pipe(
+        Option.filter(
+          (found) =>
+            partOfGap(found) === name && Arr.contains(model.left, field)
+        ),
+        Option.map((found) => editorTexts(i18n).text(`gap.${found}`)),
+        Option.getOrUndefined
+      ),
+      isLabelHidden: index > 0,
+      key: name,
+      place: { field, row: ruleRow(rule) },
+    };
+  };
+
 const AttributeFields = (
   html: EditorHtml,
   view: EditorView,
   options: ConditionOptions<AttributeCondition>
 ) => {
-  const { i18n, model } = view;
-  const { condition, index, rule } = options;
+  const { i18n } = view;
+  const { condition } = options;
   const { attribute, kind, operator, text } = condition;
-  const gap = gapOf(condition);
-  const isLabelHidden = index > 0;
-
-  const part = (name: ConditionPart) => {
-    const field = conditionField({ index, rule }, name);
-    const place = { field, row: ruleRow(rule) };
-
-    const isWrong =
-      Option.exists(gap, (found) => partOfGap(found) === name) &&
-      Arr.contains(model.left, field);
-
-    return {
-      isLabelHidden,
-      place,
-      error: gap.pipe(
-        Option.filter(() => isWrong),
-        Option.map((found) => editorTexts(i18n).text(`gap.${found}`)),
-        Option.getOrUndefined
-      ),
-      key: name,
-    };
-  };
+  const part = partOf(view, options);
+  const isLabelHidden = options.index > 0;
 
   const kindPart = part("kind");
   const attributePart = part("attribute");
@@ -137,10 +141,10 @@ const SegmentLinks = (
   html: EditorHtml,
   { i18n, segments }: EditorView,
   {
-    links,
+    scope,
     segment,
   }: {
-    readonly links: NonNullable<EditorView["segmentLinks"]>;
+    readonly scope: NonNullable<EditorView["segmentScope"]>;
     readonly segment: string;
   }
 ) =>
@@ -154,12 +158,12 @@ const SegmentLinks = (
         {
           onNone: () => false,
           onSome: ({ key, name }) =>
-            TextLink(html, { href: links.page(key) }).children(
+            TextLink(html, { href: scope.page(key) }).children(
               editorTexts(i18n).text("openSegment", { name })
             ),
         }
       ),
-      TextLink(html, { href: links.list }).children(
+      TextLink(html, { href: scope.list }).children(
         editorTexts(i18n).text("newSegment")
       )
     );
@@ -169,12 +173,10 @@ const SegmentFields = (
   view: EditorView,
   options: ConditionOptions<Segment>
 ) => {
-  const { i18n, segmentLinks: links, segments } = view;
-  const { condition } = options;
+  const { flag, i18n, segmentScope: scope, segments } = view;
+  const { condition, index, rule } = options;
   const { negate, segment } = condition;
-  const isLabelHidden = options.index > 0;
-
-  const isKnown = Arr.some(segments, ({ key }) => key === segment);
+  const { error, isLabelHidden, place } = partOf(view, options)("segment");
 
   return [
     SelectField(html, {
@@ -189,20 +191,33 @@ const SegmentFields = (
         changeTo(options, { ...condition, negate: picked === "not" }),
       value: negate ? "not" : "is",
     }),
-    SelectField(html, {
-      isLabelHidden,
-      items: [
-        ...(isKnown ? [] : [{ label: segment, value: segment }]),
-        ...Arr.map(segments, ({ key, name }) => ({ label: name, value: key })),
-      ],
-      key: "segment",
-      label: i18n.text("condition.segment"),
-      onPick: (key) => changeTo(options, { ...condition, segment: key }),
-      value: segment,
-    }),
-    ...(links === undefined
+    ...(scope === undefined
       ? []
-      : [SegmentLinks(html, view, { links, segment })]),
+      : [
+          SegmentPicker(html, {
+            key: `${rule} ${index}`,
+            onEmit: {
+              LeftField: () => EditorMessage.LeftField(place),
+              PickedSegment: ({ key }) =>
+                changeTo(options, { ...condition, segment: key }),
+            },
+            props: {
+              error,
+              isLabelHidden,
+              environmentId: scope.environmentId,
+              isGone: Arr.contains(scope.goneSegments, segment),
+              isNext: view.model.next === place.field,
+              label: i18n.text("condition.segment"),
+              name: Arr.findFirst(segments, ({ key }) => key === segment).pipe(
+                Option.map(({ name }) => name),
+                Option.getOrUndefined
+              ),
+              projectId: flag.projectId,
+              value: segment,
+            },
+          }),
+          SegmentLinks(html, view, { scope, segment }),
+        ]),
   ];
 };
 

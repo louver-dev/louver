@@ -28,11 +28,6 @@ export class WatchVersion extends Query.StreamService<WatchVersion>()(
   }
 ) {
   static readonly layer = this.toLayer(
-    Effect.map(
-      LiveClient,
-      ({ followVersion }) =>
-        ({ projectId }) =>
-          followVersion(projectId)
-    )
+    Effect.map(LiveClient, ({ followVersion }) => followVersion)
   );
 }

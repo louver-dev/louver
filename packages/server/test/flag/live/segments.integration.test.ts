@@ -1,5 +1,4 @@
 import { assert } from "@effect/vitest";
-import { applySegmentsEvent } from "@louver/contracts/flag/live";
 import { Flags } from "@louver/server/flags";
 import { LiveFlags } from "@louver/server/live-flags";
 import { Segments } from "@louver/server/segments";
@@ -9,6 +8,7 @@ import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
 
 import { onSqlite } from "#test/setup/databases.ts";
+import { applySegmentsEvent } from "#test/setup/live/segments.ts";
 import { createTesters, serving, servingSegment } from "#test/setup/shop.ts";
 import { Watching } from "#test/setup/watched-lists.ts";
 

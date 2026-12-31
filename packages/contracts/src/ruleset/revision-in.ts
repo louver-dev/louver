@@ -1,6 +1,7 @@
-import type { EnvironmentId } from "@louver/contracts/id";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
+
+import type { EnvironmentId } from "#contracts/id.ts";
 
 /** The revision of the configuration of a flag or a segment in an environment. It is 0 until somebody configures it there. */
 export const revisionIn = (

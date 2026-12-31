@@ -54,7 +54,13 @@ export const ConfigPropsSchema = Schema.Struct({
   place: FlagConfigRefSchema,
   rights: RightsSchema,
   route: AppRoute.subset(["Flag"]),
+  /** The keys in its rules that belong to no segment any more. */
+  goneSegments: Schema.Array(Schema.String),
+  /** Whether the project has segments, or nobody knows yet. */
+  hasSegments: Schema.Boolean,
   segments: EditorPropsSchema.fields.segments,
+  /** Whether a segment of the saved rules is missing in `segments` because it did not load. */
+  segmentsFailed: Schema.Boolean,
 });
 
 /** The rules, the variants or the history of a flag in an environment, with the draft of the person. The `aside` stands beside them, or below where there is little room. */
@@ -114,7 +120,9 @@ export const ConfigParts = Html.component({
     const { current, environment, flag, people, place, rights, route } =
       html.props;
 
-    const { decidingRow, environments, segments, used } = html.props;
+    const { decidingRow, environments, goneSegments, hasSegments } = html.props;
+    const { segments, used } = html.props;
+
     const { drafts, i18n } = html.reads;
     const entry = entryAt(drafts, place);
     const canEdit = rights === "edit";
@@ -138,7 +146,6 @@ export const ConfigParts = Html.component({
               people,
               place,
               route,
-              segments,
             },
           }),
           { attempt, onRetry: Message.PressedRetry() }
@@ -161,7 +168,13 @@ export const ConfigParts = Html.component({
           ),
           onEdit: (edit) => Message.EditedConfig({ edit }),
           onOpen: (rows) => Message.ChangedOpenRows({ open: rows }),
-          scope: { env: environment.key, projectKey: route.params.projectKey },
+          scope: {
+            goneSegments,
+            hasSegments,
+            env: environment.key,
+            environmentId: environment.id,
+            projectKey: route.params.projectKey,
+          },
         }),
       variants: () =>
         VariantsTable(html, {

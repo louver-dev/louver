@@ -1,6 +1,6 @@
 import { CurrentConfigSchema } from "@louver/contracts/flag/config";
 import { ProjectIdSchema } from "@louver/contracts/id";
-import { ListedSegmentSchema } from "@louver/contracts/segment/listed";
+import { RuleSegmentSchema } from "@louver/contracts/segment/by-key";
 import { OtherUserSchema } from "@louver/contracts/user/listed-user";
 import * as Schema from "effect/Schema";
 
@@ -50,7 +50,13 @@ export const VersionPropsSchema = Schema.Struct({
   flag: OwnerSchema,
   people: Schema.Array(OtherUserSchema),
   place: DraftPlaceSchema,
-  segments: Schema.Array(ListedSegmentSchema),
+});
+
+/** What every part of a page needs that shows a draft and what it changes. */
+export const DraftPropsSchema = Schema.Struct({
+  ...VersionPropsSchema.fields,
+  /** The segments that the versions ask for, as far as they are loaded and still there. */
+  segments: Schema.Array(RuleSegmentSchema),
 });
 
 /** The words for a draft of `owner`: for keys that have a variant of their own, for the review, and for why the server refused it. */

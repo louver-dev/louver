@@ -217,9 +217,34 @@ test.describe("the segments of a project", () => {
 
       await button(page, "Add rule for a segment").click();
 
-      await page
-        .getByRole("combobox", { exact: true, name: "Segment" })
-        .selectOption("Beta testers");
+      const field = page.getByRole("combobox", {
+        exact: true,
+        name: "Segment",
+      });
+
+      const search = page.getByRole("combobox", { name: "Search segments" });
+
+      await page.keyboard.press("Enter");
+
+      await search.fill("zebra");
+
+      await expect(page.getByText("“zebra” is not in a name")).toBeVisible();
+
+      await page.keyboard.press("Enter");
+
+      await search.fill("beta");
+
+      await page.keyboard.press("Enter");
+
+      await expect(field).toHaveText("Beta testers");
+
+      await search.waitFor({ state: "hidden" });
+
+      await field.click();
+
+      await expect(search).toHaveValue("");
+
+      await page.keyboard.press("Escape");
 
       await save(page);
 

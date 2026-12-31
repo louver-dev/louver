@@ -1,4 +1,5 @@
 import type { ExistingSegmentsSchema } from "@louver/contracts/flag/list/existing";
+import type { ProjectId } from "@louver/contracts/id";
 import { SamePageSchema } from "@louver/contracts/list/answer";
 import type { KnownItems } from "@louver/contracts/list/known";
 import {
@@ -8,13 +9,13 @@ import {
 import type { SegmentIdSchema } from "@louver/contracts/segment/id";
 import { SegmentPageSchema } from "@louver/contracts/segment/list/answer";
 import { segmentPageOf } from "@louver/contracts/segment/list/page";
+import { ruleSegmentsOf } from "@louver/contracts/segment/rule-segments";
 import type { SegmentNotFound } from "@louver/contracts/segment/segment";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Hash from "effect/Hash";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
-import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
 import type { HandlersOf } from "#test/setup/louver/calls.ts";
@@ -61,28 +62,27 @@ export const segmentReads = ({
   readonly segments: SubscriptionRef.SubscriptionRef<readonly KnownSegment[]>;
   readonly usesNow: Ref.Ref<Uses>;
 }) => {
-  const pageFor = Effect.fnUntraced(function* (
-    question: Parameters<typeof segmentPageOf>[1]
-  ) {
+  const overviewsIn = Effect.fnUntraced(function* (projectId: ProjectId) {
     const all = yield* SubscriptionRef.get(segments);
     const places = yield* environments;
     const uses = yield* Ref.get(usesNow);
+
+    return Arr.flatMap(all, (segment) => {
+      const own = usesOf(segment, uses);
+
+      return segment.details.projectId === projectId
+        ? [{ ...listedOf(segment, places, own), uses: own }]
+        : [];
+    });
+  });
+
+  const pageFor = Effect.fnUntraced(function* (
+    question: Parameters<typeof segmentPageOf>[1]
+  ) {
     const flagsNow = yield* SubscriptionRef.get(flags);
 
-    const inProject = Arr.filter(
-      all,
-      ({ details }) => details.projectId === question.projectId
-    );
-
     const page = segmentPageOf(
-      {
-        names: yield* names,
-        items: Arr.map(inProject, (segment) => {
-          const own = usesOf(segment, uses);
-
-          return { ...listedOf(segment, places, own), uses: own };
-        }),
-      },
+      { items: yield* overviewsIn(question.projectId), names: yield* names },
       question
     );
 
@@ -94,16 +94,6 @@ export const segmentReads = ({
   });
 
   return {
-    changes: SubscriptionRef.changes(segments).pipe(
-      Stream.zipLatest(SubscriptionRef.changes(flags)),
-      Stream.mapEffect(([all]) =>
-        Effect.zipWith(environments, Ref.get(usesNow), (places, uses) =>
-          Arr.map(all, (segment) =>
-            listedOf(segment, places, usesOf(segment, uses))
-          )
-        )
-      )
-    ),
     handlers: {
       "segments.byKey": Effect.fnUntraced(function* ({
         key,
@@ -133,6 +123,15 @@ export const segmentReads = ({
             },
           })
         );
+      }),
+      "segments.byKeys": Effect.fnUntraced(function* (question) {
+        const items = yield* overviewsIn(question.projectId);
+        const flagsNow = yield* SubscriptionRef.get(flags);
+
+        return {
+          ...ruleSegmentsOf(items, question),
+          version: versionOf(flagsNow),
+        };
       }),
       "segments.existing": ({ places }) =>
         Effect.zipWith(

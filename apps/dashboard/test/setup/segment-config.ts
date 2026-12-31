@@ -250,23 +250,33 @@ export const asSomebodyElse = <A, E>(
 ) =>
   LouverClient.pipe(Effect.flatMap(change), Effect.provide(LouverClient.layer));
 
+/** Deletes a segment on the server, like somebody else in another browser. */
+export const deleteSegment = ({ id: segmentId }: Pick<typeof beta, "id">) =>
+  asSomebodyElse((client) =>
+    client["segments.delete"]({ segmentId, projectId: kiosk.id })
+  );
+
 /** Deletes the first segment on the server, like somebody else in another browser. */
-export const deleteBeta = asSomebodyElse((client) =>
-  client["segments.delete"]({ projectId: kiosk.id, segmentId: beta.id })
-);
+export const deleteBeta = deleteSegment(beta);
+
+/** Creates a segment on the server, like somebody else in another browser. */
+export const createSegment = ({
+  key,
+  name,
+}: Pick<typeof beta, "key" | "name">) =>
+  asSomebodyElse((client) =>
+    client["segments.create"]({
+      key,
+      name,
+      description: DescriptionSchema.make(""),
+      projectId: kiosk.id,
+    })
+  );
 
 /** Deletes the first segment on the server and creates another one with its key, like somebody else in another browser. */
-export const replaceBeta = asSomebodyElse((client) =>
-  client["segments.delete"]({ projectId: kiosk.id, segmentId: beta.id }).pipe(
-    Effect.andThen(
-      client["segments.create"]({
-        description: DescriptionSchema.make(""),
-        key: beta.key,
-        name: NameSchema.make("Night owls"),
-        projectId: kiosk.id,
-      })
-    )
-  )
+export const replaceBeta = Effect.andThen(
+  deleteBeta,
+  createSegment({ key: beta.key, name: NameSchema.make("Night owls") })
 );
 
 /** Saves the name and the description of the first segment on the server, like somebody else in another browser. */

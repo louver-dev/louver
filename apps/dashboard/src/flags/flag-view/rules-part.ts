@@ -1,8 +1,7 @@
 import type { CurrentConfigSchema } from "@louver/contracts/flag/config";
 import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
-import type { EntityKey } from "@louver/contracts/key";
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
-import type { ListedSegmentSchema } from "@louver/contracts/segment/listed";
+import type { RuleSegmentSchema } from "@louver/contracts/segment/by-key";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
@@ -13,6 +12,7 @@ import { draftOf } from "#dashboard/flag-config/draft.ts";
 import type { Draft } from "#dashboard/flag-config/draft.ts";
 import { editable } from "#dashboard/flag-config/editable/config.ts";
 import { TakeFrom } from "#dashboard/flags/drafts/take-from.ts";
+import type { EditorPropsSchema } from "#dashboard/flags/editor/editor-message.ts";
 import { RulesEditor } from "#dashboard/flags/editor/rules-editor.ts";
 import { RulesPanel } from "#dashboard/flags/rules/rules-panel.ts";
 import { segmentNameOf } from "#dashboard/projects/name-of.ts";
@@ -37,12 +37,8 @@ export const RulesPart = <M>(
     /** The names of the rows whose fields are open now. */
     readonly onOpen: (open: readonly string[]) => M;
     readonly open: readonly string[];
-    /** The project and the environment, for the links to the segments. */
-    readonly scope: {
-      readonly env: EntityKey;
-      readonly projectKey: EntityKey;
-    };
-    readonly segments: readonly (typeof ListedSegmentSchema.Type)[];
+    readonly scope: NonNullable<(typeof EditorPropsSchema.Type)["scope"]>;
+    readonly segments: readonly (typeof RuleSegmentSchema.Type)[];
     /** What the flag and its segments depend on, to suggest it. */
     readonly used: readonly (typeof CheckFieldSchema.Type)[];
   }

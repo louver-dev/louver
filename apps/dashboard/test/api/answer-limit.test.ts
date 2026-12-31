@@ -5,17 +5,17 @@ import * as HttpClient from "effect/http/HttpClient";
 import type * as HttpClientError from "effect/http/HttpClientError";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Layer from "effect/Layer";
+import * as Num from "effect/Number";
+import * as Ref from "effect/Ref";
 import * as Schedule from "effect/Schedule";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
-import * as UiRpc from "effect/ui/UiRpc";
 
 import { LimitSilence } from "#dashboard/api/answer-limit.ts";
 import { LiveClient } from "#dashboard/api/services/live-client.ts";
 import { LouverClient } from "#dashboard/api/services/louver-client.ts";
 import { kiosk, production } from "#test/setup/kiosk.ts";
-import { project } from "#test/setup/live-page.ts";
 import { beta } from "#test/setup/louver/segments/known.ts";
 
 const slowly = (pieces: number) =>
@@ -126,30 +126,37 @@ describe("the limit for silence", () => {
     }).pipe(Effect.provide(limitedFor(answer)))
   );
 
-  it.effect("holds for the live connection next to the other calls", () =>
-    Effect.gen(function* () {
-      const { followList } = yield* LiveClient;
+  it.effect("holds for the live connection next to the other calls", () => {
+    const requests = Ref.makeUnsafe(0);
 
-      const following = yield* followList({
-        ...project,
-        part: "segments",
-      }).pipe(Stream.runDrain, Effect.flip, Effect.forkScoped);
+    const silent = Ref.update(requests, Num.increment).pipe(
+      Effect.andThen(Effect.never)
+    );
 
-      yield* TestClock.adjust("35 seconds");
+    return Effect.gen(function* () {
+      const { followVersion } = yield* LiveClient;
 
-      const reason = yield* Fiber.join(following);
-
-      assert.deepStrictEqual(
-        reason,
-        new UiRpc.UiRpcError({ kind: "TransportError" })
+      yield* followVersion({ projectId: kiosk.id }).pipe(
+        Stream.runDrain,
+        Effect.forkScoped
       );
+
+      yield* TestClock.adjust("20 seconds");
+
+      const early = yield* Ref.get(requests);
+
+      yield* TestClock.adjust("20 seconds");
+
+      const later = yield* Ref.get(requests);
+
+      assert.deepStrictEqual([early, later], [1, 2]);
     }).pipe(
       Effect.provide(
         LiveClient.layer.pipe(
           Layer.provideMerge(LouverClient.layer),
-          Layer.provide(clientFor(Effect.never))
+          Layer.provide(clientFor(silent))
         )
       )
-    )
-  );
+    );
+  });
 });

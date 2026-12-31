@@ -66,6 +66,7 @@ export const ManagementHandlers = ManagementRpcs.toLayer(
       "sdkKeys.delete": sdkKeys.delete,
       "sdkKeys.list": sdkKeys.list,
       "segments.byKey": segmentLists.byKey,
+      "segments.byKeys": segmentLists.byKeys,
       "segments.create": segments.create,
       "segments.delete": segments.delete,
       "segments.existing": segmentLists.existing,
