@@ -13,7 +13,7 @@ import type { ItemMemory } from "./remember-items.ts";
 
 /** Reads the items of a list and the names of the people in them, such as who changed them last. It is the `latest` of a `listMemory`. `idsIn` finds the people in an item. */
 export const namedItems = <Item, E>(
-  { latest }: Pick<ItemMemory<Item, E>, "latest">,
+  { latest }: ItemMemory<Item, E>,
   idsIn: (item: Item) => readonly (string | null | undefined)[]
 ) =>
   Effect.map(UserNames, (namesOf) => {
@@ -32,8 +32,7 @@ export const namedItems = <Item, E>(
       projectId: ProjectId,
       last: KnownItems<Item> | undefined
     ) {
-      const { overview, version } = yield* latest(projectId);
-      const { items } = overview;
+      const { items, version } = yield* latest(projectId);
       const names = yield* namesOf(peopleOf(items));
 
       return last?.items === items && Equal.equals(last.names, names)

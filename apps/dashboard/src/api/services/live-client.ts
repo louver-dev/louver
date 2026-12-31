@@ -17,10 +17,7 @@ const make = Effect.gen(function* () {
 
   return {
     followVersion: (project: { readonly projectId: ProjectId }) =>
-      client["live.watch"]({ ...project, parts: [{ part: "project" }] }).pipe(
-        UiRpc.wrapStream,
-        followVersion
-      ),
+      client["live.watch"](project).pipe(UiRpc.wrapStream, followVersion),
   };
 });
 

@@ -1,8 +1,8 @@
 import { FlagPageSchema } from "@louver/contracts/flag/list/answer";
 import { pageOf } from "@louver/contracts/flag/list/page";
 import type { FlagQuestion } from "@louver/contracts/flag/list/question";
-import { LiveFlagsSchema } from "@louver/contracts/flag/live";
 import { SamePageSchema } from "@louver/contracts/list/answer";
+import { ProjectNewsSchema } from "@louver/contracts/project/live";
 import { ProjectNotFound } from "@louver/contracts/project/project";
 import { flagOf, serves } from "@louver/contracts/test-overview";
 import { NameSchema } from "@louver/contracts/text";
@@ -45,10 +45,10 @@ export interface OpenRequest {
 
 interface Line {
   readonly isOpen: boolean;
-  readonly news: Queue.Queue<typeof LiveFlagsSchema.Type, ProjectNotFound>;
+  readonly news: Queue.Queue<typeof ProjectNewsSchema.Type, ProjectNotFound>;
 }
 
-const { ProjectChanged, SignOfLife } = LiveFlagsSchema.cases;
+const { ProjectChanged, SignOfLife } = ProjectNewsSchema.cases;
 
 const signOfLife = SignOfLife.make({});
 
@@ -106,7 +106,7 @@ export const handServer = Effect.gen(function* () {
   });
 
   const version = Queue.unbounded<
-    typeof LiveFlagsSchema.Type,
+    typeof ProjectNewsSchema.Type,
     ProjectNotFound
   >().pipe(
     Effect.tap((news) =>

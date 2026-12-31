@@ -16,18 +16,13 @@ import type { ItemMemory } from "./remember-items.ts";
 /** Reads the items of a project for a caller, and the version of the project that they are from or a later state. It fails with `ProjectNotFound` if the caller has no role in the project. */
 export const visibleItems = <Item>({
   latest,
-}: Pick<
-  ItemMemory<Item, EffectDrizzleQueryError | ProjectNotFound>,
-  "latest"
->) =>
+}: ItemMemory<Item, EffectDrizzleQueryError | ProjectNotFound>) =>
   Effect.fnUntraced(function* (projectId: ProjectId) {
     yield* requireVisible(projectId);
 
-    const { overview, version } = yield* latest(projectId).pipe(
+    return yield* latest(projectId).pipe(
       Effect.catchTag("EffectDrizzleQueryError", Effect.die)
     );
-
-    return { items: overview.items, version };
   });
 
 /**

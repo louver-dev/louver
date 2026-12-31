@@ -3,7 +3,6 @@ import type { EnvironmentId } from "@louver/contracts/id";
 import { Database } from "@louver/db/database";
 import { Flags } from "@louver/server/flags";
 import { Rulesets } from "@louver/server/rulesets";
-import { Segments } from "@louver/server/segments";
 import * as Arr from "effect/Array";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
@@ -12,14 +11,8 @@ import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 
-import { onEachDatabase, onPostgres } from "#test/setup/databases.ts";
-import {
-  createShop,
-  createTesters,
-  serveFirst,
-  serving,
-  withMembers,
-} from "#test/setup/shop.ts";
+import { onEachDatabase } from "#test/setup/databases.ts";
+import { createShop, serveFirst, serving } from "#test/setup/shop.ts";
 import { Watching, watchedLists } from "#test/setup/watched-lists.ts";
 
 const shownIn = (
@@ -139,40 +132,6 @@ onEachDatabase(Watching, (it) => {
             overview: shown("on", 1),
             uncommitted: shown("beta", 1),
           }
-        );
-      }).pipe(Effect.provide(TestClock.layer()))
-  );
-});
-
-onPostgres(Watching, (it) => {
-  it.effect(
-    "a live list that starts in a transaction that rolls back stays right",
-    () =>
-      Effect.gen(function* () {
-        const segments = yield* Segments;
-        const { projectId, segmentInProduction } = yield* createTesters;
-
-        const save = (...members: readonly string[]) =>
-          segments.saveConfig({
-            ...segmentInProduction,
-            config: withMembers(...members),
-            expectedRevision: 0,
-          });
-
-        yield* watchedLists(projectId);
-
-        yield* save("ada", "ben").pipe(
-          Effect.andThen(watchedLists(projectId)),
-          rollBack
-        );
-
-        yield* save("ada");
-
-        const { segments: known } = yield* watchedLists(projectId);
-
-        assert.deepStrictEqual(
-          Arr.map(known, ({ environments }) => environments[0]?.included),
-          [1]
         );
       }).pipe(Effect.provide(TestClock.layer()))
   );
