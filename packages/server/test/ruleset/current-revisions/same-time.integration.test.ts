@@ -48,11 +48,11 @@ const shown = (variant: string, revision: number) => [
 
 const rollBack = <A, E, R>(change: Effect.Effect<A, E, R>) =>
   Effect.gen(function* () {
-    const { transaction } = yield* Database;
+    const db = yield* Database;
 
     return yield* change.pipe(
       Effect.andThen(Effect.fail(new Cause.NoSuchElementError())),
-      transaction,
+      db.transaction,
       Effect.flip
     );
   });

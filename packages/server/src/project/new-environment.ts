@@ -10,7 +10,7 @@ import { Audit, events } from "#server/audit/audit.ts";
 
 /** Adds an environment to a project. Run it in a transaction, after you checked the role of the caller. */
 export const environmentAdder = Effect.gen(function* () {
-  const { expectUnique, insert, tables } = yield* Database;
+  const db = yield* Database;
   const audit = yield* Audit;
   const { uuidV7 } = yield* SecureRandom.SecureRandom;
 
@@ -31,10 +31,11 @@ export const environmentAdder = Effect.gen(function* () {
       projectId,
     };
 
-    yield* insert(tables.environments)
+    yield* db
+      .insert(db.tables.environments)
       .values({ ...environment, versionId: uuid })
       .pipe(
-        expectUnique,
+        db.expectUnique,
         Effect.catchTag("UniqueViolation", () => new KeyTaken())
       );
 

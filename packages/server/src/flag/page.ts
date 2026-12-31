@@ -88,21 +88,27 @@ const idsOf = (page: readonly FlagRow[]) => Arr.map(page, ({ id }) => id);
 
 /** Reads one page of the flags that have every word of a search in their key, name or tags. It does not check the role of the caller. */
 export const flagPageReader = Effect.gen(function* () {
-  const { select, snapshot, tables } = yield* Database;
-  const { environments, flagConfigs, flagRevisions, flags, projects } = tables;
+  const db = yield* Database;
+
+  const { environments, flagConfigs, flagRevisions, flags, projects } =
+    db.tables;
 
   const readSaved = Effect.fnUntraced(function* (page: readonly FlagRow[]) {
-    const saved = yield* select({
-      config: flagRevisions.config,
-      createdAt: flagRevisions.createdAt,
-      environment: environments.key,
-      flagId: flagConfigs.flagId,
-    })
+    const saved = yield* db
+      .select({
+        config: flagRevisions.config,
+        createdAt: flagRevisions.createdAt,
+        environment: environments.key,
+        flagId: flagConfigs.flagId,
+      })
       .from(flagConfigs)
       .innerJoin(environments, eq(environments.id, flagConfigs.environmentId))
       .crossJoin(flagRevisions)
       .where(
-        and(inArray(flagConfigs.flagId, idsOf(page)), isCurrentRevision(tables))
+        and(
+          inArray(flagConfigs.flagId, idsOf(page)),
+          isCurrentRevision(db.tables)
+        )
       )
       .orderBy(environments.id);
 
@@ -114,9 +120,10 @@ export const flagPageReader = Effect.gen(function* () {
     projectId,
     search = "",
   }: FlagPageInput) {
-    const rows = yield* select({
-      flag: Struct.pick(flags, ["id", "key", "name", "tags"]),
-    })
+    const rows = yield* db
+      .select({
+        flag: Struct.pick(flags, ["id", "key", "name", "tags"]),
+      })
       .from(projects)
       .leftJoin(flags, eq(flags.projectId, projects.id))
       .where(eq(projects.id, projectId));
@@ -139,18 +146,19 @@ export const flagPageReader = Effect.gen(function* () {
     const page = Arr.take(rest, pageSize);
     const savedByFlag = yield* readSaved(page);
 
-    const details = yield* select(
-      Struct.pick(flags, [
-        "clientSide",
-        "createdAt",
-        "description",
-        "id",
-        "key",
-        "maintainerId",
-        "name",
-        "tags",
-      ])
-    )
+    const details = yield* db
+      .select(
+        Struct.pick(flags, [
+          "clientSide",
+          "createdAt",
+          "description",
+          "id",
+          "key",
+          "maintainerId",
+          "name",
+          "tags",
+        ])
+      )
       .from(flags)
       .where(inArray(flags.id, idsOf(page)));
 
@@ -173,5 +181,5 @@ export const flagPageReader = Effect.gen(function* () {
       tags: mostUsedFirst(Arr.flatMap(all, ({ tags }) => tags)),
       total: found.length,
     } satisfies FlagPage;
-  }, snapshot);
+  }, db.snapshot);
 });

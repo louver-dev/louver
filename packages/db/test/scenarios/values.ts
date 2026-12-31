@@ -16,7 +16,7 @@ const toJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
 export const valueScenarios = {
   "values come back as they were written": Effect.gen(function* () {
-    const { select, tables, update } = yield* Database;
+    const db = yield* Database;
     const { flag } = yield* createFlag;
 
     const written = {
@@ -36,15 +36,19 @@ export const valueScenarios = {
       ],
     } satisfies Partial<Tables["flags"]["$inferInsert"]>;
 
-    yield* update(tables.flags).set(written).where(eq(tables.flags.id, flag));
+    yield* db
+      .update(db.tables.flags)
+      .set(written)
+      .where(eq(db.tables.flags.id, flag));
 
-    const [read] = yield* select({
-      clientSide: tables.flags.clientSide,
-      createdAt: tables.flags.createdAt,
-      variants: tables.flags.variants,
-    })
-      .from(tables.flags)
-      .where(eq(tables.flags.id, flag));
+    const [read] = yield* db
+      .select({
+        clientSide: db.tables.flags.clientSide,
+        createdAt: db.tables.flags.createdAt,
+        variants: db.tables.flags.variants,
+      })
+      .from(db.tables.flags)
+      .where(eq(db.tables.flags.id, flag));
 
     assert.ok(read);
 
@@ -57,16 +61,18 @@ export const valueScenarios = {
   }),
 
   "stored JSON that breaks the contract is a defect": Effect.gen(function* () {
-    const { select, tables, update } = yield* Database;
+    const db = yield* Database;
     const { flag } = yield* createFlag;
-    const ofFlag = eq(tables.flagRevisions.flagId, flag);
+    const ofFlag = eq(db.tables.flagRevisions.flagId, flag);
 
-    yield* update(tables.flagRevisions)
+    yield* db
+      .update(db.tables.flagRevisions)
       .set({ config: sql`'{"on":"yes"}'` })
       .where(ofFlag);
 
-    const exit = yield* select()
-      .from(tables.flagRevisions)
+    const exit = yield* db
+      .select()
+      .from(db.tables.flagRevisions)
       .where(ofFlag)
       .pipe(Effect.exit);
 
@@ -76,28 +82,30 @@ export const valueScenarios = {
   }),
 
   "JSON that breaks the contract is not stored": Effect.gen(function* () {
-    const { select, tables, transaction, update } = yield* Database;
+    const db = yield* Database;
     const { flag } = yield* createFlag;
-    const ofFlag = eq(tables.flagRevisions.flagId, flag);
+    const ofFlag = eq(db.tables.flagRevisions.flagId, flag);
     const variant = { id: "on", value: true };
     const rule = { conditions: [], id: "rule", serve: config.fallthrough };
 
     const twoRules = Effect.suspend(() =>
-      update(tables.flagRevisions)
+      db
+        .update(db.tables.flagRevisions)
         .set({ config: { ...config, rules: [rule, rule] } })
         .where(ofFlag)
     );
 
     const twoVariants = Effect.suspend(() =>
-      update(tables.flags)
+      db
+        .update(db.tables.flags)
         .set({ variants: [variant, variant] })
-        .where(eq(tables.flags.id, flag))
+        .where(eq(db.tables.flags.id, flag))
     );
 
     yield* Effect.forEach(
       [twoRules, twoVariants],
       Effect.fnUntraced(function* (write) {
-        const exit = yield* transaction(write).pipe(Effect.exit);
+        const exit = yield* db.transaction(write).pipe(Effect.exit);
 
         assert.ok(Exit.isFailure(exit));
 
@@ -106,7 +114,10 @@ export const valueScenarios = {
       { concurrency: 1, discard: true }
     );
 
-    const [read] = yield* select().from(tables.flagRevisions).where(ofFlag);
+    const [read] = yield* db
+      .select()
+      .from(db.tables.flagRevisions)
+      .where(ofFlag);
 
     assert.deepEqual(read?.config, config);
   }),

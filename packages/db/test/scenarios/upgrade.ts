@@ -52,16 +52,19 @@ const withoutVersionIds = Record.map(
 );
 
 const readWithLouver = Effect.gen(function* () {
-  const { select, tables } = yield* Database;
+  const db = yield* Database;
 
-  const flags = yield* select({
-    maintainerId: tables.flags.maintainerId,
-    tags: tables.flags.tags,
-  }).from(tables.flags);
+  const flags = yield* db
+    .select({
+      maintainerId: db.tables.flags.maintainerId,
+      tags: db.tables.flags.tags,
+    })
+    .from(db.tables.flags);
 
-  const events = yield* select()
-    .from(tables.auditEvents)
-    .orderBy(tables.auditEvents.id);
+  const events = yield* db
+    .select()
+    .from(db.tables.auditEvents)
+    .orderBy(db.tables.auditEvents.id);
 
   const decoded = yield* Effect.forEach(
     events,

@@ -29,7 +29,7 @@ export const production = {
 export const newId = Effect.sync(() => SecureRandom.uuidV7Unsafe());
 
 export const createFlag = Effect.gen(function* () {
-  const { insert, tables } = yield* Database;
+  const db = yield* Database;
   const createdAt = yield* DateTime.nowAsDate;
   const project = yield* Effect.map(newId, (id) => ProjectIdSchema.make(id));
 
@@ -39,14 +39,14 @@ export const createFlag = Effect.gen(function* () {
 
   const flag = yield* Effect.map(newId, (id) => FlagIdSchema.make(id));
 
-  yield* insert(tables.projects).values({
+  yield* db.insert(db.tables.projects).values({
     id: project,
     key: EntityKeySchema.make(project),
     name: NameSchema.make("Shop"),
     createdAt,
   });
 
-  yield* insert(tables.environments).values({
+  yield* db.insert(db.tables.environments).values({
     id: environment,
     ...production,
     projectId: project,
@@ -54,7 +54,7 @@ export const createFlag = Effect.gen(function* () {
     createdAt,
   });
 
-  yield* insert(tables.flags).values({
+  yield* db.insert(db.tables.flags).values({
     clientSide: true,
     description: DescriptionSchema.make(""),
     id: flag,
@@ -72,7 +72,7 @@ export const createFlag = Effect.gen(function* () {
     createdAt,
   });
 
-  yield* insert(tables.flagRevisions).values({
+  yield* db.insert(db.tables.flagRevisions).values({
     environmentId: environment,
     flagId: flag,
     revision: 1,
@@ -80,7 +80,7 @@ export const createFlag = Effect.gen(function* () {
     createdAt,
   });
 
-  yield* insert(tables.flagConfigs).values({
+  yield* db.insert(db.tables.flagConfigs).values({
     environmentId: environment,
     flagId: flag,
     revision: 1,
@@ -92,11 +92,12 @@ export const createFlag = Effect.gen(function* () {
 export type Flag = Effect.Success<typeof createFlag>;
 
 export const readVersion = Effect.fnUntraced(function* ({ environment }: Flag) {
-  const { select, tables } = yield* Database;
+  const db = yield* Database;
 
-  const [row] = yield* select({ version: tables.environments.version })
-    .from(tables.environments)
-    .where(eq(tables.environments.id, environment));
+  const [row] = yield* db
+    .select({ version: db.tables.environments.version })
+    .from(db.tables.environments)
+    .where(eq(db.tables.environments.id, environment));
 
   return row?.version;
 });
@@ -105,9 +106,10 @@ export const bumpVersion = Effect.fnUntraced(function* (
   { environment }: Flag,
   version: number
 ) {
-  const { tables, update } = yield* Database;
+  const db = yield* Database;
 
-  yield* update(tables.environments)
+  yield* db
+    .update(db.tables.environments)
     .set({ version })
-    .where(eq(tables.environments.id, environment));
+    .where(eq(db.tables.environments.id, environment));
 });

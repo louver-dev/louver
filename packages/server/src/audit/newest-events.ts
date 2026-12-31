@@ -30,8 +30,8 @@ const subjectsOf = ({
 
 /** Reads one page of the stored events that match every filter, newest first. It reads with an index of one filter, so it does not read the whole log to find a few events. The filter by flags has no index: it reads all events of flags in the project, until the page is full. */
 export const newestEventsReader = Effect.gen(function* () {
-  const { select, tables } = yield* Database;
-  const { auditEvents } = tables;
+  const db = yield* Database;
+  const { auditEvents } = db.tables;
   const { actorId, environmentId, id, projectId, subject } = auditEvents;
 
   const readWhere = (
@@ -44,13 +44,14 @@ export const newestEventsReader = Effect.gen(function* () {
     const end = sql`${before}`;
     const order = [...columns, id];
 
-    return select({
-      actorName: auditEvents.actorName,
-      createdAt: auditEvents.createdAt,
-      event: auditEvents.event,
-      actorId,
-      id,
-    })
+    return db
+      .select({
+        actorName: auditEvents.actorName,
+        createdAt: auditEvents.createdAt,
+        event: auditEvents.event,
+        actorId,
+        id,
+      })
       .from(auditEvents)
       .where(
         and(

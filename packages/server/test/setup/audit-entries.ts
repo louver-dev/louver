@@ -15,7 +15,7 @@ export const storeEntries = Effect.fnUntraced(function* (
   projectId: ProjectId,
   actorIds: readonly string[]
 ) {
-  const { insert, tables } = yield* Database;
+  const db = yield* Database;
   const createdAt = yield* DateTime.nowAsDate;
   const { key } = named("shop");
   const event = events["project.renamed"].make({ key, projectId });
@@ -34,7 +34,7 @@ export const storeEntries = Effect.fnUntraced(function* (
     { concurrency: 1 }
   );
 
-  yield* insert(tables.auditEvents).values(entries);
+  yield* db.insert(db.tables.auditEvents).values(entries);
 });
 
 /** What happened in a project, newest first, as far as a filter lets it through. */

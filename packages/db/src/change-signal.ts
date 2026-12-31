@@ -54,12 +54,12 @@ export const layerInProcess = (
   Layer.effect(
     ChangeSignal,
     Effect.gen(function* () {
-      const { afterCommit } = yield* Database;
+      const db = yield* Database;
       const { changes, publish, publishGap } = yield* signalsInProcess;
       const watch = yield* RcRef.make({ acquire: watchOthers(publishGap) });
 
       return {
-        announce: (ids) => afterCommit(publish(ids)),
+        announce: (ids) => db.afterCommit(publish(ids)),
         changes: (id) =>
           watch.pipe(RcRef.get, Effect.as(changes(id)), Stream.unwrap),
       };

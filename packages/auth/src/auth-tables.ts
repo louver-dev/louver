@@ -13,8 +13,6 @@ export class AuthTables extends Context.Service<
 >()("@louver/auth/auth-tables/AuthTables") {
   static readonly layer = Layer.effect(
     this,
-    Database.pipe(
-      Effect.flatMap(({ addTables }) => addTables({ postgres, sqlite }))
-    )
+    Database.pipe(Effect.flatMap((db) => db.addTables({ postgres, sqlite })))
   );
 }

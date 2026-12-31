@@ -29,7 +29,7 @@ export type EvaluateFlag = (
 export const flagEvaluator = Effect.gen(function* () {
   const configs = yield* FlagConfigs;
   const readSegments = yield* segmentReader;
-  const { snapshot } = yield* Database;
+  const db = yield* Database;
 
   return Effect.fnUntraced(function* ({ context, ...ref }) {
     const { config, flag } = yield* configs.read(ref);
@@ -55,5 +55,5 @@ export const flagEvaluator = Effect.gen(function* () {
     return evaluation.type === "served"
       ? evaluation
       : yield* new FlagNotFound({ flagId: ref.flagId });
-  }, snapshot) satisfies EvaluateFlag;
+  }, db.snapshot) satisfies EvaluateFlag;
 });

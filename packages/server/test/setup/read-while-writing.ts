@@ -8,13 +8,13 @@ export const readWhileWriting = Effect.fnUntraced(function* <A, E, R, B, F, S>(
   read: Effect.Effect<A, E, R>,
   write: (count: number) => Effect.Effect<B, F, S>
 ) {
-  const { transaction } = yield* Database;
+  const db = yield* Database;
   const count = yield* Ref.make(1);
 
   const writeNext = count.pipe(
     Ref.getAndUpdate(Num.increment),
     Effect.flatMap(write),
-    transaction
+    db.transaction
   );
 
   yield* writeNext;

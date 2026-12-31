@@ -71,14 +71,16 @@ withLayer(EmbeddedDatabase, {
   it.effect("joins a transaction of the host", () =>
     Effect.gen(function* () {
       const sql = yield* PgClient.PgClient;
-      const { transaction } = yield* Database;
+      const db = yield* Database;
       const flag = yield* createFlag;
 
-      yield* transaction(bumpVersion(flag, 2)).pipe(
-        Effect.andThen(Effect.fail("failed")),
-        sql.withTransaction,
-        Effect.ignore
-      );
+      yield* db
+        .transaction(bumpVersion(flag, 2))
+        .pipe(
+          Effect.andThen(Effect.fail("failed")),
+          sql.withTransaction,
+          Effect.ignore
+        );
 
       const versionAfterRollback = yield* readVersion(flag);
 
@@ -89,7 +91,7 @@ withLayer(EmbeddedDatabase, {
   it.effect("keeps the isolation level of the host after a commit", () =>
     Effect.gen(function* () {
       const sql = yield* PgClient.PgClient;
-      const { afterCommit, transaction } = yield* Database;
+      const db = yield* Database;
       const level = yield* Deferred.make<unknown>();
 
       const readLevel = sql`SHOW transaction_isolation`.values.pipe(
@@ -99,7 +101,7 @@ withLayer(EmbeddedDatabase, {
         Effect.asVoid
       );
 
-      yield* transaction(afterCommit(readLevel));
+      yield* db.transaction(db.afterCommit(readLevel));
 
       const levelAfterCommit = yield* Deferred.await(level);
 
@@ -109,23 +111,27 @@ withLayer(EmbeddedDatabase, {
 
   it.effect("the time limit ends the wait for a locked row", () =>
     Effect.gen(function* () {
-      const { transaction } = yield* Database;
+      const db = yield* Database;
       const flag = yield* createFlag;
       const locked = yield* Deferred.make();
       const release = yield* Deferred.make();
 
-      const holder = yield* transaction(
-        bumpVersion(flag, 2).pipe(
-          Effect.andThen(Deferred.succeed(locked, undefined)),
-          Effect.andThen(Deferred.await(release))
+      const holder = yield* db
+        .transaction(
+          bumpVersion(flag, 2).pipe(
+            Effect.andThen(Deferred.succeed(locked, undefined)),
+            Effect.andThen(Deferred.await(release))
+          )
         )
-      ).pipe(Effect.forkChild);
+        .pipe(Effect.forkChild);
 
       yield* Deferred.await(locked);
 
-      const exit = yield* transaction(bumpVersion(flag, 3), {
-        timeLimit: "200 millis",
-      }).pipe(Effect.exit);
+      const exit = yield* db
+        .transaction(bumpVersion(flag, 3), {
+          timeLimit: "200 millis",
+        })
+        .pipe(Effect.exit);
 
       yield* Deferred.succeed(release, undefined);
 
@@ -183,9 +189,9 @@ withLayer(EmbeddedDatabase, {
 
       yield* Effect.gen(function* () {
         const { announce } = yield* ChangeSignal;
-        const { transaction } = yield* Database;
+        const db = yield* Database;
 
-        yield* transaction(
+        yield* db.transaction(
           Effect.andThen(bumpVersion(flag, 2), announce([flag.environment]))
         );
       }).pipe(Effect.provide(start, { local: true }));

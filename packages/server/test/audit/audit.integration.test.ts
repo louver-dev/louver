@@ -36,7 +36,7 @@ const userId = UserIdSchema.make("bob");
 onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
   it.effect("every change leaves one event with its ids and its actor", () =>
     Effect.gen(function* () {
-      const { select, tables } = yield* Database;
+      const db = yield* Database;
       const environments = yield* Environments;
       const flags = yield* Flags;
       const members = yield* Members;
@@ -94,14 +94,15 @@ onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
         { concurrency: 1, discard: true }
       ).pipe(Effect.provideService(Actor, "ann"));
 
-      const rows = yield* select({
-        actorId: tables.auditEvents.actorId,
-        environmentId: tables.auditEvents.environmentId,
-        event: tables.auditEvents.event,
-      })
-        .from(tables.auditEvents)
-        .where(eq(tables.auditEvents.projectId, projectId))
-        .orderBy(tables.auditEvents.id);
+      const rows = yield* db
+        .select({
+          actorId: db.tables.auditEvents.actorId,
+          environmentId: db.tables.auditEvents.environmentId,
+          event: db.tables.auditEvents.event,
+        })
+        .from(db.tables.auditEvents)
+        .where(eq(db.tables.auditEvents.projectId, projectId))
+        .orderBy(db.tables.auditEvents.id);
 
       const { kind, lastCharacters } = key;
 

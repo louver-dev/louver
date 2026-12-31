@@ -40,8 +40,8 @@ const keepUnchanged = <Value>(
 
 /** Reads everything that an environment serves. Pass what you read last: if nothing changed since then, you get it back for the price of one row. If something changed, only the configurations that somebody saved since then are loaded, and a flag or a segment that did not change stays the same object. */
 export const rulesetReader = Effect.gen(function* () {
-  const { select, snapshot, tables } = yield* Database;
-  const { environments, flags, segments } = tables;
+  const db = yield* Database;
+  const { environments, flags, segments } = db.tables;
 
   const readFlagConfigs = yield* currentRevisionsReader(
     savedFlags,
@@ -56,11 +56,12 @@ export const rulesetReader = Effect.gen(function* () {
   const findEnvironment = Effect.fnUntraced(function* (
     environmentId: EnvironmentId
   ) {
-    const [environment] = yield* select({
-      projectId: environments.projectId,
-      version: environments.version,
-      versionId: environments.versionId,
-    })
+    const [environment] = yield* db
+      .select({
+        projectId: environments.projectId,
+        version: environments.version,
+        versionId: environments.versionId,
+      })
       .from(environments)
       .where(eq(environments.id, environmentId));
 
@@ -84,16 +85,17 @@ export const rulesetReader = Effect.gen(function* () {
       projectId,
     };
 
-    const flagRows = yield* select({
-      id: flags.id,
-      key: flags.key,
-      defaultVariants: flags.defaultVariants,
-      flag: {
-        clientSide: flags.clientSide,
-        salt: flags.salt,
-        variants: flags.variants,
-      },
-    })
+    const flagRows = yield* db
+      .select({
+        id: flags.id,
+        key: flags.key,
+        defaultVariants: flags.defaultVariants,
+        flag: {
+          clientSide: flags.clientSide,
+          salt: flags.salt,
+          variants: flags.variants,
+        },
+      })
       .from(flags)
       .where(eq(flags.projectId, projectId));
 
@@ -111,7 +113,8 @@ export const rulesetReader = Effect.gen(function* () {
       ]
     );
 
-    const segmentRows = yield* select({ id: segments.id, key: segments.key })
+    const segmentRows = yield* db
+      .select({ id: segments.id, key: segments.key })
       .from(segments)
       .where(eq(segments.projectId, projectId));
 
@@ -140,5 +143,5 @@ export const rulesetReader = Effect.gen(function* () {
       ruleset,
       revisions: { ofFlags, ofSegments },
     } satisfies ServedRules;
-  }, snapshot);
+  }, db.snapshot);
 });

@@ -4,8 +4,8 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
 /** Counts the `snapshots` and `queries` of the services that `provideTo` builds. */
-export const spyOnDatabase = Effect.map(Database, (original) => {
-  const database = { ...original };
+export const spyOnDatabase = Effect.map(Database, (db) => {
+  const database = { ...db };
 
   return {
     provideTo: <A, E, R>(service: Layer.Layer<A, E, R>) =>

@@ -77,8 +77,8 @@ onSqlite(Watching, (it) => {
   it.effect("sends the version at the start and after each change", () =>
     Effect.gen(function* () {
       const { watch } = yield* LiveFlags;
-      const { select, tables } = yield* Database;
-      const { projects } = tables;
+      const db = yield* Database;
+      const { projects } = db.tables;
       const segments = yield* Segments;
       const { flag, projectId } = yield* createShop;
 
@@ -90,7 +90,8 @@ onSqlite(Watching, (it) => {
       const isCurrent = Effect.gen(function* () {
         const element = yield* Queue.take(elements);
 
-        const [project] = yield* select({ version: projects.versionId })
+        const [project] = yield* db
+          .select({ version: projects.versionId })
           .from(projects)
           .where(eq(projects.id, projectId));
 

@@ -39,8 +39,8 @@ const summaryOf = ({ excluded, included, rules }: Segment) => {
 
 /** Reads all segments of a project with an overview of each environment and the flags that use them. Pass the `revisions` that it returned last, and it loads only the configurations that somebody saved since then. It does not check the role of the caller. */
 export const segmentOverviewReader = Effect.gen(function* () {
-  const { select, snapshot, tables } = yield* Database;
-  const { segments } = tables;
+  const db = yield* Database;
+  const { segments } = db.tables;
   const readEnvironments = yield* environmentsReader;
 
   const readRevisions = yield* currentRevisionsReader(
@@ -59,7 +59,8 @@ export const segmentOverviewReader = Effect.gen(function* () {
   ) {
     const environments = yield* readEnvironments(projectId);
 
-    const found = yield* select()
+    const found = yield* db
+      .select()
       .from(segments)
       .where(eq(segments.projectId, projectId))
       .orderBy(segments.id);
@@ -84,7 +85,7 @@ export const segmentOverviewReader = Effect.gen(function* () {
     );
 
     return { items, revisions: { ofFlags, ofSegments } };
-  }, snapshot);
+  }, db.snapshot);
 });
 
 /** Like `segmentOverviewReader`, for a caller. It fails with `ProjectNotFound` if the caller has no role in the project. */

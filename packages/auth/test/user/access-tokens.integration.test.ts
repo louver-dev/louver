@@ -101,7 +101,7 @@ onEachDatabase(Services, (it) => {
 
   it.effect("the database keeps no usable secret", () =>
     Effect.gen(function* () {
-      const { select } = yield* Database;
+      const db = yield* Database;
       const { accessTokens } = yield* AuthTables;
       const { create } = yield* AccessTokens;
       const { hash } = yield* Secrets;
@@ -110,7 +110,8 @@ onEachDatabase(Services, (it) => {
       const plain = Redacted.value(secret);
       const random = Str.slice(plain, "louver_token_".length);
 
-      const rows = yield* select()
+      const rows = yield* db
+        .select()
         .from(accessTokens)
         .where(eq(accessTokens.id, token.id));
 
@@ -133,7 +134,7 @@ onEachDatabase(Services, (it) => {
 
   it.effect("the tokens of a removed user are gone", () =>
     Effect.gen(function* () {
-      const { $count } = yield* Database;
+      const db = yield* Database;
       const { accessTokens } = yield* AuthTables;
       const { create } = yield* AccessTokens;
       const { rpc: askOwner } = yield* Owner;
@@ -145,7 +146,7 @@ onEachDatabase(Services, (it) => {
 
       const outcomeAfterRemoval = yield* outcomeWith(secret);
 
-      const tokensLeft = yield* $count(
+      const tokensLeft = yield* db.$count(
         accessTokens,
         eq(accessTokens.userId, userId)
       );
@@ -196,7 +197,7 @@ onEachDatabase(Services, (it) => {
 
   it.effect("the audit log has each token, its new limits and its end", () =>
     Effect.gen(function* () {
-      const { select, tables } = yield* Database;
+      const db = yield* Database;
       const { rpc, user } = yield* join();
       const { id: userId, name: userName } = user;
       const { token } = yield* rpc("accessTokens.create", newToken);
@@ -208,10 +209,11 @@ onEachDatabase(Services, (it) => {
 
       yield* rpc("accessTokens.delete", { accessTokenId });
 
-      const events = yield* select({ event: tables.auditEvents.event })
-        .from(tables.auditEvents)
-        .where(eq(tables.auditEvents.actorId, userId))
-        .orderBy(tables.auditEvents.id);
+      const events = yield* db
+        .select({ event: db.tables.auditEvents.event })
+        .from(db.tables.auditEvents)
+        .where(eq(db.tables.auditEvents.actorId, userId))
+        .orderBy(db.tables.auditEvents.id);
 
       assert.deepStrictEqual(limited, [{ ...token, limits: readOnly }]);
 

@@ -9,9 +9,10 @@ import * as Fiber from "effect/Fiber";
 const mostTries = 400;
 
 const waitFor = Effect.fnUntraced(function* (count: number) {
-  const { select } = yield* Database;
+  const db = yield* Database;
 
-  const waiting = yield* select({ pid: sql`pid` })
+  const waiting = yield* db
+    .select({ pid: sql`pid` })
     .from(sql`pg_sleep(0.01), pg_stat_activity`)
     .where(sql`datname = current_database() AND wait_event_type = 'Lock'`)
     .pipe(
@@ -37,7 +38,7 @@ export const overlap = Effect.fnUntraced(function* <A, B, E, R>({
   readonly second: Effect.Effect<B, E, R>;
   readonly write: `${"AFTER UPDATE" | "BEFORE INSERT"} ON ${string}`;
 }) {
-  const { select, transaction } = yield* Database;
+  const db = yield* Database;
   const { execute } = yield* PostgresDatabase;
   const stopped = yield* Deferred.make<undefined>();
   const finished = yield* Deferred.make<undefined>();
@@ -50,13 +51,14 @@ export const overlap = Effect.fnUntraced(function* <A, B, E, R>({
     `CREATE OR REPLACE TRIGGER wait_for_test ${write} FOR EACH ROW EXECUTE FUNCTION wait_for_test('${write}')`
   );
 
-  yield* select({ lock: sql`lock` })
+  yield* db
+    .select({ lock: sql`lock` })
     .from(sql`pg_advisory_xact_lock(hashtext(${write})) AS lock`)
     .pipe(
       Effect.orDie,
       Effect.andThen(Deferred.succeed(stopped, undefined)),
       Effect.andThen(Deferred.await(finished)),
-      transaction,
+      db.transaction,
       Effect.forkChild
     );
 

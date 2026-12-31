@@ -57,7 +57,7 @@ onEachDatabase(Services, (it) => {
   it.effect("a code from before the disconnect never works again", () =>
     Effect.gen(function* () {
       const { assistant, client: browser, rpc, user } = yield* connectUser();
-      const { select, tables } = yield* Database;
+      const db = yield* Database;
       const address = yield* allow(browser);
       const [connected] = yield* rpc("assistants.list", undefined);
 
@@ -70,9 +70,10 @@ onEachDatabase(Services, (it) => {
 
       assert.strictEqual(outcomeOfLateToken, "Unauthorized");
 
-      const recorded = yield* select()
-        .from(tables.auditEvents)
-        .where(eq(tables.auditEvents.actorId, user.id));
+      const recorded = yield* db
+        .select()
+        .from(db.tables.auditEvents)
+        .where(eq(db.tables.auditEvents.actorId, user.id));
 
       assert.lengthOf(recorded, 2);
     })
@@ -118,27 +119,29 @@ onEachDatabase(Services, (it) => {
     "an agreement that brings no code counts for no later connection",
     () =>
       Effect.gen(function* () {
-        const { select, update } = yield* Database;
+        const db = yield* Database;
         const { oauthClients } = yield* AuthTables;
         const { client: browser } = yield* join();
         const page = yield* authorize(browser);
         const isOfAssistant = eq(oauthClients.clientId, description.client_id);
 
-        const [client] = yield* select({
-          redirectUris: oauthClients.redirectUris,
-        })
+        const [client] = yield* db
+          .select({
+            redirectUris: oauthClients.redirectUris,
+          })
           .from(oauthClients)
           .where(isOfAssistant);
 
         assert.isDefined(client);
 
-        yield* update(oauthClients)
+        yield* db
+          .update(oauthClients)
           .set({ redirectUris: '["https://assistant.test/other"]' })
           .where(isOfAssistant);
 
         const address = yield* agree(browser, page);
 
-        yield* update(oauthClients).set(client).where(isOfAssistant);
+        yield* db.update(oauthClients).set(client).where(isOfAssistant);
 
         const nextPage = yield* authorize(browser);
 
@@ -150,20 +153,22 @@ onEachDatabase(Services, (it) => {
 
   it.effect("a user agrees only once when their session is old", () =>
     Effect.gen(function* () {
-      const { select, update } = yield* Database;
+      const db = yield* Database;
       const { sessions } = yield* AuthTables;
       const { client: browser, user } = yield* join();
       const { client: assistant } = yield* openBrowser();
       const page = yield* authorize(browser);
       const isOfUser = eq(sessions.userId, user.id);
 
-      const [session] = yield* select({ expiresAt: sessions.expiresAt })
+      const [session] = yield* db
+        .select({ expiresAt: sessions.expiresAt })
         .from(sessions)
         .where(isOfUser);
 
       assert.isDefined(session);
 
-      yield* update(sessions)
+      yield* db
+        .update(sessions)
         .set({
           expiresAt: DateTime.makeUnsafe(session.expiresAt).pipe(
             DateTime.subtract({ days: 2 }),
@@ -203,8 +208,8 @@ onEachDatabase(Services, (it) => {
 
   it.effect("a code that is sent again adds nothing to the audit log", () =>
     Effect.gen(function* () {
-      const { select, tables } = yield* Database;
-      const { auditEvents } = tables;
+      const db = yield* Database;
+      const { auditEvents } = db.tables;
       const { client: browser, user } = yield* join();
       const { client: assistant } = yield* openBrowser();
       const address = yield* allow(browser);
@@ -216,7 +221,8 @@ onEachDatabase(Services, (it) => {
         grant_type: "authorization_code",
       });
 
-      const recorded = yield* select()
+      const recorded = yield* db
+        .select()
         .from(auditEvents)
         .where(eq(auditEvents.actorId, user.id));
 
@@ -230,7 +236,7 @@ onEachDatabase(Services, (it) => {
     "a token that a refresh stores after %s is worth nothing",
     (end) =>
       Effect.gen(function* () {
-        const { insert, select } = yield* Database;
+        const db = yield* Database;
         const { oauthAccessTokens } = yield* AuthTables;
 
         const { changePassword, rpc, token, user } = yield* connectUser({
@@ -241,7 +247,8 @@ onEachDatabase(Services, (it) => {
 
         assert.isDefined(connected);
 
-        const tokens = yield* select()
+        const tokens = yield* db
+          .select()
           .from(oauthAccessTokens)
           .where(eq(oauthAccessTokens.userId, user.id));
 
@@ -249,9 +256,9 @@ onEachDatabase(Services, (it) => {
           ? rpc("assistants.disconnect", { assistantId: connected.id })
           : changePassword();
 
-        yield* insert(oauthAccessTokens).values(
-          Arr.map(tokens, Struct.omit(["sessionId"]))
-        );
+        yield* db
+          .insert(oauthAccessTokens)
+          .values(Arr.map(tokens, Struct.omit(["sessionId"])));
 
         const outcomeOfLateToken = yield* outcomeWith(token);
         const connections = yield* rpc("assistants.list", undefined);

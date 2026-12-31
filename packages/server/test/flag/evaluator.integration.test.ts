@@ -225,18 +225,20 @@ onEachDatabase(Services, (it) => {
 onSqlite(Services, (it) => {
   it.effect("a new flag with the same key never answers for the old one", () =>
     Effect.gen(function* () {
-      const { transaction } = yield* Database;
+      const db = yield* Database;
       const flags = yield* Flags;
       const { flag, inProduction, projectId } = yield* createShop;
       const isHeld = yield* Deferred.make();
       const isReleased = yield* Deferred.make();
 
-      const holder = yield* transaction(
-        Effect.andThen(
-          Deferred.succeed(isHeld, undefined),
-          Deferred.await(isReleased)
+      const holder = yield* db
+        .transaction(
+          Effect.andThen(
+            Deferred.succeed(isHeld, undefined),
+            Deferred.await(isReleased)
+          )
         )
-      ).pipe(Effect.forkChild);
+        .pipe(Effect.forkChild);
 
       yield* Deferred.await(isHeld);
 
@@ -244,16 +246,18 @@ onSqlite(Services, (it) => {
         .evaluate({ ...inProduction, context: {} })
         .pipe(Effect.forkChild({ startImmediately: true }));
 
-      const replacement = yield* transaction(
-        Effect.andThen(
-          flags.delete({ flagId: flag.id, projectId }),
-          flags.create({
-            ...checkout,
-            projectId,
-            variants: [on, { id: "off", value: "new" }],
-          })
+      const replacement = yield* db
+        .transaction(
+          Effect.andThen(
+            flags.delete({ flagId: flag.id, projectId }),
+            flags.create({
+              ...checkout,
+              projectId,
+              variants: [on, { id: "off", value: "new" }],
+            })
+          )
         )
-      ).pipe(Effect.forkChild({ startImmediately: true }));
+        .pipe(Effect.forkChild({ startImmediately: true }));
 
       yield* Deferred.succeed(isReleased, undefined);
 

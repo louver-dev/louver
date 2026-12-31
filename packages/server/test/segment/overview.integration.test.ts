@@ -4,6 +4,7 @@ import { Database } from "@louver/db/database";
 import { Actor } from "@louver/server/actor";
 import { Flags } from "@louver/server/flags";
 import { Segments } from "@louver/server/segments";
+import { eq } from "drizzle-orm";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 
@@ -134,10 +135,13 @@ onPostgres(Services, (it) => {
   it.effect("the members and the uses are always from the same state", () =>
     Effect.gen(function* () {
       const segments = yield* Segments;
-      const { tables, update } = yield* Database;
+      const db = yield* Database;
+      const { flagRevisions, segmentRevisions } = db.tables;
 
       const { inProduction, projectId, segmentInProduction } =
         yield* createTesters;
+
+      const { environmentId } = inProduction;
 
       yield* serveFirst(inProduction, "on");
 
@@ -161,13 +165,19 @@ onPostgres(Services, (it) => {
         Effect.fnUntraced(function* (count) {
           const isUsed = count % 2 === 0;
 
-          yield* update(tables.segmentRevisions).set({
-            config: isUsed ? withMembers("ada") : withMembers(),
-          });
+          yield* db
+            .update(segmentRevisions)
+            .set({
+              config: isUsed ? withMembers("ada") : withMembers(),
+            })
+            .where(eq(segmentRevisions.environmentId, environmentId));
 
-          yield* update(tables.flagRevisions).set({
-            config: isUsed ? servingSegment("testers") : serving("on"),
-          });
+          yield* db
+            .update(flagRevisions)
+            .set({
+              config: isUsed ? servingSegment("testers") : serving("on"),
+            })
+            .where(eq(flagRevisions.environmentId, environmentId));
         })
       );
     })

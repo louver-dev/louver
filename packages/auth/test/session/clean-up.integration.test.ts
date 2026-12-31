@@ -9,7 +9,12 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import * as Str from "effect/String";
 
 import { AuthTables } from "#auth/auth-tables.ts";
-import { Tokens, allow, authorize } from "#test/setup/assistant.ts";
+import {
+  Tokens,
+  allow,
+  authorize,
+  authorizeParameters,
+} from "#test/setup/assistant.ts";
 import {
   Services,
   authenticateWith,
@@ -26,7 +31,7 @@ const hoursAgo = (hours: number) =>
 onEachDatabase(Services, (it) => {
   it.effect("a new connection removes expired tokens of all users", () =>
     Effect.gen(function* () {
-      const { $count, update } = yield* Database;
+      const db = yield* Database;
 
       const {
         assistants,
@@ -42,9 +47,13 @@ onEachDatabase(Services, (it) => {
 
       const twoHoursAgo = yield* hoursAgo(2);
 
-      yield* update(assistants).set({ connectedAt: twoHoursAgo });
+      yield* db
+        .update(assistants)
+        .set({ connectedAt: twoHoursAgo })
+        .where(inArray(assistants.userId, [current.user.id, old.user.id]));
 
-      yield* update(oauthConsents)
+      yield* db
+        .update(oauthConsents)
         .set({ updatedAt: twoHoursAgo })
         .where(eq(oauthConsents.userId, old.user.id));
 
@@ -55,7 +64,10 @@ onEachDatabase(Services, (it) => {
       yield* Effect.forEach(
         [oauthAccessTokens, oauthRefreshTokens],
         (table) =>
-          update(table).set({ expiresAt }).where(eq(table.userId, old.user.id)),
+          db
+            .update(table)
+            .set({ expiresAt })
+            .where(eq(table.userId, old.user.id)),
         { concurrency: 1, discard: true }
       );
 
@@ -64,7 +76,7 @@ onEachDatabase(Services, (it) => {
       const countRows = ({ user }: Pick<typeof old, "user">) =>
         Effect.forEach(
           [assistants, oauthAccessTokens, oauthRefreshTokens, oauthConsents],
-          (table) => $count(table, eq(table.userId, user.id)),
+          (table) => db.$count(table, eq(table.userId, user.id)),
           { concurrency: 1 }
         );
 
@@ -82,24 +94,25 @@ onEachDatabase(Services, (it) => {
 
   it.effect("without a connection, a refresh works for an hour only", () =>
     Effect.gen(function* () {
-      const { insert, select, update } = yield* Database;
+      const db = yield* Database;
       const { oauthRefreshTokens } = yield* AuthTables;
       const { assistant, refresh, rpc, user } = yield* connectUser();
       const [connected] = yield* rpc("assistants.list", undefined);
       const ofUser = eq(oauthRefreshTokens.userId, user.id);
-      const tokens = yield* select().from(oauthRefreshTokens).where(ofUser);
+      const tokens = yield* db.select().from(oauthRefreshTokens).where(ofUser);
 
       assert.isDefined(connected);
 
       yield* rpc("assistants.disconnect", { assistantId: connected.id });
 
-      yield* insert(oauthRefreshTokens).values(tokens);
+      yield* db.insert(oauthRefreshTokens).values(tokens);
 
       const first = yield* refresh.pipe(
         Effect.flatMap(HttpClientResponse.schemaBodyJson(Tokens))
       );
 
-      yield* update(oauthRefreshTokens)
+      yield* db
+        .update(oauthRefreshTokens)
         .set({ createdAt: yield* hoursAgo(2) })
         .where(ofUser);
 
@@ -115,7 +128,7 @@ onEachDatabase(Services, (it) => {
 
   it.effect("an assistant that nobody connected goes after a day", () =>
     Effect.gen(function* () {
-      const { select, update } = yield* Database;
+      const db = yield* Database;
       const { oauthClients } = yield* AuthTables;
 
       const [{ client: browser }, { token, user }] = yield* Effect.all(
@@ -128,13 +141,19 @@ onEachDatabase(Services, (it) => {
 
       yield* authorize(browser, old);
 
-      yield* update(oauthClients).set({ updatedAt: yield* hoursAgo(25) });
+      yield* db
+        .update(oauthClients)
+        .set({ updatedAt: yield* hoursAgo(25) })
+        .where(
+          inArray(oauthClients.clientId, [authorizeParameters.client_id, old])
+        );
 
       yield* authorize(browser, recent);
 
       yield* authorize(browser, "https://next.test/client.json");
 
-      const left = yield* select({ clientId: oauthClients.clientId })
+      const left = yield* db
+        .select({ clientId: oauthClients.clientId })
         .from(oauthClients)
         .where(inArray(oauthClients.clientId, [old, recent]));
 

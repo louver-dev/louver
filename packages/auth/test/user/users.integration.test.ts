@@ -172,7 +172,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
     "the audit log has the changes of users with their names at that time",
     () =>
       Effect.gen(function* () {
-        const { select, tables } = yield* Database;
+        const db = yield* Database;
         const { rpc, user: owner } = yield* Owner;
         const { user } = yield* invite();
         const { id: userId } = user;
@@ -187,7 +187,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
 
         yield* rpc("users.rename", { name });
 
-        const rows = yield* select().from(tables.auditEvents);
+        const rows = yield* db.select().from(db.tables.auditEvents);
 
         const events = Arr.flatMap(
           rows,

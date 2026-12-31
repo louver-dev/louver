@@ -100,11 +100,12 @@ onEachDatabase(Services, (it) => {
 
   it.effect("an old token is worth nothing", () =>
     Effect.gen(function* () {
-      const { update } = yield* Database;
+      const db = yield* Database;
       const { oauthAccessTokens } = yield* AuthTables;
       const { token, user } = yield* connectUser();
 
-      yield* update(oauthAccessTokens)
+      yield* db
+        .update(oauthAccessTokens)
         .set({ expiresAt: yield* DateTime.nowAsDate })
         .where(eq(oauthAccessTokens.userId, user.id));
 
@@ -125,12 +126,13 @@ onEachDatabase(Services, (it) => {
 
   it.effect("the database keeps no usable token", () =>
     Effect.gen(function* () {
-      const { select } = yield* Database;
+      const db = yield* Database;
       const { oauthAccessTokens } = yield* AuthTables;
       const { hash } = yield* Secrets;
       const { token, user } = yield* connectUser();
 
-      const rows = yield* select({ stored: oauthAccessTokens.token })
+      const rows = yield* db
+        .select({ stored: oauthAccessTokens.token })
         .from(oauthAccessTokens)
         .where(eq(oauthAccessTokens.userId, user.id));
 

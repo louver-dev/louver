@@ -95,7 +95,7 @@ export class FlagConfigs extends Context.Service<
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
-      const { insert, select, tables } = yield* Database;
+      const db = yield* Database;
       const audit = yield* Audit;
       const { changeServed, writeProject } = yield* ProjectRows;
 
@@ -106,19 +106,20 @@ export class FlagConfigs extends Context.Service<
         flags,
         projects,
         segments,
-      } = tables;
+      } = db.tables;
 
       const read = Effect.fnUntraced(function* ({
         environmentId,
         flagId,
         projectId,
       }: ConfigRef) {
-        const [row] = yield* select({
-          config: flagRevisions.config,
-          environmentKey: environments.key,
-          flag: flags,
-          revision: flagRevisions.revision,
-        })
+        const [row] = yield* db
+          .select({
+            config: flagRevisions.config,
+            environmentKey: environments.key,
+            flag: flags,
+            revision: flagRevisions.revision,
+          })
           .from(projects)
           .leftJoin(
             flags,
@@ -138,7 +139,7 @@ export class FlagConfigs extends Context.Service<
               eq(flagConfigs.environmentId, environments.id)
             )
           )
-          .leftJoin(flagRevisions, isCurrentRevision(tables))
+          .leftJoin(flagRevisions, isCurrentRevision(db.tables))
           .where(eq(projects.id, projectId));
 
         if (row === undefined) {
@@ -170,7 +171,7 @@ export class FlagConfigs extends Context.Service<
 
         const { before, environmentId, flagId } = ref;
 
-        return yield* revisionPage(select, flagRevisions, {
+        return yield* revisionPage(db.select, flagRevisions, {
           before,
           saved: and(
             eq(flagRevisions.flagId, flagId),
@@ -196,7 +197,8 @@ export class FlagConfigs extends Context.Service<
 
         const { environmentId, flagId, projectId } = ref;
 
-        const known = yield* select({ key: segments.key })
+        const known = yield* db
+          .select({ key: segments.key })
           .from(segments)
           .where(eq(segments.projectId, projectId));
 
@@ -205,7 +207,7 @@ export class FlagConfigs extends Context.Service<
           Arr.map(known, ({ key }) => key)
         );
 
-        yield* insert(flagRevisions).values({
+        yield* db.insert(flagRevisions).values({
           actorId: yield* Actor,
           createdAt: yield* DateTime.nowAsDate,
           config,
@@ -214,7 +216,8 @@ export class FlagConfigs extends Context.Service<
           revision,
         });
 
-        yield* insert(flagConfigs)
+        yield* db
+          .insert(flagConfigs)
           .values({ environmentId, flagId, revision })
           .onConflictDoUpdate({
             set: { revision },
@@ -239,13 +242,16 @@ export class FlagConfigs extends Context.Service<
         flagId: ConfigRef["flagId"],
         variants: ReadonlySet<string>
       ) {
-        const configs = yield* select({
-          config: flagRevisions.config,
-          environmentId: flagConfigs.environmentId,
-        })
+        const configs = yield* db
+          .select({
+            config: flagRevisions.config,
+            environmentId: flagConfigs.environmentId,
+          })
           .from(flagConfigs)
           .crossJoin(flagRevisions)
-          .where(and(eq(flagConfigs.flagId, flagId), isCurrentRevision(tables)))
+          .where(
+            and(eq(flagConfigs.flagId, flagId), isCurrentRevision(db.tables))
+          )
           .orderBy(flagConfigs.environmentId);
 
         const uses = Arr.flatMap(configs, ({ config, environmentId }) => {

@@ -101,8 +101,8 @@ export const currentRevisionsReader = Effect.fnUntraced(function* <
   savedIn: (tables: Tables) => RevisionTables<Id, Config>,
   keep: (saved: SavedConfig<Id, Config>) => Value
 ) {
-  const { select, tables } = yield* Database;
-  const { configs, idColumn, isCurrent, revisions } = savedIn(tables);
+  const db = yield* Database;
+  const { configs, idColumn, isCurrent, revisions } = savedIn(db.tables);
 
   const columns = {
     createdAt: revisions.createdAt,
@@ -112,17 +112,19 @@ export const currentRevisionsReader = Effect.fnUntraced(function* <
   };
 
   const findRevisions = (where: SQL | undefined) =>
-    select(columns)
+    db
+      .select(columns)
       .from(configs)
       .crossJoin(revisions)
       .where(and(where, isCurrent));
 
   const readConfigs = (where: SQL | undefined) =>
-    select({
-      ...columns,
-      actorId: revisions.actorId,
-      config: revisions.config,
-    })
+    db
+      .select({
+        ...columns,
+        actorId: revisions.actorId,
+        config: revisions.config,
+      })
       .from(configs)
       .crossJoin(revisions)
       .where(and(where, isCurrent));
@@ -135,9 +137,10 @@ export const currentRevisionsReader = Effect.fnUntraced(function* <
       ? eq(configs.environmentId, first.id)
       : inArray(
           configs.environmentId,
-          select({ id: tables.environments.id })
-            .from(tables.environments)
-            .where(eq(tables.environments.projectId, projectId))
+          db
+            .select({ id: db.tables.environments.id })
+            .from(db.tables.environments)
+            .where(eq(db.tables.environments.projectId, projectId))
         );
 
   const keepSaved = (saved: SavedConfig<Id, Config>) => ({

@@ -113,7 +113,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
 
   it.effect("somebody signed in for days still sees the own sessions", () =>
     Effect.gen(function* () {
-      const { update } = yield* Database;
+      const db = yield* Database;
       const { sessions } = yield* AuthTables;
       const { get, user } = yield* join();
 
@@ -121,7 +121,8 @@ onEachDatabase(InstallationWithOwner, (it) => {
         now.pipe(DateTime.subtract({ days: 6 }), DateTime.toDate)
       );
 
-      yield* update(sessions)
+      yield* db
+        .update(sessions)
         .set({ createdAt: weekStart })
         .where(eq(sessions.userId, user.id));
 

@@ -29,8 +29,8 @@ const summaryOf = ({ rules, targets, ...config }: FlagConfig) => ({
 
 /** Reads all flags of a project with an overview of each environment. Pass the `revisions` that it returned last, and it loads only the configurations that somebody saved since then. It does not check the role of the caller. */
 export const flagOverviewReader = Effect.gen(function* () {
-  const { select, snapshot, tables } = yield* Database;
-  const { flags } = tables;
+  const db = yield* Database;
+  const { flags } = db.tables;
   const readEnvironments = yield* environmentsReader;
 
   const readRevisions = yield* currentRevisionsReader(
@@ -44,7 +44,8 @@ export const flagOverviewReader = Effect.gen(function* () {
   ) {
     const environments = yield* readEnvironments(projectId);
 
-    const found = yield* select(Struct.omit(getColumns(flags), ["salt"]))
+    const found = yield* db
+      .select(Struct.omit(getColumns(flags), ["salt"]))
       .from(flags)
       .where(eq(flags.projectId, projectId))
       .orderBy(flags.id);
@@ -65,7 +66,7 @@ export const flagOverviewReader = Effect.gen(function* () {
     );
 
     return { items, revisions };
-  }, snapshot);
+  }, db.snapshot);
 });
 
 /** Like `flagOverviewReader`, for a caller. It fails with `ProjectNotFound` if the caller has no role in the project. */
