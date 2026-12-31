@@ -16,12 +16,12 @@ import {
   signedQuery,
 } from "#test/setup/louver/consent.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
+import { heading } from "#test/setup/pages/by-name.ts";
 
 const readAll = callback.allowed({ projects: "all", readOnly: true });
 
 const allow = HtmlLocator.role("button", { name: "Allow" });
 const refuse = HtmlLocator.role("button", { name: "Refuse" });
-const heading = (name: string) => HtmlLocator.role("heading", { name });
 const lost = heading("This request does not work any more");
 const text = (value: string) => Locator.text(value, { exact: false });
 

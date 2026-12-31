@@ -12,12 +12,12 @@ import { jonas, lena } from "#test/setup/kiosk.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import { passphrase } from "#test/setup/louver/session.ts";
 import { flagPage, withNewCheckout } from "#test/setup/new-checkout.ts";
+import { button } from "#test/setup/pages/by-name.ts";
 import { currentDraft, flagSwitch } from "#test/setup/pages/flag-editor.ts";
 import { signInAs } from "#test/setup/pages/sign-in.ts";
 
 const { role } = HtmlLocator;
 
-const button = (name: string) => role("button", { name });
 const missingPage = role("heading", { name: "This page does not exist" });
 
 type OpenApp = Effect.Success<typeof openApp>;

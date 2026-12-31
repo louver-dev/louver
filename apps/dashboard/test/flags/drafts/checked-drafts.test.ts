@@ -9,7 +9,7 @@ import * as Locator from "effect/ui/testing/Locator";
 import * as TestHost from "effect/ui/testing/TestHost";
 
 import { browserStorage } from "#test/flag-config/browser-storage.ts";
-import { leaveFor } from "#test/setup/away.ts";
+import { leaveFor, returnLater } from "#test/setup/away.ts";
 import { browserAt, comeBack, openApp, openTab } from "#test/setup/browser.ts";
 import { jonas, kiosk } from "#test/setup/kiosk.ts";
 import { ServerCalls, ServerMood } from "#test/setup/louver/server-mood.ts";
@@ -40,10 +40,6 @@ const openInNoEnvironment = Effect.gen(function* () {
 
   return app;
 });
-
-const returnLater = TestClock.adjust("10 minutes").pipe(
-  Effect.andThen(comeBack)
-);
 
 const openWithoutEnvironment = Effect.fnUntraced(function* (address: string) {
   const { id } = yield* createCanary;

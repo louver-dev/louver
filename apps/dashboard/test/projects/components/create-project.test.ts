@@ -11,9 +11,9 @@ import { leaveWhileSaving } from "#test/setup/away.ts";
 import { alert, browserAt, openApp } from "#test/setup/browser.ts";
 import { bakery, kiosk, lena } from "#test/setup/kiosk.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
+import { heading } from "#test/setup/pages/by-name.ts";
 
 const checkbox = (name: string) => HtmlLocator.role("checkbox", { name });
-const heading = (name: string) => HtmlLocator.role("heading", { name });
 const key = HtmlLocator.label("Key", { exact: false });
 const name = HtmlLocator.label("Name");
 const submit = HtmlLocator.role("button", { name: "Create project" });

@@ -1,5 +1,4 @@
 import { layer } from "@effect/vitest";
-import { flagOf } from "@louver/contracts/test-overview";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
@@ -9,20 +8,16 @@ import { addKeys, browserAt, openApp } from "#test/setup/browser.ts";
 import { production } from "#test/setup/kiosk.ts";
 import type { Uses } from "#test/setup/louver/flags.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
-import {
-  describeNewCheckout,
-  withNewCheckout,
-} from "#test/setup/new-checkout.ts";
+import { withNewCheckout } from "#test/setup/new-checkout.ts";
+import { button } from "#test/setup/pages/by-name.ts";
+import { changeUses, usesIn } from "#test/setup/pages/uses-part.ts";
 
 const { role } = HtmlLocator;
 
-const button = (name: string) => role("button", { name });
 const review = role("dialog", { name: "Save in Production?" });
 const page = "/projects/kiosk/segments/beta";
 
-const reviewed = Ref.makeUnsafe<Uses>([
-  { environmentId: production.id, flagId: flagOf(1).id },
-]);
+const reviewed = Ref.makeUnsafe<Uses>(usesIn(production, [1]));
 
 layer(browserAt(page, { ...withNewCheckout, usesNow: reviewed }))(
   "the review of a segment whose newest flags do not load",
@@ -42,11 +37,9 @@ layer(browserAt(page, { ...withNewCheckout, usesNow: reviewed }))(
 
         yield* app.expect(flag).toExist();
 
-        yield* Ref.set(reviewed, []);
-
         yield* Ref.set(mood, "flagless");
 
-        yield* describeNewCheckout("Does not use the segment any more.");
+        yield* changeUses(reviewed, []);
 
         yield* app
           .expect(Locator.text(/could not load which flags/u))

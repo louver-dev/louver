@@ -7,12 +7,13 @@ import * as Locator from "effect/ui/testing/Locator";
 import { visitProfile } from "#test/setup/away.ts";
 import { alert, browserAt, openApp } from "#test/setup/browser.ts";
 import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
+import { button } from "#test/setup/pages/by-name.ts";
 import { chooseAction } from "#test/setup/pages/environment-menu.ts";
+import { nameNewKey } from "#test/setup/pages/sdk-keys.ts";
 
 const { label, role } = HtmlLocator;
 
 const url = "/projects/kiosk/settings";
-const button = (name: string) => role("button", { name });
 const dialog = (name: string) => role("dialog", { name });
 const row = (name: string) => role("row", { name: new RegExp(name, "u") });
 const inDialog = Locator.inside(role("dialog"));
@@ -224,9 +225,7 @@ layer(browserAt(`${url}?view=sdk-keys`, { isSignedIn: true }), {
       const names = ["Checkout", "Till"];
 
       for (const name of names) {
-        yield* app.click(button("New SDK key"));
-
-        yield* app.type(label("Name", { exact: false }), name);
+        yield* nameNewKey(app, name);
 
         yield* app.click(button("Create key"));
 
@@ -255,19 +254,13 @@ layer(browserAt(`${url}?view=sdk-keys`, { isSignedIn: true }), {
     Effect.gen(function* () {
       const app = yield* openApp;
 
-      const create = Effect.fnUntraced(function* (name: string) {
-        yield* app.click(button("New SDK key"));
-
-        yield* app.type(label("Name", { exact: false }), name);
-      });
-
-      yield* create("Checkout");
+      yield* nameNewKey(app, "Checkout");
 
       yield* app.click(button("Create key"));
 
       yield* app.click(button("Done"));
 
-      yield* create("Till");
+      yield* nameNewKey(app, "Till");
 
       yield* closeEarly(app, button("Create key"));
 

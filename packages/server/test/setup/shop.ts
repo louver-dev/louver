@@ -23,6 +23,7 @@ import * as Cause from "effect/Cause";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import type * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as Struct from "effect/Struct";
 
@@ -41,14 +42,45 @@ export const newId = Effect.sync(() => SecureRandom.uuidV7Unsafe());
 
 export const newUser = Effect.map(newId, (id) => UserIdSchema.make(id));
 
-/** Gives every person the current value of `name`. */
-export const oneName = (name: Ref.Ref<string>) =>
+const oneName = (name: Ref.Ref<string>) =>
   Layer.succeed(UserNames, (ids) =>
     name.pipe(
       Ref.get,
       Effect.map((current) => new Map(Arr.map(ids, (id) => [id, current])))
     )
   );
+
+/** Says who changed the rows of a page of these `lists`, first while everybody is called "Lena", and then "Lena Hofmann". `ask` reads the page, and gets the digest of the last one. */
+export const namesOnPage = <Lists, E, R, E2, R2>(
+  lists: Layer.Layer<Lists, E, R>,
+  ask: (known: { readonly known?: string }) => Effect.Effect<
+    {
+      readonly digest: string;
+      readonly rows: readonly {
+        readonly changedBy: Option.Option<string>;
+      }[];
+    },
+    E2,
+    R2
+  >
+) =>
+  Effect.gen(function* () {
+    const name = yield* Ref.make("Lena");
+
+    return yield* Effect.gen(function* () {
+      const first = yield* ask({});
+
+      yield* Ref.set(name, "Lena Hofmann");
+
+      const second = yield* ask({ known: first.digest });
+
+      return Arr.map([first, second], ({ rows }) =>
+        Arr.map(rows, Struct.get("changedBy"))
+      );
+    }).pipe(
+      Effect.provide(lists.pipe(Layer.provide(oneName(name))), { local: true })
+    );
+  });
 
 export const named = (key: string) => ({
   key: EntityKeySchema.make(key),

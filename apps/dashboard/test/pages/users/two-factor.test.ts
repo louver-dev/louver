@@ -6,8 +6,8 @@ import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, openUsers } from "#test/setup/browser.ts";
 import { jonas, lena, mira } from "#test/setup/kiosk.ts";
+import { button } from "#test/setup/pages/by-name.ts";
 
-const button = (name: string) => HtmlLocator.role("button", { name });
 const isOn = HtmlLocator.role("cell", { name: "On" });
 
 const turnOff = HtmlLocator.role("menuitem", {

@@ -3,12 +3,12 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
-import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 
 import { leaveFor, retryWhenWell } from "#test/setup/away.ts";
 import { browserAt, openApp } from "#test/setup/browser.ts";
 import { ServerCalls, ServerMood } from "#test/setup/louver/server-mood.ts";
+import { button, link } from "#test/setup/pages/by-name.ts";
 import {
   goBackLater,
   inUseByMany,
@@ -16,11 +16,7 @@ import {
   usesPart,
 } from "#test/setup/pages/uses-part.ts";
 
-const { role } = HtmlLocator;
 const { more, search } = usesPart;
-
-const button = (name: string) => role("button", { name });
-const link = (name: string) => role("link", { name });
 
 const askedForUses = Effect.gen(function* () {
   const calls = yield* ServerCalls;

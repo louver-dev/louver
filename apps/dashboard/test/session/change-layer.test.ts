@@ -16,14 +16,15 @@ import {
   flagPage,
   withNewCheckout,
 } from "#test/setup/new-checkout.ts";
+import { button } from "#test/setup/pages/by-name.ts";
 import { chooseAction } from "#test/setup/pages/environment-menu.ts";
+import { nameNewKey } from "#test/setup/pages/sdk-keys.ts";
 import { asSomebodyElse } from "#test/setup/segment-config.ts";
 
 const { label, role } = HtmlLocator;
 
 type App = Effect.Success<typeof openApp>;
 
-const button = (name: string) => role("button", { name });
 const inDialog = Locator.inside(role("dialog"));
 const inQuestion = Locator.inside(role("alertdialog"));
 const projectId = kiosk.id;
@@ -47,9 +48,7 @@ const deleteKeys = asSomebodyElse((louver) =>
 );
 
 const createKey = Effect.fnUntraced(function* (app: App) {
-  yield* app.click(button("New SDK key"));
-
-  yield* app.type(label("Name", { exact: false }), "Till");
+  yield* nameNewKey(app, "Till");
 
   yield* app.click(button("Create key"));
 

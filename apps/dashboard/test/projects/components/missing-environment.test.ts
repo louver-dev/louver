@@ -4,8 +4,7 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 
 import { browserAt, openApp } from "#test/setup/browser.ts";
 import { flagPage, withNewCheckout } from "#test/setup/new-checkout.ts";
-
-const heading = (name: string) => HtmlLocator.role("heading", { name });
+import { heading } from "#test/setup/pages/by-name.ts";
 
 for (const { asked, path, search, title } of [
   {

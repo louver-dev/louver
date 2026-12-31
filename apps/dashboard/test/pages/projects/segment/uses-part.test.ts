@@ -15,6 +15,8 @@ import { production } from "#test/setup/kiosk.ts";
 import type { Uses } from "#test/setup/louver/flags.ts";
 import { ServerCalls, ServerMood } from "#test/setup/louver/server-mood.ts";
 import { flagPage, withNewCheckout } from "#test/setup/new-checkout.ts";
+import { button, link } from "#test/setup/pages/by-name.ts";
+import { expectEnd } from "#test/setup/pages/long-list.ts";
 import {
   goBackLater,
   inUseByMany,
@@ -25,9 +27,13 @@ import {
 
 const { label, role } = HtmlLocator;
 
-const button = (name: string) => role("button", { name });
-const link = (name: string) => role("link", { name });
 const { more, search } = usesPart;
+
+const flag = (number: number) => link(`Flag ${number}`);
+
+const openWithMore = Effect.tap(openApp, (app) =>
+  app.click(more).pipe(Effect.andThen(app.expect(flag(100)).toExist()))
+);
 
 layer(browserAt(uses, inUseByMany), {
   buildPerTest: true,
@@ -38,9 +44,7 @@ layer(browserAt(uses, inUseByMany), {
 
       yield* app.expect(link("Used by 120")).toExist();
 
-      yield* app.expect(link("Flag 50")).toExist();
-
-      yield* app.expect(link("Flag 51")).toBeAbsent();
+      yield* expectEnd(app, flag, 50);
 
       yield* app.focus(more);
 
@@ -83,11 +87,7 @@ layer(browserAt(uses, inUseByMany), {
 
   it.effect("ends the way back only when they are there", () =>
     Effect.gen(function* () {
-      const app = yield* openApp;
-
-      yield* app.click(more);
-
-      yield* app.expect(link("Flag 100")).toExist();
+      const app = yield* openWithMore;
 
       const settling = yield* goBackLater(app, "late");
 
@@ -134,27 +134,17 @@ layer(browserAt(uses, inUseByMany), {
 
   it.effect("starts a search with the first ones again", () =>
     Effect.gen(function* () {
-      const app = yield* openApp;
-
-      yield* app.click(more);
-
-      yield* app.expect(link("Flag 100")).toExist();
+      const app = yield* openWithMore;
 
       yield* app.type(search, "flag");
 
-      yield* app.expect(link("Flag 50")).toExist();
-
-      yield* app.expect(link("Flag 51")).toBeAbsent();
+      yield* expectEnd(app, flag, 50);
     })
   );
 
   it.effect("keeps more of them for a space, which searches for nothing", () =>
     Effect.gen(function* () {
-      const app = yield* openApp;
-
-      yield* app.click(more);
-
-      yield* app.expect(link("Flag 100")).toExist();
+      const app = yield* openWithMore;
 
       yield* app.type(search, " ");
 
@@ -217,7 +207,8 @@ layer(
     ...withNewCheckout,
     flags: Arr.map(tooMany, (number) => flagOf(number)),
     segmentUses: usesIn(production, tooMany),
-  })
+  }),
+  { buildPerTest: true }
 )("a segment that more flags use than a page can show", (it) => {
   it.effect("ends with how many more there are", () =>
     Effect.gen(function* () {

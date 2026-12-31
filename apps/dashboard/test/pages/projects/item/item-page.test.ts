@@ -3,7 +3,6 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
-import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 import * as TestHost from "effect/ui/testing/TestHost";
@@ -16,19 +15,15 @@ import {
   replaceNewCheckout,
   withNewCheckout,
 } from "#test/setup/new-checkout.ts";
+import { button, heading, link } from "#test/setup/pages/by-name.ts";
+import { createItem } from "#test/setup/pages/details-form.ts";
 import { deleteBeta, replaceBeta } from "#test/setup/segment-config.ts";
 
-const { label, role } = HtmlLocator;
-
-const button = (name: string) => role("button", { name });
-const link = (name: string) => role("link", { name });
-const heading = (name: string) => role("heading", { name });
 const connectionLost = Locator.text("Connection lost.", { exact: false });
 
 const kinds = [
   {
     call: "flags.byKey",
-    create: "New flag",
     deletion: deleteNewCheckout,
     known: "New checkout",
     list: "/projects/kiosk/flags",
@@ -36,11 +31,10 @@ const kinds = [
     next: "Flag 1",
     page: "/projects/kiosk/flags/flag-1",
     replacement: { name: "Night checkout", run: replaceNewCheckout },
-    type: "flag",
+    type: "flag" as const,
   },
   {
     call: "segments.byKey",
-    create: "New segment",
     deletion: deleteBeta,
     known: "Beta testers",
     list: "/projects/kiosk/segments",
@@ -48,19 +42,41 @@ const kinds = [
     next: "Beta",
     page: "/projects/kiosk/segments/beta",
     replacement: { name: "Night owls", run: replaceBeta },
-    type: "segment",
+    type: "segment" as const,
   },
 ];
 
-const createNext = Effect.fnUntraced(function* (
+const visit = Effect.fnUntraced(function* (
   app: Effect.Success<typeof openApp>,
-  { create, next }: (typeof kinds)[number]
+  { known, page }: (typeof kinds)[number]
 ) {
-  yield* app.click(button(create));
+  const router = yield* Router.Router;
 
-  yield* app.type(label("Name"), next);
+  yield* leaveFor(page);
 
-  yield* app.submit(label("Name"));
+  yield* app.expect(heading(known)).toExist();
+
+  yield* router.back;
+});
+
+const returnOffline = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openApp>,
+  { known, page, replacement }: (typeof kinds)[number]
+) {
+  const mood = yield* ServerMood;
+  const router = yield* Router.Router;
+
+  yield* app.expect(heading(replacement.name)).toExist();
+
+  yield* Ref.set(mood, "gone");
+
+  yield* router.back;
+
+  yield* app.expect(link(known)).toExist();
+
+  yield* leaveFor(page);
+
+  yield* app.expect(heading(replacement.name)).toExist();
 });
 
 const replaceKnown = Effect.fnUntraced(function* (
@@ -68,13 +84,8 @@ const replaceKnown = Effect.fnUntraced(function* (
   kind: (typeof kinds)[number]
 ) {
   const mood = yield* ServerMood;
-  const router = yield* Router.Router;
 
-  yield* leaveFor(kind.page);
-
-  yield* app.expect(heading(kind.known)).toExist();
-
-  yield* router.back;
+  yield* visit(app, kind);
 
   yield* Ref.set(mood, "deaf");
 
@@ -84,7 +95,7 @@ const replaceKnown = Effect.fnUntraced(function* (
 
   yield* Ref.set(mood, "late");
 
-  yield* createNext(app, kind);
+  yield* createItem(app, kind.type, kind.next);
 });
 
 describe.each(kinds)("the page of a $type", (kind) => {
@@ -140,7 +151,7 @@ describe.each(kinds)("the page of a $type", (kind) => {
 
           yield* TestClock.adjust("1 minute");
 
-          yield* createNext(app, { ...kind, next: "Staff" });
+          yield* createItem(app, kind.type, "Staff");
 
           yield* app.expect(heading("Staff")).toExist();
         })
@@ -240,13 +251,8 @@ describe.each(kinds)("the page of a $type", (kind) => {
         Effect.gen(function* () {
           const app = yield* openApp;
           const mood = yield* ServerMood;
-          const router = yield* Router.Router;
 
-          yield* leaveFor(page);
-
-          yield* app.expect(heading(known)).toExist();
-
-          yield* router.back;
+          yield* visit(app, kind);
 
           yield* replacement.run;
 
@@ -272,13 +278,8 @@ describe.each(kinds)("the page of a $type", (kind) => {
         Effect.gen(function* () {
           const app = yield* openApp;
           const mood = yield* ServerMood;
-          const router = yield* Router.Router;
 
-          yield* leaveFor(page);
-
-          yield* app.expect(heading(known)).toExist();
-
-          yield* router.back;
+          yield* visit(app, kind);
 
           yield* app.expect(link(known)).toExist();
 
@@ -297,47 +298,24 @@ describe.each(kinds)("the page of a $type", (kind) => {
           yield* Ref.set(mood, "deaf");
 
           const app = yield* openApp;
-          const router = yield* Router.Router;
 
           yield* replacement.run;
 
           yield* leaveFor(page);
 
-          yield* app.expect(heading(replacement.name)).toExist();
-
-          yield* Ref.set(mood, "gone");
-
-          yield* router.back;
-
-          yield* app.expect(link(known)).toExist();
-
-          yield* leaveFor(page);
-
-          yield* app.expect(heading(replacement.name)).toExist();
+          yield* returnOffline(app, kind);
         })
       );
 
       it.effect("stays the one that is newer than the list", () =>
         Effect.gen(function* () {
           const app = yield* openApp;
-          const mood = yield* ServerMood;
-          const router = yield* Router.Router;
 
           yield* leaveFor(page);
 
           yield* replacement.run;
 
-          yield* app.expect(heading(replacement.name)).toExist();
-
-          yield* Ref.set(mood, "gone");
-
-          yield* router.back;
-
-          yield* app.expect(link(known)).toExist();
-
-          yield* leaveFor(page);
-
-          yield* app.expect(heading(replacement.name)).toExist();
+          yield* returnOffline(app, kind);
         })
       );
 

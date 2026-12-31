@@ -17,13 +17,14 @@ import {
   deleteEnvironment,
   withNewCheckout,
 } from "#test/setup/new-checkout.ts";
+import { link } from "#test/setup/pages/by-name.ts";
+import {
+  createAndFindCanary,
+  createAndFindCanaryLater,
+  environmentLink,
+} from "#test/setup/pages/environment-links.ts";
 
 const { role } = HtmlLocator;
-
-const link = (name: string) => role("link", { name });
-
-const tab = (name: string) =>
-  role("link", { name: new RegExp(`^${name}`, "u") });
 
 const question = role("alertdialog");
 const page = "/projects/kiosk/segments/beta";
@@ -35,15 +36,11 @@ layer(browserAt(page, withNewCheckout))(
       Effect.gen(function* () {
         const app = yield* openApp;
 
-        yield* app.expect(tab("Staging")).toExist();
-
-        yield* createCanary;
-
-        yield* app.expect(tab("Canary")).toExist();
+        yield* createAndFindCanary(app);
 
         yield* deleteEnvironment(staging.id);
 
-        yield* app.expect(tab("Staging")).toBeAbsent();
+        yield* app.expect(environmentLink("Staging")).toBeAbsent();
       })
     );
   }
@@ -55,23 +52,8 @@ layer(browserAt(page, withNewCheckout))(
     it.effect("can be seen there soon after they load again", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
-        const mood = yield* ServerMood;
 
-        yield* Ref.set(mood, "placeless");
-
-        yield* createCanary;
-
-        yield* TestClock.adjust("10 seconds");
-
-        yield* app.expect(tab("Staging")).toExist();
-
-        yield* app.expect(tab("Canary")).toBeAbsent();
-
-        yield* Ref.set(mood, "well");
-
-        yield* TestClock.adjust("20 seconds");
-
-        yield* app.expect(tab("Canary")).toExist();
+        yield* createAndFindCanaryLater(app);
       })
     );
   }
@@ -153,7 +135,7 @@ layer(
 
           yield* deleteEnvironment(id);
 
-          yield* app.expect(tab("Canary")).toBeAbsent();
+          yield* app.expect(environmentLink("Canary")).toBeAbsent();
         })
     );
   }

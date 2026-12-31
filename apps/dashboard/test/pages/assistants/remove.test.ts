@@ -12,6 +12,7 @@ import { browserAt, openAssistants } from "#test/setup/browser.ts";
 import { claudeTwice, releaseToken } from "#test/setup/louver/access.ts";
 import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
+import { button } from "#test/setup/pages/by-name.ts";
 
 const expiredToken = Struct.assign(releaseToken, {
   expiresAt: DateTime.makeUnsafe("1969-12-01T00:00:00Z").pipe(
@@ -20,7 +21,6 @@ const expiredToken = Struct.assign(releaseToken, {
   ),
 });
 
-const button = (name: string) => HtmlLocator.role("button", { name });
 const question = (name: string) => HtmlLocator.role("alertdialog", { name });
 
 const disconnectEarly = Effect.fnUntraced(function* (

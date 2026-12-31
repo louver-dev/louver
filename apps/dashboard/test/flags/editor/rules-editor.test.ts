@@ -7,10 +7,10 @@ import * as Locator from "effect/ui/testing/Locator";
 import { browserAt, openApp } from "#test/setup/browser.ts";
 import { savedByJonas, untouched } from "#test/setup/louver/flag-configs.ts";
 import { flagPage, withNewCheckout } from "#test/setup/new-checkout.ts";
+import { button } from "#test/setup/pages/by-name.ts";
 
 const { label, role } = HtmlLocator;
 
-const button = (name: string) => role("button", { name });
 const dock = role("region", { name: "Your draft" });
 const inDock = (name: string) => button(name).pipe(Locator.inside(dock));
 const onShare = label("Share of On in percent");

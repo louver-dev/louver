@@ -8,9 +8,7 @@ import * as Router from "effect/ui/Router";
 import { AppRoute } from "#dashboard/routes.ts";
 import { browserAt, openApp } from "#test/setup/browser.ts";
 import { bakery, jonas, kiosk } from "#test/setup/kiosk.ts";
-
-const button = (name: string) => HtmlLocator.role("button", { name });
-const item = (name: string) => HtmlLocator.role("menuitem", { name });
+import { button, menuItem } from "#test/setup/pages/by-name.ts";
 
 const params = { projectKey: kiosk.key };
 const inBakery = { params: { projectKey: bakery.key } };
@@ -38,23 +36,23 @@ layer(browserAt(flags, both), { buildPerTest: true })(
         yield* app.click(button("Project Kiosk"));
 
         yield* app
-          .expect(item("Kiosk"))
+          .expect(menuItem("Kiosk"))
           .toHaveAttribute("aria-current", "true");
 
         yield* app
-          .expect(item("Bakery"))
+          .expect(menuItem("Bakery"))
           .toHaveAttribute("href", AppRoute.Flags.href(inBakery));
 
-        yield* app.expect(item("New project")).toBeAbsent();
+        yield* app.expect(menuItem("New project")).toBeAbsent();
 
         yield* router.push(AppRoute.Settings({ params }));
 
-        yield* app.expect(item("Bakery")).toBeAbsent();
+        yield* app.expect(menuItem("Bakery")).toBeAbsent();
 
         yield* app.click(button("Project Kiosk"));
 
         yield* app
-          .expect(item("Bakery"))
+          .expect(menuItem("Bakery"))
           .toHaveAttribute("href", AppRoute.Settings.href(inBakery));
       })
     );
@@ -73,7 +71,7 @@ layer(browserAt(flags, both), { buildPerTest: true })(
         yield* app.click(button("Project Bakery"));
 
         yield* app
-          .expect(item("Kiosk"))
+          .expect(menuItem("Kiosk"))
           .toHaveAttribute("href", AppRoute.Flags.href({ params }));
       })
     );
@@ -109,7 +107,7 @@ layer(browserAt(flags, { isSignedIn: true }), { buildPerTest: true })(
         yield* app.click(button("Project Kiosk"));
 
         yield* app
-          .expect(item("New project"))
+          .expect(menuItem("New project"))
           .toHaveAttribute("href", AppRoute.NewProject.href());
       })
     );

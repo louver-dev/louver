@@ -18,7 +18,7 @@ import {
 
 const { role } = HtmlLocator;
 
-const button = role("button", { name: "Sign out" });
+const signOutButton = role("button", { name: "Sign out" });
 
 const failure = role("alertdialog", { name: "You are still signed in" });
 
@@ -45,7 +45,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
         const app = yield* openProfileWithDraft;
         const loads = yield* PageLoads;
 
-        yield* app.click(button);
+        yield* app.click(signOutButton);
 
         yield* app.expect(lossOfDrafts).toExist();
 
@@ -90,7 +90,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* Ref.set(mood, "gone");
 
-        yield* app.click(button);
+        yield* app.click(signOutButton);
 
         yield* app.click(loseDrafts);
 
@@ -138,7 +138,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
           yield* Ref.set(mood, "well");
 
-          yield* app.click(button.pipe(Locator.inside(doubt)));
+          yield* app.click(signOutButton.pipe(Locator.inside(doubt)));
 
           assert.deepStrictEqual(loads.all(), ["/sign-in"]);
         })

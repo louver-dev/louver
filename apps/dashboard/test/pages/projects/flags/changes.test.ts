@@ -20,6 +20,11 @@ import {
   flagPage,
   withNewCheckout,
 } from "#test/setup/new-checkout.ts";
+import { cell } from "#test/setup/pages/by-name.ts";
+import {
+  arriveInStaging,
+  goToStagingOffline,
+} from "#test/setup/pages/environment-links.ts";
 import { signOut } from "#test/setup/pages/signing-out.ts";
 import { english, german } from "#test/setup/translators.ts";
 
@@ -27,7 +32,6 @@ const { role } = HtmlLocator;
 
 const list = "/projects/kiosk/flags";
 const checkout = role("link", { name: "New checkout" });
-const cannotSearch = Locator.text(english.text("connection.cannotSearch"));
 const nightCheckout = role("link", { name: "Night checkout" });
 
 layer(browserAt(list, withNewCheckout), { buildPerTest: true })(
@@ -71,38 +75,20 @@ layer(browserAt(list, withNewCheckout), { buildPerTest: true })(
     it.effect("names the environment of the flags that it shows", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
-        const router = yield* Router.Router;
-        const server = yield* ServerMood;
 
-        yield* app.expect(role("cell", { name: /^100% Off/u })).toExist();
+        yield* app.expect(cell(/^100% Off/u)).toExist();
 
-        yield* Ref.set(server, "gone");
+        yield* goToStagingOffline(app, list);
 
-        yield* router.navigate(`${list}?env=staging`);
-
-        yield* app.expect(cannotSearch).toExist();
-
-        yield* app.expect(role("cell", { name: /^100% Off/u })).toExist();
-
-        yield* app.expect(role("table", { name: /in Production/u })).toExist();
-
-        yield* app
-          .expect(role("link", { name: "Production" }))
-          .toHaveAttribute("aria-current", "true");
+        yield* app.expect(cell(/^100% Off/u)).toExist();
 
         yield* app
           .expect(checkout)
           .toHaveAttribute("href", `${flagPage}?env=production`);
 
-        yield* Ref.set(server, "well");
+        yield* arriveInStaging(app);
 
-        yield* TestClock.adjust("1 minute");
-
-        yield* app.expect(role("cell", { name: "Not configured" })).toExist();
-
-        yield* app
-          .expect(role("link", { name: "Staging" }))
-          .toHaveAttribute("aria-current", "true");
+        yield* app.expect(cell("Not configured")).toExist();
       })
     );
 

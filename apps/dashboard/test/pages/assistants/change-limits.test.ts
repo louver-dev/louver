@@ -12,8 +12,8 @@ import { alert, browserAt, openAssistants } from "#test/setup/browser.ts";
 import { bakery, kiosk } from "#test/setup/kiosk.ts";
 import { claudeTwice, releaseToken } from "#test/setup/louver/access.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
+import { button } from "#test/setup/pages/by-name.ts";
 
-const button = (name: string) => HtmlLocator.role("button", { name });
 const dialog = HtmlLocator.role("dialog");
 const inDialog = Locator.inside(dialog);
 const save = inDialog(button("Save"));

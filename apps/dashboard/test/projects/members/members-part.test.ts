@@ -13,11 +13,11 @@ import { browserAt, openApp } from "#test/setup/browser.ts";
 import { jonas, kiosk, members, mira, tom } from "#test/setup/kiosk.ts";
 import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
+import { button } from "#test/setup/pages/by-name.ts";
 
 const { label, role } = HtmlLocator;
 
 const url = "/projects/kiosk/settings?view=members";
-const button = (name: string) => role("button", { name });
 const row = (name: string) => role("row", { name: new RegExp(name, "u") });
 const roleOfMira = label("Role of Mira Baumann");
 const roleOfJonas = label("Role of Jonas Öztürk");

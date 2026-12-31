@@ -9,6 +9,7 @@ import type { LouverClient } from "#dashboard/api/services/louver-client.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import type { Mood } from "#test/setup/louver/server-mood.ts";
+import { button } from "#test/setup/pages/by-name.ts";
 
 import { comeBack } from "./browser.ts";
 import type { openApp } from "./browser.ts";
@@ -16,8 +17,6 @@ import { bakery } from "./kiosk.ts";
 import { asSomebodyElse } from "./segment-config.ts";
 
 const tenMinutes = TestClock.adjust("10 minutes");
-
-const button = (name: string) => HtmlLocator.role("button", { name });
 
 /** Opens another page, and waits until it is there. */
 export const leaveFor = (address: string) =>
@@ -88,14 +87,13 @@ export const retryWhenWell = Effect.fnUntraced(function* (
   yield* app.click(button("Try again"));
 });
 
+/** Returns to a tab that was hidden for ten minutes. */
+export const returnLater = Effect.andThen(tenMinutes, comeBack);
+
 /** Makes a change in another tab, and returns to this one ten minutes later. */
 export const changeElsewhere = <A, E>(
   change: (louver: LouverClient["Service"]) => Effect.Effect<A, E>
-) =>
-  asSomebodyElse(change).pipe(
-    Effect.andThen(tenMinutes),
-    Effect.andThen(comeBack)
-  );
+) => Effect.andThen(asSomebodyElse(change), returnLater);
 
 /** Goes from a page of Kiosk to the flags of the bakery and to the profile, ten minutes each, and back to the page. By then the tab has forgotten the flags of Kiosk, and the server feels like `mood`. It needs both projects. */
 export const returnMuchLater = Effect.fnUntraced(function* (

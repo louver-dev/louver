@@ -3,7 +3,6 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
-import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as TestHost from "effect/ui/testing/TestHost";
 
 import { BrowserStorage } from "#dashboard/session/browser-storage.ts";
@@ -17,12 +16,10 @@ import {
 import { PageLoads, browserAt, openApp } from "#test/setup/browser.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import { flagPage, withNewCheckout } from "#test/setup/new-checkout.ts";
+import { button } from "#test/setup/pages/by-name.ts";
 import { flagSwitch } from "#test/setup/pages/flag-editor.ts";
 import { loseDrafts, signOut } from "#test/setup/pages/signing-out.ts";
 
-const { role } = HtmlLocator;
-
-const button = (name: string) => role("button", { name });
 const review = button("Review change");
 
 const removeAnn = Effect.fnUntraced(function* (

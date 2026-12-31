@@ -6,8 +6,8 @@ import * as Locator from "effect/ui/testing/Locator";
 import { browserAt, openApp } from "#test/setup/browser.ts";
 import { linkToken } from "#test/setup/louver/people.ts";
 import { passphrase } from "#test/setup/louver/session.ts";
+import { heading } from "#test/setup/pages/by-name.ts";
 
-const heading = (name: string) => HtmlLocator.role("heading", { name });
 const field = HtmlLocator.label("New password", { exact: false });
 const save = HtmlLocator.role("button", { name: "Save password" });
 

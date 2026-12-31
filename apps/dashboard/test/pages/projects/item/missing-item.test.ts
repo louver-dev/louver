@@ -1,7 +1,6 @@
 import { describe, layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
-import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 import * as TestHost from "effect/ui/testing/TestHost";
@@ -10,8 +9,7 @@ import { leaveFor } from "#test/setup/away.ts";
 import { browserAt, openApp } from "#test/setup/browser.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import { withNewCheckout } from "#test/setup/new-checkout.ts";
-
-const heading = (name: string) => HtmlLocator.role("heading", { name });
+import { heading } from "#test/setup/pages/by-name.ts";
 
 const kinds = [
   {

@@ -24,12 +24,12 @@ import {
   turnOffNewCheckout,
   withNewCheckout,
 } from "#test/setup/new-checkout.ts";
+import { button } from "#test/setup/pages/by-name.ts";
 import { flagSwitch } from "#test/setup/pages/flag-editor.ts";
 import { saveBeta } from "#test/setup/segment-config.ts";
 
 const { role } = HtmlLocator;
 
-const button = (name: string) => role("button", { name });
 const review = button("Review change");
 
 const isAsking = (app: Effect.Success<typeof openApp>) =>

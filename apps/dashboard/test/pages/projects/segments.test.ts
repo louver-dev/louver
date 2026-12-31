@@ -6,11 +6,13 @@ import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { leaveWhileSaving } from "#test/setup/away.ts";
-import { browserAt, comeBack, openApp } from "#test/setup/browser.ts";
+import { addKeys, browserAt, comeBack, openApp } from "#test/setup/browser.ts";
 import { mira } from "#test/setup/kiosk.ts";
 import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import { withNewCheckout } from "#test/setup/new-checkout.ts";
+import { button, cell, heading } from "#test/setup/pages/by-name.ts";
+import { createItem } from "#test/setup/pages/details-form.ts";
 import {
   goToBeta,
   renameBeta,
@@ -20,9 +22,6 @@ import {
 
 const { label, role } = HtmlLocator;
 
-const button = (name: string) => role("button", { name });
-const cell = (name: string) => role("cell", { name });
-const heading = (name: string) => role("heading", { name });
 const search = label("Search segments");
 const list = "/projects/kiosk/segments";
 const signedIn = { isSignedIn: true };
@@ -76,11 +75,7 @@ layer(browserAt(list, signedIn), { buildPerTest: true })(
       Effect.gen(function* () {
         const app = yield* openApp;
 
-        yield* app.click(button("New segment"));
-
-        yield* app.type(label("Name"), "Beta");
-
-        yield* app.submit(label("Name"));
+        yield* createItem(app, "segment", "Beta");
 
         yield* app.expect(Locator.text(/already has this key/u)).toExist();
 
@@ -166,16 +161,6 @@ layer(browserAt(list, reader))("a project without segments", (it) => {
 
 const members = heading("Who belongs to the segment");
 
-const createStaff = Effect.fnUntraced(function* (
-  app: Effect.Success<typeof openApp>
-) {
-  yield* app.click(button("New segment"));
-
-  yield* app.type(label("Name"), "Staff");
-
-  yield* app.submit(label("Name"));
-});
-
 const empty = { isSignedIn: true, withoutSegments: true };
 
 layer(browserAt(list, empty), { buildPerTest: true })(
@@ -185,7 +170,7 @@ layer(browserAt(list, empty), { buildPerTest: true })(
       Effect.gen(function* () {
         const app = yield* openApp;
 
-        yield* createStaff(app);
+        yield* createItem(app, "segment", "Staff");
 
         yield* app.expect(members).toExist();
       })
@@ -311,11 +296,7 @@ layer(browserAt(page, withNewCheckout), { buildPerTest: true })(
 
           yield* deleteAndReplace(app);
 
-          yield* app.click(button("Add keys"));
-
-          yield* app.type(label("Keys"), "ann");
-
-          yield* app.submit(label("Keys"));
+          yield* addKeys(app, "ann");
 
           yield* app.click(button("Delete"));
 

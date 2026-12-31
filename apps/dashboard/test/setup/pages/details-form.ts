@@ -4,6 +4,8 @@ import * as Locator from "effect/ui/testing/Locator";
 
 import { alert, openApp } from "#test/setup/browser.ts";
 
+import { button } from "./by-name.ts";
+
 const { label, role } = HtmlLocator;
 
 const dialog = role("dialog", { name: "Edit details" });
@@ -26,3 +28,16 @@ export const detailsForm = {
 export const openDetails = Effect.tap(openApp, (app) =>
   app.click(detailsForm.open)
 );
+
+/** Creates a flag or a segment from its list, and sends the form with the Enter key. */
+export const createItem = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openApp>,
+  kind: "flag" | "segment",
+  name: string
+) {
+  yield* app.click(button(`New ${kind}`));
+
+  yield* app.type(detailsForm.name, name);
+
+  yield* app.submit(detailsForm.name);
+});

@@ -17,11 +17,10 @@ import {
   lockingCode,
   uselessCode,
 } from "#test/setup/louver/two-factor.ts";
+import { button, heading } from "#test/setup/pages/by-name.ts";
 import { signInAs } from "#test/setup/pages/sign-in.ts";
 
 const alert = HtmlLocator.role("alert");
-const button = (name: string) => HtmlLocator.role("button", { name });
-const heading = (name: string) => HtmlLocator.role("heading", { name });
 const backupField = HtmlLocator.label("Backup code");
 const codeField = HtmlLocator.label("Code from the app");
 const email = HtmlLocator.label("Email");

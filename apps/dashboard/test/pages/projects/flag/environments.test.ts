@@ -1,6 +1,5 @@
 import { layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
-import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
@@ -9,12 +8,11 @@ import * as Locator from "effect/ui/testing/Locator";
 import { loseAccess } from "#test/setup/away.ts";
 import { browserAt, goToAuditLog, openApp } from "#test/setup/browser.ts";
 import { kiosk } from "#test/setup/kiosk.ts";
-import { ServerMood } from "#test/setup/louver/server-mood.ts";
+import { flagPage, withNewCheckout } from "#test/setup/new-checkout.ts";
 import {
-  createCanary,
-  flagPage,
-  withNewCheckout,
-} from "#test/setup/new-checkout.ts";
+  createAndFindCanary,
+  createAndFindCanaryLater,
+} from "#test/setup/pages/environment-links.ts";
 
 const { role } = HtmlLocator;
 
@@ -55,9 +53,6 @@ layer(browserAt(flagPage, withNewCheckout))(
   }
 );
 
-const tab = (name: string) =>
-  role("link", { name: new RegExp(`^${name}`, "u") });
-
 layer(browserAt(`${flagPage}?env=staging`, withNewCheckout))(
   "a flag on an open page while somebody creates an environment",
   (it) => {
@@ -65,11 +60,7 @@ layer(browserAt(`${flagPage}?env=staging`, withNewCheckout))(
       Effect.gen(function* () {
         const app = yield* openApp;
 
-        yield* app.expect(tab("Staging")).toExist();
-
-        yield* createCanary;
-
-        yield* app.expect(tab("Canary")).toExist();
+        yield* createAndFindCanary(app);
       })
     );
   }
@@ -81,23 +72,8 @@ layer(browserAt(flagPage, withNewCheckout))(
     it.effect("can be seen there soon after they load again", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
-        const mood = yield* ServerMood;
 
-        yield* Ref.set(mood, "placeless");
-
-        yield* createCanary;
-
-        yield* TestClock.adjust("10 seconds");
-
-        yield* app.expect(tab("Staging")).toExist();
-
-        yield* app.expect(tab("Canary")).toBeAbsent();
-
-        yield* Ref.set(mood, "well");
-
-        yield* TestClock.adjust("20 seconds");
-
-        yield* app.expect(tab("Canary")).toExist();
+        yield* createAndFindCanaryLater(app);
       })
     );
   }

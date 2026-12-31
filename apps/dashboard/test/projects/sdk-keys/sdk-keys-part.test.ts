@@ -10,23 +10,14 @@ import { browserAt, openApp } from "#test/setup/browser.ts";
 import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import { secretEnd } from "#test/setup/louver/settings.ts";
+import { button } from "#test/setup/pages/by-name.ts";
+import { keyName, nameNewKey } from "#test/setup/pages/sdk-keys.ts";
 
 const { label, role } = HtmlLocator;
 
 const url = "/projects/kiosk/settings?view=sdk-keys";
-const button = (name: string) => role("button", { name });
 const row = role("row", { name: /Checkout/u });
-const name = label("Name", { exact: false });
 const secret = label("SDK key");
-
-const nameNewKey = Effect.fnUntraced(function* (
-  app: Effect.Success<typeof openApp>,
-  keyName: string
-) {
-  yield* app.click(button("New SDK key"));
-
-  yield* app.type(name, keyName);
-});
 
 layer(browserAt(`${url}&env=staging`, { isSignedIn: true }))(
   "the SDK keys of an environment",
@@ -152,7 +143,7 @@ layer(browserAt(url, { isSignedIn: true }))(
 
         yield* app.click(button("New SDK key"));
 
-        yield* app.expect(name).toHaveValue("Till");
+        yield* app.expect(keyName).toHaveValue("Till");
       })
     );
   }
@@ -175,7 +166,7 @@ layer(browserAt(url, { isRefusing: true, isSignedIn: true }))(
 
         yield* app.click(button("New SDK key"));
 
-        yield* app.expect(name).toHaveValue("");
+        yield* app.expect(keyName).toHaveValue("");
       })
     );
   }
@@ -192,7 +183,7 @@ layer(browserAt(url, { isRefusing: true, isSignedIn: true }))(
           .expect(Locator.text(/^“Checkout” was not created\. Only admins/u))
           .toExist();
 
-        yield* app.expect(name).toHaveValue("Till");
+        yield* app.expect(keyName).toHaveValue("Till");
 
         yield* app.expect(role("alert")).toHaveText("");
       })
