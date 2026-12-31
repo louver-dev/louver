@@ -1,6 +1,6 @@
 import { FilterNameSchema } from "@louver/contracts/flag/list/question";
-import { isSearch } from "@louver/contracts/flag/search";
 import { FlagStateSchema } from "@louver/contracts/flag/serving";
+import { isSearch } from "@louver/contracts/list/search";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";

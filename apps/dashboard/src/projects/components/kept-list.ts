@@ -15,7 +15,7 @@ import { KeptCurrent, KeptEnvironments } from "./kept-current.ts";
  * can be old, or when a search does not get through, and keeps the rows and the environments of the
  * page current. `shown` is what `read` of `pagedList` said.
  *
- * Load the rows again on `onOutdated`, and the environments on `onOtherEnvironments`.
+ * Load the rows again on `onOutdated` and on `onFailed`, and the environments on `onOtherEnvironments`.
  */
 export const KeptList = <
   M,
@@ -28,6 +28,7 @@ export const KeptList = <
   options: {
     readonly i18n: Translator;
     readonly loaded: LoadedList<Answer>;
+    readonly onFailed: M;
     readonly onOtherEnvironments: M;
     readonly onOutdated: M;
     readonly shown: {
@@ -37,7 +38,7 @@ export const KeptList = <
     };
   }
 ) => {
-  const { i18n, loaded, onOtherEnvironments, onOutdated, shown } = options;
+  const { i18n, loaded, onFailed, onOutdated, shown } = options;
   const { current, environments, version } = loaded;
 
   const places = AsyncResult.value(current).pipe(
@@ -58,11 +59,16 @@ export const KeptList = <
             ? i18n.text("connection.cannotSearch")
             : undefined,
       }),
-    KeptCurrent(html, { onOutdated, newest: version, shown: current }),
+    KeptCurrent(html, {
+      onFailed,
+      onOutdated,
+      newest: version,
+      shown: current,
+    }),
     KeptEnvironments(html, {
       environments,
       places,
-      onOutdated: onOtherEnvironments,
+      onOutdated: options.onOtherEnvironments,
       version: isSettled
         ? AsyncResult.value(version).pipe(Option.getOrUndefined)?.version
         : undefined,

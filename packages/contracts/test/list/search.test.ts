@@ -1,7 +1,7 @@
 import * as Arr from "effect/Array";
 import { describe, expect, it } from "vite-plus/test";
 
-import { isMatch, wordsOf } from "#contracts/flag/search.ts";
+import { isMatch, wordsOf } from "#contracts/list/search.ts";
 
 describe(wordsOf, () => {
   it("has a word once that a person repeats", () => {

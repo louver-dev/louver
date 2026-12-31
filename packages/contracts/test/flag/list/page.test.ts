@@ -40,7 +40,7 @@ const names = new Map<string, string>([
 ]);
 
 const shop = {
-  flags: [
+  items: [
     flagOf(1, {
       environments: [serves(changedOn(1))],
       name: NameSchema.make("Cart 10"),
@@ -89,7 +89,7 @@ const keysOf = ({ rows }: ReturnType<typeof list>) =>
   Arr.map(rows, ({ key }) => key);
 
 const withTags = (tags: readonly string[]) => ({
-  flags: Arr.map(tags, (tag, index) => flagOf(index + 1, { tags: [tag] })),
+  items: Arr.map(tags, (tag, index) => flagOf(index + 1, { tags: [tag] })),
   names,
 });
 
@@ -98,7 +98,7 @@ const manyTags = withTags(Arr.makeBy(150, (index) => `Tag ${index + 1}`));
 const personId = (number: number) => UserIdSchema.make(`person-${number}`);
 
 const withPeople = (people: readonly string[]) => ({
-  flags: [
+  items: [
     flagOf(1, { maintainerId: nobody }),
     ...Arr.map(people, (_, index) =>
       flagOf(index + 2, { maintainerId: personId(index + 1) })
@@ -139,7 +139,7 @@ describe(pageOf, () => {
     ({ drafts, filters, isKnown, rows }) =>
       Effect.sync(() => {
         const known = {
-          flags: flagsOf(drafts),
+          items: flagsOf(drafts),
           names: isKnown ? names : new Map([[lena, "Lena Hofmann"]]),
         };
 
@@ -251,7 +251,7 @@ describe(pageOf, () => {
   it("counts the flags of a tag that has the name of a property", () => {
     const { tags } = list(
       { query: "cart" },
-      { ...shop, flags: [flagOf(1, { tags: ["constructor"] })] }
+      { ...shop, items: [flagOf(1, { tags: ["constructor"] })] }
     );
 
     expect(tags.options).toStrictEqual([

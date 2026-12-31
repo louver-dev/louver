@@ -3,8 +3,8 @@ import * as Struct from "effect/Struct";
 
 import { ProjectFlagSchema } from "#contracts/flag/flag.ts";
 import { FlagStateSchema } from "#contracts/flag/serving.ts";
-import { EnvironmentIdSchema } from "#contracts/id.ts";
 import { EntityKeySchema } from "#contracts/key.ts";
+import { ListPageSchema } from "#contracts/list/answer.ts";
 
 import { SortSchema } from "./question.ts";
 
@@ -61,27 +61,17 @@ export const FilterOptionsSchema = Schema.Struct({
 const { literals: states } = FlagStateSchema;
 
 /**
- * The first rows of a flag list, and what stands around them. `count` is how many flags fit, and
- * `total` how many the project has. `beyond` counts the flags that only the search finds. `best` is
- * the key of the first flag that a search finds.
+ * The first rows of a flag list, and what stands around them. `beyond` counts the flags that only the
+ * search finds. `best` is the key of the first flag that a search finds.
  *
  * A list without groups has one group without a state. `states`, `tags` and `maintainers` are the
  * options of the filters. The last two have only the first options, the picked ones and the one for
  * flags that nobody looks after.
- *
- * `environmentIds` has all environments of the project. It is missing for a project without flags.
- *
- * `version` names the state of the project. The `digest` names what the page shows, so it stays the
- * same when something else changes.
  */
 export const FlagPageSchema = Schema.TaggedStruct("Page", {
+  ...ListPageSchema.fields,
   beyond: Schema.Natural,
   best: Schema.OptionFromOptionalKey(EntityKeySchema),
-  count: Schema.Natural,
-  digest: Schema.String,
-  environmentIds: Schema.Array(EnvironmentIdSchema).pipe(
-    Schema.OptionFromOptionalKey
-  ),
   groups: Schema.Array(
     Schema.Struct({
       count: Schema.Natural,
@@ -94,6 +84,4 @@ export const FlagPageSchema = Schema.TaggedStruct("Page", {
   sort: SortSchema,
   states: Schema.Record(Schema.Literals(states), Schema.Natural),
   tags: FilterOptionsSchema,
-  total: Schema.Natural,
-  version: Schema.String,
 });

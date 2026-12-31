@@ -127,18 +127,13 @@
   letter-spacing: -0.04em;
 }
 
-/* Lines in the height of the rows that a long list has not drawn yet. */
+/* Lines for the rows that a long list has not drawn yet. The font size is the height of a row. */
 @utility empty-rows {
   background-image: repeating-linear-gradient(
     to bottom,
     transparent 0 calc(1em - 1px),
     var(--color-line) calc(1em - 1px) 1em
   );
-  font-size: 2.5625rem;
-
-  @variant max-tablet {
-    font-size: 4.4375rem;
-  }
 }
 
 /* Keeps content below the banner of the sign-in pages. */

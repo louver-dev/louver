@@ -159,7 +159,7 @@ export const handServer = Effect.gen(function* () {
     requests,
     answer: ({ known, outcome, question }: OpenRequest, read: number) => {
       const digest = `${question.query} ${question.rows} ${read}`;
-      const project = { flags: flagsIn(read), names: new Map() };
+      const project = { items: flagsIn(read), names: new Map() };
 
       const answer = {
         ...pageOf(project, question),

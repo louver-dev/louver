@@ -1,8 +1,8 @@
 import * as Schema from "effect/Schema";
 
-import { isSearch } from "#contracts/flag/search.ts";
 import { FlagStateSchema } from "#contracts/flag/serving.ts";
 import { ListQuestionSchema } from "#contracts/list/question.ts";
+import { isSearch } from "#contracts/list/search.ts";
 
 import { FilterValuesSchema } from "./filter-values.ts";
 

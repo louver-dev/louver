@@ -15,8 +15,13 @@ describe("a page that shows a part of a list", () => {
           ...(["pick third", "read third", "save", "hear 2"] as const),
           ...(["answer third", "read third", "answer third"] as const),
           ...(["pick second", "fail second", "tryAgain"] as const),
-          ...(["read third", "answer third", "read second"] as const),
-          ...(["answer second", "save", "disconnect", "connect"] as const),
+          ...([
+            "read second",
+            "answer second",
+            "save",
+            "disconnect",
+            "connect",
+          ] as const),
           ...(["hear 3", "leave", "read second", "answer second"] as const),
           "comeBack"
         );

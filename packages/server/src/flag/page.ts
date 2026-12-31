@@ -1,7 +1,7 @@
 import type { ProjectFlagSchema } from "@louver/contracts/flag/flag";
-import { plain, wordsOf } from "@louver/contracts/flag/search";
 import type { ProjectId } from "@louver/contracts/id";
 import type { EntityKey } from "@louver/contracts/key";
+import { plain, wordsOf } from "@louver/contracts/list/search";
 import { ProjectNotFound } from "@louver/contracts/project/project";
 import type { Description, Name } from "@louver/contracts/text";
 import type { UserId } from "@louver/contracts/user/user";

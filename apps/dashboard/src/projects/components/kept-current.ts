@@ -16,7 +16,7 @@ import { untilVisible } from "#dashboard/api/while-visible.ts";
 import type { ListEnvironments } from "#dashboard/projects/queries/project/list-environments.ts";
 import type { WatchVersion } from "#dashboard/projects/queries/project/watch-version.ts";
 
-const Events = UiSchema.TaggedEnum({ Outdated: {} });
+const Events = UiSchema.TaggedEnum({ Failed: {}, Outdated: {} });
 
 const Message = UiSchema.TaggedEnum({ ComparedVersions: {}, WaitedLong: {} });
 
@@ -70,7 +70,7 @@ const Watcher = Html.component({
         ? state.evolve({ asked: state.props.newest }).emit(Events.Outdated())
         : state.model,
     WaitedLong: (state) =>
-      state.props.isWaiting ? state.model : state.emit(Events.Outdated()),
+      state.props.isWaiting ? state.model : state.emit(Events.Failed()),
   },
   view: (html) => html.span.class("hidden"),
 });
@@ -82,20 +82,22 @@ const Watcher = Html.component({
  *
  * It compares the two versions again whenever one of them is different. So the page also gets there
  * after a request that failed, a lost connection or an answer that came late. After a failure it asks
- * again from time to time, and soon after the connection is back.
+ * again from time to time, and soon after the connection is back. That is `onFailed`, if the page can
+ * then ask for less than after a change of the project.
  */
 export const KeptCurrent = <M, A extends { readonly version: string }>(
   html: Html.H<M>,
   options: {
     readonly newest: Query.Result<typeof WatchVersion>;
+    readonly onFailed?: M;
     readonly onOutdated: M;
     readonly shown: AsyncResult.AsyncResult<A, { readonly _tag: string }>;
   }
 ) => {
-  const { newest, onOutdated, shown } = options;
+  const { newest, onOutdated, onFailed = onOutdated, shown } = options;
 
   return Watcher(html, {
-    onEmit: { Outdated: () => onOutdated },
+    onEmit: { Failed: () => onFailed, Outdated: () => onOutdated },
     props: {
       isFailed: AsyncResult.isFailure(shown),
       isLost: newest.waiting,
@@ -179,7 +181,7 @@ export const KeptEnvironments = <M>(
 
   return Watcher(html, {
     key: `environments ${newest}`,
-    onEmit: { Outdated: () => onOutdated },
+    onEmit: () => onOutdated,
     props: {
       newest,
       isFailed: AsyncResult.isFailure(environments),
@@ -212,7 +214,7 @@ export const RetriedSearch = <M>(
   );
 
   return Watcher(html, {
-    onEmit: { Outdated: () => options.onRetry },
+    onEmit: () => options.onRetry,
     props: {
       isFailed: Arr.isReadonlyArrayNonEmpty(failed),
       isLost: false,

@@ -15,7 +15,6 @@ import {
 import { Page } from "#dashboard/components/page.ts";
 import { toggled, withoutFilters } from "#dashboard/domain/filters.ts";
 import type { FilterName } from "#dashboard/domain/filters.ts";
-import { shownPlace } from "#dashboard/domain/flag-question.ts";
 import { ListSearchSchema, sortedBy } from "#dashboard/domain/list-search.ts";
 import type { ListSearch } from "#dashboard/domain/list-search.ts";
 import { Drafts, hasDraft } from "#dashboard/flag-config/drafts/drafts.ts";
@@ -24,14 +23,16 @@ import {
   optionsQuery,
 } from "#dashboard/flags/queries/search-options.ts";
 import { RetriedSearch } from "#dashboard/projects/components/kept-current.ts";
+import { LinkSearchSchema } from "#dashboard/projects/environment-at.ts";
 import { EnvironmentLinks } from "#dashboard/projects/environment-links.ts";
 import { ShownFlagsSchema } from "#dashboard/projects/queries/flags/list-flags.ts";
+import { AnswerSchema } from "#dashboard/projects/queries/paged-list.ts";
 import { AppRoute, flagRoute } from "#dashboard/routes.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
 import { facetsOf } from "./facets.ts";
 import { FlagFilterSheet } from "./filter-sheet.ts";
-import { AnswerSchema, FlagSearch } from "./flag-search.ts";
+import { FlagSearch } from "./flag-search.ts";
 import { FlagTable, focusNextFlag } from "./flag-table.ts";
 import { BeyondFilters, NoFlags, NoHits } from "./no-hits.ts";
 import { Toolbar, focusCount } from "./toolbar.ts";
@@ -66,6 +67,7 @@ const PropsSchema = Schema.Struct({
   answer: AnswerSchema,
   environment: EnvironmentSchema,
   environments: Schema.Array(EnvironmentSchema),
+  linkSearch: LinkSearchSchema,
   now: Schema.Date,
   page: Schema.optional(ShownFlagsSchema),
   route: AppRoute.subset(["Flags"]),
@@ -74,10 +76,9 @@ const PropsSchema = Schema.Struct({
 /**
  * The flags of a project in one environment, with the search, the filters and the order that the
  * address says. The button for a new flag goes into the slot `create`. `page` is what the server
- * answered last, and `answer` says whether that is for this address. Until then, the page names the
- * environment that the flags are from. Without `page` it shows nothing,
- * and keeps what the person had open until it is there. `WantedMore` asks for more rows, and can come
- * several times.
+ * answered last, and `answer` says whether that is for this address. `environment` is the one that
+ * the flags are from. Without `page` it shows nothing, and keeps what the person had open until it is
+ * there. `WantedMore` asks for more rows, and can come several times.
  */
 export const FlagList = Html.component({
   events: Events,
@@ -110,7 +111,7 @@ export const FlagList = Html.component({
   },
   view: (html, { firstNew, isSheetOpen, looks, open }) => {
     const { drafts, i18n } = html.reads;
-    const { answer, environments, now, page, route } = html.props;
+    const { answer, environment, environments, now, page, route } = html.props;
     const { maintainer, tag } = html.queries;
 
     if (page === undefined) {
@@ -126,12 +127,6 @@ export const FlagList = Html.component({
 
     const { params, search } = route;
     const { beyond, count, question } = page;
-
-    const { environment, ...shown } = shownPlace(question, {
-      environment: html.props.environment,
-      environments,
-      search,
-    });
 
     const shared = {
       i18n,
@@ -217,7 +212,11 @@ export const FlagList = Html.component({
                       }),
                     hrefOf: (flagKey) =>
                       AppRoute.print(
-                        flagRoute({ ...params, flagKey, search: shown.search })
+                        flagRoute({
+                          ...params,
+                          flagKey,
+                          search: { ...search, ...html.props.linkSearch },
+                        })
                       ),
                     onFocus: (place) => Message.FocusedFlag({ place }),
                     onMore: Message.WantedMore(),

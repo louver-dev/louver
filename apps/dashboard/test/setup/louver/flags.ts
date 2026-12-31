@@ -99,7 +99,7 @@ export const listHandlers = (
 
       return {
         known: {
-          flags: Arr.filter(all, (flag) => flag.projectId === projectId),
+          items: Arr.filter(all, (flag) => flag.projectId === projectId),
           names: yield* names,
         },
         version: versionOf(all),
@@ -116,7 +116,7 @@ export const listHandlers = (
       const places = yield* environmentsOf(projectId);
 
       return Option.match(
-        Arr.findFirst(known.flags, (other) => other.key === key),
+        Arr.findFirst(known.items, (other) => other.key === key),
         {
           onNone: () => NoFlagSchema.make({ version }),
           onSome: (found) => {
@@ -132,7 +132,7 @@ export const listHandlers = (
     }),
     "flags.count": ({ projectId }) =>
       Effect.map(everythingIn(projectId), ({ known, version }) => ({
-        total: known.flags.length,
+        total: known.items.length,
         version,
       })),
     "flags.create": Effect.fnUntraced(function* (flag) {
@@ -179,7 +179,7 @@ export const listHandlers = (
         const { known } = yield* everythingIn(projectId);
         const environments = yield* environmentsOf(projectId);
         const inProject = Arr.map(environments, ({ id }) => id);
-        const flagIds = Arr.map(known.flags, ({ id }) => id);
+        const flagIds = Arr.map(known.items, ({ id }) => id);
 
         return Arr.filter(
           places,
@@ -204,8 +204,8 @@ export const listHandlers = (
           const { projectId } = question;
           const { known, version } = yield* everythingIn(projectId);
           const places = yield* environmentsOf(projectId);
-          const placed = Arr.map(known.flags, (flag) => inEach(places, flag));
-          const page = pageOf({ ...known, flags: placed }, question);
+          const placed = Arr.map(known.items, (flag) => inEach(places, flag));
+          const page = pageOf({ ...known, items: placed }, question);
           const digest = String(Hash.hash(page));
 
           return digest === before

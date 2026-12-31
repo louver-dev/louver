@@ -20,6 +20,7 @@ const isSame = Schema.is(SamePageSchema);
  */
 export const askAgain = Effect.fnUntraced(function* <
   A extends AgainAnswer,
+  B,
   E,
   R,
   R2,
@@ -27,7 +28,7 @@ export const askAgain = Effect.fnUntraced(function* <
   held: Effect.Effect<AsyncResult.AsyncResult<A, unknown>, never, R2>,
   ask: (known: {
     readonly known?: string;
-  }) => Effect.Effect<A | typeof SamePageSchema.Type, E, R>
+  }) => Effect.Effect<B | typeof SamePageSchema.Type, E, R>
 ) {
   const before = yield* Effect.map(held, AsyncResult.value);
 

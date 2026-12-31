@@ -1,6 +1,5 @@
 import { FlagPageSchema } from "@louver/contracts/flag/list/answer";
 import type { FilterOptionsSchema } from "@louver/contracts/flag/list/answer";
-import type { KnownFlags } from "@louver/contracts/flag/list/arrange";
 import type { ExistingQuestionSchema } from "@louver/contracts/flag/list/existing";
 import type {
   FlagHitsSchema,
@@ -9,21 +8,20 @@ import type {
 import { filterOptions, pageOf } from "@louver/contracts/flag/list/page";
 import type { FlagQuestionSchema } from "@louver/contracts/flag/list/question";
 import { hitsOf } from "@louver/contracts/flag/list/search-hits";
-import type { ProjectId } from "@louver/contracts/id";
 import type { SamePageSchema } from "@louver/contracts/list/answer";
 import type { ProjectNotFound } from "@louver/contracts/project/project";
+import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
-import * as Equal from "effect/Equal";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
 import { listMemory } from "#server/watch/list-memory.ts";
+import { namedItems } from "#server/watch/named-items.ts";
 
 import { existingPlaces } from "./existing.ts";
-import { nameReader } from "./names.ts";
 import { FlagOverviews, visibleOverviewReader } from "./overviews.ts";
 
 const ShownSchema = Schema.Struct(
@@ -64,24 +62,19 @@ export class FlagLists extends Context.Service<
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
-      const { latest } = yield* FlagOverviews;
-      const namesOf = yield* nameReader;
       const overviewOf = yield* visibleOverviewReader;
+
+      const overviews = yield* FlagOverviews;
 
       const lists = yield* listMemory({
         pageOf,
-        latest: Effect.fnUntraced(function* (
-          projectId: ProjectId,
-          last: KnownFlags | undefined
-        ) {
-          const { overview, version } = yield* latest(projectId);
-          const { items: flags } = overview;
-          const names = yield* namesOf(flags);
-
-          return last?.flags === flags && Equal.equals(last.names, names)
-            ? { content: last, version }
-            : { version, content: { flags, names } };
-        }),
+        latest: yield* namedItems(
+          overviews,
+          ({ environments, maintainerId }) => [
+            maintainerId,
+            ...Arr.map(environments, ({ lastChange }) => lastChange?.actorId),
+          ]
+        ),
         shown: ShownSchema,
       });
 

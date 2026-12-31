@@ -52,8 +52,6 @@ export const WorkspacePage = <M>(
     return newProject();
   }
 
-  const onEmit = { LoadedFlags: () => onLoaded };
-
   const segments = (
     at: ReturnType<typeof AppRoute.Segment | typeof AppRoute.Segments>
   ) =>
@@ -77,7 +75,7 @@ export const WorkspacePage = <M>(
         ? missing
         : Late.FlagPage(html, {
             key,
-            onEmit,
+            onEmit: { LoadedFlags: () => onLoaded },
             props: { project, user, route: at },
           }),
     Flags: (at) =>
@@ -85,7 +83,7 @@ export const WorkspacePage = <M>(
         ? missing
         : Late.FlagsPage(html, {
             key,
-            onEmit,
+            onEmit: { LoadedList: () => onLoaded },
             props: { project, user, route: at },
           }),
     Home: () =>

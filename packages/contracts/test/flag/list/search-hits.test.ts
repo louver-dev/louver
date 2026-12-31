@@ -19,10 +19,10 @@ const nine = Arr.makeBy(9, (index) => flagOf(index + 1));
 
 const search = (
   question: Partial<Parameters<typeof hitsOf>[1]>,
-  flags: Parameters<typeof hitsOf>[0]["flags"] = nine
+  items: Parameters<typeof hitsOf>[0]["items"] = nine
 ) => {
   const { groups, total } = hitsOf(
-    { flags, names: new Map() },
+    { items, names: new Map() },
     {
       environmentId: kioskIds.environment,
       language: "en",

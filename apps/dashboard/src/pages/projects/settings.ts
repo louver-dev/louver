@@ -76,13 +76,7 @@ export const SettingsPage = Html.component({
           i18n: html.reads.i18n,
           onRetry: Message.PressedRetry(),
         }),
-        CheckedDrafts(html, {
-          props: {
-            projectId: project.id,
-            version: AsyncResult.value(version).pipe(Option.getOrUndefined)
-              ?.version,
-          },
-        }),
+        CheckedDrafts(html, { projectId: project.id, version }),
       ]),
       Option.getOrUndefined
     );
