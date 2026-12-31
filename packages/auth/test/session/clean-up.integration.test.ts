@@ -47,10 +47,13 @@ onEachDatabase(Services, (it) => {
 
       const twoHoursAgo = yield* hoursAgo(2);
 
-      yield* db
+      const connectedEarlier = yield* db
         .update(assistants)
         .set({ connectedAt: twoHoursAgo })
-        .where(inArray(assistants.userId, [current.user.id, old.user.id]));
+        .where(inArray(assistants.userId, [current.user.id, old.user.id]))
+        .returning({ userId: assistants.userId });
+
+      assert.lengthOf(connectedEarlier, 2);
 
       yield* db
         .update(oauthConsents)
@@ -141,12 +144,15 @@ onEachDatabase(Services, (it) => {
 
       yield* authorize(browser, old);
 
-      yield* db
+      const registeredEarlier = yield* db
         .update(oauthClients)
         .set({ updatedAt: yield* hoursAgo(25) })
         .where(
           inArray(oauthClients.clientId, [authorizeParameters.client_id, old])
-        );
+        )
+        .returning({ clientId: oauthClients.clientId });
+
+      assert.lengthOf(registeredEarlier, 2);
 
       yield* authorize(browser, recent);
 
