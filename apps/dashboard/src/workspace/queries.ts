@@ -4,7 +4,6 @@ import { LiveClient } from "#dashboard/api/services/live-client.ts";
 import { LouverClient } from "#dashboard/api/services/louver-client.ts";
 import { FlagQueries } from "#dashboard/flags/queries/flag-queries.ts";
 import { ListEntries } from "#dashboard/projects/audit-log/list-entries.ts";
-import { ListNames } from "#dashboard/projects/audit-log/list-names.ts";
 import { FindFlags } from "#dashboard/projects/queries/find-flags.ts";
 import { FindOptions } from "#dashboard/projects/queries/find-options.ts";
 import { GetConfig } from "#dashboard/projects/queries/get-config.ts";
@@ -37,7 +36,6 @@ export const Queries = Layer.mergeAll(
   ListEntries.layer,
   ListEnvironments.layer,
   ListFlags.layer,
-  ListNames.layer,
   ListMembers.layer,
   ListPeople.layer,
   ListProjects.layer,

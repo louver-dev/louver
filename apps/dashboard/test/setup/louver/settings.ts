@@ -291,5 +291,12 @@ export const startSettings = Effect.fnUntraced(function* (
       Arr.filter((environment) => environment.projectId === projectId)
     );
 
-  return { allowed, environmentsOf, handlers, isInside, startWith };
+  return {
+    environments: Ref.get(environments),
+    allowed,
+    environmentsOf,
+    handlers,
+    isInside,
+    startWith,
+  };
 });

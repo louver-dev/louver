@@ -21,6 +21,7 @@
     "./live-flags": "./src/flag/live.ts",
     "./maintainer": "./src/flag/maintainer.ts",
     "./members": "./src/project/members.ts",
+    "./named-audit-log": "./src/project/named-audit-log.ts",
     "./projects": "./src/project/projects.ts",
     "./rpc": "./src/rpc.ts",
     "./rulesets": "./src/ruleset/rulesets.ts",

@@ -196,6 +196,13 @@ export const startFlags = Effect.fnUntraced(function* (
 
   return {
     handlers,
+    existing: Effect.all(
+      {
+        flag: SubscriptionRef.get(flags),
+        segment: segments.handlers["segments.list"](),
+      },
+      { concurrency: 1 }
+    ),
     live: liveRoute(flags, segments.changes, {
       version: start.answers?.version,
     }),
