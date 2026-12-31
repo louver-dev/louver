@@ -84,6 +84,27 @@ const statusOf = (
   );
 };
 
+const asLeft = <
+  Model extends {
+    readonly held?:
+      | { readonly question: { readonly query: string }; readonly rows: number }
+      | undefined;
+    readonly rows: { readonly count: number; readonly query: string };
+  },
+>({
+  held,
+  ...model
+}: Model) => {
+  const { count, query } = model.rows;
+  const seen = held?.question.query === query ? held.rows : count;
+
+  return {
+    ...model,
+    hasReturned: true,
+    rows: { count: Math.min(count, seen), query },
+  };
+};
+
 const openAnswer = (hasFailed: boolean) => (hasFailed ? "failed" : "waiting");
 
 /**
@@ -98,7 +119,7 @@ const openAnswer = (hasFailed: boolean) => (hasFailed ? "failed" : "waiting");
  * - `refresh` when the project has a new version.
  * - `repeat` when it is time to ask again after a problem.
  * - `retry` when the person tries again after a problem.
- * - `restore` when somebody comes back to the page. Without it, the rows that were there before show first, also if they are old.
+ * - `restore` when somebody comes back to the page. Without it, the rows that were there before show first, also if they are old. It asks for as many rows as the person saw, so more rows that did not load do not take them away.
  * - `isReturning` for as long as those rows load again. Hold `Router.unsettled` meanwhile, or the page is too short to go back to the same place.
  *
  * `read` says what to draw: the `page` with the rows, how far it is with the question of its address,
@@ -286,10 +307,7 @@ export const pagedList = <
       } as const;
     },
     refresh: () => loadAgain(`${key}/Refresh`, query, ...alsoStale).make(),
-    restore: <Model extends { readonly held?: unknown }>({
-      held: _,
-      ...model
-    }: Model) => ({ ...model, hasReturned: true }),
+    restore: asLeft,
     repeat: (page: Asking) => loadAgain(`${key}/Repeat`, targetOf(page)).make(),
     retry: (page: Asking) =>
       loadAgain(
