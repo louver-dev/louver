@@ -19,6 +19,23 @@ const signedIn = { cookie: sessionCookie };
 const nonceOf = (text: string, before: string) =>
   new RegExp(`${before}(?<nonce>[^'"]+)`, "u").exec(text)?.groups?.["nonce"];
 
+const expectRedirect = Effect.fnUntraced(function* ({
+  headers,
+  location,
+  path,
+}: {
+  readonly headers: Record<string, string>;
+  readonly location: string;
+  readonly path: string;
+}) {
+  const fetchPage = yield* startServer(louverRoutes());
+  const response = yield* fetchPage(path, headers);
+
+  assert.strictEqual(response.status, HttpStatus.fromLiteral("Found"));
+
+  assert.strictEqual(response.headers.get("location"), location);
+});
+
 describe("an address that leads to another one", () => {
   it.effect.each([
     {
@@ -59,39 +76,33 @@ describe("an address that leads to another one", () => {
       path: "/sign-in?next=https://example.com",
       title: "never leads to another origin",
     },
+  ])("$title", expectRedirect);
+});
+
+describe("an address with a wrong value", () => {
+  it.effect.each([
     {
-      headers: signedIn,
       location: "/projects/kiosk/flags?ref=mail",
       path: "/projects/kiosk/flags?group=bogus&ref=mail",
-      title: "takes only the wrong value out of an address",
+      title: "only the wrong value out of an address",
     },
     {
-      headers: signedIn,
       location: "/projects/kiosk/flags",
       path: "/projects/kiosk/flags/?group=bogus",
-      title: "takes the wrong value and the last slash out of an address",
+      title: "the wrong value and the last slash out of an address",
     },
     {
-      headers: signedIn,
       location: "/projects/kiosk/flags?ref=mail",
       path: "//projects//kiosk/flags?group=bogus&ref=mail",
-      title: "takes the wrong value and double slashes out of an address",
+      title: "the wrong value and double slashes out of an address",
     },
     {
-      headers: signedIn,
       location: `/sign-in?${signedQuery}`,
       path: `/sign-in?notice=bogus&${signedQuery}`,
-      title: "takes only the wrong value out of a signed request",
+      title: "only the wrong value out of a signed request",
     },
-  ])("$title", ({ headers, location, path }) =>
-    Effect.gen(function* () {
-      const fetchPage = yield* startServer(louverRoutes());
-      const response = yield* fetchPage(path, headers);
-
-      assert.strictEqual(response.status, HttpStatus.fromLiteral("Found"));
-
-      assert.strictEqual(response.headers.get("location"), location);
-    })
+  ])("takes $title", ({ location, path }) =>
+    expectRedirect({ headers: signedIn, location, path })
   );
 });
 

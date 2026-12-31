@@ -34,6 +34,25 @@ const renameProject = Effect.fnUntraced(function* (
   yield* app.click(button("Save name"));
 });
 
+const deleteProject = Effect.fnUntraced(function* <A, E, R>(
+  meanwhile: Effect.Effect<A, E, R>
+) {
+  const app = yield* openApp;
+  const router = yield* Router.Router;
+
+  yield* app.click(button("Delete project"));
+
+  yield* app.type(projectKey, "kiosk");
+
+  yield* meanwhile;
+
+  yield* app.click(confirm);
+
+  yield* app.expect(projectKey).toBeAbsent();
+
+  assert.strictEqual(router.location().url, "/");
+});
+
 layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
   "a project",
   (it) => {
@@ -90,34 +109,18 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
       })
     );
 
-    it.effect.each([
-      {
-        meanwhile: Effect.void,
-        title: "goes away with everything in it, and the start page opens",
-      },
-      {
-        meanwhile: asSomebodyElse((louver) =>
-          louver["projects.delete"]({ projectId: kiosk.id })
-        ),
-        title: "that somebody else deleted meanwhile leads to the start page",
-      },
-    ])("$title", ({ meanwhile }) =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-        const router = yield* Router.Router;
+    it.effect("goes away with everything in it, and the start page opens", () =>
+      deleteProject(Effect.void)
+    );
 
-        yield* app.click(button("Delete project"));
-
-        yield* app.type(projectKey, "kiosk");
-
-        yield* meanwhile;
-
-        yield* app.click(confirm);
-
-        yield* app.expect(projectKey).toBeAbsent();
-
-        assert.strictEqual(router.location().url, "/");
-      })
+    it.effect(
+      "that somebody else deleted meanwhile leads to the start page",
+      () =>
+        deleteProject(
+          asSomebodyElse((louver) =>
+            louver["projects.delete"]({ projectId: kiosk.id })
+          )
+        )
     );
 
     it.effect("leads to the start page after a refusal before the answer", () =>

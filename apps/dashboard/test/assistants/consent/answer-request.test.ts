@@ -32,6 +32,31 @@ const visit = (query: string, isSignedIn = true) =>
 
 const openReady = Effect.tap(openApp, () => TestClock.adjust("500 millis"));
 
+const allowAfter = Effect.fnUntraced(function* <A, E, R>(
+  comeBack: (app: Effect.Success<typeof openApp>) => Effect.Effect<A, E, R>
+) {
+  const app = yield* openApp;
+  const loads = yield* PageLoads;
+
+  yield* app.click(allow);
+
+  yield* app.expectIgnored();
+
+  yield* TestClock.adjust("500 millis");
+
+  yield* comeBack(app);
+
+  yield* app.click(allow);
+
+  yield* app.expectIgnored();
+
+  yield* TestClock.adjust("500 millis");
+
+  yield* app.click(allow);
+
+  assert.deepStrictEqual(loads.all(), [readAll]);
+});
+
 layer(visit(signedQuery), { buildPerTest: true })("AnswerRequest", (it) => {
   it.effect("says who asks, in the words of the assistant", () =>
     Effect.gen(function* () {
@@ -103,35 +128,12 @@ layer(visit(signedQuery), { buildPerTest: true })("AnswerRequest", (it) => {
     })
   );
 
-  it.effect.each([
-    {
-      comeBack: () => TestGlobalEvents.fire("window", "focus"),
-      what: "the window comes to the front",
-    },
-    { comeBack: visitProfile, what: "the person comes back to the page" },
-  ])("ignores a press right after $what", ({ comeBack }) =>
-    Effect.gen(function* () {
-      const app = yield* openApp;
-      const loads = yield* PageLoads;
+  it.effect("ignores a press right after the window comes to the front", () =>
+    allowAfter(() => TestGlobalEvents.fire("window", "focus"))
+  );
 
-      yield* app.click(allow);
-
-      yield* app.expectIgnored();
-
-      yield* TestClock.adjust("500 millis");
-
-      yield* comeBack(app);
-
-      yield* app.click(allow);
-
-      yield* app.expectIgnored();
-
-      yield* TestClock.adjust("500 millis");
-
-      yield* app.click(allow);
-
-      assert.deepStrictEqual(loads.all(), [readAll]);
-    })
+  it.effect("ignores a press right after the person comes back", () =>
+    allowAfter(visitProfile)
   );
 });
 

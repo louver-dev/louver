@@ -13,42 +13,63 @@ const button = (name: string) => HtmlLocator.role("button", { name });
 const name = HtmlLocator.label("Name", { exact: false });
 const unsaved = Locator.text(/^Louver did not confirm one of your changes/u);
 
-for (const { free, taken, what } of [
-  { free: "Gift cards", taken: takenKey, what: "flag" },
-  { free: "Staff", taken: "Beta", what: "segment" },
-]) {
-  layer(browserAt(`/projects/kiosk/${what}s`, { isSignedIn: true }), {
-    buildPerTest: true,
-  })(`a new ${what} that was not saved`, (it) => {
-    const open = button(`New ${what}`);
-    const save = button(`Create ${what}`);
+const createAndClose = Effect.fnUntraced(function* ({
+  isLost,
+  typed,
+  what,
+}: {
+  readonly isLost: boolean;
+  readonly typed: string;
+  readonly what: string;
+}) {
+  const app = yield* openApp;
+  const open = button(`New ${what}`);
+  const save = button(`Create ${what}`);
 
-    it.effect.each([
-      { isLost: true, typed: free, why: "that got lost" },
-      { isLost: false, typed: taken, why: "whose key was taken" },
-    ])("$why shows after the person closed the form", ({ isLost, typed }) =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
+  yield* app.click(open);
 
-        yield* app.click(open);
+  yield* app.type(name, typed);
 
-        yield* app.type(name, typed);
+  yield* closeEarly(app, save, { isLost });
 
-        yield* closeEarly(app, save, { isLost });
+  yield* lateAnswer;
 
-        yield* lateAnswer;
+  yield* app.expect(unsaved).toExist();
 
-        yield* app.expect(unsaved).toExist();
+  yield* app.click(open);
 
-        yield* app.click(open);
+  yield* app.expect(name).toHaveValue("");
 
-        yield* app.expect(name).toHaveValue("");
+  yield* app.expect(save).toHaveAttribute("aria-disabled", false);
+});
 
-        yield* app.expect(save).toHaveAttribute("aria-disabled", false);
-      })
-    );
-  });
-}
+layer(browserAt("/projects/kiosk/flags", { isSignedIn: true }), {
+  buildPerTest: true,
+})("a new flag that was not saved", (it) => {
+  it.effect.each([
+    { isLost: true, typed: "Gift cards", what: "flag", why: "that got lost" },
+    {
+      isLost: false,
+      typed: takenKey,
+      what: "flag",
+      why: "whose key was taken",
+    },
+  ])("$why shows after the person closed the form", createAndClose);
+});
+
+layer(browserAt("/projects/kiosk/segments", { isSignedIn: true }), {
+  buildPerTest: true,
+})("a new segment that was not saved", (it) => {
+  it.effect.each([
+    { isLost: true, typed: "Staff", what: "segment", why: "that got lost" },
+    {
+      isLost: false,
+      typed: "Beta",
+      what: "segment",
+      why: "whose key was taken",
+    },
+  ])("$why shows after the person closed the form", createAndClose);
+});
 
 layer(browserAt("/projects/kiosk/segments", { isSignedIn: true }), {
   buildPerTest: true,
@@ -100,50 +121,57 @@ const loseNewName = Effect.gen(function* () {
   return app;
 });
 
-for (const { address, saved, what } of [
-  { address: flagPage, saved: "New checkout", what: "flag" },
-  {
-    address: "/projects/kiosk/segments/beta",
-    saved: "Beta testers",
-    what: "segment",
-  },
-]) {
-  layer(browserAt(address, withNewCheckout), { buildPerTest: true })(
-    `a new name of a ${what} that was not saved`,
-    (it) => {
-      it.effect("shows after the person closed the form", () =>
-        Effect.gen(function* () {
-          const app = yield* loseNewName;
+const findsSaved = Effect.fnUntraced(function* (saved: string) {
+  const app = yield* loseNewName;
 
-          yield* lateAnswer;
+  yield* lateAnswer;
 
-          yield* app.expect(unsaved).toExist();
+  yield* app.expect(unsaved).toExist();
 
-          yield* app.click(detailsForm.open);
+  yield* app.click(detailsForm.open);
 
-          yield* app.expect(detailsForm.name).toHaveValue(saved);
+  yield* app.expect(detailsForm.name).toHaveValue(saved);
 
-          yield* app
-            .expect(detailsForm.save)
-            .toHaveAttribute("aria-disabled", false);
-        })
-      );
+  yield* app.expect(detailsForm.save).toHaveAttribute("aria-disabled", false);
+});
 
-      it.effect("shows only in the form if the person opened it again", () =>
-        Effect.gen(function* () {
-          const app = yield* loseNewName;
+const findsError = Effect.gen(function* () {
+  const app = yield* loseNewName;
 
-          yield* app.click(detailsForm.open);
+  yield* app.click(detailsForm.open);
 
-          yield* lateAnswer;
+  yield* lateAnswer;
 
-          yield* app.expect(detailsForm.error).toExist();
+  yield* app.expect(detailsForm.error).toExist();
 
-          yield* app.expect(detailsForm.name).toHaveValue("Night owls");
+  yield* app.expect(detailsForm.name).toHaveValue("Night owls");
 
-          yield* app.expect(unsaved).toBeAbsent();
-        })
-      );
-    }
+  yield* app.expect(unsaved).toBeAbsent();
+});
+
+layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
+  "a new name of a flag that was not saved",
+  (it) => {
+    it.effect("shows after the person closed the form", () =>
+      findsSaved("New checkout")
+    );
+
+    it.effect(
+      "shows only in the form if the person opened it again",
+      () => findsError
+    );
+  }
+);
+
+layer(browserAt("/projects/kiosk/segments/beta", withNewCheckout), {
+  buildPerTest: true,
+})("a new name of a segment that was not saved", (it) => {
+  it.effect("shows after the person closed the form", () =>
+    findsSaved("Beta testers")
   );
-}
+
+  it.effect(
+    "shows only in the form if the person opened it again",
+    () => findsError
+  );
+});

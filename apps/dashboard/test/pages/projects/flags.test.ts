@@ -205,25 +205,26 @@ const manyTags = Arr.join(
   "&"
 );
 
-for (const { tags, title } of [
-  { tags: "tag=Tag+11&tag=Tag+11", title: "a tag twice" },
-  { tags: manyTags, title: "more tags than the server takes" },
-]) {
-  layer(browserAt(`${flagsUrl}?${tags}`, { flags, isSignedIn: true }))(
-    `a link to the flags with ${title}`,
-    (it) => {
-      it.effect("shows the flags with the first tag", () =>
-        Effect.gen(function* () {
-          const app = yield* openApp;
+const showsFirstTag = Effect.gen(function* () {
+  const app = yield* openApp;
 
-          yield* app.expect(role("link", { name: "Flag 12" })).toExist();
+  yield* app.expect(role("link", { name: "Flag 12" })).toExist();
 
-          yield* app.expect(role("link", { name: "Flag 11" })).toBeAbsent();
-        })
-      );
-    }
-  );
-}
+  yield* app.expect(role("link", { name: "Flag 11" })).toBeAbsent();
+});
+
+layer(
+  browserAt(`${flagsUrl}?tag=Tag+11&tag=Tag+11`, { flags, isSignedIn: true })
+)("a link to the flags that has a tag twice", (it) => {
+  it.effect("shows the flags with that tag", () => showsFirstTag);
+});
+
+layer(browserAt(`${flagsUrl}?${manyTags}`, { flags, isSignedIn: true }))(
+  "a link to the flags with more tags than the server takes",
+  (it) => {
+    it.effect("shows the flags with the first ones", () => showsFirstTag);
+  }
+);
 
 const pagesIn = (calls: readonly string[]) =>
   Arr.countBy(calls, (call) => call === "flags.page");
