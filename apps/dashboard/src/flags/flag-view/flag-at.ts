@@ -1,5 +1,6 @@
 import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { FlagIdSchema } from "@louver/contracts/id";
+import { Button } from "@louver/ui/button";
 import * as Num from "effect/Number";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -14,6 +15,7 @@ import { LoadStatusSchema } from "#dashboard/components/page-state/load.ts";
 import { Drafts, DraftsMessage } from "#dashboard/flag-config/drafts/drafts.ts";
 import { DeleteFlag } from "#dashboard/flags/details/delete-flag.ts";
 import { AppRoute } from "#dashboard/routes.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
 
 import { FlagView, FlagViewPropsSchema } from "./flag-view.ts";
 import { MissingFlag } from "./missing-flag.ts";
@@ -51,6 +53,7 @@ export const FlagAt = Html.component({
     /** Whether the page has asked the server for the flag just now. */
     status: LoadStatusSchema,
   }),
+  reads: { i18n: Texts },
   restore: () => start,
 }).make({
   init: () => start,
@@ -108,10 +111,14 @@ export const FlagAt = Html.component({
         }),
       section: (known) =>
         FlagView(html, {
-          onEmit: {
-            PressedDelete: () => Message.PressedDelete({ flag: known }),
-          },
           props: { ...props, flag: known },
+          slots: {
+            deletion: Button(html, {
+              isDanger: true,
+              onPress: Message.PressedDelete({ flag: known }),
+              variant: "quiet",
+            }).children(html.reads.i18n.text("deleteFlag.open")),
+          },
         }),
       thing: Option.fromUndefinedOr(flag),
       attempt,

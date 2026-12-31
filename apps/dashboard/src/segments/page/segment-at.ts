@@ -1,5 +1,6 @@
 import { SegmentIdSchema } from "@louver/contracts/segment/id";
 import { ListedSegmentSchema } from "@louver/contracts/segment/listed";
+import { Button } from "@louver/ui/button";
 import * as Arr from "effect/Array";
 import * as Num from "effect/Number";
 import * as Option from "effect/Option";
@@ -15,6 +16,8 @@ import { PageState } from "#dashboard/components/page-state/page-state.ts";
 import { Drafts, DraftsMessage } from "#dashboard/flag-config/drafts/drafts.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import { DeleteSegment } from "#dashboard/segments/details/delete-segment.ts";
+import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
 
 import { MissingSegment } from "./missing-segment.ts";
 import { SegmentPropsSchema } from "./segment-props.ts";
@@ -50,6 +53,7 @@ export const SegmentAt = Html.component({
     isLoading: Schema.Boolean,
     segments: Schema.Array(ListedSegmentSchema),
   }),
+  reads: { i18n: Texts },
   restore: false,
 }).make({
   init: () => ({ attempt: 0, question: Option.none() }),
@@ -124,10 +128,14 @@ export const SegmentAt = Html.component({
         }),
       section: (known) =>
         SegmentView(html, {
-          onEmit: {
-            PressedDelete: () => Message.PressedDelete({ segment: known }),
-          },
           props: { ...props, segment: known },
+          slots: {
+            deletion: Button(html, {
+              isDanger: true,
+              onPress: Message.PressedDelete({ segment: known }),
+              variant: "quiet",
+            }).children(segmentsTexts(html.reads.i18n).text("delete.open")),
+          },
         }),
       thing: segmentOfRoute(segments, route),
       toDelete: question,

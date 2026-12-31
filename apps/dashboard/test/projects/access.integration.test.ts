@@ -2,11 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
-import {
-  likeTheAccess,
-  recordAccess,
-  recordAnyAccess,
-} from "#test/trace/record-access.ts";
+import { accessRecorder, likeTheAccess } from "#test/trace/record-access.ts";
 import { fewRuns } from "#test/trace/record-world.ts";
 
 describe("a page whose project the server refuses", () => {
@@ -14,7 +10,7 @@ describe("a page whose project the server refuses", () => {
     "follows the model through every step",
     () =>
       Effect.gen(function* () {
-        const trace = yield* recordAccess(
+        const trace = yield* accessRecorder.recordSteps(
           ...(["askForPage", "read", "answer"] as const),
           ...(["askForPage", "revoke", "read", "refuse"] as const),
           ...(["loseProjects", "retry", "admit", "readProjects"] as const),
@@ -38,7 +34,7 @@ describe("a page whose project the server refuses", () => {
 
   it.effect("shows nothing old when the check gets lost", () =>
     Effect.gen(function* () {
-      const trace = yield* recordAccess(
+      const trace = yield* accessRecorder.recordSteps(
         ...(["revoke", "refuseOpenLine", "loseProjects"] as const)
       );
 
@@ -50,7 +46,7 @@ describe("a page whose project the server refuses", () => {
 
   it.effect("does not believe an answer from before the last refusal", () =>
     Effect.gen(function* () {
-      const trace = yield* recordAccess(
+      const trace = yield* accessRecorder.recordSteps(
         ...(["askForPage", "revoke", "read", "refuseOpenLine"] as const),
         ...(["admit", "readProjects", "revoke", "refuse"] as const),
         ...(["readProjects", "answerProjects"] as const)
@@ -64,7 +60,7 @@ describe("a page whose project the server refuses", () => {
 
   it.effect("waits for the person when it is refused again at once", () =>
     Effect.gen(function* () {
-      const trace = yield* recordAccess(
+      const trace = yield* accessRecorder.recordSteps(
         ...(["askForPage", "revoke", "read", "refuse", "admit"] as const),
         ...(["readProjects", "answerProjects", "revoke", "read"] as const),
         ...(["refuse", "admit", "readProjects", "answerProjects"] as const),
@@ -88,7 +84,7 @@ describe("a page whose project the server refuses", () => {
     },
     ({ picks }) =>
       Effect.gen(function* () {
-        const trace = yield* recordAnyAccess(picks);
+        const trace = yield* accessRecorder.recordAny(picks);
 
         yield* Effect.promise(() =>
           expect(trace).toConformTo(

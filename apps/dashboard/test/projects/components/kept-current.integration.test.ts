@@ -2,11 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
-import {
-  likeThePage,
-  recordAnyPage,
-  recordPage,
-} from "#test/trace/record-page.ts";
+import { likeThePage, pageRecorder } from "#test/trace/record-page.ts";
 import { fewRuns } from "#test/trace/record-world.ts";
 
 describe("a page that shows a part of a list", () => {
@@ -14,7 +10,7 @@ describe("a page that shows a part of a list", () => {
     "follows the model through every step",
     () =>
       Effect.gen(function* () {
-        const trace = yield* recordPage(
+        const trace = yield* pageRecorder.recordSteps(
           ...(["fail first", "retry", "read first", "answer first"] as const),
           ...(["connect", "hear 1"] as const),
           ...(["pick third", "read third", "save", "hear 2"] as const),
@@ -38,7 +34,7 @@ describe("a page that shows a part of a list", () => {
 
   it.effect("keeps the last answer current while the next one loads", () =>
     Effect.gen(function* () {
-      const trace = yield* recordPage(
+      const trace = yield* pageRecorder.recordSteps(
         ...(["read first", "answer first", "connect", "save"] as const),
         ...(["hear 2", "pick second", "read first", "answer first"] as const)
       );
@@ -59,7 +55,7 @@ describe("a page that shows a part of a list", () => {
     },
     ({ picks }) =>
       Effect.gen(function* () {
-        const trace = yield* recordAnyPage(picks);
+        const trace = yield* pageRecorder.recordAny(picks);
 
         yield* Effect.promise(() =>
           expect(trace).toConformTo("spec/kept-pages.spock", likeThePage)

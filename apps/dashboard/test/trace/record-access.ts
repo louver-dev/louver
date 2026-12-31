@@ -7,7 +7,6 @@ import * as HttpClient from "effect/http/HttpClient";
 import type * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as Random from "effect/Random";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
@@ -16,11 +15,12 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import type * as Locator from "effect/ui/testing/Locator";
 import * as TestHost from "effect/ui/testing/TestHost";
 
-import { browserAt, openApp } from "#test/setup/browser.ts";
+import { openApp } from "#test/setup/browser.ts";
 import { kiosk } from "#test/setup/kiosk.ts";
 import { answered, lost, textOf } from "#test/setup/louver/server-mood.ts";
 
-import { handServer } from "./hand-server.ts";
+import type { handServer } from "./hand-server.ts";
+import { recordList } from "./record-list.ts";
 import { likeModel, recorderOf } from "./record-world.ts";
 
 const { role } = HtmlLocator;
@@ -283,55 +283,23 @@ const observe = ({ allowed, check, connected, request, view }: View) => ({
   request: readingOf(request),
 });
 
-const record = <A, E, R>(
-  steps: readonly unknown[],
-  run: (
-    recorder: Effect.Success<ReturnType<typeof openRecorder>>
-  ) => Effect.Effect<A, E, R>
-) =>
-  Effect.gen(function* () {
-    const server = yield* handServer;
+/** Records what happens to the page of a project that the server refuses. */
+export const accessRecorder = recordList(
+  Effect.fnUntraced(function* (server) {
     const projects = yield* handProjects;
 
-    return yield* openRecorder(server, projects).pipe(
-      Effect.flatMap(run),
-      Effect.provide(
-        projects.client.pipe(
-          Layer.provideMerge(server.client),
-          Layer.provideMerge(
-            browserAt("/projects/kiosk/flags?query=alpha", {
-              answers: server.answers,
-              isSignedIn: true,
-            })
-          )
-        )
-      )
+    return yield* openWorld(server, projects).pipe(
+      Effect.flatMap((world) =>
+        recorderOf({
+          observe,
+          look: world.look,
+          steps: stepsOf(world, server, projects),
+        })
+      ),
+      Effect.provide(projects.client)
     );
-  }).pipe(
-    Effect.scoped,
-    Random.withSeed(Arr.join(Arr.map(steps, String), " "))
-  );
-
-const openRecorder = Effect.fnUntraced(function* (
-  server: Effect.Success<typeof handServer>,
-  projects: Effect.Success<typeof handProjects>
-) {
-  const world = yield* openWorld(server, projects);
-
-  return yield* recorderOf({
-    observe,
-    look: world.look,
-    steps: stepsOf(world, server, projects),
-  });
-});
-
-/** Runs these steps on the page of a project that the server refuses, in this order. */
-export const recordAccess = (...steps: readonly string[]) =>
-  record(steps, ({ recordSteps }) => recordSteps(steps));
-
-/** Runs a step on that page for each of the `picks`, which picks from the steps that are possible then. The same picks always give the same recording. */
-export const recordAnyAccess = (picks: readonly number[]) =>
-  record(picks, ({ recordAny }) => recordAny(picks));
+  })
+);
 
 /** How a trace has to follow the model. */
 export const likeTheAccess = likeModel("refused_projects", [

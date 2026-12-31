@@ -4,8 +4,7 @@ import type { Forbidden } from "@louver/contracts/project/access";
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { ProjectNotFound } from "@louver/contracts/project/project";
 import type { ProjectSchema } from "@louver/contracts/project/project";
-import type { UserSchema } from "@louver/contracts/user/user";
-import { CurrentUser } from "@louver/rpc/current-user";
+import type { CurrentUser } from "@louver/rpc/current-user";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
@@ -22,9 +21,12 @@ export const startProjects = Effect.fnUntraced(function* (
     readonly allowed: Effect.Effect<void, Forbidden>;
     /** Whether the user sees a project. */
     readonly isInside: (
-      user: typeof UserSchema.Type,
       projectId: ProjectId
-    ) => Effect.Effect<boolean>;
+    ) => Effect.Effect<boolean, never, CurrentUser>;
+    /** Fails if the user does not see a project. */
+    readonly requireInside: (
+      projectId: ProjectId
+    ) => Effect.Effect<void, ProjectNotFound, CurrentUser>;
     /** Gives a new project its environments. */
     readonly startWith: (
       projectId: ProjectId,
@@ -35,7 +37,7 @@ export const startProjects = Effect.fnUntraced(function* (
     ) => Effect.Effect<void>;
   }
 ) {
-  const { allowed, isInside, startWith } = options;
+  const { allowed, isInside, requireInside, startWith } = options;
   const projects = yield* Ref.make(start);
 
   return {
@@ -59,13 +61,7 @@ export const startProjects = Effect.fnUntraced(function* (
     "projects.delete": Effect.fnUntraced(function* (gone) {
       yield* allowed;
 
-      const isVisible = yield* Effect.flatMap(CurrentUser, (user) =>
-        isInside(user, gone.projectId)
-      );
-
-      if (!isVisible) {
-        return yield* new ProjectNotFound(gone);
-      }
+      yield* requireInside(gone.projectId);
 
       const before = yield* Ref.getAndUpdate(
         projects,
@@ -77,10 +73,9 @@ export const startProjects = Effect.fnUntraced(function* (
         : yield* new ProjectNotFound(gone);
     }),
     "projects.list": Effect.fnUntraced(function* () {
-      const user = yield* CurrentUser;
       const all = yield* Ref.get(projects);
 
-      return yield* Effect.filter(all, ({ id }) => isInside(user, id));
+      return yield* Effect.filter(all, ({ id }) => isInside(id));
     }),
     "projects.rename": Effect.fnUntraced(function* ({ name, ...renamed }) {
       yield* allowed;
