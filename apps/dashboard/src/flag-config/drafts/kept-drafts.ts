@@ -6,6 +6,7 @@ import * as Option from "effect/Option";
 import * as Rec from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
+import * as Struct from "effect/Struct";
 
 import { DraftSchema } from "#dashboard/flag-config/draft.ts";
 import { AppRoute } from "#dashboard/routes.ts";
@@ -16,30 +17,23 @@ import type { DraftEntry } from "./draft-entry.ts";
 import { canArriveAfter } from "./draft-step.ts";
 
 const { base, config, firstVariant } = DraftSchema.fields;
-const { flagKey, isMissing, unanswered } = DraftEntrySchema.fields;
+const { flagKey, unanswered } = DraftEntrySchema.fields;
 
 const StoredDraftSchema = Schema.Struct({
   base,
   config,
   firstVariant,
   flagKey,
-  isMissing,
   unanswered,
 });
 
-const ListSchema = Schema.Struct({
-  environmentIds: Schema.Array(Schema.String),
-  ids: Schema.Array(Schema.String),
-});
-
 /**
- * The drafts of a tab, and what the browser keeps of them. `lists` are the last flags and segments
- * that the page has loaded, `stored` is what the browser has, as far as the tab knows: all but the
- * history for "undo", and `userId` is whose drafts these are. `isRestored` says that the browser has told what it has for them.
+ * The drafts of a tab, and what the browser keeps of them. `stored` is what the browser has, as far
+ * as the tab knows: all but the history for "undo", and `userId` is whose drafts these are.
+ * `isRestored` says that the browser has told what it has for them.
  */
 export const KeptDraftsSchema = Schema.Struct({
   ...AllDraftsSchema.fields,
-  lists: Schema.Record(Schema.String, ListSchema),
   stored: Schema.Record(Schema.String, StoredDraftSchema),
   userId: Schema.Option(UserSchema.fields.id),
 });
@@ -59,7 +53,6 @@ const storedOf = (entry: DraftEntry) =>
       config: draft.config,
       firstVariant: draft.firstVariant,
       flagKey: entry.flagKey,
-      isMissing: entry.isMissing,
       unanswered: openSaves({
         base: draft.base,
         unanswered: [...entry.unanswered, ...Option.toArray(entry.running)],
@@ -133,30 +126,6 @@ export const isAtRisk = (
     )
   );
 
-/** The tab after the page has loaded a list: every draft of something that is not on it is out of sight. */
-export const markMissing = (
-  { entries, lists }: Pick<typeof KeptDraftsSchema.Type, "entries" | "lists">,
-  shelf: string,
-  list: typeof ListSchema.Type
-) => {
-  const known = HashSet.fromIterable(
-    Arr.cartesianWith(
-      list.ids,
-      list.environmentIds,
-      (id, environmentId) => `${shelf}${id}/${environmentId}`
-    )
-  );
-
-  return {
-    entries: Rec.map(entries, (entry, place) =>
-      Str.startsWith(shelf)(place)
-        ? { ...entry, isMissing: !HashSet.has(known, place) }
-        : entry
-    ),
-    lists: Rec.set(lists, shelf, list),
-  };
-};
-
 const heardSaves = (
   running: DraftEntry["running"],
   known: Option.Option.Value<StoredDraft>
@@ -177,11 +146,23 @@ const heardSaves = (
   };
 };
 
+const doubted = (entry: DraftEntry, stored: StoredDraft) => {
+  const isOther = !Equal.equals(
+    Option.map(entry.draft, (draft) => draft.config),
+    Option.map(stored, (draft) => draft.config)
+  );
+
+  return entry.isMissing && isOther
+    ? { doubts: entry.doubts + 1, isMissing: false }
+    : Struct.pick(entry, ["doubts", "isMissing"]);
+};
+
 const replaced = (entry: DraftEntry, stored: StoredDraft) =>
   Option.match(stored, {
     onNone: () =>
       ({
         ...entry,
+        ...doubted(entry, stored),
         draft: Option.none(),
         outcome: Option.none(),
         unanswered: [],
@@ -189,6 +170,7 @@ const replaced = (entry: DraftEntry, stored: StoredDraft) =>
     onSome: (known) =>
       ({
         ...entry,
+        ...doubted(entry, stored),
         draft: Option.some({
           base: known.base,
           config: known.config,
@@ -197,7 +179,6 @@ const replaced = (entry: DraftEntry, stored: StoredDraft) =>
           past: [],
         }),
         flagKey: known.flagKey,
-        isMissing: known.isMissing,
         newest: Option.none(),
         outcome: Option.none(),
         ...heardSaves(entry.running, known),
@@ -210,31 +191,43 @@ const heardAt = (entry: DraftEntry, stored: StoredDraft) =>
 /**
  * The entries of a tab when it hears what the browser keeps `now`. The browser wins: a tab takes
  * the draft and the saves that can still arrive as they are, so it has nothing to write in return,
- * and all tabs agree. For a new tab, that is from the last page, and the lists that it has loaded
- * already count. An entry with a draft from there has no `newest` until the page tells it again
- * what it has loaded.
+ * and all tabs agree. An entry with a draft from there has no `newest` until the page tells it again
+ * what it has loaded. If the server has told the tab that the place is gone, and another tab has
+ * changed the draft since, that tab may know better: the draft counts again, with one more of its
+ * `doubts`.
  */
 export const hearStored = (
-  { entries, isRestored, lists, stored }: typeof KeptDraftsSchema.Type,
+  { entries, stored }: Pick<typeof KeptDraftsSchema.Type, "entries" | "stored">,
   now: (typeof KeptDraftsSchema.Type)["stored"]
-) => {
-  const heard = Rec.reduce(
-    differences(stored, now),
-    entries,
-    (known, draft, place) =>
-      Rec.set(
-        known,
-        place,
-        heardAt(
-          Rec.get(known, place).pipe(Option.getOrElse(() => emptyEntry)),
-          draft
-        )
+) =>
+  Rec.reduce(differences(stored, now), entries, (known, draft, place) =>
+    Rec.set(
+      known,
+      place,
+      heardAt(
+        Rec.get(known, place).pipe(Option.getOrElse(() => emptyEntry)),
+        draft
       )
+    )
   );
 
-  return isRestored
-    ? heard
-    : Rec.reduce(lists, { entries: heard, lists }, (known, list, shelf) =>
-        markMissing(known, shelf, list)
-      ).entries;
+/**
+ * The entries of a tab after the server has told it which of the `checked` places are `existing`. What
+ * it says counts only for this tab, and the browser does not keep it.
+ */
+export const hearChecked = (
+  entries: (typeof KeptDraftsSchema.Type)["entries"],
+  answer: {
+    readonly checked: readonly string[];
+    readonly existing: readonly string[];
+  }
+) => {
+  const checked = HashSet.fromIterable(answer.checked);
+  const existing = HashSet.fromIterable(answer.existing);
+
+  return Rec.map(entries, (entry, place) =>
+    HashSet.has(checked, place)
+      ? { ...entry, isMissing: !HashSet.has(existing, place) }
+      : entry
+  );
 };

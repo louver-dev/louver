@@ -1,102 +1,76 @@
-import { UserIdSchema } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
+import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 import * as Rec from "effect/Record";
 import * as Str from "effect/String";
 
-import { ConfigEdit } from "#dashboard/flag-config/config-edit.ts";
-import { changesIn } from "#dashboard/flag-config/draft.ts";
-import { emptyEntry } from "#dashboard/flag-config/drafts/draft-entry.ts";
 import type { DraftEntry } from "#dashboard/flag-config/drafts/draft-entry.ts";
 import {
-  DraftStep,
-  stepEntry,
-} from "#dashboard/flag-config/drafts/draft-step.ts";
-import {
-  hearStored,
   keysOf,
   unwritten,
 } from "#dashboard/flag-config/drafts/kept-drafts.ts";
-import type { KeptDraftsSchema } from "#dashboard/flag-config/drafts/kept-drafts.ts";
-import { editedFlag } from "#test/setup/flag-config.ts";
+import {
+  readDraft,
+  writtenDraft,
+} from "#dashboard/flag-config/drafts/stored/draft-text.ts";
 
-import { begin as flagWorld, hasRuleOn } from "./draft-world.ts";
+import {
+  changed,
+  check,
+  discarded,
+  edited,
+  hear,
+  isAsking,
+  isGone,
+  isWarning,
+  newPage,
+  placeName,
+  seenIn,
+} from "./tab-page.ts";
+import type { TabPage } from "./tab-page.ts";
 
-/** What a tab shows. `isBehind` says that the browser has news that the tab has not heard yet. */
-export interface TabPage {
-  readonly isBehind: boolean;
-  readonly kept: typeof KeptDraftsSchema.Type;
-  readonly person: string;
-}
-
-/** What two tabs of one browser show, and what the browser keeps. */
+/**
+ * What two tabs of one browser show, and the texts that the browser keeps. `isDeleted` says whether the
+ * flag is gone, `changes` counts how often that was different, and `hasWarned` whether the last sign-out
+ * has warned the person.
+ */
 export interface TwoTabs {
+  readonly changes: number;
+  readonly hasWarned: boolean;
+  readonly isDeleted: boolean;
   readonly session: Option.Option<string>;
-  readonly stored: (typeof KeptDraftsSchema.Type)["stored"];
+  readonly stored: Readonly<Record<string, string>>;
   readonly tabs: Readonly<Record<string, Option.Option<TabPage>>>;
 }
 
-const place = "project/flags/flag/environment";
-
 export const emptyBrowser: TwoTabs = {
+  changes: 0,
+  hasWarned: false,
+  isDeleted: false,
   session: Option.none(),
   stored: {},
   tabs: { left: Option.none(), right: Option.none() },
 };
 
-const edits = {
-  rules: ConfigEdit.PickedVariant({ place: Option.some("r1"), variant: "on" }),
-  switch: ConfigEdit.Switched({ isOn: true }),
-};
+const writtenAt = DateTime.makeUnsafe("2026-01-01T00:00:00Z");
+const readAt = DateTime.makeUnsafe("2026-01-03T00:00:00Z");
 
-const entryIn = ({ entries }: typeof KeptDraftsSchema.Type) =>
-  Rec.get(entries, place).pipe(Option.getOrElse(() => emptyEntry));
-
-const editsIn = (entry: DraftEntry) =>
-  Option.match(entry.draft, {
-    onNone: () => [],
-    onSome: (draft) => {
-      const { finished } = changesIn(draft);
-
-      return [
-        ...(hasRuleOn(finished) ? ["rules"] : []),
-        ...(finished.on ? ["switch"] : []),
-      ];
-    },
-  });
-
-const storedFor = ({ stored }: Pick<TwoTabs, "stored">, person: string) =>
+const textsFor = ({ stored }: Pick<TwoTabs, "stored">, person: string) =>
   Rec.mapKeys(
-    Rec.filter(stored, (_draft, key) =>
-      Str.startsWith(keysOf(person).own)(key)
-    ),
+    Rec.filter(stored, (_text, key) => Str.startsWith(keysOf(person).own)(key)),
     (key) => Str.slice(keysOf(person).own.length)(key)
   );
 
-const hear = (page: TabPage, now: (typeof KeptDraftsSchema.Type)["stored"]) =>
-  ({
-    ...page,
-    isBehind: false,
-    kept: {
-      ...page.kept,
-      entries: hearStored(page.kept, now),
-      isRestored: true,
-      stored: now,
-    },
-  }) satisfies TabPage;
+const storedFor = (world: Pick<TwoTabs, "stored">, person: string) =>
+  Rec.getSomes(
+    Rec.map(textsFor(world, person), (text) => readDraft(text, readAt))
+  );
 
-const newPage = (person: string) =>
-  ({
-    isBehind: false,
-    kept: {
-      entries: {},
-      isRestored: false,
-      lists: {},
-      stored: {},
-      userId: Option.some(UserIdSchema.make(person)),
-    },
-    person,
-  }) satisfies TabPage;
+const goneMark = '"isMissing":true';
+
+/** Whether the browser says that the flag of this person is gone. */
+export const isMarked = (world: TwoTabs, person: string) =>
+  Rec.some(textsFor(world, person), Str.includes(goneMark));
 
 const tellOthers = (
   tabs: TwoTabs["tabs"],
@@ -114,23 +88,24 @@ const write = (
   tab: string,
   { entry, page }: { readonly entry: DraftEntry; readonly page: TabPage }
 ) => {
-  const entries = { ...page.kept.entries, [place]: entry };
+  const entries = { ...page.kept.entries, [placeName]: entry };
   const changes = unwritten({ entries, stored: page.kept.stored });
   const owned = Rec.mapKeys(changes, (at) => `${keysOf(page.person).own}${at}`);
 
   const stored = {
-    ...Rec.filter(world.stored, (_draft, key) => !Rec.has(owned, key)),
-    ...Rec.getSomes(owned),
+    ...Rec.filter(world.stored, (_text, key) => !Rec.has(owned, key)),
+    ...Rec.getSomes(
+      Rec.map(
+        owned,
+        Option.flatMap((draft) => writtenDraft(draft, writtenAt))
+      )
+    ),
   };
 
-  const next = {
-    ...page,
-    kept: {
-      ...page.kept,
-      entries,
-      stored: storedFor({ stored }, page.person),
-    },
-  };
+  const next = changed(page, {
+    entries,
+    stored: storedFor({ stored }, page.person),
+  });
 
   return {
     ...world,
@@ -154,6 +129,7 @@ const show = (world: TwoTabs, tab: string, person: string) => {
   );
 
   return {
+    ...world,
     stored,
     session: Option.some(person),
     tabs: {
@@ -188,50 +164,79 @@ const forget = (world: TwoTabs, tab: string, { person }: TabPage) =>
 const isSignedIn = ({ session }: TwoTabs, { person }: TabPage) =>
   Option.contains(session, person);
 
-const edit = (tab: string, part: keyof typeof edits) => (world: TwoTabs) =>
-  pageIn(world, tab).pipe(
-    Option.filter(
-      (page) =>
-        !page.isBehind &&
-        !Arr.contains(editsIn(entryIn(page.kept)), part) &&
-        (Option.isNone(world.session) || isSignedIn(world, page))
-    ),
-    Option.map((page) =>
-      write(world, tab, {
-        page,
-        entry: stepEntry(
-          entryIn(page.kept),
-          DraftStep.Edited({ edit: edits[part], flag: editedFlag }),
-          flagWorld.saved
-        ),
-      })
-    )
-  );
+const canChange = (page: TabPage) => !page.isBehind && !isGone(page);
+
+const edit =
+  (tab: string, part: Parameters<typeof edited>[1]) => (world: TwoTabs) =>
+    pageIn(world, tab).pipe(
+      Option.filter(
+        (page) =>
+          canChange(page) &&
+          !Arr.contains(seenIn(page), part) &&
+          (Option.isNone(world.session) || isSignedIn(world, page))
+      ),
+      Option.map((page) =>
+        write(world, tab, {
+          page,
+          entry: edited(page, part),
+        })
+      )
+    );
 
 const signIn = (tab: string, person: string) => (world: TwoTabs) =>
   Option.isNone(world.session)
     ? Option.some(show(world, tab, person))
     : Option.none();
 
+const mark = (person: string) => (world: TwoTabs) =>
+  Rec.isEmptyReadonlyRecord(textsFor(world, person)) || isMarked(world, person)
+    ? Option.none()
+    : Option.some({
+        ...world,
+        stored: Rec.map(world.stored, (text, key) =>
+          Str.startsWith(keysOf(person).own)(key)
+            ? Str.replace('"isMissing":false', goneMark)(text)
+            : text
+        ),
+        tabs: tellOthers(world.tabs, "", (page) => page.person === person),
+      });
+
+const others = (isDeleted: boolean) => (world: TwoTabs) =>
+  world.isDeleted === isDeleted
+    ? Option.none()
+    : Option.some({ ...world, isDeleted, changes: world.changes + 1 });
+
 const inTab = (tab: string) => ({
+  check: (world: TwoTabs) =>
+    pageIn(world, tab).pipe(
+      Option.filter((page) => isAsking(page, `${world.changes}`)),
+      Option.map(
+        (page) =>
+          ({
+            ...world,
+            tabs: {
+              ...world.tabs,
+              [tab]: Option.some(
+                check(page, `${world.changes}`, world.isDeleted)
+              ),
+            },
+          }) satisfies TwoTabs
+      )
+    ),
   close: (world: TwoTabs) =>
     Option.map(pageIn(world, tab), () => close(world, tab)),
   finish: (world: TwoTabs) =>
     pageIn(world, tab).pipe(
       Option.filter(
         (page) =>
-          !page.isBehind &&
+          canChange(page) &&
           isSignedIn(world, page) &&
-          !Arr.isReadonlyArrayEmpty(editsIn(entryIn(page.kept)))
+          !Arr.isReadonlyArrayEmpty(seenIn(page))
       ),
       Option.map((page) =>
         write(world, tab, {
           page,
-          entry: stepEntry(
-            entryIn(page.kept),
-            DraftStep.Discarded(),
-            flagWorld.saved
-          ),
+          entry: discarded(page),
         })
       )
     ),
@@ -256,6 +261,7 @@ const inTab = (tab: string) => ({
       Option.filter((page) => isSignedIn(world, page)),
       Option.map((page) => ({
         ...forget(world, tab, page),
+        hasWarned: isWarning(page),
         session: Option.none(),
       }))
     ),
@@ -273,6 +279,8 @@ const right = inTab("right");
 
 /** What can happen next. Each one is nothing when it cannot happen now. */
 export const tabActions = {
+  checkLeft: left.check,
+  checkRight: right.check,
   closeLeft: left.close,
   closeRight: right.close,
   editLeftRules: edit("left", "rules"),
@@ -285,8 +293,12 @@ export const tabActions = {
   finishRight: right.finish,
   hearLeft: left.hear,
   hearRight: right.hear,
+  markAnn: mark("ann"),
+  markBob: mark("bob"),
   openLeft: left.open,
   openRight: right.open,
+  othersDelete: others(true),
+  othersRestore: others(false),
   signInLeftAnn: signIn("left", "ann"),
   signInLeftBob: signIn("left", "bob"),
   signInRightAnn: signIn("right", "ann"),
@@ -297,12 +309,12 @@ export const tabActions = {
   turnAwayRight: right.turnAway,
 } satisfies Record<string, (world: TwoTabs) => Option.Option<TwoTabs>>;
 
-const seenIn = (page: TabPage) => editsIn(entryIn(page.kept));
-
 /** What a tab shows: whose page it is, and what that person changed. */
-export const seenTab = (page: TabPage) => ({
+export const seenTab = (world: TwoTabs, page: TabPage) => ({
+  asks: isAsking(page, `${world.changes}`),
   behind: page.isBehind,
   draft: seenIn(page),
+  gone: isGone(page),
   person: page.person,
 });
 

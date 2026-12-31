@@ -27,6 +27,7 @@
     "./rulesets": "./src/ruleset/rulesets.ts",
     "./sdk-keys": "./src/sdk/keys.ts",
     "./segment-uses": "./src/flag/segment-uses.ts",
+    "./segment-lists": "./src/segment/lists.ts",
     "./segments": "./src/segment/segments.ts",
     "./secrets": "./src/secret/secrets.ts",
     "./test-databases": "./test/setup/databases.ts",

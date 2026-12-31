@@ -5,6 +5,13 @@
 //
 // The session belongs to all tabs too. It can end at any time, and somebody else can sign in. A tab
 // that still shows the last person finds out later.
+//
+// Somebody can delete the flag or its environment, and a restored backup can bring it back. A tab asks
+// the server for it after each change of the project, and warns before a draft gets lost unless the
+// server has told it that the flag is gone. The browser can also say so. A tab of an earlier version
+// writes that, and it can be wrong. So only an answer that a tab got itself counts. If another tab
+// changes the draft after that, that tab may know better: the draft counts again, and the tab asks once
+// more.
 type Tab;
 
 type Person;
@@ -14,20 +21,32 @@ type Edit;
 const HEARS_THE_OTHER_TABS: Bool;
 const FORGETS_OTHERS_ONLY_AT_THE_START: Bool;
 const FORGETS_OTHERS: Bool;
+const ASKS_THE_SERVER_ITSELF: Bool;
+const KEEPS_WHAT_THE_BROWSER_CALLS_GONE: Bool;
+const ASKS_ABOUT_ANOTHER_DRAFT: Bool;
 
 struct Page {
     person: Person,
     draft: Set<Edit>,
     // The storage has changed, and the tab does not know it yet.
     behind: Bool,
+    // The server has told this tab that the flag of the draft is gone.
+    gone: Bool,
+    // The tab has a question for the server that has no answer yet.
+    asks: Bool,
 }
 
 struct State {
     session: Option<Person>,
     stored: Map<Person, Set<Edit>>,
+    // Whose flag is gone, as the browser says.
+    marked: Set<Person>,
+    deleted: Bool,
     tabs: Map<Tab, Option<Page>>,
     // What each person changed and did not save, discard or give up with the sign-out.
     made: Map<Person, Set<Edit>>,
+    // The last sign-out has warned that a draft gets lost.
+    warned: Bool,
 }
 
 fn only(drafts: Map<Person, Set<Edit>>, owner: Person) -> Map<Person, Set<Edit>> {
@@ -39,8 +58,24 @@ impl State {
         State {
             session: None,
             stored: {person -> {} for person: Person},
+            marked: {},
+            deleted: false,
             tabs: {tab -> None for tab: Tab},
             made: {person -> {} for person: Person},
+            warned: false,
+        }
+    }
+
+    // The project has changed, so all tabs with a draft ask again.
+    fn asked_again(self) -> Map<Tab, Option<Page>> {
+        {
+            tab -> match self.tabs[tab] {
+                Some(page) => Some(Page {
+                    ..page,
+                    asks: page.draft != {},
+                }),
+                None => None,
+            } for tab: Tab
         }
     }
 
@@ -49,6 +84,7 @@ impl State {
         Self {
             ..self,
             stored: self.stored.update(page.person, draft),
+            marked: self.marked - {page.person},
             tabs:
                 {
                     tab -> match self.tabs[tab] {
@@ -56,6 +92,7 @@ impl State {
                             Some(Page {
                                 ..page,
                                 draft: draft,
+                                asks: draft != {} && (page.asks || page.draft == {}),
                             })
                         } else {
                             Some(Page {
@@ -79,12 +116,24 @@ impl State {
 
     // The tab shows the pages of a person. What everybody else has left goes away.
     fn show(self, tab: Tab, person: Person) -> State {
-        let opened = Some(Page { person: person, draft: self.stored[person], behind: false });
+        let kept = if person in self.marked && !KEEPS_WHAT_THE_BROWSER_CALLS_GONE {
+            {}
+        } else {
+            self.stored[person]
+        };
+        let opened = Some(Page {
+            person: person,
+            draft: kept,
+            behind: false,
+            gone: false,
+            asks: kept != {},
+        });
         if FORGETS_OTHERS {
             Self {
                 ..self,
                 session: Some(person),
-                stored: only(self.stored, person),
+                stored: only(self.stored.update(person, kept), person),
+                marked: self.marked & {person},
                 tabs:
                     {
                         other -> if other == tab {
@@ -132,7 +181,7 @@ impl State {
     // A person can also change something after the session has ended.
     action edit(self, tab: Tab, edit: Edit) -> State {
         require let Some(page) = self.tabs[tab];
-        require !page.behind && !(edit in page.draft);
+        require !page.behind && !page.gone && !(edit in page.draft);
         require self.session == None || self.session == Some(page.person);
         Self {
             ..self.write(tab, page, page.draft | {edit}),
@@ -143,16 +192,73 @@ impl State {
     // Saves or discards the draft, or deletes the flag.
     action finish(self, tab: Tab) -> State {
         require let Some(page) = self.tabs[tab];
-        require !page.behind && page.draft != {} && self.session == Some(page.person);
+        require !page.behind && !page.gone && page.draft != {} && self.session == Some(page.person);
         Self {
             ..self.write(tab, page, {}),
             made: self.made.update(page.person, {}),
         }
     }
 
+    action others_delete(self) -> State {
+        require !self.deleted;
+        Self {
+            ..self,
+            deleted: true,
+            tabs: self.asked_again(),
+        }
+    }
+
+    action others_restore(self) -> State {
+        require self.deleted;
+        Self {
+            ..self,
+            deleted: false,
+            tabs: self.asked_again(),
+        }
+    }
+
+    // A tab of an earlier version writes that the flag is gone. Its list can be too short.
+    action mark(self, person: Person) -> State {
+        require self.stored[person] != {} && !(person in self.marked);
+        Self {
+            ..self,
+            marked: self.marked | {person},
+            tabs:
+                {
+                    tab -> match self.tabs[tab] {
+                        Some(page) => Some(Page {
+                            ..page,
+                            behind: page.behind || page.person == person,
+                        }),
+                        None => None,
+                    } for tab: Tab
+                },
+        }
+    }
+
+    // The server says whether the flag is there.
+    action check(self, tab: Tab) -> State {
+        require let Some(page) = self.tabs[tab];
+        require page.asks;
+        Self {
+            ..self,
+            tabs:
+                self.tabs.update(
+                    tab,
+                    Some(Page {
+                        ..page,
+                        gone: self.deleted,
+                        asks: false,
+                    }),
+                ),
+        }
+    }
+
     action hear(self, tab: Tab) -> State {
         require let Some(page) = self.tabs[tab];
         require page.behind;
+        let draft = if HEARS_THE_OTHER_TABS { self.stored[page.person] } else { page.draft };
+        let is_other = draft != page.draft;
         let next = Self {
             ..self,
             tabs:
@@ -160,13 +266,15 @@ impl State {
                     tab,
                     Some(Page {
                         ..page,
-                        draft:
-                            if HEARS_THE_OTHER_TABS {
-                                self.stored[page.person]
-                            } else {
-                                page.draft
-                            },
+                        draft: draft,
                         behind: false,
+                        gone: page.gone && !is_other,
+                        asks:
+                            draft != {}
+                            && (
+                                page.asks || page.draft == {}
+                                || (page.gone && is_other && ASKS_ABOUT_ANOTHER_DRAFT)
+                            ),
                     }),
                 ),
         };
@@ -180,15 +288,20 @@ impl State {
         }
     }
 
+    // The tab warns that the draft gets lost, unless its flag is gone. Without a warning, it is a loss if
+    // the flag is there and the tab does not ask for it.
     action sign_out(self, tab: Tab) -> State {
         require let Some(page) = self.tabs[tab];
         require self.session == Some(page.person);
         let next = self.write(tab, page, {});
+        let believes = page.gone || (!ASKS_THE_SERVER_ITSELF && page.person in self.marked);
+        let is_loss = page.draft != {} && believes && !self.deleted && !page.asks;
         Self {
             ..next,
             session: None,
             tabs: next.tabs.update(tab, None),
-            made: self.made.update(page.person, {}),
+            made: if is_loss { self.made } else { self.made.update(page.person, {}) },
+            warned: page.draft != {} && !believes,
         }
     }
 
@@ -208,12 +321,16 @@ impl State {
     action next(self) -> State {
         any {
             self.end_session(),
+            self.others_delete(),
+            self.others_restore(),
+            any person: Person { self.mark(person), },
             any tab: Tab {
                 any person: Person { self.sign_in(tab, person), },
                 self.open(tab),
                 self.close(tab),
                 any edit: Edit { self.edit(tab, edit), },
                 self.finish(tab),
+                self.check(tab),
                 self.hear(tab),
                 self.sign_out(tab),
                 self.turn_away(tab),
@@ -246,6 +363,15 @@ impl State {
         }
     }
 
+    fn asks_until_it_knows(self) -> Bool {
+        all tab: Tab {
+            match self.tabs[tab] {
+                Some(page) => page.draft == {} || page.asks || page.gone == self.deleted,
+                None => true,
+            }
+        }
+    }
+
     // Once a page shows the person who is signed in, nothing of anybody else is left.
     fn keeps_nothing_of_others(self) -> Bool {
         all tab: Tab {
@@ -267,12 +393,16 @@ model stored_drafts {
     const HEARS_THE_OTHER_TABS = true;
     const FORGETS_OTHERS_ONLY_AT_THE_START = true;
     const FORGETS_OTHERS = true;
+    const ASKS_THE_SERVER_ITSELF = true;
+    const KEEPS_WHAT_THE_BROWSER_CALLS_GONE = true;
+    const ASKS_ABOUT_ANOTHER_DRAFT = true;
     init = State::init;
     next = State::next;
     invariants = [
         State::keeps_every_change,
         State::brings_nothing_back,
         State::shows_what_is_stored,
+        State::asks_until_it_knows,
         State::keeps_nothing_of_others,
     ];
     symmetry = [
@@ -299,4 +429,22 @@ model leaves_a_draft_to_somebody_else {
     ..stored_drafts;
     const FORGETS_OTHERS = false;
     expect = invariant(State::keeps_nothing_of_others);
+}
+
+model believes_what_another_tab_wrote {
+    ..stored_drafts;
+    const ASKS_THE_SERVER_ITSELF = false;
+    expect = invariant(State::keeps_every_change);
+}
+
+model throws_away_what_another_tab_calls_gone {
+    ..stored_drafts;
+    const KEEPS_WHAT_THE_BROWSER_CALLS_GONE = false;
+    expect = invariant(State::keeps_every_change);
+}
+
+model warns_for_ever_after_another_draft {
+    ..stored_drafts;
+    const ASKS_ABOUT_ANOTHER_DRAFT = false;
+    expect = invariant(State::asks_until_it_knows);
 }

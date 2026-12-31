@@ -120,13 +120,7 @@ export const goOn = (
 /** The tab after it has heard what the browser keeps. */
 export const hearIn = ({ stored }: SavingWorld, tab: SavingTab) => {
   const entries = hearStored(
-    {
-      entries: { [place]: tab.entry },
-      isRestored: true,
-      lists: {},
-      stored: tab.stored,
-      userId: Option.none(),
-    },
+    { entries: { [place]: tab.entry }, stored: tab.stored },
     stored
   );
 

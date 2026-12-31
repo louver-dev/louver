@@ -14,7 +14,7 @@ import {
   loadStatus,
 } from "#dashboard/components/page-state/load.ts";
 import { PageState } from "#dashboard/components/page-state/page-state.ts";
-import { Drafts } from "#dashboard/flag-config/drafts/drafts.ts";
+import { CheckedDrafts } from "#dashboard/flags/drafts/checked-drafts.ts";
 import { KeptEnvironments } from "#dashboard/projects/components/kept-current.ts";
 import {
   ListEnvironments,
@@ -26,18 +26,17 @@ import {
   roleArgs,
 } from "#dashboard/projects/queries/project/list-members.ts";
 import { ListPeople } from "#dashboard/projects/queries/project/list-people.ts";
+import { WatchVersion } from "#dashboard/projects/queries/project/watch-version.ts";
 import { WatchSegments } from "#dashboard/projects/queries/segments/watch-segments.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
-import { arrivedList } from "./arrived-list.ts";
 import { SegmentsContent } from "./segments-content.ts";
 
 const SegmentsRoute = AppRoute.subset(["Segments", "Segment"]);
 
 const Message = UiSchema.TaggedEnum({
-  ArrivedList: {},
   CrashedPage: { key: Schema.String },
   FoundOtherEnvironments: {},
   PressedRetry: {},
@@ -64,7 +63,6 @@ const Definition = Html.component({
   queries: {
     environments: {
       args: ofProject,
-      onChange: () => Message.ArrivedList(),
       query: ListEnvironments,
     },
     members: {
@@ -78,25 +76,11 @@ const Definition = Html.component({
     people: { args: () => ({}), query: ListPeople },
     segments: {
       args: ofProject,
-      onChange: () => Message.ArrivedList(),
       query: WatchSegments,
     },
+    version: { args: ofProject, query: WatchVersion, restore: false },
   },
   reads: { i18n: Texts },
-});
-
-const tellDrafts = Definition.update((state) => {
-  const { environments, segments } = state.queries;
-
-  return arrivedList(
-    { projectId: state.props.project.id, shelf: "segments" },
-    { environments, items: liveItems(segments) }
-  ).pipe(
-    Option.match({
-      onNone: () => state,
-      onSome: (message) => state.send(Drafts, message),
-    })
-  );
 });
 
 /** The list of all segments of a project, or the page of the one in the address. */
@@ -108,7 +92,6 @@ export const SegmentsPage = Definition.make({
   ],
   init: () => ({ attempt: 0, crashedKey: "" }),
   update: {
-    ArrivedList: tellDrafts,
     CrashedPage: (state, { key }) => state.evolve({ crashedKey: key }),
     FoundOtherEnvironments: (state) => state.run(RefreshEnvironments.make()),
     PressedRetry: (state) =>
@@ -117,7 +100,9 @@ export const SegmentsPage = Definition.make({
   view: (html, { attempt, crashedKey }) => {
     const { i18n } = html.reads;
     const { project, route, user } = html.props;
-    const { environments, members, now, people, segments } = html.queries;
+
+    const loaded = html.queries;
+    const { environments, members, now, people, segments } = loaded;
 
     const isOne = AppRoute.guards.Segment(route);
     const pageKey = `${isOne ? route.params.segmentKey : ""}#${attempt}`;
@@ -150,6 +135,14 @@ export const SegmentsPage = Definition.make({
           environments,
           onOutdated: Message.FoundOtherEnvironments(),
           places: known.segments[0]?.environments,
+        }),
+        CheckedDrafts(html, {
+          props: {
+            projectId: project.id,
+            version: AsyncResult.value(loaded.version).pipe(
+              Option.getOrUndefined
+            )?.version,
+          },
         }),
       ]),
       Option.getOrUndefined

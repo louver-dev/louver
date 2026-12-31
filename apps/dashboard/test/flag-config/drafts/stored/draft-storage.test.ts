@@ -111,44 +111,49 @@ layer(atFlag, { buildPerTest: true })("a draft in the browser", (it) => {
     })
   );
 
-  it.effect("goes away a day after its flag, also after a lost save", () =>
-    Effect.gen(function* () {
-      const mood = yield* ServerMood;
+  it.effect(
+    "goes away in the end when its flag is gone, also after a lost save",
+    () =>
+      Effect.gen(function* () {
+        const mood = yield* ServerMood;
 
-      yield* Effect.gen(function* () {
-        const app = yield* openApp;
+        yield* Effect.gen(function* () {
+          const app = yield* openApp;
 
-        yield* app.click(flagSwitch);
+          yield* app.click(flagSwitch);
 
-        yield* app.click(review);
+          yield* app.click(review);
 
-        yield* Ref.set(mood, "fading");
+          yield* Ref.set(mood, "fading");
 
-        yield* app.click(button("Save in Production"));
+          yield* app.click(button("Save in Production"));
 
-        yield* app.click(button("Keep editing"));
+          yield* app.click(button("Keep editing"));
 
-        yield* app.click(button("Undo"));
+          yield* app.click(button("Undo"));
 
-        yield* TestClock.adjust("31 seconds");
+          yield* TestClock.adjust("31 seconds");
 
-        yield* Ref.set(mood, "well");
+          yield* Ref.set(mood, "well");
 
-        yield* deleteNewCheckout;
+          yield* deleteNewCheckout;
 
-        yield* TestHost.settle;
-      }).pipe(Effect.scoped);
+          yield* TestHost.settle;
+        }).pipe(Effect.scoped);
 
-      const afterLostSave = yield* storedKeys;
+        const afterLostSave = yield* storedKeys;
 
-      yield* TestClock.adjust("2 days");
+        yield* TestClock.adjust("30 days");
 
-      yield* openApp;
+        yield* openApp;
 
-      const afterTwoDays = yield* storedKeys;
+        const afterThirtyDays = yield* storedKeys;
 
-      assert.deepStrictEqual([afterLostSave.length, afterTwoDays], [1, []]);
-    })
+        assert.deepStrictEqual(
+          [afterLostSave.length, afterThirtyDays],
+          [1, []]
+        );
+      })
   );
 
   it.effect("goes away without an error when this version cannot read it", () =>

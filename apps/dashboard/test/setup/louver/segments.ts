@@ -1,4 +1,5 @@
 import { RevisionConflict } from "@louver/contracts/flag/config";
+import type { ExistingSegmentsSchema } from "@louver/contracts/flag/list/existing";
 import { EntityKeySchema, KeyTaken } from "@louver/contracts/key";
 import { Forbidden } from "@louver/contracts/project/access";
 import { SegmentIdSchema } from "@louver/contracts/segment/id";
@@ -91,6 +92,19 @@ export interface SegmentsStart {
 const usesOf = ({ details }: KnownSegment, uses: Uses) =>
   details.id === beta.id ? uses : [];
 
+const existingIn =
+  (places: (typeof ExistingSegmentsSchema.Type)["places"]) =>
+  (
+    segments: readonly KnownSegment[],
+    environments: Parameters<typeof usesAnswer>[0]["environments"]
+  ) =>
+    Arr.filter(
+      places,
+      ({ environmentId, segmentId }) =>
+        Arr.some(segments, ({ details }) => details.id === segmentId) &&
+        Arr.some(environments, ({ id }) => id === environmentId)
+    );
+
 /** The segments of Kiosk. Only production keeps what somebody saves, every other environment is empty. `changes` has all segments at the start and after every change of the project, and `first` who is in the first one in production. */
 export const startSegments = Effect.fnUntraced(function* (
   {
@@ -140,9 +154,13 @@ export const startSegments = Effect.fnUntraced(function* (
     );
   });
 
+  const write = (changeAll: (all: readonly KnownSegment[]) => KnownSegment[]) =>
+    SubscriptionRef.update(segments, changeAll).pipe(
+      Effect.andThen(SubscriptionRef.update(flags, (all) => [...all]))
+    );
+
   const change = (next: KnownSegment) =>
-    SubscriptionRef.update(
-      segments,
+    write(
       Arr.map((segment) =>
         segment.details.id === next.details.id ? next : segment
       )
@@ -206,10 +224,7 @@ export const startSegments = Effect.fnUntraced(function* (
 
         const created = segmentOf(all.length + 2, details);
 
-        yield* SubscriptionRef.set(
-          segments,
-          Arr.append(all, { details: created, revisions: [] })
-        );
+        yield* write(Arr.append({ details: created, revisions: [] }));
 
         return created;
       }),
@@ -229,11 +244,16 @@ export const startSegments = Effect.fnUntraced(function* (
           return yield* new Forbidden({ needs: "admin" });
         }
 
-        return yield* SubscriptionRef.update(
-          segments,
+        return yield* write(
           Arr.filter(({ details }) => details.id !== segmentId)
         );
       }),
+      "segments.existing": ({ places }) =>
+        Effect.zipWith(
+          SubscriptionRef.get(segments),
+          environments,
+          existingIn(places)
+        ),
       "segments.getConfig": Effect.fnUntraced(function* ({
         environmentId,
         segmentId,
