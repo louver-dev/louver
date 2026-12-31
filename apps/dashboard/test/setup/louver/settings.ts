@@ -14,7 +14,6 @@ import {
 } from "@louver/contracts/project/member";
 import { ProjectNotFound } from "@louver/contracts/project/project";
 import { SdkKeyNotFound, SdkKeySchema } from "@louver/contracts/sdk/key";
-import type { UserSchema } from "@louver/contracts/user/user";
 import { CurrentUser } from "@louver/rpc/current-user";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
@@ -57,7 +56,7 @@ const isOther =
   ({ projectId, userId }: Member) =>
     projectId !== ref.projectId || userId !== ref.userId;
 
-/** The environments and SDK keys of Kiosk, and the members of all projects. `allowed` fails if the server refuses changes, and `isInside` says whether a person sees a project. */
+/** The environments and SDK keys of Kiosk, and the members of all projects. `allowed` fails if the server refuses changes, `isInside` says whether the user sees a project, and `requireInside` fails if not. */
 export const startSettings = Effect.fnUntraced(function* (
   start: SettingsStart
 ) {
@@ -72,16 +71,18 @@ export const startSettings = Effect.fnUntraced(function* (
   const members = yield* Ref.make(start.members ?? firstMembers);
   const keys = yield* Ref.make<readonly (typeof SdkKeySchema.Type)[]>([]);
 
-  const isInside = (
-    { id, owner }: typeof UserSchema.Type,
-    projectId: ProjectId
-  ) =>
-    members.pipe(
-      Ref.get,
-      Effect.map(
-        (all) => owner || !Arr.every(all, isOther({ projectId, userId: id }))
-      )
-    );
+  const isInside = Effect.fnUntraced(function* (projectId: ProjectId) {
+    const { id, owner } = yield* CurrentUser;
+    const all = yield* Ref.get(members);
+
+    return owner || !Arr.every(all, isOther({ projectId, userId: id }));
+  });
+
+  const requireInside = Effect.fnUntraced(function* (projectId: ProjectId) {
+    const isVisible = yield* isInside(projectId);
+
+    return isVisible ? undefined : yield* new ProjectNotFound({ projectId });
+  });
 
   const refuse = Ref.update(
     members,
@@ -202,13 +203,7 @@ export const startSettings = Effect.fnUntraced(function* (
     "members.remove": Effect.fnUntraced(function* (ref) {
       yield* allowed;
 
-      const isVisible = yield* Effect.flatMap(CurrentUser, (user) =>
-        isInside(user, ref.projectId)
-      );
-
-      if (!isVisible) {
-        return yield* new ProjectNotFound({ projectId: ref.projectId });
-      }
+      yield* requireInside(ref.projectId);
 
       const all = yield* Ref.get(members);
 
@@ -297,6 +292,7 @@ export const startSettings = Effect.fnUntraced(function* (
     environmentsOf,
     handlers,
     isInside,
+    requireInside,
     startWith,
   };
 });

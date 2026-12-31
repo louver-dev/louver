@@ -1,11 +1,9 @@
-import { Button } from "@louver/ui/button";
 import { TabLinks } from "@louver/ui/tab-links";
 import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
-import * as UiSchema from "effect/ui/UiSchema";
 
 import { SubPage } from "#dashboard/components/page/sub-page.ts";
 import { revisionIn } from "#dashboard/domain/revision-in.ts";
@@ -33,14 +31,9 @@ export const FlagViewPropsSchema = Schema.Struct({
   now: Schema.Date,
 });
 
-const Events = UiSchema.TaggedEnum({ PressedDelete: {} });
-
-const Message = UiSchema.TaggedEnum({ PressedDelete: {} });
-
-/** A flag in the environment of the address, with links to its other environments and parts. */
+/** A flag in the environment of the address, with links to its other environments and parts. The slot `deletion` is for the delete button, and `canDelete` says who sees it. */
 export const FlagView = Html.component({
-  events: Events,
-  message: Message,
+  message: Schema.Never,
   model: Schema.Struct({}),
   name: "FlagView",
   props: FlagViewPropsSchema,
@@ -51,12 +44,11 @@ export const FlagView = Html.component({
     },
   },
   reads: { drafts: Drafts, i18n: Texts, visits: Visits },
+  slots: ["deletion"],
 }).make({
   head: ({ props }) => [Head.title(props.flag.name)],
   init: () => ({}),
-  update: {
-    PressedDelete: (state) => state.emit(Events.PressedDelete()),
-  },
+  update: (state) => state.model,
   view: (html) => {
     const { environment, environments, flag, now, people } = html.props;
     const { route, user } = html.props;
@@ -90,11 +82,7 @@ export const FlagView = Html.component({
               },
             }),
             canDelete(environments, user, html.queries.members) &&
-              Button(html, {
-                isDanger: true,
-                onPress: Message.PressedDelete(),
-                variant: "quiet",
-              }).children(i18n.text("deleteFlag.open")),
+              html.slots.deletion,
           ]
         : undefined,
       back: {

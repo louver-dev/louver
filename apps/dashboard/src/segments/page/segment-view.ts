@@ -1,9 +1,7 @@
-import { Button } from "@louver/ui/button";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
-import * as UiSchema from "effect/ui/UiSchema";
 
 import { SubPage } from "#dashboard/components/page/sub-page.ts";
 import { Drafts } from "#dashboard/flag-config/drafts/drafts.ts";
@@ -29,13 +27,9 @@ import { SegmentPropsSchema } from "./segment-props.ts";
 import { SegmentTabs } from "./segment-tabs.ts";
 import { segmentsHref } from "./segments-href.ts";
 
-const Events = UiSchema.TaggedEnum({ PressedDelete: {} });
-const Message = UiSchema.TaggedEnum({ PressedDelete: {} });
-
-/** A segment in the environment of the address, with links to its other environments and parts. */
+/** A segment in the environment of the address, with links to its other environments and parts. The slot `deletion` is for the delete button, and `canDelete` says who sees it. */
 export const SegmentView = Html.component({
-  events: Events,
-  message: Message,
+  message: Schema.Never,
   model: Schema.Struct({}),
   name: "SegmentView",
   props: SegmentPropsSchema,
@@ -46,12 +40,11 @@ export const SegmentView = Html.component({
     },
   },
   reads: { drafts: Drafts, i18n: Texts, visits: Visits },
+  slots: ["deletion"],
 }).make({
   head: ({ props }) => [Head.title(props.segment.name)],
   init: () => ({}),
-  update: {
-    PressedDelete: (state) => state.emit(Events.PressedDelete()),
-  },
+  update: (state) => state.model,
   view: (html) => {
     const { environment, environments, now, people } = html.props;
     const { rights, route, segment, user } = html.props;
@@ -66,11 +59,7 @@ export const SegmentView = Html.component({
           ? [
               EditSegment(html, { key: segment.id, props: { segment } }),
               canDelete(environments, user, html.queries.members) &&
-                Button(html, {
-                  isDanger: true,
-                  onPress: Message.PressedDelete(),
-                  variant: "quiet",
-                }).children(text("delete.open")),
+                html.slots.deletion,
             ]
           : undefined,
       back: {

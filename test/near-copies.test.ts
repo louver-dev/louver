@@ -32,6 +32,8 @@ layer(NodeServices.layer)("Functions", (it) => {
             path.join(root, "node_modules/.bin/fallow"),
             [
               "duplication",
+              "--mode",
+              "exact",
               "--near",
               "--format",
               "json",

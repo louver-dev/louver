@@ -161,6 +161,7 @@
   },
   // Drizzle needs one schema per database, so both schemas have the same columns.
   "duplication": {
+    "mode": "structural",
     "ignoreSymlinks": false,
     "tests": { "ignore": false },
     "ignore": [
