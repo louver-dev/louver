@@ -7,6 +7,7 @@ import type * as Html from "effect/ui/html/Html";
 import type * as Query from "effect/ui/Query";
 
 import type { CurrentTime } from "#dashboard/api/current-time.ts";
+import { unasked } from "#dashboard/api/known-items.ts";
 import { ConnectionNotice } from "#dashboard/components/connection-notice.ts";
 import { guardedPage } from "#dashboard/components/page-state/guarded-page.ts";
 import type { GuardOptions } from "#dashboard/components/page-state/guarded-page.ts";
@@ -15,7 +16,11 @@ import { NoEnvironment } from "#dashboard/flags/components/no-environment.ts";
 import { CheckedDrafts } from "#dashboard/flags/drafts/checked-drafts.ts";
 import { FlagAt } from "#dashboard/flags/flag-view/flag-at.ts";
 import { searchInEnvironment } from "#dashboard/flags/history/linked-revision.ts";
-import { flagStatus, knownFlag } from "#dashboard/flags/queries/own-flag.ts";
+import {
+  answerStatus,
+  flagStatus,
+  knownFlag,
+} from "#dashboard/flags/queries/own-flag.ts";
 import type { LoadedFlag } from "#dashboard/flags/queries/own-flag.ts";
 import { InEnvironment } from "#dashboard/projects/components/in-environment.ts";
 import {
@@ -67,6 +72,10 @@ export const FlagContent = <M>(
   const { params, search } = route;
   const { flag, people, version } = loaded;
 
+  const isLost =
+    AsyncResult.isFailure(flag) ||
+    (!AsyncResult.isInitial(version) && version.waiting);
+
   return Option.all({
     answer: knownFlag(loaded),
     environments: AsyncResult.value(loaded.environments),
@@ -97,7 +106,7 @@ export const FlagContent = <M>(
                 people: AsyncResult.value(people).pipe(
                   Option.getOrElse(() => [])
                 ),
-                status: flag.waiting ? "loading" : loadStatus(flag),
+                status: answerStatus(flag),
                 environment,
                 environments,
                 now,
@@ -110,9 +119,7 @@ export const FlagContent = <M>(
       }),
       ConnectionNotice(html, {
         i18n,
-        isLost:
-          AsyncResult.isFailure(flag) ||
-          (!AsyncResult.isInitial(version) && version.waiting),
+        isLost: isLost && answer.version !== unasked,
       }),
       KeptEnvironments(html, {
         environments: loaded.environments,
