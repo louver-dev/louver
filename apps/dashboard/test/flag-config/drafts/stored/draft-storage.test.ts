@@ -3,7 +3,6 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as Predicate from "effect/Predicate";
 import * as Ref from "effect/Ref";
 import * as Str from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
@@ -15,6 +14,7 @@ import {
   browserStorage,
   openStorage,
 } from "#test/flag-config/browser-storage.ts";
+import { warningsOf } from "#test/flag-config/stored-drafts.ts";
 import { browserAt, openApp } from "#test/setup/browser.ts";
 import { lena } from "#test/setup/kiosk.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
@@ -32,19 +32,8 @@ const { role } = HtmlLocator;
 const button = (name: string) => role("button", { name });
 const review = button("Review change");
 
-const isChange = Predicate.or(
-  Predicate.isTagged("SubscriptionStarted"),
-  Predicate.isTagged("SubscriptionStopped")
-);
-
 const isAsking = (app: Effect.Success<typeof openApp>) =>
-  Option.exists(
-    Arr.findLast(
-      app.root.log(),
-      (entry) => isChange(entry) && entry.name === "WarnBeforeLeaving"
-    ),
-    Predicate.isTagged("SubscriptionStarted")
-  );
+  Option.contains(Arr.last(warningsOf(app)), "SubscriptionStarted");
 
 const storedKeys = Effect.gen(function* () {
   const storage = yield* openStorage;

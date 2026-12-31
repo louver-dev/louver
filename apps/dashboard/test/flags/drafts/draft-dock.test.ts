@@ -18,6 +18,7 @@ import {
   withNewCheckout,
 } from "#test/setup/new-checkout.ts";
 import { currentDraft, flagSwitch } from "#test/setup/pages/flag-editor.ts";
+import { signOut } from "#test/setup/pages/signing-out.ts";
 
 const { role } = HtmlLocator;
 
@@ -183,9 +184,7 @@ layer(signedIn, { buildPerTest: true })("a draft of a deleted flag", (it) => {
         )
         .toExist();
 
-      yield* app.click(role("button", { name: "Lena Hofmann" }));
-
-      yield* app.click(role("menuitem", { name: "Sign out" }));
+      yield* signOut(app);
 
       yield* app.expect(role("alertdialog")).toBeAbsent();
     })

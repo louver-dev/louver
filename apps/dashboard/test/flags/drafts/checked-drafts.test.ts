@@ -1,6 +1,4 @@
 import { assert, layer } from "@effect/vitest";
-import { EntityKeySchema } from "@louver/contracts/key";
-import { NameSchema } from "@louver/contracts/text";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -11,32 +9,22 @@ import * as Locator from "effect/ui/testing/Locator";
 import * as TestHost from "effect/ui/testing/TestHost";
 
 import { browserStorage } from "#test/flag-config/browser-storage.ts";
-import { changeElsewhere, leaveFor } from "#test/setup/away.ts";
+import { leaveFor } from "#test/setup/away.ts";
 import { browserAt, comeBack, openApp, openTab } from "#test/setup/browser.ts";
-import { jonas, kiosk, lena } from "#test/setup/kiosk.ts";
+import { jonas, kiosk } from "#test/setup/kiosk.ts";
 import { ServerCalls, ServerMood } from "#test/setup/louver/server-mood.ts";
 import {
+  createCanary,
+  deleteEnvironment,
   deleteNewCheckout,
   flagPage,
   withNewCheckout,
 } from "#test/setup/new-checkout.ts";
 import { chooseAction } from "#test/setup/pages/environment-menu.ts";
 import { currentDraft, flagSwitch } from "#test/setup/pages/flag-editor.ts";
-import { asSomebodyElse } from "#test/setup/segment-config.ts";
+import { lossOfDrafts, signOut } from "#test/setup/pages/signing-out.ts";
 
 const { label, role } = HtmlLocator;
-
-const question = role("alertdialog", {
-  name: "Sign out with unsaved changes?",
-});
-
-const signOut = Effect.fnUntraced(function* (
-  app: Effect.Success<typeof openApp>
-) {
-  yield* app.click(role("button", { name: lena.name }));
-
-  yield* app.click(role("menuitem", { name: "Sign out" }));
-});
 
 const list = "/projects/kiosk/flags";
 const missing = role("heading", { name: "This environment does not exist" });
@@ -53,16 +41,12 @@ const openInNoEnvironment = Effect.gen(function* () {
   return app;
 });
 
-const canary = {
-  key: EntityKeySchema.make("canary"),
-  name: NameSchema.make("Canary"),
-  projectId: kiosk.id,
-};
+const returnLater = TestClock.adjust("10 minutes").pipe(
+  Effect.andThen(comeBack)
+);
 
 const openWithoutEnvironment = Effect.fnUntraced(function* (address: string) {
-  const { id: environmentId } = yield* asSomebodyElse((louver) =>
-    louver["environments.create"](canary)
-  );
+  const { id } = yield* createCanary;
 
   const app = yield* openApp;
 
@@ -72,9 +56,9 @@ const openWithoutEnvironment = Effect.fnUntraced(function* (address: string) {
 
   yield* leaveFor(address);
 
-  yield* changeElsewhere((louver) =>
-    louver["environments.delete"]({ environmentId, projectId: kiosk.id })
-  );
+  yield* deleteEnvironment(id);
+
+  yield* returnLater;
 
   return app;
 });
@@ -88,7 +72,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* signOut(app);
 
-        yield* app.expect(question).toBeAbsent();
+        yield* app.expect(lossOfDrafts).toBeAbsent();
       })
     );
 
@@ -100,7 +84,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* signOut(app);
 
-        yield* app.expect(question).toBeAbsent();
+        yield* app.expect(lossOfDrafts).toBeAbsent();
       })
     );
 
@@ -114,7 +98,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* signOut(app);
 
-        yield* app.expect(question).toBeAbsent();
+        yield* app.expect(lossOfDrafts).toBeAbsent();
       })
     );
 
@@ -147,7 +131,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* signOut(app);
 
-        yield* app.expect(question).toExist();
+        yield* app.expect(lossOfDrafts).toExist();
       })
     );
 
@@ -155,60 +139,56 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
       Effect.gen(function* () {
         const app = yield* openWithoutEnvironment(list);
 
-        yield* changeElsewhere((louver) =>
-          louver["environments.create"](canary)
-        );
+        yield* createCanary;
+
+        yield* returnLater;
 
         yield* signOut(app);
 
-        yield* app.expect(question).toExist();
+        yield* app.expect(lossOfDrafts).toExist();
       })
     );
   }
 );
+
+const openInNewEnvironment = Effect.gen(function* () {
+  yield* openApp;
+
+  yield* TestHost.settle;
+
+  yield* createCanary;
+
+  const app = yield* openTab(`${flagPage}?env=canary`);
+
+  yield* app.click(flagSwitch);
+
+  yield* TestHost.settle;
+
+  return app;
+});
 
 layer(Layer.mergeAll(browserAt(flagPage, withNewCheckout), browserStorage()), {
   buildPerTest: true,
 })("the drafts in an environment that only one of two tabs knows", (it) => {
   it.effect("are kept by both", () =>
     Effect.gen(function* () {
-      yield* openApp;
-
-      yield* TestHost.settle;
-
-      yield* asSomebodyElse((louver) => louver["environments.create"](canary));
-
-      const app = yield* openTab(`${flagPage}?env=canary`);
-
-      yield* app.click(flagSwitch);
-
-      yield* TestHost.settle;
+      const app = yield* openInNewEnvironment;
 
       yield* signOut(app);
 
-      yield* app.expect(question).toExist();
+      yield* app.expect(lossOfDrafts).toExist();
     })
   );
 
   it.effect("are kept when the other tab opens the settings", () =>
     Effect.gen(function* () {
-      yield* openApp;
-
-      yield* TestHost.settle;
-
-      yield* asSomebodyElse((louver) => louver["environments.create"](canary));
-
-      const app = yield* openTab(`${flagPage}?env=canary`);
-
-      yield* app.click(flagSwitch);
-
-      yield* TestHost.settle;
+      const app = yield* openInNewEnvironment;
 
       yield* leaveFor("/projects/kiosk/settings");
 
       yield* signOut(app);
 
-      yield* app.expect(question).toExist();
+      yield* app.expect(lossOfDrafts).toExist();
     })
   );
 });
@@ -239,7 +219,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* signOut(app);
 
-        yield* app.expect(question).toBeAbsent();
+        yield* app.expect(lossOfDrafts).toBeAbsent();
       })
     );
   }
@@ -268,7 +248,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* signOut(app);
 
-        yield* app.expect(question).toBeAbsent();
+        yield* app.expect(lossOfDrafts).toBeAbsent();
       })
     );
   }
@@ -358,11 +338,9 @@ layer(browserAt(staging, asAdmin), { buildPerTest: true })(
 
         yield* app.click(role("button", { name: "Leave project" }));
 
-        yield* app.click(role("button", { name: jonas.name }));
+        yield* signOut(app, jonas.name);
 
-        yield* app.click(role("menuitem", { name: "Sign out" }));
-
-        yield* app.expect(question).toBeAbsent();
+        yield* app.expect(lossOfDrafts).toBeAbsent();
       })
     );
   }

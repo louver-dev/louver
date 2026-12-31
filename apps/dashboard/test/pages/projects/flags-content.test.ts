@@ -20,6 +20,7 @@ import {
   flagPage,
   withNewCheckout,
 } from "#test/setup/new-checkout.ts";
+import { signOut } from "#test/setup/pages/signing-out.ts";
 import { english, german } from "#test/setup/translators.ts";
 
 const { role } = HtmlLocator;
@@ -208,9 +209,7 @@ layer(browserAt(flagPage, withNewCheckout))(
 
         yield* app.expect(checkout).toBeAbsent();
 
-        yield* app.click(role("button", { name: lena.name }));
-
-        yield* app.click(role("menuitem", { name: "Sign out" }));
+        yield* signOut(app);
 
         expect(loads.all()).toStrictEqual(["/sign-in"]);
       })

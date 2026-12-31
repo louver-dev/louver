@@ -1,8 +1,6 @@
 import { assert, layer } from "@effect/vitest";
-import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as Predicate from "effect/Predicate";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
@@ -14,23 +12,18 @@ import {
   copyDraft,
   storeDraft,
   storedDrafts,
+  warningsOf,
 } from "#test/flag-config/stored-drafts.ts";
 import { PageLoads, browserAt, openApp } from "#test/setup/browser.ts";
-import { lena } from "#test/setup/kiosk.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import { flagPage, withNewCheckout } from "#test/setup/new-checkout.ts";
 import { flagSwitch } from "#test/setup/pages/flag-editor.ts";
+import { loseDrafts, signOut } from "#test/setup/pages/signing-out.ts";
 
 const { role } = HtmlLocator;
 
 const button = (name: string) => role("button", { name });
 const review = button("Review change");
-const confirm = button("Sign out and lose drafts");
-
-const isChange = Predicate.or(
-  Predicate.isTagged("SubscriptionStarted"),
-  Predicate.isTagged("SubscriptionStopped")
-);
 
 const removeAnn = Effect.fnUntraced(function* (
   app: Effect.Success<typeof openApp>
@@ -40,12 +33,29 @@ const removeAnn = Effect.fnUntraced(function* (
   yield* app.click(button("Remove ann"));
 });
 
-const signOut = Effect.fnUntraced(function* (
+const openTwoTabs = Effect.gen(function* () {
+  const left = yield* openApp;
+  const right = yield* openApp;
+
+  yield* left.click(flagSwitch);
+
+  yield* right.expect(review).toExist();
+
+  return { left, right };
+});
+
+const signOutLate = Effect.fnUntraced(function* (
   app: Effect.Success<typeof openApp>
 ) {
-  yield* app.click(button(lena.name));
+  const mood = yield* ServerMood;
 
-  yield* app.click(role("menuitem", { name: "Sign out" }));
+  yield* signOut(app);
+
+  yield* Ref.set(mood, "late");
+
+  yield* app.click(loseDrafts);
+
+  yield* TestClock.adjust("1 second");
 });
 
 const finishSignOut = Effect.gen(function* () {
@@ -90,7 +100,7 @@ layer(atFlag, { buildPerTest: true })("a draft at the sign-out", (it) => {
 
       yield* signOut(app);
 
-      yield* app.click(confirm);
+      yield* app.click(loseDrafts);
 
       const afterSignOut = yield* storedDrafts;
 
@@ -115,7 +125,7 @@ layer(atFlag, { buildPerTest: true })("a draft at the sign-out", (it) => {
 
       const pagesAtRemovals = yield* watchRemovals;
 
-      yield* app.click(confirm);
+      yield* app.click(loseDrafts);
 
       const afterSignOut = yield* storedDrafts;
 
@@ -171,7 +181,7 @@ layer(atFlag, { buildPerTest: true })("a draft at the sign-out", (it) => {
 
       yield* signOut(app);
 
-      yield* app.click(confirm);
+      yield* app.click(loseDrafts);
 
       yield* finishSignOut;
 
@@ -183,13 +193,8 @@ layer(atFlag, { buildPerTest: true })("a draft at the sign-out", (it) => {
 
   it.effect("does not come back from a tab that still saves it", () =>
     Effect.gen(function* () {
-      const left = yield* openApp;
-      const right = yield* openApp;
+      const { left, right } = yield* openTwoTabs;
       const mood = yield* ServerMood;
-
-      yield* left.click(flagSwitch);
-
-      yield* right.expect(review).toExist();
 
       yield* left.click(review);
 
@@ -203,7 +208,7 @@ layer(atFlag, { buildPerTest: true })("a draft at the sign-out", (it) => {
 
       yield* signOut(right);
 
-      yield* right.click(confirm);
+      yield* right.click(loseDrafts);
 
       yield* TestClock.adjust("31 seconds");
 
@@ -231,7 +236,7 @@ layer(atFlag, { buildPerTest: true })("a draft at the sign-out", (it) => {
 
       yield* left.click(button("Sign out"));
 
-      yield* left.click(confirm);
+      yield* left.click(loseDrafts);
 
       yield* finishSignOut;
 
@@ -243,19 +248,14 @@ layer(atFlag, { buildPerTest: true })("a draft at the sign-out", (it) => {
 
   it.effect("goes away at the next try, as another tab has changed it", () =>
     Effect.gen(function* () {
-      const left = yield* openApp;
-      const right = yield* openApp;
+      const { left, right } = yield* openTwoTabs;
       const mood = yield* ServerMood;
-
-      yield* left.click(flagSwitch);
-
-      yield* right.expect(review).toExist();
 
       yield* signOut(left);
 
       yield* Ref.set(mood, "gone");
 
-      yield* left.click(confirm);
+      yield* left.click(loseDrafts);
 
       yield* Ref.set(mood, "well");
 
@@ -265,7 +265,7 @@ layer(atFlag, { buildPerTest: true })("a draft at the sign-out", (it) => {
 
       yield* TestClock.adjust("1 second");
 
-      yield* left.click(confirm);
+      yield* left.click(loseDrafts);
 
       yield* finishSignOut;
 
@@ -301,21 +301,9 @@ layer(atFlag, { buildPerTest: true })("a draft at the sign-out", (it) => {
 
   it.effect("stays when another tab changes it meanwhile", () =>
     Effect.gen(function* () {
-      const left = yield* openApp;
-      const right = yield* openApp;
-      const mood = yield* ServerMood;
+      const { left, right } = yield* openTwoTabs;
 
-      yield* left.click(flagSwitch);
-
-      yield* right.expect(review).toExist();
-
-      yield* signOut(left);
-
-      yield* Ref.set(mood, "late");
-
-      yield* left.click(confirm);
-
-      yield* TestClock.adjust("1 second");
+      yield* signOutLate(left);
 
       const givenUp = yield* storedDrafts;
 
@@ -335,21 +323,9 @@ layer(atFlag, { buildPerTest: true })("a draft at the sign-out", (it) => {
 
   it.effect("goes away when another tab changes it and undoes that", () =>
     Effect.gen(function* () {
-      const left = yield* openApp;
-      const right = yield* openApp;
-      const mood = yield* ServerMood;
+      const { left, right } = yield* openTwoTabs;
 
-      yield* left.click(flagSwitch);
-
-      yield* right.expect(review).toExist();
-
-      yield* signOut(left);
-
-      yield* Ref.set(mood, "late");
-
-      yield* left.click(confirm);
-
-      yield* TestClock.adjust("1 second");
+      yield* signOutLate(left);
 
       yield* removeAnn(right);
 
@@ -378,17 +354,12 @@ layer(inFullBrowser)("a draft that the browser cannot keep", (it) => {
 
       yield* signOut(app);
 
-      yield* app.click(confirm);
+      yield* app.click(loseDrafts);
 
-      const warnings = Arr.filter(
-        app.root.log(),
-        (entry) => isChange(entry) && entry.name === "WarnBeforeLeaving"
-      );
-
-      assert.deepStrictEqual(
-        Arr.map(warnings, ({ _tag }) => _tag),
-        ["SubscriptionStarted", "SubscriptionStopped"]
-      );
+      assert.deepStrictEqual(warningsOf(app), [
+        "SubscriptionStarted",
+        "SubscriptionStopped",
+      ]);
     })
   );
 });
@@ -409,7 +380,7 @@ layer(inAlmostFullBrowser)("an old draft in a full browser", (it) => {
 
       yield* signOut(app);
 
-      yield* app.click(confirm);
+      yield* app.click(loseDrafts);
 
       const afterSignOut = yield* storedDrafts;
 

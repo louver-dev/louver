@@ -3,14 +3,12 @@ import { mostPlaces } from "@louver/contracts/flag/list/existing";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Ref from "effect/Ref";
-import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as TestHost from "effect/ui/testing/TestHost";
 
 import { browserStorage } from "#test/flag-config/browser-storage.ts";
 import { copyDraft } from "#test/flag-config/stored-drafts.ts";
 import { leaveFor } from "#test/setup/away.ts";
 import { browserAt, openApp } from "#test/setup/browser.ts";
-import { lena } from "#test/setup/kiosk.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import type { Mood } from "#test/setup/louver/server-mood.ts";
 import {
@@ -19,12 +17,7 @@ import {
   withNewCheckout,
 } from "#test/setup/new-checkout.ts";
 import { flagSwitch } from "#test/setup/pages/flag-editor.ts";
-
-const { role } = HtmlLocator;
-
-const question = role("alertdialog", {
-  name: "Sign out with unsaved changes?",
-});
+import { lossOfDrafts, signOut } from "#test/setup/pages/signing-out.ts";
 
 const openWithMany = Effect.fnUntraced(function* (feeling: Mood) {
   const mood = yield* ServerMood;
@@ -44,14 +37,6 @@ const openWithMany = Effect.fnUntraced(function* (feeling: Mood) {
   return yield* Effect.tap(openApp, TestHost.settle);
 });
 
-const signOut = Effect.fnUntraced(function* (
-  app: Effect.Success<typeof openApp>
-) {
-  yield* app.click(role("button", { name: lena.name }));
-
-  yield* app.click(role("menuitem", { name: "Sign out" }));
-});
-
 layer(Layer.mergeAll(browserAt(flagPage, withNewCheckout), browserStorage()), {
   buildPerTest: true,
 })("the drafts of more gone flags than one question can have", (it) => {
@@ -65,7 +50,7 @@ layer(Layer.mergeAll(browserAt(flagPage, withNewCheckout), browserStorage()), {
 
       yield* signOut(app);
 
-      yield* app.expect(question).toBeAbsent();
+      yield* app.expect(lossOfDrafts).toBeAbsent();
     })
   );
 
@@ -75,7 +60,7 @@ layer(Layer.mergeAll(browserAt(flagPage, withNewCheckout), browserStorage()), {
 
       yield* signOut(app);
 
-      yield* app.expect(question).toExist();
+      yield* app.expect(lossOfDrafts).toExist();
     })
   );
 
@@ -85,7 +70,7 @@ layer(Layer.mergeAll(browserAt(flagPage, withNewCheckout), browserStorage()), {
 
       yield* signOut(app);
 
-      yield* app.expect(question).toExist();
+      yield* app.expect(lossOfDrafts).toExist();
     })
   );
 });

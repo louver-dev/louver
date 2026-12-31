@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { shopTest as test } from "#test/setup/shop.ts";
+import { escapeQuestion, shopTest as test } from "#test/setup/shop.ts";
 
 const email = "nora@kiosk.example";
 const passphrase = "correct horse battery";
@@ -101,13 +101,7 @@ test.describe("the users of an installation", () => {
 
     await page.getByRole("link", { name: "Users" }).click();
 
-    await menu.click();
-
-    await page.getByRole("menuitem", { name: "Remove" }).click();
-
-    await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
-
-    await page.keyboard.press("Escape");
+    await escapeQuestion(page, { item: "Remove", menu });
 
     await expect(menu).toBeFocused();
   });

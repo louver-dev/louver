@@ -5,11 +5,11 @@ import * as Router from "effect/ui/Router";
 
 import { AppRoute } from "#dashboard/routes.ts";
 import { PageLoads, browserAt, openApp } from "#test/setup/browser.ts";
-import { kiosk, lena } from "#test/setup/kiosk.ts";
+import { kiosk } from "#test/setup/kiosk.ts";
+import { signOut } from "#test/setup/pages/signing-out.ts";
 
 const link = (name: string) => HtmlLocator.role("link", { name });
 const heading = (name: string) => HtmlLocator.role("heading", { name });
-const account = HtmlLocator.role("button", { name: lena.name });
 const menu = HtmlLocator.role("button", { name: "Menu" });
 
 const params = { projectKey: kiosk.key };
@@ -72,9 +72,7 @@ layer(signedIn, { buildPerTest: true })("Shell", (it) => {
       const app = yield* openApp;
       const loads = yield* PageLoads;
 
-      yield* app.click(account);
-
-      yield* app.click(HtmlLocator.role("menuitem", { name: "Sign out" }));
+      yield* signOut(app);
 
       assert.deepStrictEqual(loads.all(), ["/sign-in"]);
     })
