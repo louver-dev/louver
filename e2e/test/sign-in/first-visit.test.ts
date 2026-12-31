@@ -7,7 +7,11 @@ import { test } from "#test/setup/app.ts";
 import { endSessionWhileOpening, enterPassword } from "#test/setup/shop.ts";
 
 const setUp = async (page: Page, setupCode: string) => {
-  await page.getByLabel("Code from the server log").fill(setupCode);
+  const code = page.getByLabel("Code from the server log");
+
+  await code.click();
+
+  await code.fill(setupCode);
 
   await page.getByLabel("Name").fill("Lena Hofmann");
 
