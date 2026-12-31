@@ -2,7 +2,7 @@ import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";
 
 /** The lists of a project that a page can keep current. */
-export const LiveListSchema = Schema.Literals(["flags", "segments"]);
+export const LiveListSchema = Schema.Literals(["segments"]);
 
 /** What of a project a page can follow: its lists, or only the version of the `project`, which changes with everything in it. */
 export const LivePartSchema = Schema.Literals([

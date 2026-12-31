@@ -1,4 +1,4 @@
-import { LiveFlagsSchema, hasAllItems } from "@louver/contracts/flag/live";
+import { LiveFlagsSchema } from "@louver/contracts/flag/live";
 import type { LiveSnapshotSchema } from "@louver/contracts/flag/live";
 import { ForgottenSchema } from "@louver/contracts/flag/live-parts";
 import type {
@@ -22,16 +22,8 @@ import { projectVersionReader } from "#server/watch/project-version.ts";
 import { watchChanges } from "#server/watch/watch-changes.ts";
 import { watchItems } from "#server/watch/watch-items.ts";
 
-import { FlagOverviews } from "./overviews.ts";
-
-const {
-  Changed,
-  ProjectChanged,
-  SegmentsChanged,
-  SegmentsSnapshot,
-  SignOfLife,
-  Snapshot,
-} = LiveFlagsSchema.cases;
+const { ProjectChanged, SegmentsChanged, SegmentsSnapshot, SignOfLife } =
+  LiveFlagsSchema.cases;
 
 type LiveEvent = typeof LiveFlagsSchema.Type;
 
@@ -52,7 +44,7 @@ const signsOfLife = Stream.tick("15 seconds").pipe(
   Stream.as(SignOfLife.make({}))
 );
 
-const onlyFlags: typeof LivePartsSchema.Type = [{ part: "flags" }];
+const hasAllItems = LiveFlagsSchema.guards.SegmentsSnapshot;
 
 /** Fails when the session of the caller is over. By default, the caller has no session that can end. */
 export const CallerSession = Context.Reference<
@@ -67,7 +59,7 @@ const requireAccess = (projectId: ProjectId) =>
 export class LiveFlags extends Context.Service<
   LiveFlags,
   {
-    /** Reads all flags or all segments of the project. `watch` can go on from the version. Checks the session and the role of the caller. */
+    /** Reads all segments of the project. `watch` can go on from the version. Checks the session and the role of the caller. */
     readonly snapshot: (project: {
       readonly part: typeof LiveListSchema.Type;
       readonly projectId: ProjectId;
@@ -76,9 +68,9 @@ export class LiveFlags extends Context.Service<
       ProjectNotFound | Unauthorized
     >;
 
-    /** Emits what is different in the given parts of the project since the versions that the caller knows, and then what changes. Without `parts`, it emits the flags. For a list without a version, it emits a snapshot first. Of the part `project`, it emits only the version, at the start and after each change. For a version that it does not remember, it emits `Forgotten` and nothing more of this part. Emits a `SignOfLife` every 15 seconds. Checks the session and the role of the caller before each element. Ends after 5 minutes. */
+    /** Emits what is different in the given parts of the project since the versions that the caller knows, and then what changes. For a list without a version, it emits a snapshot first. Of the part `project`, it emits only the version, at the start and after each change. For a version that it does not remember, it emits `Forgotten` and nothing more of this part. Emits a `SignOfLife` every 15 seconds. Checks the session and the role of the caller before each element. Ends after 5 minutes. */
     readonly watch: (project: {
-      readonly parts?: typeof LivePartsSchema.Type;
+      readonly parts: typeof LivePartsSchema.Type;
       readonly projectId: ProjectId;
     }) => Stream.Stream<
       LiveEvent | typeof ForgottenSchema.Type,
@@ -89,9 +81,6 @@ export class LiveFlags extends Context.Service<
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
-      const flags = yield* FlagOverviews;
-
-      const watchFlags = yield* watchItems(flags);
       const segments = yield* listedSegments;
       const watchSegments = yield* watchItems(segments);
 
@@ -101,14 +90,6 @@ export class LiveFlags extends Context.Service<
       });
 
       const events: EventsOf = {
-        flags: Fn.flow(
-          watchFlags,
-          Stream.map(({ deleted, isSnapshot, items, version }) =>
-            isSnapshot
-              ? Snapshot.make({ flags: items, version })
-              : Changed.make({ flags: items, deleted, version })
-          )
-        ),
         project: (projectId) =>
           Stream.map(watchVersion(projectId), (version) =>
             ProjectChanged.make({ version })
@@ -132,7 +113,7 @@ export class LiveFlags extends Context.Service<
             Effect.flatMap(Effect.fromOption),
             Effect.catchTag("NoSuchElementError", Effect.die)
           ),
-        watch: ({ parts = onlyFlags, projectId }) =>
+        watch: ({ parts, projectId }) =>
           Stream.fromIterable(parts).pipe(
             Stream.flatMap(
               ({ part, version }) =>
@@ -152,5 +133,5 @@ export class LiveFlags extends Context.Service<
           ),
       });
     })
-  ).pipe(Layer.provide([FlagOverviews.layer, SegmentOverviews.layer]));
+  ).pipe(Layer.provide(SegmentOverviews.layer));
 }

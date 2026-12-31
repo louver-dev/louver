@@ -16,15 +16,15 @@ import {
   followOn,
   lost,
   open,
-  openSegments,
+  openVersion,
   pageOf,
   pass,
   project,
   setVisible,
 } from "#test/setup/live-page.ts";
 import {
+  allSegments,
   recordingServer,
-  snapshots,
   unchanged,
 } from "#test/setup/louver/live-server.ts";
 
@@ -41,7 +41,7 @@ describe("what a page asks the server", () => {
 
       const loaded = yield* Ref.get(loads);
 
-      assert.deepStrictEqual(loaded, ["flags"]);
+      assert.deepStrictEqual(loaded, ["segments"]);
     }).pipe(
       Effect.provide(
         pageOf({ ...server, watch: () => Stream.make(signOfLife) })
@@ -49,7 +49,7 @@ describe("what a page asks the server", () => {
     );
   });
 
-  it.effect("tries again when the page already knows flags", () =>
+  it.effect("tries again when the page already knows segments", () =>
     Effect.gen(function* () {
       const attempts = yield* Ref.make(0);
 
@@ -64,7 +64,7 @@ describe("what a page asks the server", () => {
 
       const { fiber } = yield* start({
         ...project,
-        part: "flags",
+        part: "segments",
         version: "known",
       });
 
@@ -98,7 +98,7 @@ describe("what a page asks the server", () => {
             ),
         });
 
-        yield* start({ ...project, part: "flags", version: "known" });
+        yield* start({ ...project, part: "segments", version: "known" });
 
         yield* pass(0);
 
@@ -126,7 +126,7 @@ describe("what a page asks the server", () => {
     return Effect.gen(function* () {
       yield* open;
 
-      yield* openSegments;
+      yield* openVersion;
 
       yield* setVisible(false);
 
@@ -136,20 +136,24 @@ describe("what a page asks the server", () => {
 
       yield* pass(0);
 
-      const flags = { part: "flags" as const, version: "first flags" };
-      const segments = { part: "segments" as const, version: "no segments" };
+      const version = { part: "project" as const };
+
+      const segments = {
+        part: "segments" as const,
+        version: "first segments",
+      };
 
       const asked = yield* Ref.get(requests);
 
       assert.deepStrictEqual(asked, [
-        [flags],
-        [flags, segments],
-        [flags, segments],
+        [segments],
+        [segments, version],
+        [segments, { ...version, version: "first" }],
       ]);
 
       const loaded = yield* Ref.get(loads);
 
-      assert.deepStrictEqual(loaded, ["flags", "segments"]);
+      assert.deepStrictEqual(loaded, ["segments"]);
 
       const openConnections = yield* Ref.get(connected);
 
@@ -159,14 +163,14 @@ describe("what a page asks the server", () => {
 
   it.effect.each([
     {
-      asked: { version: "first flags" },
-      event: unchanged.flags,
-      versions: ["first flags", "first flags"],
+      asked: { version: "first segments" },
+      event: unchanged,
+      versions: ["first segments", "first segments"],
     },
     {
       asked: {},
-      event: snapshots.flags,
-      versions: ["first flags", "other flags"],
+      event: allSegments,
+      versions: ["first segments", "other segments"],
     },
   ])(
     "asks once for a part that two follow with $versions",
@@ -177,7 +181,7 @@ describe("what a page asks the server", () => {
 
         const followers = yield* Effect.forEach(
           versions,
-          (version) => start({ ...project, part: "flags", version }),
+          (version) => start({ ...project, part: "segments", version }),
           { concurrency: 1 }
         );
 
@@ -185,7 +189,7 @@ describe("what a page asks the server", () => {
 
         const all = yield* Ref.get(requests);
 
-        assert.deepStrictEqual(all, [[{ ...asked, part: "flags" }]]);
+        assert.deepStrictEqual(all, [[{ ...asked, part: "segments" }]]);
 
         const received = yield* Effect.forEach(
           followers,
@@ -196,32 +200,40 @@ describe("what a page asks the server", () => {
         assert.deepStrictEqual(received, [[event], [event]]);
       }).pipe(Effect.provide(TestQuery.layer()))
   );
+});
 
+describe("what a page no longer needs", () => {
   it.effect("asks for no list any more that nobody follows", () =>
     Effect.gen(function* () {
       const { connected, requests, server } = recordingServer();
-      const { start } = yield* followOn(server);
+      const { followVersion, start } = yield* followOn(server);
+      const segments = { part: "segments" as const, version: "first segments" };
+      const version = { part: "project" as const };
+      const { fiber } = yield* start({ ...project, ...segments });
 
-      const flags = { part: "flags" as const, version: "first flags" };
-      const segments = { part: "segments" as const, version: "no segments" };
-      const first = yield* start({ ...project, ...flags });
-      const second = yield* start({ ...project, ...segments });
+      const following = yield* followVersion(project.projectId).pipe(
+        Stream.runDrain,
+        Effect.forkScoped
+      );
 
       yield* pass(0);
 
-      yield* Fiber.interrupt(first.fiber);
+      yield* Fiber.interrupt(fiber);
 
       yield* pass("1 second");
 
       const asked = yield* Ref.get(requests);
 
-      assert.deepStrictEqual(asked, [[flags, segments], [segments]]);
+      assert.deepStrictEqual(asked, [
+        [segments, version],
+        [{ ...version, version: "first" }],
+      ]);
 
-      const openForSegments = yield* Ref.get(connected);
+      const openForVersion = yield* Ref.get(connected);
 
-      assert.strictEqual(openForSegments, 1);
+      assert.strictEqual(openForVersion, 1);
 
-      yield* Fiber.interrupt(second.fiber);
+      yield* Fiber.interrupt(following);
 
       yield* pass("1 second");
 
@@ -245,9 +257,12 @@ describe("what a page asks the server", () => {
               .pipe(Stream.interruptWhen(Effect.sleep("1 minute"))),
         });
 
-        const flags = { part: "flags" as const, version: "first flags" };
+        const segments = {
+          part: "segments" as const,
+          version: "first segments",
+        };
 
-        yield* start({ ...project, ...flags });
+        yield* start({ ...project, ...segments });
 
         const version = yield* followVersion(project.projectId).pipe(
           Stream.runDrain,
@@ -264,14 +279,14 @@ describe("what a page asks the server", () => {
 
         assert.deepStrictEqual(
           Arr.last(whileOpen),
-          Option.some([flags, { part: "project" as const }])
+          Option.some([segments, { part: "project" as const }])
         );
 
         yield* pass("1 minute");
 
         const reconnected = yield* Ref.get(requests);
 
-        assert.deepStrictEqual(Arr.last(reconnected), Option.some([flags]));
+        assert.deepStrictEqual(Arr.last(reconnected), Option.some([segments]));
       }).pipe(Effect.provide(TestQuery.layer()))
   );
 
@@ -280,12 +295,16 @@ describe("what a page asks the server", () => {
       const { connected, requests, server } = recordingServer();
       const { start } = yield* followOn(server);
 
-      const flags = { part: "flags" as const, version: "first flags" };
-      const left = yield* start({ ...flags, projectId: kiosk.id });
+      const segments = {
+        part: "segments" as const,
+        version: "first segments",
+      };
+
+      const left = yield* start({ ...segments, projectId: kiosk.id });
 
       yield* pass(0);
 
-      yield* start({ ...flags, projectId: bakery.id });
+      yield* start({ ...segments, projectId: bakery.id });
 
       yield* pass(0);
 

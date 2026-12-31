@@ -11,11 +11,12 @@ import * as Query from "effect/ui/Query";
 import * as TestQuery from "effect/ui/testing/TestQuery";
 import * as UiRpc from "effect/ui/UiRpc";
 
-import type { LiveEvent, LiveServer } from "#dashboard/api/live-server.ts";
+import type { LiveServer } from "#dashboard/api/live-server.ts";
 import { loadAndFollow } from "#dashboard/api/load-and-follow.ts";
 import { LiveClient } from "#dashboard/api/services/live-client.ts";
-import { WatchFlags } from "#dashboard/flags/queries/watch-flags.ts";
+import type { LiveNews } from "#dashboard/api/share-connections.ts";
 import { WatchSegments } from "#dashboard/projects/queries/watch-segments.ts";
+import { WatchVersion } from "#dashboard/projects/queries/watch-version.ts";
 
 import { kiosk } from "./kiosk.ts";
 
@@ -30,9 +31,9 @@ export const setVisible = (isVisible: boolean) =>
     visibility.set(isVisible);
   });
 
-/** A page that can follow the flags and the segments of a project. `setVisible` shows and hides it. */
+/** A page that can follow the segments and the version of a project. `setVisible` shows and hides it. */
 export const pageOf = (server: LiveServer<ProjectNotFound | Unauthorized>) =>
-  Layer.mergeAll(WatchFlags.layer, WatchSegments.layer).pipe(
+  Layer.mergeAll(WatchSegments.layer, WatchVersion.layer).pipe(
     Layer.provide(
       Layer.effect(LiveClient, loadAndFollow(server)).pipe(
         Layer.provide(Layer.succeed(Query.Visibility, visibility))
@@ -50,14 +51,14 @@ export const pass = (duration: Duration.Input) =>
 const watch = <A, E, R>(changes: Stream.Stream<A, E, R>) =>
   changes.pipe(Stream.runDrain, Effect.forkScoped, Effect.andThen(pass(0)));
 
-/** Opens the page with the flags. */
-export const open = watch(WatchFlags.changes(project));
-
-/** What the page with the flags shows now. */
-export const shownFlags = WatchFlags.peek(project);
-
 /** Opens the page with the segments. */
-export const openSegments = watch(WatchSegments.changes(project));
+export const open = watch(WatchSegments.changes(project));
+
+/** What the page with the segments shows now. */
+export const shownSegments = WatchSegments.peek(project);
+
+/** Opens a page that shows a version of the project. */
+export const openVersion = watch(WatchVersion.changes(project));
 
 /** Follows parts of projects on `server`, until the test ends or somebody interrupts the `fiber`. `setVisible` shows and hides the page. `received` has what arrived. */
 export const followOn = Effect.fnUntraced(function* (
@@ -72,7 +73,7 @@ export const followOn = Effect.fnUntraced(function* (
     start: Effect.fnUntraced(function* (
       followed: Parameters<typeof followList>[0]
     ) {
-      const received = yield* Ref.make(Arr.empty<LiveEvent>());
+      const received = yield* Ref.make(Arr.empty<LiveNews>());
 
       const fiber = yield* followList(followed).pipe(
         Stream.runForEach((event) => Ref.update(received, Arr.append(event))),

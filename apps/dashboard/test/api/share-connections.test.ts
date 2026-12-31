@@ -1,6 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
 import { LiveFlagsSchema } from "@louver/contracts/flag/live";
-import { flagOf } from "@louver/contracts/test-overview";
 import { Unauthorized } from "@louver/contracts/user/unauthorized";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -12,19 +11,19 @@ import type * as UiRpc from "effect/ui/UiRpc";
 
 import { liveItems } from "#dashboard/api/known-items.ts";
 import { shareConnections } from "#dashboard/api/share-connections.ts";
-import { WatchFlags } from "#dashboard/flags/queries/watch-flags.ts";
 import {
   lost,
   open,
   pageOf,
   pass,
-  project,
   setVisible,
+  shownSegments,
 } from "#test/setup/live-page.ts";
+import { listedSegment } from "#test/setup/louver/live-server.ts";
 
 const listOf = (number: number) =>
-  LiveFlagsSchema.cases.Snapshot.make({
-    flags: [flagOf(number)],
+  LiveFlagsSchema.cases.SegmentsSnapshot.make({
+    segments: [listedSegment(number)],
     version: `${number}`,
   });
 
@@ -56,7 +55,7 @@ const lostAfterOneSecond = Effect.sleep("1 second").pipe(
 
 const refused = Stream.fail(new Unauthorized());
 
-const shown = Effect.map(WatchFlags.peek(project), (result) => ({
+const shown = Effect.map(shownSegments, (result) => ({
   isFailure: AsyncResult.isFailure(result),
   isReconnecting: result.waiting,
   names: Arr.map(
@@ -72,7 +71,7 @@ const showing = (name: string, isReconnecting = false) => ({
 });
 
 describe(shareConnections, () => {
-  it.effect("keeps the last flags while the connection is lost", () =>
+  it.effect("keeps the last segments while the connection is lost", () =>
     Effect.gen(function* () {
       yield* open;
 
@@ -80,13 +79,13 @@ describe(shareConnections, () => {
 
       const whileLost = yield* shown;
 
-      assert.deepStrictEqual(whileLost, showing("Flag 1", true));
+      assert.deepStrictEqual(whileLost, showing("Segment 1", true));
 
       yield* pass("1200 millis");
 
       const afterReconnect = yield* shown;
 
-      assert.deepStrictEqual(afterReconnect, showing("Flag 2"));
+      assert.deepStrictEqual(afterReconnect, showing("Segment 2"));
     }).pipe(Effect.provide(serverWith(lostAfterOneSecond)))
   );
 
@@ -99,13 +98,13 @@ describe(shareConnections, () => {
 
       const beforeReconnect = yield* shown;
 
-      assert.deepStrictEqual(beforeReconnect, showing("Flag 1"));
+      assert.deepStrictEqual(beforeReconnect, showing("Segment 1"));
 
       yield* pass("1 second");
 
       const afterReconnect = yield* shown;
 
-      assert.deepStrictEqual(afterReconnect, showing("Flag 2"));
+      assert.deepStrictEqual(afterReconnect, showing("Segment 2"));
     }).pipe(Effect.provide(serverWith(stream)))
   );
 
@@ -131,7 +130,7 @@ describe(shareConnections, () => {
 
       const whileHidden = yield* shown;
 
-      assert.deepStrictEqual(whileHidden, showing("Flag 1"));
+      assert.deepStrictEqual(whileHidden, showing("Segment 1"));
 
       yield* setVisible(true);
 
@@ -139,7 +138,7 @@ describe(shareConnections, () => {
 
       const visibleAgain = yield* shown;
 
-      assert.deepStrictEqual(visibleAgain, showing("Flag 2"));
+      assert.deepStrictEqual(visibleAgain, showing("Segment 2"));
     }).pipe(Effect.provide(serverWith(Stream.never)))
   );
 

@@ -3,13 +3,13 @@ import { LivePartsSchema } from "@louver/contracts/flag/live-parts";
 import * as Schema from "effect/Schema";
 
 describe("the parts to watch", () => {
-  const flags = { part: "flags" } as const;
+  const project = { part: "project" } as const;
   const segments = { part: "segments" } as const;
 
   it.each([
-    { isValid: true, parts: [flags, segments] },
-    { isValid: false, parts: [flags, segments, flags] },
-    { isValid: false, parts: [flags, { ...flags, version: "1" }] },
+    { isValid: true, parts: [project, segments] },
+    { isValid: false, parts: [project, segments, project] },
+    { isValid: false, parts: [segments, { ...segments, version: "1" }] },
   ])("have each part at most once: $parts", ({ isValid, parts }) => {
     expect(Schema.is(LivePartsSchema)(parts)).toBe(isValid);
   });

@@ -6,7 +6,7 @@ export interface Known<Item> {
   readonly version?: string | undefined;
 }
 
-/** What a live query has loaded, such as the flags of a project. */
+/** What a live query has loaded, such as the segments of a project. */
 export const liveItems = <Item, E>(
   result: AsyncResult.AsyncResult<Known<Item>, E>
 ) => AsyncResult.map(result, ({ items }) => items);

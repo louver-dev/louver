@@ -219,7 +219,7 @@ withLayer(Image.layer, {
         });
 
         const events = yield* Stream.toQueue(
-          live("live.watch", { projectId }),
+          live("live.watch", { parts: [{ part: "project" }], projectId }),
           { capacity: "unbounded" }
         );
 

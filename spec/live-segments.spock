@@ -1,10 +1,10 @@
-// A page watches the flags of a project. The server reads all flags again after a change,
+// A page watches the segments of a project. The server reads all segments again after a change,
 // once for all pages, and sends each page only what differs from what it sent that page
 // before. The page puts these differences together. A page that is slow skips reads. A page
 // that connects says what it knows, from the HTML or from the connection before. If the server
-// still remembers this, it goes on from there. If not, it starts again with all flags. A page
+// still remembers this, it goes on from there. If not, it starts again with all segments. A page
 // loads them with a call that ends after them, and then connects with what it knows.
-type Flag;
+type Segment;
 
 const READS_REGULARLY: Bool;
 const READS_ONE_AT_A_TIME: Bool;
@@ -12,44 +12,50 @@ const COUNTS_ONLY_WHAT_IT_SENT: Bool;
 const GOES_ON_FROM_WHAT_THE_PAGE_KNOWS: Bool;
 const LAST: Nat;
 
-// The revision of a flag. 0 says that there is no such flag.
-type Flags = Map<Flag, Nat>;
+// The revision of a segment. 0 says that there is no such segment.
+type Segments = Map<Segment, Nat>;
 
 type Change =
     | Same
     | Now(Nat)
 
 type Element =
-    | Snapshot(Flags)
-    | Changed(Map<Flag, Change>)
+    | Snapshot(Segments)
+    | Changed(Map<Segment, Change>)
 
 struct State {
-    // The committed flags. The id of a deleted flag is never used again.
-    rows: Flags,
-    deleted: Map<Flag, Bool>,
+    // The committed segments. The id of a deleted segment is never used again.
+    rows: Segments,
+    deleted: Map<Segment, Bool>,
     // The signal of a commit has not arrived yet.
     announced: Bool,
     // The server has to read.
     outdated: Bool,
-    reading: Option<Flags>,
+    reading: Option<Segments>,
     // A read that a newer one has overtaken.
-    overtaken: Option<Flags>,
-    latest: Option<Flags>,
+    overtaken: Option<Segments>,
+    latest: Option<Segments>,
     connected: Bool,
     // The page did not get the latest read yet.
     unsent: Bool,
     // What the page knows, if everything arrived that the server sent.
-    sent: Option<Flags>,
+    sent: Option<Segments>,
     on_the_way: Option<Element>,
     // What the page put together.
-    known: Flags,
-    // The page knew this flag and heard that it is deleted.
-    gone: Map<Flag, Bool>,
+    known: Segments,
+    // The page knew this segment and heard that it is deleted.
+    gone: Map<Segment, Bool>,
 }
 
-fn difference(before: Flags, after: Flags) -> Element {
+fn difference(before: Segments, after: Segments) -> Element {
     Changed(
-        {flag -> if before[flag] == after[flag] { Same } else { Now(after[flag]) } for flag: Flag}
+        {
+            segment -> if before[segment] == after[segment] {
+                Same
+            } else {
+                Now(after[segment])
+            } for segment: Segment
+        }
     )
 }
 
@@ -60,18 +66,20 @@ fn changed(revision: Nat, change: Change) -> Nat {
     }
 }
 
-fn put_together(known: Flags, element: Element) -> Flags {
+fn put_together(known: Segments, element: Element) -> Segments {
     match element {
-        Snapshot(flags) => ({flag -> flags[flag] for flag: Flag}),
-        Changed(changes) => ({flag -> changed(known[flag], changes[flag]) for flag: Flag}),
+        Snapshot(segments) => ({segment -> segments[segment] for segment: Segment}),
+        Changed(changes) => (
+            {segment -> changed(known[segment], changes[segment]) for segment: Segment}
+        ),
     }
 }
 
 impl State {
     action init() -> State {
         State {
-            rows: {flag -> 0 for flag: Flag},
-            deleted: {flag -> false for flag: Flag},
+            rows: {segment -> 0 for segment: Segment},
+            deleted: {segment -> false for segment: Segment},
             announced: false,
             outdated: true,
             reading: None,
@@ -81,27 +89,27 @@ impl State {
             unsent: false,
             sent: None,
             on_the_way: None,
-            known: {flag -> 0 for flag: Flag},
-            gone: {flag -> false for flag: Flag},
+            known: {segment -> 0 for segment: Segment},
+            gone: {segment -> false for segment: Segment},
         }
     }
 
     // `change_signal` shows why the signal comes after the commit.
-    action save(self, flag: Flag) -> State {
-        require !self.deleted[flag];
+    action save(self, segment: Segment) -> State {
+        require !self.deleted[segment];
         Self {
             ..self,
-            rows: self.rows.update(flag, self.rows[flag] + 1),
+            rows: self.rows.update(segment, self.rows[segment] + 1),
             announced: true,
         }
     }
 
-    action delete(self, flag: Flag) -> State {
-        require self.rows[flag] > 0;
+    action delete(self, segment: Segment) -> State {
+        require self.rows[segment] > 0;
         Self {
             ..self,
-            rows: self.rows.update(flag, 0),
-            deleted: self.deleted.update(flag, true),
+            rows: self.rows.update(segment, 0),
+            deleted: self.deleted.update(segment, true),
             announced: true,
         }
     }
@@ -136,25 +144,25 @@ impl State {
     }
 
     action finish_read(self) -> State {
-        require let Some(flags) = self.reading;
+        require let Some(segments) = self.reading;
         Self {
-            ..self.show(flags),
+            ..self.show(segments),
             reading: None,
         }
     }
 
     action finish_overtaken(self) -> State {
-        require let Some(flags) = self.overtaken;
+        require let Some(segments) = self.overtaken;
         Self {
-            ..self.show(flags),
+            ..self.show(segments),
             overtaken: None,
         }
     }
 
-    fn show(self, flags: Flags) -> State {
+    fn show(self, segments: Segments) -> State {
         Self {
             ..self,
-            latest: Some(flags),
+            latest: Some(segments),
             unsent: self.connected,
             sent:
                 if self.unsent && self.sent != None && !COUNTS_ONLY_WHAT_IT_SENT {
@@ -194,17 +202,17 @@ impl State {
 
     action send(self) -> State {
         require self.on_the_way == None;
-        require let Some(flags) = self.latest;
+        require let Some(segments) = self.latest;
         require self.unsent;
         Self {
             ..self,
             unsent: false,
-            sent: Some(flags),
+            sent: Some(segments),
             on_the_way:
                 Some(
                     match self.sent {
-                        None => Snapshot(flags),
-                        Some(before) => difference(before, flags),
+                        None => Snapshot(segments),
+                        Some(before) => difference(before, segments),
                     },
                 ),
         }
@@ -219,15 +227,17 @@ impl State {
             known: known,
             gone:
                 {
-                    flag -> self.gone[flag]
-                    || self.deleted[flag] && self.known[flag] > 0 && known[flag] == 0 for flag: Flag
+                    segment -> self.gone[segment]
+                    || self.deleted[segment]
+                    && self.known[segment] > 0
+                    && known[segment] == 0 for segment: Segment
                 },
         }
     }
 
     action next(self) -> State {
         any {
-            any flag: Flag { self.save(flag), self.delete(flag), },
+            any segment: Segment { self.save(segment), self.delete(segment), },
             self.hear(),
             self.lose_signal(),
             self.start_read(),
@@ -254,9 +264,9 @@ impl State {
         self.nothing_is_on_the_way() ==> self.known == self.rows
     }
 
-    fn deleted_flags_stay_away(self) -> Bool {
-        all flag: Flag {
-            self.gone[flag] ==> self.known[flag] == 0
+    fn deleted_segments_stay_away(self) -> Bool {
+        all segment: Segment {
+            self.gone[segment] ==> self.known[segment] == 0
         }
     }
 
@@ -268,7 +278,7 @@ impl State {
         !self.announced
         && !self.outdated
         ==> match self.reading {
-            Some(flags) => flags == self.rows,
+            Some(segments) => segments == self.rows,
             None => self.latest == Some(self.rows),
         }
     }
@@ -288,30 +298,30 @@ impl State {
         self.unsent ==> self.connected
     }
 
-    fn reads_every_flag(self) -> Bool {
-        all flag: Flag {
+    fn reads_every_segment(self) -> Bool {
+        all segment: Segment {
             (
                 match self.reading {
-                    Some(flags) => flag in flags.keys(),
+                    Some(segments) => segment in segments.keys(),
                     None => true,
                 }
             )
             && (
                 match self.latest {
-                    Some(flags) => flag in flags.keys(),
+                    Some(segments) => segment in segments.keys(),
                     None => true,
                 }
             )
             && (
                 match self.sent {
-                    Some(flags) => flag in flags.keys(),
+                    Some(segments) => segment in segments.keys(),
                     None => true,
                 }
             )
             && (
                 match self.on_the_way {
-                    Some(Snapshot(flags)) => flag in flags.keys(),
-                    Some(Changed(changes)) => flag in changes.keys(),
+                    Some(Snapshot(segments)) => segment in segments.keys(),
+                    Some(Changed(changes)) => segment in changes.keys(),
                     None => true,
                 }
             )
@@ -319,13 +329,13 @@ impl State {
     }
 
     fn is_small(self) -> Bool {
-        all flag: Flag {
-            self.rows[flag] <= LAST
+        all segment: Segment {
+            self.rows[segment] <= LAST
         }
     }
 }
 
-// Proved for any number of flags and changes.
+// Proved for any number of segments and changes.
 model any_number {
     const READS_REGULARLY = true;
     const READS_ONE_AT_A_TIME = true;
@@ -342,17 +352,17 @@ model any_number {
         State::sent_the_latest,
         State::page_knows_what_was_sent,
         State::sends_only_to_a_page,
-        State::reads_every_flag,
+        State::reads_every_segment,
     ];
 }
 
 model live {
     ..any_number;
-    type Flag = {checkout, search};
+    type Segment = {testers, partners};
     const LAST = 2;
     invariants = [
         State::page_equals_database,
-        State::deleted_flags_stay_away,
+        State::deleted_segments_stay_away,
     ];
     constraints = [State::is_small];
     hidden = [
@@ -362,7 +372,7 @@ model live {
         State::finish_read,
         State::send,
     ];
-    symmetry = [Flag];
+    symmetry = [Segment];
 }
 
 model waits_for_signals {
@@ -375,9 +385,9 @@ model waits_for_signals {
 model reads_overtake {
     ..live;
     const READS_ONE_AT_A_TIME = false;
-    invariants = [State::deleted_flags_stay_away];
+    invariants = [State::deleted_segments_stay_away];
     inductive = [];
-    expect = invariant(State::deleted_flags_stay_away);
+    expect = invariant(State::deleted_segments_stay_away);
 }
 
 model counts_skipped_reads {

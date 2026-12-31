@@ -1,8 +1,12 @@
 import { assert, describe, expect, it } from "@effect/vitest";
-import { LiveFlagsSchema, applyLiveEvent } from "@louver/contracts/flag/live";
-import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
-import { FlagIdSchema, ProjectIdSchema } from "@louver/contracts/id";
+import {
+  LiveFlagsSchema,
+  applySegmentsEvent,
+} from "@louver/contracts/flag/live";
+import { ProjectIdSchema } from "@louver/contracts/id";
 import { EntityKeySchema } from "@louver/contracts/key";
+import { SegmentIdSchema } from "@louver/contracts/segment/id";
+import { ListedSegmentSchema } from "@louver/contracts/segment/listed";
 import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
@@ -15,41 +19,33 @@ import * as Str from "effect/String";
 
 import { send } from "#test/setup/send.ts";
 
-const { Changed, SignOfLife, Snapshot } = LiveFlagsSchema.cases;
+const { SegmentsChanged, SegmentsSnapshot } = LiveFlagsSchema.cases;
 
-const flagOf = (number: number, name = `Flag ${number}`) =>
-  FlagOverviewSchema.make({
-    clientSide: false,
+const segmentOf = (number: number, name = `Segment ${number}`) =>
+  ListedSegmentSchema.make({
     createdAt: DateTime.toDateUtc(DateTime.makeUnsafe("2026-01-01T00:00:00Z")),
-    defaultVariants: { off: "off", on: "on" },
     description: DescriptionSchema.make(""),
     environments: [],
-    id: FlagIdSchema.make(`019c0000-0000-7000-8000-00000000000${number}`),
-    key: EntityKeySchema.make(`flag-${number}`),
-    maintainerId: null,
+    id: SegmentIdSchema.make(`019c0000-0000-7000-8000-00000000000${number}`),
+    key: EntityKeySchema.make(`segment-${number}`),
     name: NameSchema.make(name),
     projectId: ProjectIdSchema.make("019c0000-0000-7000-8000-000000000000"),
     revision: 1,
-    tags: [],
-    variants: [
-      { id: "on", value: true },
-      { id: "off", value: false },
-    ],
   });
 
-const first = flagOf(1);
-const second = flagOf(2);
-const renamed = flagOf(1, "New name");
+const first = segmentOf(1);
+const second = segmentOf(2);
+const renamed = segmentOf(1, "New name");
 
 const NamesSchema = Schema.Record(
   Schema.Literals(["1", "2", "3", "4"]),
-  Schema.Literals(["", "Checkout", "Search"])
+  Schema.Literals(["", "Partners", "Testers"])
 );
 
-const flagsNamed = (names: typeof NamesSchema.Type) =>
+const segmentsNamed = (names: typeof NamesSchema.Type) =>
   Arr.map(
     Arr.filter(Record.toEntries(names), ([, name]) => Str.isNonEmpty(name)),
-    ([number, name]) => flagOf(Number(number), name)
+    ([number, name]) => segmentOf(Number(number), name)
   );
 
 const byId = Order.mapInput(
@@ -58,21 +54,26 @@ const byId = Order.mapInput(
 );
 
 describe("a live event", () => {
-  it("changes nothing if it is only a sign of life", () => {
+  it("changes nothing if nothing is different", () => {
     const known = [first];
 
-    expect(applyLiveEvent(known, SignOfLife.make({}))).toBe(known);
+    expect(
+      applySegmentsEvent(
+        known,
+        SegmentsChanged.make({ deleted: [], segments: [], version: "1" })
+      )
+    ).toBe(known);
   });
 
-  it("forgets everything before a snapshot, but keeps equal flags the same objects", () => {
-    const flags = applyLiveEvent(
+  it("forgets everything before a snapshot, but keeps equal segments the same objects", () => {
+    const shown = applySegmentsEvent(
       [first, second],
-      Snapshot.make({ flags: [renamed, flagOf(2)], version: "2" })
+      SegmentsSnapshot.make({ segments: [renamed, segmentOf(2)], version: "2" })
     );
 
-    expect(flags).toStrictEqual([renamed, second]);
+    expect(shown).toStrictEqual([renamed, second]);
 
-    expect(flags[1]).toBe(second);
+    expect(shown[1]).toBe(second);
   });
 
   it.effect.prop(
@@ -80,22 +81,25 @@ describe("a live event", () => {
     { after: NamesSchema, before: NamesSchema },
     ({ after, before }) =>
       Effect.sync(() => {
-        const known = flagsNamed(before);
-        const wanted = flagsNamed(after);
+        const known = segmentsNamed(before);
+        const wanted = segmentsNamed(after);
 
-        const event = Changed.make({
+        const event = SegmentsChanged.make({
           deleted: Arr.map(
             Arr.filter(
               known,
-              ({ id }) => !Arr.some(wanted, (flag) => flag.id === id)
+              ({ id }) => !Arr.some(wanted, (segment) => segment.id === id)
             ),
             ({ id }) => id
           ),
-          flags: Arr.filter(wanted, (flag) => !Arr.contains(known, flag)),
+          segments: Arr.filter(
+            wanted,
+            (segment) => !Arr.contains(known, segment)
+          ),
           version: "2",
         });
 
-        expect(Arr.sort(applyLiveEvent(known, event), byId)).toStrictEqual(
+        expect(Arr.sort(applySegmentsEvent(known, event), byId)).toStrictEqual(
           wanted
         );
       })

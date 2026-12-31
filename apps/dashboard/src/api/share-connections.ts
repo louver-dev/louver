@@ -63,11 +63,9 @@ const tellEach = <E, B>(
   );
 
 const partOf = {
-  Changed: "flags",
   ProjectChanged: "project",
   SegmentsChanged: "segments",
   SegmentsSnapshot: "segments",
-  Snapshot: "flags",
 } satisfies Record<LiveNews["_tag"], Question["part"]>;
 
 export const isForgotten = Schema.is(ForgottenSchema);
