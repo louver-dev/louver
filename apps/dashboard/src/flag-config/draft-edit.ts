@@ -6,10 +6,11 @@ import * as Option from "effect/Option";
 
 import { editable, finish } from "#dashboard/flag-config/editable/config.ts";
 import type { EditableConfig } from "#dashboard/flag-config/editable/config.ts";
+import { typeAfterSave } from "#dashboard/flag-config/editable/serve-edit.ts";
 
 import { editConfig, fieldOf } from "./config-edit.ts";
 import type { ConfigEdit, EditedFlagSchema } from "./config-edit.ts";
-import { changesIn, draftOf } from "./draft.ts";
+import { changesIn, draftOf, isOutdated } from "./draft.ts";
 import type { Draft } from "./draft.ts";
 import { rebase } from "./rebase.ts";
 
@@ -76,19 +77,62 @@ export const undoDraft = (draft: Draft) =>
     Option.getOrElse(() => draft)
   );
 
+const typedAfterSave = (
+  config: EditableConfig,
+  saved: (typeof CurrentConfigSchema.Type)["config"]
+) =>
+  ({
+    ...config,
+    fallthrough: typeAfterSave(config.fallthrough, saved.fallthrough),
+    rules: Arr.map(config.rules, (rule) =>
+      Arr.findFirst(saved.rules, ({ id }) => id === rule.id).pipe(
+        Option.match({
+          onNone: () => rule,
+          onSome: ({ serve }) => ({
+            ...rule,
+            serve: typeAfterSave(rule.serve, serve),
+          }),
+        })
+      )
+    ),
+  }) satisfies EditableConfig;
+
+/** Goes on with a draft after the server saved an earlier state of it as `result`. */
+export const keepAfterSave = (
+  draft: Draft,
+  result: typeof CurrentConfigSchema.Type
+) => {
+  if (!isOutdated(draft, result)) {
+    return draft;
+  }
+
+  const next = {
+    ...draft,
+    base: result,
+    config: typedAfterSave(draft.config, result.config),
+    field: Option.none(),
+    past: [],
+  } satisfies Draft;
+
+  return changesIn(next).isChanged ? next : draftOf(result);
+};
+
 const putOnTopOf = Fn.memoize((draft: Draft) =>
   Fn.memoize(
     (current: typeof CurrentConfigSchema.Type) =>
       ({
         ...draftOf(current),
         firstVariant: draft.firstVariant,
-        config: rebaseInOrder(
-          {
-            base: draft.base.config,
-            mine: draft.config,
-            theirs: current.config,
-          },
-          draft.firstVariant
+        config: typedAfterSave(
+          rebaseInOrder(
+            {
+              base: draft.base.config,
+              mine: draft.config,
+              theirs: current.config,
+            },
+            draft.firstVariant
+          ),
+          current.config
         ),
       }) satisfies Draft
   )
