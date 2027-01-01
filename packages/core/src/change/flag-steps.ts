@@ -51,12 +51,14 @@ export const withValue = (flag: SavedFlag, value: Json) => {
   return { flag: { ...flag, variants: [...flag.variants, { id, value }] }, id };
 };
 
-/** What everyone else gets while some users get `value`: `false` instead of `true`, and the default value of the flag instead of any other value. */
+/** What everyone else gets while some users get `value`: `false` instead of `true`, and the default value of the flag instead of any other value. If the flag does not accept `false`, it is the default value too, unless that is `true`. */
 export const otherValue = <Value>(
   flag: FlagDefinition<Value>,
   value: Value
 ) => {
-  if (value === true) {
+  const isOnOrOff = flag.default === true || flag.parse(false) === false;
+
+  if (value === true && isOnOrOff) {
     return false;
   }
 

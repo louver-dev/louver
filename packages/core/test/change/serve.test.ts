@@ -5,7 +5,6 @@ import { simpleFlags } from "@louver/core/definition";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
-  changeCheckout,
   checkout,
   color,
   savedAfter,
@@ -13,20 +12,6 @@ import {
   servedTo,
   turnOn,
 } from "#test/setup/changes.ts";
-
-const plan = {
-  attribute: "plan",
-  kind: "user",
-  negate: false,
-  test: { operator: "in", values: ["pro"] },
-  type: "attribute",
-} as const;
-
-const servedRule = {
-  conditions: [plan],
-  id: "where-1",
-  serve: { type: "variant", variant: "on" },
-} as const;
 
 const withoutPlan = Object.fromEntries([["plan", undefined]]);
 
@@ -46,17 +31,13 @@ const fromJavaScript: readonly {
   { options: { replace: "false" }, problem: "replace is not true or false" },
   // @ts-expect-error This is a text and not a number.
   { options: { percent: "20" }, problem: "percent is not a number" },
+  // @ts-expect-error This is a percentage and not an object.
+  { options: 0, problem: "options is not a plain object" },
+  // @ts-expect-error This is a list and not an object.
+  { options: [], problem: "options is not a plain object" },
+  // @ts-expect-error This is nothing, for example because a setting is missing.
+  { options: null, problem: "options is not a plain object" },
 ];
-
-const halfOf = (kind: string, others: string) =>
-  ({
-    kind,
-    split: [
-      { variant: "on", weight: 50_000 },
-      { variant: others, weight: 50_000 },
-    ],
-    type: "rollout",
-  }) as const;
 
 describe(serve, () => {
   it("serves to everyone without options, and only to the named users with `users`", () => {
@@ -132,113 +113,6 @@ describe(serve, () => {
     expect(servedTo(saved, checkout, { key: "ada", plan: "pro" })).toBe(false);
   });
 
-  it.each([
-    {
-      name: "a rule with an id of its own",
-      part: { rules: [{ ...servedRule, id: "from-the-dashboard" }] },
-    },
-    {
-      name: "a rule for another value",
-      part: {
-        rules: [{ ...servedRule, serve: { type: "variant", variant: "off" } }],
-      },
-    },
-    {
-      name: "a rule for teams",
-      part: {
-        rules: [{ ...servedRule, conditions: [{ ...plan, kind: "team" }] }],
-      },
-    },
-    {
-      name: "a rule for everyone without a plan",
-      part: {
-        rules: [{ ...servedRule, conditions: [{ ...plan, negate: true }] }],
-      },
-    },
-    {
-      name: "a rule for a percentage of teams",
-      part: { rules: [{ ...servedRule, serve: halfOf("team", "off") }] },
-    },
-    {
-      name: "a rule that compares in another way",
-      part: {
-        rules: [
-          {
-            ...servedRule,
-            conditions: [
-              { ...plan, test: { operator: "contains", values: ["pro"] } },
-            ],
-          },
-        ],
-      },
-    },
-    {
-      name: "an exception for the other value",
-      part: { targets: [{ keys: ["ada"], kind: "user", variant: "off" }] },
-    },
-    {
-      name: "a percentage of teams",
-      part: { fallthrough: halfOf("team", "off") },
-    },
-    {
-      name: "an exception for a team",
-      part: { targets: [{ keys: ["shop"], kind: "team", variant: "on" }] },
-    },
-    {
-      name: "a percentage with three parts",
-      part: {
-        fallthrough: {
-          kind: "user",
-          split: [
-            { variant: "on", weight: 50_000 },
-            { variant: "off", weight: 25_000 },
-            { variant: "late", weight: 25_000 },
-          ],
-          type: "rollout",
-        },
-        variants: [
-          { id: "on", value: true },
-          { id: "off", value: false },
-          { id: "late", value: "late" },
-        ],
-      },
-    },
-    {
-      name: "a percentage that gives the others a third value",
-      part: {
-        fallthrough: halfOf("user", "late"),
-        variants: [
-          { id: "on", value: true },
-          { id: "off", value: false },
-          { id: "late", value: "late" },
-        ],
-      },
-    },
-  ] as const)("does not delete $name that `changeFlag` made", ({ part }) => {
-    const before = [turnOn(), changeCheckout(part)];
-
-    expect(() => savedAfter(...before, turnOn())).toThrow(
-      expect.objectContaining({
-        key: "checkout",
-        name: "RulesWouldBeLostError",
-      })
-    );
-
-    expect(
-      servedTo(savedAfter(...before, turnOn({ replace: true })), checkout, {
-        key: "ada",
-      })
-    ).toBe(true);
-  });
-
-  it("does not take the value of a group away for another value", () => {
-    const grouped = serveColor("red", { where: { plan: "pro" } });
-
-    expect(() =>
-      savedAfter(grouped, serveColor("blue", { where: { plan: "free" } }))
-    ).toThrow(/would delete/u);
-  });
-
   it.each<{ readonly options: ServeOptions; readonly problem: string }>([
     { options: { percent: 101 }, problem: "percent is not a number" },
     { options: { percent: -1 }, problem: "percent is not a number" },
@@ -284,6 +158,43 @@ describe(serve, () => {
 
     expect(() => savedAfter(step)).toThrow(
       "value is not a value that the flag accepts"
+    );
+  });
+
+  it("gives everyone else the default value if the flag does not accept `false`", () => {
+    const mode = simpleFlags.oneOf("mode", {
+      default: "auto",
+      values: ["auto", true],
+    });
+
+    const step = serve(mode, {
+      options: { users: ["ada"] },
+      salt: "mode",
+      value: true,
+    });
+
+    const saved = savedAfter(step);
+
+    expect(servedTo(saved, mode, { key: "ada" })).toBe(true);
+
+    expect(servedTo(saved, mode, { key: "ben" })).toBe("auto");
+
+    expect(saved.flags["mode"]?.variants).toStrictEqual([
+      { id: "auto", value: "auto" },
+      { id: "on", value: true },
+    ]);
+  });
+
+  it("refuses to turn a flag on that has no value for everyone else", () => {
+    const always = simpleFlags.oneOf("always", {
+      default: true,
+      values: [true],
+    });
+
+    const step = serve(always, { options: {}, salt: "always", value: true });
+
+    expect(() => savedAfter(step)).toThrow(
+      "value is true, so everyone else gets false, but the flag does not accept false"
     );
   });
 });

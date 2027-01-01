@@ -44,14 +44,14 @@ export interface VisibleFlags extends Omit<SavedFlags, "sdkKeys"> {
 export interface Editor<
   Described extends Descriptions | undefined = undefined,
 > {
-  /** Turns a flag on for everyone, for a part of the users, for a group, or for single users. Each call says completely who gets `true`, and replaces the call before it. Everyone else gets `false`. Creates the flag if it does not exist. Fails with a `RulesWouldBeLostError` from `@louver/js/errors` if the flag has rules that `changeFlag` made, or rules and exceptions for another value. */
+  /** Turns a flag on for everyone, for a part of the users, for a group, or for single users. Each call says completely who gets `true`, and replaces the call before it. Everyone else gets `false`. Creates the flag if it does not exist. Fails with a `RulesWouldBeLostError` from `@louver/js/errors` if the flag has rules that only `changeFlag` can make, or rules and exceptions for another value. */
   readonly turnOn: (
     flag: FlagDefinition<boolean>,
     options?: ServeOptions<WhereFor<Described>>
   ) => Promise<void>;
   /** Turns a flag off. Everyone gets its value for "off": what `turnOn` or `serve` gave to everyone else. The rules stay, but the next `turnOn` or `serve` replaces them. */
   readonly turnOff: (flag: FlagDefinition<unknown>) => Promise<void>;
-  /** Like `turnOn`, for a flag with other values. Everyone else gets the default value of the flag. Fails with a `RulesWouldBeLostError` from `@louver/js/errors` if the flag has rules that `changeFlag` made, or rules and exceptions for another value. */
+  /** Like `turnOn`, for a flag with other values. Everyone else gets the default value of the flag, or `false` if you serve `true` and the flag accepts `false`. Fails with a `RulesWouldBeLostError` from `@louver/js/errors` if the flag has rules that only `changeFlag` can make, or rules and exceptions for another value. */
   readonly serve: <Value>(
     flag: FlagDefinition<Value>,
     value: NoInfer<Value>,
