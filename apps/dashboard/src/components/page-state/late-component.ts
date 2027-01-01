@@ -3,7 +3,16 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as ManagedRuntime from "effect/ManagedRuntime";
 import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
 import * as Component from "effect/ui/Component";
+
+const isLeaving = Effect.sync(() =>
+  document.documentElement.matches("[data-leaving]")
+);
+
+const waitWhileLeaving = Effect.suspend(() =>
+  Stream.fromEventListener(document, "louver:stay").pipe(Stream.runHead)
+).pipe(Effect.when(isLeaving));
 
 class CodeNotLoaded extends Schema.TaggedError<
   CodeNotLoaded,
@@ -31,6 +40,8 @@ export const loadLateCode: Effect.Effect<void> = Effect.suspend(() => {
 /**
  * A component whose code loads when a page first shows it. `name` is its export from the module.
  * On the first visit, the HTML links to the code of every such component that the page shows.
+ * Firefox and Safari cancel code that still loads as soon as a person leaves the page. The
+ * component then waits, and only fails if the person stays after all.
  */
 export const lateComponent = <
   K extends string,
@@ -44,6 +55,7 @@ export const lateComponent = <
       catch: (cause) => new CodeNotLoaded({ cause }),
       try: load,
     }).pipe(
+      Effect.tapError(() => waitWhileLeaving),
       Effect.map((module) => module[name]),
       runtime.runPromise
     )

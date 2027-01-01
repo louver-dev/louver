@@ -6,17 +6,22 @@ import { shopTest } from "./shop.ts";
 /** The code of the page with the flags. */
 export const flagsCode = "**/assets/flags-*.js";
 
-/** Holds the `files` with code back, until the caller calls the result. */
+const sendCode = async (route: Route) => {
+  await route.continue();
+};
+
+/** Holds the `files` with code back, until the caller calls the result. Then each file gets its `answer`. */
 export const holdCode = async (
   page: Pick<Page, "route">,
-  files = "**/assets/*.js"
+  files = "**/assets/*.js",
+  answer = sendCode
 ) => {
   const code = Promise.withResolvers<undefined>();
 
   await page.route(files, async (route) => {
     await code.promise;
 
-    await route.continue();
+    await answer(route);
   });
 
   return () => {
@@ -37,6 +42,19 @@ export const failAfterLeaving = async (
       `,
       contentType: "text/javascript",
     });
+  });
+};
+
+/** Remembers in the tab whether a page says that it cannot load, also after the next page is there. */
+export const watchForProblem = async (page: Pick<Page, "addInitScript">) => {
+  await page.addInitScript(() => {
+    new MutationObserver(() => {
+      for (const { textContent } of document.querySelectorAll("h1, h2")) {
+        if (textContent === "This page cannot load") {
+          sessionStorage.setItem("problem", location.pathname);
+        }
+      }
+    }).observe(document, { childList: true, subtree: true });
   });
 };
 

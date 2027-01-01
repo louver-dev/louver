@@ -35,17 +35,22 @@
     <script>
       {
         const button = 'button[type="button"]:not([aria-disabled="true"])';
+        const root = document.documentElement;
         let hasStarted = false;
         let held;
+        let leaving;
         let pressed;
 
         const showBroken = () => {
+          const page = document.querySelector(`.broken[lang="${root.lang}"]`);
+
           hasStarted = true;
 
-          const { lang } = document.documentElement;
-          const { content } = document.querySelector(`.broken[lang="${lang}"]`);
+          if (!page) {
+            return;
+          }
 
-          document.body.replaceChildren(content);
+          document.body.replaceChildren(page.content);
 
           const heading = document.querySelector("h1");
 
@@ -53,11 +58,44 @@
           heading.focus();
         };
 
+        const stay = () => {
+          root.removeAttribute("data-leaving");
+          document.dispatchEvent(new Event("louver:stay"));
+        };
+
+        const onLeave = ({ destination, navigationType }) => {
+          if (destination?.sameDocument) {
+            if (navigationType === "push") {
+              stay();
+            }
+          } else {
+            root.setAttribute("data-leaving", "");
+            clearTimeout(leaving);
+            leaving = setTimeout(stay, 30_000);
+          }
+        };
+
+        const whenStaying = (run) => {
+          if (root.matches("[data-leaving]")) {
+            document.addEventListener("louver:stay", run, { once: true });
+          } else {
+            run();
+          }
+        };
+
+        const onPageShow = ({ persisted }) => {
+          if (persisted && hasStarted) {
+            stay();
+          } else if (persisted) {
+            location.reload();
+          }
+        };
+
         const onError = ({ filename = "", target }) => {
           const isOwn = target.type === "module" || filename.startsWith(origin);
 
-          if (isOwn && !hasStarted) {
-            showBroken();
+          if (isOwn) {
+            whenStaying(() => hasStarted || showBroken());
           }
         };
 
@@ -104,7 +142,10 @@
           addEventListener(type, hold, true);
         }
 
-        addEventListener("louver:broken", showBroken, { once: true });
+        addEventListener("beforeunload", onLeave);
+        globalThis.navigation?.addEventListener("navigate", onLeave);
+        addEventListener("pageshow", onPageShow);
+        addEventListener("louver:broken", () => whenStaying(showBroken));
         addEventListener("louver:ready", () => (hasStarted = true));
         addEventListener("error", onError, true);
       }
