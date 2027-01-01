@@ -3,7 +3,11 @@ import { own } from "#core/own.ts";
 
 import type { Ruleset } from "./ruleset.ts";
 
-/** The next version of a ruleset. With `removed`, `flags` and `segments` have only what is new or changed since the version before. Without it, they have everything. */
+/**
+ * The next version of a ruleset. With `removed`, `flags` and `segments` have only what is new or changed since the version before. Without it, they have everything.
+ *
+ * A service can be older than the server that sends the update. It ignores fields that it does not know, so a new field must never change the value that a user gets. Whatever changes it needs a new `type`, or a new `operator` of a test. An older service refuses that and keeps its last values. For example, a rollout that starts later is a new `type` of `serve`, and not a rollout with a start time. A part without a `type`, such as a rule, can get one: an older service refuses it there too.
+ */
 export interface RulesetUpdate extends Ruleset {
   readonly removed?: {
     readonly flags: readonly string[];

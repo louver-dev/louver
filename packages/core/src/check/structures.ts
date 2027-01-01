@@ -61,8 +61,14 @@ export const object: <Value>(fields: {
 
     const known = Object.entries<Check<unknown>>(fields);
 
+    const unknown = [...values.keys()].filter(
+      (name) => !Object.hasOwn(fields, name)
+    );
+
     const isKnown =
-      [...values.keys()].every((name) => Object.hasOwn(fields, name)) ||
+      (place.allowsUnknownFields === true
+        ? !unknown.includes("type")
+        : unknown.length === 0) ||
       refuse(
         place,
         `has a property that is not one of ${known.map(([name]) => name).join(", ")}`
