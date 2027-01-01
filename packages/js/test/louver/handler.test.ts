@@ -246,6 +246,26 @@ describe("an SDK key", () => {
     expect(Object.keys(sdkKeys)).toHaveLength(2);
   });
 
+  it("is created before the next call deletes the old one", async () => {
+    const { changes, database } = createMemory();
+    const people = createLouver({ database }).as(admin);
+
+    await people.createSdkKey({ kind: "client", name: "Old" });
+
+    const { sdkKeys } = await people.read();
+
+    await Promise.all([
+      people.createSdkKey({ kind: "client", name: "New" }),
+      people.deleteSdkKey(Object.keys(sdkKeys).join("")),
+    ]);
+
+    expect(changes.flatMap(({ changed }) => changed)).toMatchObject([
+      { how: "added" },
+      { how: "added" },
+      { how: "deleted" },
+    ]);
+  });
+
   it("is deleted without an error if `save` stored that and returned `false`", async () => {
     const { database, saved } = createMemory();
     const answers = [true, false];

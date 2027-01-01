@@ -100,7 +100,7 @@ export interface Louver<
    *
    * If your app has a path before that, such as `/api`, the `url` of the clients has it too.
    *
-   * Each client keeps one connection open and gets changes at once, or after `refreshSeconds` if another process made them. It needs no cookie, and it accepts every origin. The context of a client can have up to 64 KiB. Everybody can send requests to it, so limit them like other public addresses of your app.
+   * Each client keeps one connection open and gets changes at once, or after `refreshSeconds` if another process made them. It needs no cookie, and it accepts every origin. A request can have up to 64 KiB, with the context and the SDK key. Everybody can send requests to it, so limit them like other public addresses of your app.
    */
   readonly handler: (request: Request) => Promise<Response>;
   /** Loads the flags now. Call it when another process says that it changed them, if 5 seconds are too long. If that fails, `onError` gets the error, and the flags keep their last values. */

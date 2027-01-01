@@ -49,7 +49,7 @@ interface Attempt {
 /**
  * Changes the flags in the database of an app. One change of a process waits for the one before it.
  *
- * @returns Makes a change, and repeats it on newer flags while other processes are faster. It returns the flags after the change.
+ * @returns Makes a change, or the one that a function returns when it is its turn, and repeats it on newer flags while other processes are faster. It returns the flags after the change.
  */
 export const changeDatabase = <Loaded>({
   database,
@@ -179,7 +179,7 @@ export const changeDatabase = <Loaded>({
     await waitForTurn(earlier, call);
   };
 
-  return async (step: Step, person: Person) => {
+  return async (step: Step | (() => Promise<Step>), person: Person) => {
     const earlier = hasEnded(last);
 
     calls += 1;
@@ -189,9 +189,11 @@ export const changeDatabase = <Loaded>({
     const runNext = async () => {
       await waitForTurn(earlier, call);
 
+      const ready = "next" in step ? step : await step();
+
       const saved = await loadSaved();
 
-      return await run(step, person, {
+      return await run(ready, person, {
         saved,
         highest: saved.version,
         round: 0,

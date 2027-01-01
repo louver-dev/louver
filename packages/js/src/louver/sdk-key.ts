@@ -42,21 +42,24 @@ export const hashOf = async (secret: string) => {
 /**
  * Creates an SDK key.
  *
- * @returns The secret, which nobody can read later, and what to save.
+ * @returns The secret, which nobody can read later, and a function that returns what to save.
  */
-export const newSdkKey = async ({
+export const newSdkKey = ({
   kind,
   name,
 }: Pick<SavedSdkKey, "kind" | "name">) => {
   const secret = `louver_${kind}_${randomText()}`;
 
-  const saved = {
-    createdAt: new Date().toISOString(),
-    hash: await hashOf(secret),
-    lastCharacters: secret.slice(shownFrom),
-    kind,
-    name,
-  } satisfies SavedSdkKey;
-
-  return { id: crypto.randomUUID(), saved, secret };
+  return {
+    secret,
+    id: crypto.randomUUID(),
+    toSave: async () =>
+      ({
+        createdAt: new Date().toISOString(),
+        hash: await hashOf(secret),
+        lastCharacters: secret.slice(shownFrom),
+        kind,
+        name,
+      }) satisfies SavedSdkKey,
+  };
 };

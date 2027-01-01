@@ -77,6 +77,8 @@ const readBody = async ({ body }: Pick<Request, "body">) => {
     text += decoder.decode(part, { stream: true });
   }
 
+  text += decoder.decode();
+
   return { text, isTooLong: bytes > longestBody };
 };
 

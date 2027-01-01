@@ -114,12 +114,12 @@ const newSalt = () => crypto.randomUUID();
 /**
  * Turns the calls of a person into steps.
  *
- * @param change - Makes a change for this person, and returns the flags after it.
+ * @param change - Makes a change for this person, and returns the flags after it. It takes a function for a step that needs time.
  * @param loadSaved - Loads the saved flags.
  * @returns What the person can do.
  */
 export const editorOf = (
-  change: (step: Step) => Promise<SavedFlags>,
+  change: (step: Step | (() => Promise<Step>)) => Promise<SavedFlags>,
   loadSaved: () => Promise<SavedFlags>
 ) =>
   ({
@@ -130,9 +130,9 @@ export const editorOf = (
       await change(changeSegment(key, edit));
     },
     createSdkKey: async (key) => {
-      const { id, saved, secret } = await newSdkKey(key);
+      const { id, secret, toSave } = newSdkKey(key);
 
-      await change(addSdkKey(id, saved));
+      await change(async () => addSdkKey(id, await toSave()));
 
       return secret;
     },

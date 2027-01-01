@@ -173,6 +173,19 @@ describe("a request that fails", () => {
     { init: { body: "{}", method: "POST" }, path: "flags", status: 400 },
     { init: { method: "POST" }, path: "flags", status: 400 },
     {
+      init: {
+        body: new Uint8Array([
+          ...new TextEncoder().encode(
+            `{"context":{},"sdkKey":"${unknownKey}"}`
+          ),
+          0xc3,
+        ]),
+        method: "POST",
+      },
+      path: "flags",
+      status: 400,
+    },
+    {
       init: { body: " ".repeat(65_537), method: "POST" },
       path: "flags",
       status: 413,

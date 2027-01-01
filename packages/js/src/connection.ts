@@ -19,7 +19,7 @@ export class RefusedError extends Error {
 }
 
 const refusals = new Map([
-  [tooLong, "Louver rejected the context because it is too long"],
+  [tooLong, "The request is too long. Shorten the context"],
   [
     badRequest,
     'Louver rejected the context. Each kind needs a key, for example { user: { key: "u1" } }',
