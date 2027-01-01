@@ -1,7 +1,8 @@
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { openLive, shopTest as test } from "#test/setup/shop.ts";
+import { visit } from "#test/setup/late-code.ts";
+import { shopTest as test } from "#test/setup/shop.ts";
 
 const list = "/projects/kiosk/flags";
 const flagsThatAreOff = `${list}?state=off`;
@@ -14,7 +15,7 @@ test.describe("the list of flags", () => {
     page,
     shop: _shop,
   }) => {
-    await openLive(page, list);
+    await visit(page, list);
 
     await page.keyboard.press("/");
 

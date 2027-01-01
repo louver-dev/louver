@@ -75,6 +75,18 @@ export const markStart = async (page: Pick<Page, "addInitScript">) => {
 
 const hasStarted = () => document.documentElement.matches(".started");
 
+/** Opens the `address`, and waits until the code of the page works. A key that a test presses before that gets lost. */
+export const visit = async (
+  page: Pick<Page, "addInitScript" | "goto" | "waitForFunction">,
+  address: string
+) => {
+  await markStart(page);
+
+  await page.goto(address);
+
+  await page.waitForFunction(hasStarted);
+};
+
 /** Loads the page again, and waits until its code works. Back does not give the focus before that. */
 export const reload = async (
   page: Pick<Page, "addInitScript" | "reload" | "waitForFunction">

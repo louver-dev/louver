@@ -17,8 +17,6 @@ export interface Shop {
   readonly retry: Locator;
 }
 
-const live = "**/louver/live/";
-
 /** The address of all calls but the live ones. `callOf` says which call a request makes. */
 export const calls = "**/louver/rpc/";
 
@@ -105,18 +103,6 @@ const signIn = async (
     data: { email: owner.email, password: Redacted.value(password) },
     headers: { origin: address },
   });
-};
-
-/** Opens a page with flags, and waits until its code works: it asks for live events then. */
-export const openLive = async (
-  page: Pick<Page, "goto" | "waitForRequest">,
-  address: string
-) => {
-  const isAlive = page.waitForRequest(live);
-
-  await page.goto(address);
-
-  await isAlive;
 };
 
 /** A test with a `shop`: the owner is signed in and sees the settings of the project Kiosk. The `colleague` is a page in another browser, where the owner is signed in too. `moreFlags` makes the project bigger. */

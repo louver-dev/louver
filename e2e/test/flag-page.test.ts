@@ -3,7 +3,8 @@ import type { Page } from "@playwright/test";
 import * as Str from "effect/String";
 
 import { enterNewName } from "#test/setup/environments.ts";
-import { enterPassword, openLive, shopTest as test } from "#test/setup/shop.ts";
+import { visit } from "#test/setup/late-code.ts";
+import { enterPassword, shopTest as test } from "#test/setup/shop.ts";
 
 type Tab = Pick<Page, "getByRole" | "getByText">;
 
@@ -116,7 +117,7 @@ test.describe("the page of a flag", () => {
       return link;
     };
 
-    await openLive(page, "/projects/kiosk/flags");
+    await visit(page, "/projects/kiosk/flags");
 
     await expect(await press("Staging")).toBeFocused();
 
