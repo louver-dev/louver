@@ -82,7 +82,7 @@ layer(browserAt(url, { isSignedIn: true }))("a new SDK key", (it) => {
 
       yield* app.expect(secret).toHaveValue(`louver_server_${secretEnd}`);
 
-      yield* app.expect(Locator.text(/^Flags\.layerRemote\(/u)).toExist();
+      yield* app.expect(Locator.text(/^createLouver\(/u)).toExist();
     })
   );
 });
