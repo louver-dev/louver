@@ -7,10 +7,11 @@ export const isStorable = Schema.makeFilter<string>(
     "NUL characters and broken Unicode are not allowed"
 );
 
+/** A text that is not empty and that every database can store. */
+export const StoredTextSchema = Schema.NonEmptyString.check(isStorable);
+
 /** A name that Louver has stored. For input, use `NewNameSchema`. */
-export const NameSchema = Schema.NonEmptyString.check(isStorable).pipe(
-  Schema.brand("Name")
-);
+export const NameSchema = StoredTextSchema.pipe(Schema.brand("Name"));
 
 export type Name = typeof NameSchema.Type;
 
