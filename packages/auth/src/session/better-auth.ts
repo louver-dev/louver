@@ -11,6 +11,7 @@ import * as Effect from "effect/Effect";
 import * as FiberSet from "effect/FiberSet";
 import * as Predicate from "effect/Predicate";
 import * as Redacted from "effect/Redacted";
+import * as Str from "effect/String";
 
 import { AuthSecret } from "#auth/auth-secret.ts";
 import type { AuthTables } from "#auth/auth-tables.ts";
@@ -43,6 +44,11 @@ const logLevels = {
   info: "Info",
   warn: "Warn",
 } as const;
+
+const withoutInput = Str.replace(
+  /^(?<problem>Invalid \w+): .*$/su,
+  "$<problem>"
+);
 
 /** Better Auth with the database and the logs of Louver. */
 export const betterAuthFor = Effect.fnUntraced(function* ({
@@ -140,8 +146,10 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
       level: "error",
       log: (level, message, ...details) => {
         Effect.logWithLevel(logLevels[level])(
-          message,
-          ...Arr.flatMap(details, (detail) =>
+          Predicate.isString(message)
+            ? withoutInput(message)
+            : "Better Auth failed",
+          ...Arr.flatMap(Arr.prepend(details, message), (detail) =>
             Predicate.isError(detail) ? [Cause.die(detail)] : []
           )
         ).pipe(inRequest, run);

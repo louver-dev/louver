@@ -4,12 +4,12 @@ import { dashboardRoutes } from "@louver/dashboard/routes";
 import * as Effect from "effect/Effect";
 import * as HttpServer from "effect/http/HttpServer";
 import * as Layer from "effect/Layer";
-import { routerLayer } from "evlog/effect";
 
 import { RequireAppOrigin } from "#worker/http/app-origin.ts";
 import { Compression } from "#worker/http/compression.ts";
 import { Health } from "#worker/http/health.ts";
 import { McpRoutes } from "#worker/http/mcp.ts";
+import { RequestLog } from "#worker/http/request-log.ts";
 import { RpcRoutes } from "#worker/rpc/routes.ts";
 
 import { Env } from "./env.ts";
@@ -31,4 +31,4 @@ export const Installation = Layer.mergeAll(
   RpcRoutes,
   Dashboard,
   sdkApiLayer
-).pipe(Layer.provide(routerLayer()), Layer.provide(HttpServer.layerServices));
+).pipe(Layer.provide(RequestLog), Layer.provide(HttpServer.layerServices));

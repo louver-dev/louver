@@ -95,7 +95,7 @@ it.layer(Layer.merge(NodeHttpClient.layerUndici, NodeServices.layer))(
 
         assert.deepStrictEqual(entries, [
           {
-            path: "/louver/rpc/",
+            path: "/louver/rpc",
             rpcs: [{ name: "setup.run", outcome: "success" }],
             status: HttpStatus.fromLiteral("Ok"),
           },
@@ -104,7 +104,7 @@ it.layer(Layer.merge(NodeHttpClient.layerUndici, NodeServices.layer))(
             status: HttpStatus.fromLiteral("Ok"),
           },
           {
-            path: "/louver/rpc/",
+            path: "/louver/rpc",
             rpcs: [{ name: "projects.create", outcome: "success" }],
             status: HttpStatus.fromLiteral("Ok"),
           },
