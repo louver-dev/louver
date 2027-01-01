@@ -11,7 +11,7 @@ import {
   ProjectIdSchema,
 } from "#contracts/id.ts";
 import { EntityKeySchema } from "#contracts/key.ts";
-import { DescriptionSchema, NameSchema } from "#contracts/text.ts";
+import { DescriptionSchema, NameSchema } from "#contracts/text/text.ts";
 import { UserIdSchema } from "#contracts/user/user.ts";
 
 /** The time when everything in Kiosk was created. */

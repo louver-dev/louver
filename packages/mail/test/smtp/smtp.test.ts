@@ -1,5 +1,6 @@
 import { assert, it } from "@effect/vitest";
 import { Mailer } from "@louver/mail/mailer";
+import type { Mail } from "@louver/mail/mailer";
 import * as Smtp from "@louver/mail/smtp";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -7,6 +8,7 @@ import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Queue from "effect/Queue";
 import * as Redacted from "effect/Redacted";
+import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
 
@@ -14,6 +16,7 @@ import { scriptedServer } from "#test/setup/scripted-server.ts";
 
 const mail = {
   html: "Hello",
+  sender: "Louver",
   subject: "Hello",
   text: "Hello",
   to: "ada@authentic-relay.com",
@@ -23,10 +26,11 @@ const plain = "smtp://louver:my-password@mail.example.com?tls=off";
 
 const sendOver = (
   connect: Parameters<typeof Smtp.layer>[0]["connect"],
-  url = plain
+  url = plain,
+  changes: Partial<Mail> = {}
 ) =>
   Mailer.pipe(
-    Effect.flatMap(({ send }) => send(mail)),
+    Effect.flatMap(({ send }) => send({ ...mail, ...changes })),
     Effect.provide(
       Smtp.layer({
         connect,
@@ -83,11 +87,13 @@ it.effect.each([
       [command]: Effect.succeed(answer),
     });
 
-    const { isFinal, reason } = yield* Effect.flip(sendOver(connect));
+    const failure = yield* Effect.flip(sendOver(connect));
 
-    assert.isTrue(isFinal);
+    assert.isTrue(failure.isFinal);
 
-    assert.notInclude(reason, "authentic-relay");
+    assert.strictEqual(failure.answer, answer);
+
+    assert.notInclude(failure.reason, "authentic-relay");
   })
 );
 
@@ -168,4 +174,39 @@ it.effect("closes the connection to a server that never answers", () =>
 
     assert.include(reason, "did not answer in 5 minutes");
   })
+);
+
+it.effect.prop(
+  "no name of an installation changes the head of a mail",
+  { name: Schema.NonEmptyString },
+  ({ name }) =>
+    Effect.gen(function* () {
+      const { connect, content } = yield* scriptedServer();
+
+      yield* sendOver(connect, plain, {
+        sender: name,
+        subject: `Your invitation to ${name}`,
+      });
+
+      const lines = yield* Queue.clear(content);
+      const head = Arr.takeWhile(lines, Str.isNonEmpty);
+
+      const fields = Arr.filter(head, (line) => !/^\s/u.test(line));
+
+      assert.deepStrictEqual(
+        Arr.map(fields, (line) => Str.split(":")(line)[0]),
+        [
+          "Auto-Submitted",
+          "From",
+          "To",
+          "Subject",
+          "Message-ID",
+          "Date",
+          "MIME-Version",
+          "Content-Type",
+        ]
+      );
+
+      assert.include(Arr.join(head, "\n"), "louver@example.com");
+    }).pipe(Effect.scoped)
 );

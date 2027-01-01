@@ -20,10 +20,13 @@ import * as Struct from "effect/Struct";
 import { jonas, lena, mira, tom } from "#test/setup/kiosk.ts";
 import type { HandlersOf } from "#test/setup/louver/calls.ts";
 
+import { startMails } from "./mails.ts";
+import type { MailsStart } from "./mails.ts";
+
 /** The token of every link for a password. */
 export const linkToken = "token-of-the-link";
 
-export interface PeopleStart {
+export interface PeopleStart extends MailsStart {
   /** Everyone before somebody else changed the users. The first list still shows it. */
   readonly before?: readonly (typeof UserSchema.Type)[];
   /** Who has not set a password yet. */
@@ -32,19 +35,18 @@ export interface PeopleStart {
   readonly outsider?: UserId;
   /** Everyone who can sign in. */
   readonly people?: readonly (typeof UserSchema.Type)[];
-  /** Whether Louver sends invitations by mail. */
-  readonly sendsMails?: boolean;
   /** Who is signed in. */
   readonly user?: typeof UserSchema.Type;
 }
 
 const everyone = [jonas, lena, mira, tom];
 
-/** Everyone who can sign in. `names` has their names, and `signedIn` gives the user of a request, or fails without a session. */
+/** Everyone who can sign in, and the mails to them. `names` has their names, and `signedIn` gives the user of a request, or fails without a session. */
 export const startPeople = Effect.fnUntraced(function* (
   {
     before,
     invited,
+    mailProblem,
     people = everyone,
     sendsMails = false,
     user = lena,
@@ -218,12 +220,14 @@ export const startPeople = Effect.fnUntraced(function* (
       Effect.orDie
     );
 
+  const mails = yield* startMails({ mailProblem, sendsMails });
+
   return {
-    handlers,
     sendsMails,
     setTwoFactor,
     signedIn,
     everybody: listed,
+    handlers: { ...mails, ...handlers },
     names: all.pipe(
       Ref.get,
       Effect.map(Arr.map(({ id, name }) => [id, name] as const)),

@@ -20,7 +20,7 @@ const fixedStyles = [
 ];
 
 /**
- * Lets a page load only the files of this origin, run only the scripts with `nonce`, and have only
+ * Lets a page load only the files of this origin and pictures that are in the page itself, run only the scripts with `nonce`, and have only
  * the style attributes that Effect UI gives to the router, to closed menus and to rows that a person
  * can move. They are the same on every page, so nothing that a user writes changes the headers.
  * Without a `nonce`, a page runs no script.
@@ -46,7 +46,7 @@ export const securityHeaders = Effect.gen(function* () {
       "style-src 'self'",
       `style-src-attr 'unsafe-hashes' ${Arr.join(hashes, " ")}`,
       "font-src 'self'",
-      "img-src 'self'",
+      "img-src 'self' data:",
       "connect-src 'self'",
       "form-action 'self'",
       "frame-ancestors 'none'",

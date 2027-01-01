@@ -2,7 +2,7 @@ import * as Order from "effect/Order";
 import * as Schema from "effect/Schema";
 
 import { EnvironmentIdSchema, FlagIdSchema } from "#contracts/id.ts";
-import { isStorable } from "#contracts/text.ts";
+import { isStorable } from "#contracts/text/text.ts";
 
 import { AuditSubjectSchema } from "./event.ts";
 import type { AuditRecordSchema } from "./event.ts";

@@ -20,6 +20,9 @@ export const auditLogTextsEn = {
         readOnly: "{{person}} allowed an assistant only to read.",
       },
     },
+    mailBrand: {
+      saved: "{{person}} changed the name or the logo in the mails.",
+    },
     project: {
       created: "{{person}} created <theProject/>.",
       deleted: "{{person}} deleted <theProject/>.",
@@ -237,6 +240,7 @@ export const auditLogTextsEn = {
     assistant: "Assistants",
     environment: "Environments",
     flag: "Flags",
+    mail: "Mails",
     member: "Members",
     project: "Project",
     sdkKey: "SDK keys",

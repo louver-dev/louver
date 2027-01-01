@@ -14,6 +14,13 @@ const webPort = 8025;
 const Mail = Schema.Struct({
   From: Schema.Struct({ Address: Schema.String, Name: Schema.String }),
   HTML: Schema.String,
+  Inline: Schema.Array(
+    Schema.Struct({
+      ContentID: Schema.String,
+      ContentType: Schema.String,
+      Size: Schema.Int,
+    })
+  ),
   Subject: Schema.String,
   Text: Schema.String,
   To: Schema.Array(Schema.Struct({ Address: Schema.String })),

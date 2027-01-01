@@ -17,6 +17,7 @@ const icons = {
   assistant: "assistant",
   environment: "settings",
   flag: "flag",
+  mail: "mail",
   member: "person",
   project: "settings",
   sdkKey: "settings",

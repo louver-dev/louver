@@ -6,8 +6,7 @@ import { NameSchema } from "@louver/contracts/text";
 import type { PasswordLinkSchema } from "@louver/contracts/user/credentials";
 import type { UserId } from "@louver/contracts/user/user";
 import { EmailSchema } from "@louver/contracts/user/user";
-import { ManagementRpcs } from "@louver/rpc/management";
-import { SetupRpcs, UserRpcs } from "@louver/rpc/users";
+import { AppRpcs } from "@louver/rpc/app";
 import { ManagementHandlers } from "@louver/server/rpc";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -26,11 +25,9 @@ import * as Str from "effect/String";
 
 import { baseUrl, clientIpHeader, servicesWith } from "./services.ts";
 
-export const Rpcs = SetupRpcs.merge(UserRpcs, ManagementRpcs);
-
 export const Routes = Layer.merge(
   AuthRoutes,
-  RpcServer.layerHttp({ group: Rpcs, path: "/rpc", protocol: "http" })
+  RpcServer.layerHttp({ group: AppRpcs, path: "/rpc", protocol: "http" })
 ).pipe(
   Layer.provide([ManagementHandlers, UserHandlers, AuthenticatedLayer]),
   Layer.provide(RpcSerialization.layerNdjson)
@@ -68,7 +65,7 @@ export const openBrowser = Effect.fnUntraced(function* (
     Layer.succeed(HttpClient.HttpClient)
   );
 
-  const rpc = yield* RpcClient.make(Rpcs, { flatten: true }).pipe(
+  const rpc = yield* RpcClient.make(AppRpcs, { flatten: true }).pipe(
     Effect.provide(
       RpcClient.layerProtocolHttp({ url: "" }).pipe(
         Layer.provide([RpcSerialization.layerNdjson, rpcHttpClient])

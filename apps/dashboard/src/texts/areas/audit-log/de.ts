@@ -24,6 +24,9 @@ export const auditLogTextsDe: Translation<typeof auditLogTextsEn> = {
         readOnly: "{{person}} hat einem Assistenten nur Lesen erlaubt.",
       },
     },
+    mailBrand: {
+      saved: "{{person}} hat den Namen oder das Logo in den Mails geändert.",
+    },
     project: {
       created: "{{person}} hat <theProject/> angelegt.",
       deleted: "{{person}} hat <theProject/> gelöscht.",
@@ -251,6 +254,7 @@ export const auditLogTextsDe: Translation<typeof auditLogTextsEn> = {
     assistant: "Assistenten",
     environment: "Umgebungen",
     flag: "Flags",
+    mail: "Mails",
     member: "Mitglieder",
     project: "Projekt",
     sdkKey: "SDK-Keys",

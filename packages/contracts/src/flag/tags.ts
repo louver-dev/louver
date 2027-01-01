@@ -2,7 +2,7 @@ import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";
 
 import { findRepeats } from "#contracts/internal/repeats.ts";
-import { isStorable } from "#contracts/text.ts";
+import { isStorable } from "#contracts/text/text.ts";
 
 const maxTags = 20;
 const maxTagLength = 50;

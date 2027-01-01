@@ -42,6 +42,7 @@ const sentenceKey = (
       "assistant.connected",
       "assistant.disconnected",
       "project.created",
+      "mailBrand.saved",
       "project.deleted",
       "project.renamed",
       "user.backupCodesRenewed",
@@ -128,6 +129,7 @@ const hrefOf = (event: AuditEvent, things: Things, isOwner: boolean) => {
         Option.all({ flagKey: flag.key, projectKey: project.key }),
         (params) => AppRoute.Flag.href({ params, search })
       ),
+    mail: Option.none,
     member: () => settings(user, { search: { view: "members" } }),
     project: () =>
       Option.map(project.key, (projectKey) =>
@@ -152,7 +154,7 @@ const hrefOf = (event: AuditEvent, things: Things, isOwner: boolean) => {
   return targets[subjectOf(event)]();
 };
 
-const linkedThing = {
+const linkedThing: Readonly<Partial<Record<AuditSubject, Thing>>> = {
   accessToken: "user",
   assistant: "user",
   environment: "environment",
@@ -163,7 +165,7 @@ const linkedThing = {
   segment: "segment",
   signIn: "user",
   user: "user",
-} as const satisfies Record<AuditSubject, Thing>;
+};
 
 const personIn = (texts: LogTexts, actorId: string | null, actor: Found) => {
   if (actorId === null) {

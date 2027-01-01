@@ -10,6 +10,7 @@ import { Late } from "./late-pages.ts";
 
 const isForOwners = AppRoute.isAnyOf([
   "InstallationLog",
+  "Mails",
   "NewProject",
   "Users",
 ]);
@@ -93,6 +94,7 @@ export const WorkspacePage = <M>(
         onEmit: { PressedSignOut: () => onSignOut },
         props: { user },
       }),
+    Mails: (at) => Late.MailsPage(html, { key, props: { user, route: at } }),
     Segment: (at) =>
       project === undefined
         ? missing

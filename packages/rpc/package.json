@@ -10,6 +10,7 @@
     "./authenticated": "./src/authenticated.ts",
     "./current-user": "./src/current-user.ts",
     "./live": "./src/live.ts",
+    "./mails": "./src/mails.ts",
     "./management": "./src/management.ts",
     "./named-record": "./src/named-record.ts",
     "./users": "./src/users.ts"

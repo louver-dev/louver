@@ -1,4 +1,7 @@
 import { assert, layer as withLayer } from "@effect/vitest";
+import { LogoSchema } from "@louver/contracts/mail/brand";
+import { NewNameSchema } from "@louver/contracts/new-text";
+import { logoOf } from "@louver/contracts/test-logo";
 import { NameSchema } from "@louver/contracts/text";
 import { EmailSchema } from "@louver/contracts/user/user";
 import {
@@ -9,6 +12,7 @@ import {
 } from "@louver/worker/test-app";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
 import * as Str from "effect/String";
 
@@ -23,6 +27,17 @@ const colleague = {
   language: "de" as const,
   name: NameSchema.make("Ada"),
   owner: false,
+};
+
+const lightBytes = 1000;
+const darkBytes = 2000;
+
+const brand = {
+  logos: {
+    dark: Option.some(LogoSchema.make(logoOf(300, 100, darkBytes))),
+    light: Option.some(LogoSchema.make(logoOf(300, 100, lightBytes))),
+  },
+  name: NewNameSchema.make("Acme"),
 };
 
 const network = {
@@ -61,6 +76,8 @@ withLayer(Platform, { excludeTestServices: true })((it) => {
           const app = yield* startApp(mailFrom(address, "wrong"), options);
           const { rpc } = yield* setUpOwner(app);
 
+          yield* rpc("mails.saveBrand", brand);
+
           yield* rpc("users.create", colleague);
 
           return yield* lineWith(app.logs, "could not send");
@@ -77,11 +94,24 @@ withLayer(Platform, { excludeTestServices: true })((it) => {
 
         assert.notInclude(warning, colleague.email);
 
-        assert.deepStrictEqual(mail.From, { Address: from, Name: "Louver" });
+        assert.deepStrictEqual(mail.From, { Address: from, Name: brand.name });
+
+        assert.deepStrictEqual(mail.Inline, [
+          {
+            ContentID: "logo@louver",
+            ContentType: "image/png",
+            Size: lightBytes,
+          },
+          {
+            ContentID: "logo-dark@louver",
+            ContentType: "image/png",
+            Size: darkBytes,
+          },
+        ]);
 
         assert.deepStrictEqual(mail.To, [{ Address: colleague.email }]);
 
-        assert.strictEqual(mail.Subject, "Deine Einladung zu Louver");
+        assert.strictEqual(mail.Subject, `Deine Einladung zu ${brand.name}`);
 
         assert.include(mail.Text, `${settings.APP_URL}/set-password#`);
 

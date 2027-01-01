@@ -81,6 +81,7 @@ export const en = {
     flags: "Flags",
     home: "Louver, all flags",
     label: "Sections",
+    mails: "Mails",
     menu: "Menu",
     newProject: "New project",
     project: "Project {{name}}",

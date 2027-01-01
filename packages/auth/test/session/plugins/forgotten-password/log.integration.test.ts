@@ -40,6 +40,7 @@ const BrokenMails = Layer.succeed(Mails, {
   add: () => Effect.die(new Error("No space left.")),
   isOn: true,
   sendDue: Effect.void,
+  sendTest: () => Effect.void,
 });
 
 const Server = HttpRouter.serve(Layer.provide(Routes, requestLog), {

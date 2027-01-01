@@ -9,7 +9,7 @@ import * as Str from "effect/String";
 import { createTransport } from "nodemailer";
 
 import type { MailFailed } from "#mail/mail-failed.ts";
-import { Mailer, senderName } from "#mail/mailer.ts";
+import { Mailer } from "#mail/mailer.ts";
 import type { Mail } from "#mail/mailer.ts";
 
 import { openConnection, serverFailed } from "./connection.ts";
@@ -71,7 +71,7 @@ export const layer = (options: {
   return Layer.succeed(Mailer, {
     settings: Redacted.make(`${from} ${Redacted.value(url)}`),
     send: Effect.fn("Mailer.send")(
-      function* (mail: Mail) {
+      function* ({ pictures = [], sender, ...mail }: Mail) {
         const connection = yield* openConnection(connect, server).pipe(
           within(server, longestConnecting)
         );
@@ -104,13 +104,21 @@ export const layer = (options: {
                 serverFailed(
                   server,
                   `answered ${refusal.responseCode} to ${refusal.command}.`,
-                  isFinal(refusal)
+                  { answer: refusal.response, isFinal: isFinal(refusal) }
                 ),
             }),
           try: () =>
             transport.sendMail({
               ...mail,
-              from: { address: from, name: senderName },
+              attachments: Arr.map(pictures, ({ fileName, id, png }) => ({
+                cid: id,
+                content: png,
+                contentDisposition: "inline" as const,
+                contentType: "image/png",
+                encoding: "base64",
+                filename: fileName,
+              })),
+              from: { address: from, name: sender },
               headers: { "Auto-Submitted": "auto-generated" },
             }),
         });

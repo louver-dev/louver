@@ -6,7 +6,13 @@ import * as Effect from "effect/Effect";
 const sendTo = (code: string) =>
   Mailer.pipe(
     Effect.flatMap(({ send }) =>
-      send({ html: "", subject: "", text: "", to: "ada@example.com" })
+      send({
+        html: "",
+        sender: "Louver",
+        subject: "",
+        text: "",
+        to: "ada@example.com",
+      })
     ),
     Effect.provide(
       Cloudflare.layer({

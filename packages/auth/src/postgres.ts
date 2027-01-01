@@ -1,4 +1,5 @@
 import { migrations } from "#auth/migrations/postgres.gen.ts";
+import { mailBrand } from "#auth/schema/postgres/mail-brand.ts";
 import { mails } from "#auth/schema/postgres/mails.ts";
 import {
   oauthClientAssertions,
@@ -28,6 +29,7 @@ export const postgres = {
     accessTokens,
     accounts,
     assistants,
+    mailBrand,
     mails,
     oauthAccessTokens,
     oauthClientAssertions,

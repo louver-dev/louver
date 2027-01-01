@@ -199,7 +199,9 @@ With `docker compose`, write them into the file `infra/docker/.env`. With `docke
 - The certificate of the mail server must come from a public authority and be valid for the host in the address.
 - If your server needs no name and password, leave both out: `smtp://mail.example.com`.
 
-If a mail cannot leave, the log says why, and Louver tries again until the link in it expires, or for three days. After you correct a setting and restart Louver, it tries again at once. If the mail server refuses a mail for good, Louver tries it again only after you change `MAIL_FROM` or `SMTP_URL`. You can still pass on a link yourself.
+If a mail cannot leave, the log says why, and Louver tries again until the link in it expires, or for three days. After you correct a setting and restart Louver, it tries again at once. If the mail server refuses a mail for good, Louver tries it again only after you change `MAIL_FROM` or `SMTP_URL`. If the reason was the name or the logo in the mail, correct it and create a new link for the user. You can still pass on a link yourself.
+
+To check the settings, open the page "Mails" of the dashboard as an owner and send yourself a test mail. If that does not work, the page shows what the mail server answered. On the same page, you give the mails another name and a logo, and a second logo for dark screens if the first one is hard to see there. Without it, every screen shows the first one. A logo is a part of each mail, so mail programs show it without loading anything from your server.
 
 ## Update and back up
 

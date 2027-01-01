@@ -23,6 +23,7 @@
     "./drawer": "./src/popup/drawer.ts",
     "./error-text": "./src/fields/error-text.ts",
     "./field": "./src/fields/field.ts",
+    "./file-picker": "./src/fields/file-picker.ts",
     "./filter-menu": "./src/popup/filter-menu.ts",
     "./form": "./src/fields/form.ts",
     "./icon": "./src/icon.ts",

@@ -47,6 +47,7 @@ export const AppRoute = Route.union({
   InstallationLog: Route.make("/audit-log", {
     search: Struct.omit(LogSearchSchema.fields, ["env", "scope"]),
   }),
+  Mails: Route.make("/mails"),
   NewProject: Route.make("/new-project"),
   Profile: Route.make("/profile"),
   Segment: Route.make("/projects/:projectKey/segments/:segmentKey", {
@@ -114,6 +115,7 @@ export const WorkspaceRoute = AppRoute.subset([
   "Flags",
   "Home",
   "InstallationLog",
+  "Mails",
   "NewProject",
   "Profile",
   "Segment",

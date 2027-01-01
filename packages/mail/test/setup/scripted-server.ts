@@ -24,11 +24,12 @@ const usual = {
 
 const verbOf = (line: string) => Str.split(" ")(line)[0];
 
-/** A mail server without encryption. `answers` replaces what it says to a command, and `.` is the end of a mail. `commands` has all commands that it got, and `closed` waits until Louver closes the connection. */
+/** A mail server without encryption. `answers` replaces what it says to a command, and `.` is the end of a mail. `commands` has all commands that it got, `content` has the lines of the mails, and `closed` waits until Louver closes the connection. */
 export const scriptedServer = Effect.fnUntraced(function* (
   answers: Readonly<Record<string, Effect.Effect<string>>> = {}
 ) {
   const commands = yield* Queue.unbounded<string>();
+  const content = yield* Queue.unbounded<string>();
   const isReading = yield* Ref.make(true);
   const toLouver = new TransformStream<Bytes, Bytes>();
   const toServer = new TransformStream<Bytes, Bytes>();
@@ -55,13 +56,16 @@ export const scriptedServer = Effect.fnUntraced(function* (
   }).pipe(
     Stream.decodeText,
     Stream.splitLines,
-    Stream.filterEffect((line) =>
+    Stream.runForEach((line) =>
       isReading.pipe(
         Ref.get,
-        Effect.map((reads) => reads || line === ".")
+        Effect.flatMap((reads) =>
+          reads || line === "."
+            ? answer(line)
+            : Effect.asVoid(Queue.offer(content, line))
+        )
       )
     ),
-    Stream.runForEach(answer),
     Effect.ignore,
     Effect.forkScoped
   );
@@ -76,5 +80,10 @@ export const scriptedServer = Effect.fnUntraced(function* (
     writable: toServer.writable,
   };
 
-  return { commands, closed: Fiber.await(serving), connect: () => socket };
+  return {
+    commands,
+    content,
+    closed: Fiber.await(serving),
+    connect: () => socket,
+  };
 });

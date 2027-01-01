@@ -1,7 +1,8 @@
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
-import type { EntityKey } from "./key.ts";
+import type { EntityKey } from "#contracts/key.ts";
+
 import { DescriptionSchema, NameSchema } from "./text.ts";
 
 export const maxNameLength = 100;
