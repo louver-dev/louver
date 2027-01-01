@@ -1,4 +1,4 @@
-import type { AttributeValue } from "@louver/core/ruleset/context";
+import type { AttributeValue } from "#core/ruleset/context.ts";
 
 /**
  * The names of all properties. For a union, these are the ones of every member.

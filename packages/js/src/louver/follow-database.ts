@@ -3,8 +3,8 @@ import { isSame } from "@louver/core/is-same";
 import type { SavedFlags } from "@louver/core/saved";
 import { nothingSaved } from "@louver/core/saved";
 import { readSaved } from "@louver/core/saved/damaged-flags-error";
+import { keepNewest } from "@louver/core/saved/newest-flags";
 
-import { keepNewest, timeSince } from "./newest-flags.ts";
 import { within } from "./within.ts";
 
 const firstWait = 5000;
@@ -41,6 +41,8 @@ const noLoading: Loading = {
   startedAt: Number.NEGATIVE_INFINITY,
 };
 
+const timeSince = (time: number) => Math.abs(Date.now() - time);
+
 const millisecondsIn = (seconds: number) => {
   if (seconds >= 0) {
     return seconds * second;
@@ -70,8 +72,6 @@ const keepAliveWith =
  *
  * @returns `ready` loads the flags if they are old. It waits for them only if there are none yet, or if nobody asked for a long time. `refresh` loads them in any case, even if another load has just started, and tells if it has the newest flags now. `keepFresh` does this for the connections: it starts a load if the flags are old, at most one per second, and returns the milliseconds until the next one. `loadSaved` only returns them. The rest is from `keepNewest`.
  *
- * If this process changes the flags during a load, the flags after the change count and not older ones from the load. If the load has a higher version, either another process changed the flags since then, or somebody restored the database and the version is from before that. The load then starts again, but only once. If the same happens again, its flags count until the next load.
- *
  * Requests share a load. On Cloudflare Workers, it ends with the request that started it, and the promise rejects for the others. The first one that notices this starts the load again, and the others wait for that one. A request that does not wait looks for this only a second after the load started. Otherwise each short request would start a load that the platform stops again.
  */
 export const followDatabase = <Loaded>({
@@ -88,7 +88,7 @@ export const followDatabase = <Loaded>({
   const refreshAfter = millisecondsIn(refreshSeconds);
   const pauseOfConnections = Math.max(refreshAfter, shortestPause);
   const keepAlive = keepAliveWith({ onError, waitUntil });
-  const newest = keepNewest();
+  const newest = keepNewest(() => Date.now());
   let checkedAt = Number.NEGATIVE_INFINITY;
   let loading = noLoading;
 
@@ -108,35 +108,19 @@ export const followDatabase = <Loaded>({
 
   const loadNewest = async (
     attempt: Readonly<Loading>,
-    isAgain = false
+    finish = newest.startLoad()
   ): Promise<boolean> => {
-    const before = newest.lastConfirmation();
-
     const loaded = await loadSaved();
-
-    const confirmation = newest.lastConfirmation();
 
     if (loading !== attempt) {
       return false;
     }
 
-    if (confirmation === before) {
-      return newest.remember(loaded);
-    }
+    const answer = finish(loaded);
 
-    if (loaded.version <= confirmation.flags.version) {
-      return newest.remember(confirmation.flags);
-    }
-
-    if (!isAgain) {
-      return await loadNewest(attempt, true);
-    }
-
-    newest.remember(loaded);
-
-    newest.acceptNext();
-
-    return false;
+    return answer === "again"
+      ? await loadNewest(attempt, finish)
+      : answer === "newest";
   };
 
   const run = async (attempt: Readonly<Loading>) => {

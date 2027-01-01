@@ -4,9 +4,9 @@ import type { FlagsRequest } from "@louver/core/ruleset/flags-request";
 import { readFlagsRequest } from "@louver/core/ruleset/flags-request";
 import type { Ruleset } from "@louver/core/ruleset/ruleset";
 import { updateBetween } from "@louver/core/ruleset/update";
+import { hashOf, isSecret } from "@louver/core/saved/sdk-key";
 
 import type { followDatabase } from "./follow-database.ts";
-import { hashOf, isSecret } from "./sdk-key.ts";
 import { streamFlags } from "./stream-flags.ts";
 import { within } from "./within.ts";
 

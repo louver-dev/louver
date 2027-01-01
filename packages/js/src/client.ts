@@ -1,7 +1,7 @@
 import type { FlagDefinition } from "@louver/core/definition";
+import type { AnyContext } from "@louver/core/description/any-context";
 import type { WrittenContext } from "@louver/core/ruleset/context";
 
-import type { AnyContext } from "./any-context.ts";
 import type { StoreOptions } from "./store.ts";
 import { createStore } from "./store.ts";
 

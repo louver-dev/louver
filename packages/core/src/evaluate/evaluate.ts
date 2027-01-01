@@ -1,3 +1,4 @@
+import type { FlagDefinition } from "#core/definition.ts";
 import type { Json } from "#core/json.ts";
 import { own } from "#core/own.ts";
 import type { WrittenContext } from "#core/ruleset/context.ts";
@@ -24,6 +25,28 @@ export const evaluate: (
   return variant === undefined
     ? { error: "variantNotFound", type: "notServed" }
     : { reason, type: "served", value: variant.value, variant: variant.id };
+};
+
+/**
+ * Reads the value of a flag for one user.
+ *
+ * @returns The value, or the default value if Louver has none or if it does not match the definition.
+ */
+export const valueFor = <Value>(
+  ruleset: Ruleset,
+  flag: FlagDefinition<Value>,
+  context: WrittenContext
+) => {
+  const evaluation = evaluate(ruleset, flag.key, context);
+
+  const value =
+    evaluation.type === "served" ? flag.parse(evaluation.value) : undefined;
+
+  if (value === undefined) {
+    return flag.default;
+  }
+
+  return value;
 };
 
 const clientValue = (

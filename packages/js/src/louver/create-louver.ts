@@ -1,14 +1,14 @@
 import type { Person } from "@louver/core/change/step";
-
-import type { Client } from "#js/client.ts";
-
-import { changeDatabase } from "./change-database.ts";
-import type { DescribedBy } from "./context.ts";
+import type { DescribedBy } from "@louver/core/description/context-for";
 import type {
   DescribedContexts,
   Description,
   Descriptions,
-} from "./description.ts";
+} from "@louver/core/description/description";
+
+import type { Client } from "#js/client.ts";
+
+import { changeDatabase } from "./change-database.ts";
 import type { Editor } from "./editor.ts";
 import { editorOf } from "./editor.ts";
 import type { Database } from "./follow-database.ts";

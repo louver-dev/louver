@@ -1,4 +1,4 @@
-import type { WrittenContext } from "@louver/core/ruleset/context";
+import type { WrittenContext } from "#core/ruleset/context.ts";
 
 import type { Description, Descriptions, ValuesOf } from "./description.ts";
 

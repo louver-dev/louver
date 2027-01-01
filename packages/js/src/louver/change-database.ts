@@ -1,49 +1,28 @@
-import { apply } from "@louver/core/change/apply";
-import { InvalidChangeError } from "@louver/core/change/invalid-change-error";
 import type { Change, Person, Step } from "@louver/core/change/step";
-import { isSame } from "@louver/core/is-same";
+import { attemptsOf } from "@louver/core/retry/attempts";
 import type { SavedFlags } from "@louver/core/saved";
 
 import type { Database, followDatabase } from "./follow-database.ts";
-import { NeverSavedError } from "./never-saved-error.ts";
 import { within } from "./within.ts";
 
 const longestSave = 30_000;
 const longestTurn = 30_000;
 const headStart = 100;
-const mostTries = 6;
-const mostRounds = 50;
-const firstPause = 25;
-const longestPause = 400;
-const growth = 2;
-const shortestPart = 0.5;
 
-const pause = async (round: number) => {
+const pause = async (time: number) => {
   const { promise, resolve } = Promise.withResolvers<undefined>();
-  const part = shortestPart + Math.random();
 
-  setTimeout(
-    resolve,
-    Math.min(firstPause * growth ** round, longestPause) * part
-  );
+  setTimeout(resolve, time);
 
   await promise;
 };
 
-const olderFlags =
-  "`load` returned older flags than before, and they already look like after this change. It reads a copy of the database that is behind, or somebody restored an older state. Louver saved nothing";
+type Attempts = ReturnType<typeof attemptsOf>;
 
 interface Call {
   readonly place: number;
   readonly time: number;
   readonly waitForEnd: () => Promise<void>;
-}
-
-interface Attempt {
-  readonly saved: SavedFlags;
-  readonly highest: number;
-  readonly round: number;
-  readonly triesAlone: number;
 }
 
 /**
@@ -53,12 +32,12 @@ interface Attempt {
  */
 export const changeDatabase = <Loaded>({
   database,
-  followed: { confirm, isBehind, loadSaved },
+  followed,
 }: {
   readonly database: Pick<Database<Loaded>, "save">;
   readonly followed: Pick<
     ReturnType<typeof followDatabase>,
-    "confirm" | "isBehind" | "loadSaved"
+    "confirm" | "isBehind" | "loadSaved" | "refresh" | "saved"
   >;
 }) => {
   let calls: readonly Call[] = [];
@@ -66,7 +45,7 @@ export const changeDatabase = <Loaded>({
   const isStored = async (next: SavedFlags, change: Change) => {
     const answer = await within<unknown>(
       longestSave,
-      database.save(structuredClone(next), change),
+      database.save(next, change),
       () => {
         throw new Error(
           "`save` did not answer for 30 seconds. Nobody knows whether it stored the change"
@@ -83,81 +62,31 @@ export const changeDatabase = <Loaded>({
     return answer;
   };
 
-  const applyTo = (saved: SavedFlags, step: Step, person: Person) => {
-    try {
-      return { result: apply(saved, step, { at: new Date(), person }) };
-    } catch (error) {
-      if (error instanceof InvalidChangeError && isBehind(saved)) {
-        return { error };
+  const run = async (attempts: Readonly<Attempts>): Promise<SavedFlags> => {
+    const attempt = attempts.next(new Date());
+
+    if (attempt.todo === "stop") {
+      return attempt.after;
+    }
+
+    if (
+      attempt.todo === "save" &&
+      (await isStored(attempt.next, attempt.change))
+    ) {
+      const { after, isNewest } = attempt.confirm();
+
+      if (!isNewest) {
+        await followed.refresh();
       }
 
-      throw error;
-    }
-  };
-
-  const tryOnce = async (step: Step, person: Person, saved: SavedFlags) => {
-    const { error, result } = applyTo(saved, step, person);
-
-    if (error !== undefined) {
-      return { error };
-    }
-
-    const wasBehind = isBehind(saved);
-
-    if (result === undefined) {
-      if (wasBehind) {
-        return {};
-      }
-
-      confirm(saved);
-
-      return { after: saved };
-    }
-
-    const { change, next } = result;
-
-    const isDone = await isStored(next, change);
-
-    if (isDone) {
-      confirm(next, wasBehind);
-    }
-
-    return { next, after: isDone ? next : undefined };
-  };
-
-  const run = async (
-    step: Step,
-    person: Person,
-    { highest, round, saved, triesAlone }: Attempt
-  ): Promise<SavedFlags> => {
-    const { after, error, next } = await tryOnce(step, person, saved);
-
-    if (after !== undefined) {
       return after;
     }
 
-    await pause(round);
+    await pause(attempts.pause(Math.random()));
 
-    const newer = await loadSaved();
+    attempts.retry(await followed.loadSaved());
 
-    const isFromOthers =
-      newer.version > highest && !isSame<unknown>(newer, next);
-
-    const attempt = {
-      highest: Math.max(highest, newer.version),
-      round: round + 1,
-      saved: newer,
-      triesAlone: isFromOthers ? 0 : triesAlone + 1,
-    };
-
-    if (attempt.triesAlone === mostTries || attempt.round === mostRounds) {
-      throw (
-        error ??
-        (next === undefined ? new Error(olderFlags) : new NeverSavedError())
-      );
-    }
-
-    return await run(step, person, attempt);
+    return await run(attempts);
   };
 
   let lastPlace = 0;
@@ -217,14 +146,9 @@ export const changeDatabase = <Loaded>({
 
       const ready = "next" in step ? step : await step();
 
-      const saved = await loadSaved();
+      const saved = await followed.loadSaved();
 
-      return await run(ready, person, {
-        saved,
-        highest: saved.version,
-        round: 0,
-        triesAlone: 0,
-      });
+      return await run(attemptsOf(followed, { person, saved, step: ready }));
     };
 
     const changed = makeChange();
