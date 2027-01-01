@@ -8,6 +8,8 @@ import * as Schema from "effect/Schema";
 
 import { AttributeConditionSchema } from "#contracts/ruleset/condition.ts";
 import { ScalarSchema } from "#contracts/ruleset/context.ts";
+import { StoredJsonSchema } from "#contracts/ruleset/flag.ts";
+import { StoredTextSchema } from "#contracts/text/text.ts";
 
 const variantIds = ["a", "b", "c", "d"] as const;
 
@@ -72,7 +74,7 @@ const RulesetDraftSchema = Schema.Struct({
       serve: ServeDraftSchema,
     })
   ).check(short),
-  salt: Schema.NonEmptyString,
+  salt: StoredTextSchema,
   segments: Schema.Struct({
     beta: SegmentDraftSchema,
     staff: SegmentDraftSchema,
@@ -80,7 +82,7 @@ const RulesetDraftSchema = Schema.Struct({
   targets: Schema.Array(
     Schema.Struct({ ...KeyListSchema.fields, pick: PickSchema })
   ).check(short),
-  values: Schema.NonEmptyArray(Schema.Json).check(
+  values: Schema.NonEmptyArray(StoredJsonSchema).check(
     Schema.isMaxLength(variantIds.length)
   ),
   version: Schema.Natural,

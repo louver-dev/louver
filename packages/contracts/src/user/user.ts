@@ -1,11 +1,9 @@
 import * as Schema from "effect/Schema";
 import * as SchemaTransformation from "effect/SchemaTransformation";
 
-import { isStorable } from "#contracts/text/text.ts";
+import { StoredTextSchema } from "#contracts/text/text.ts";
 
-export const UserIdSchema = Schema.NonEmptyString.check(isStorable).pipe(
-  Schema.brand("UserId")
-);
+export const UserIdSchema = StoredTextSchema.pipe(Schema.brand("UserId"));
 
 /** The id of a user. If your app has its own users, use the ids from your app. */
 export type UserId = typeof UserIdSchema.Type;

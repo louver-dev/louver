@@ -1,4 +1,5 @@
 import { RulesetSchema } from "@louver/contracts/ruleset/ruleset";
+import type { AttributeCondition } from "@louver/core/ruleset/condition";
 import type { Flag } from "@louver/core/ruleset/flag";
 import type { Serve } from "@louver/core/ruleset/serve";
 import * as Arr from "effect/Array";
@@ -34,6 +35,14 @@ export const checkout = {
     { id: "off", value: false },
   ],
 } satisfies Flag;
+
+export const isPro = {
+  attribute: "plan",
+  kind: "user",
+  negate: false,
+  test: { operator: "in", values: ["pro"] },
+  type: "attribute",
+} satisfies AttributeCondition;
 
 export const rulesetWith = (flag: Partial<Flag>) => ({
   flags: { checkout: { ...checkout, ...flag } },

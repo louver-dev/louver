@@ -17,6 +17,7 @@ import * as Schema from "effect/Schema";
 
 import {
   checkout,
+  isPro,
   issuesOf,
   on,
   rollout,
@@ -24,14 +25,6 @@ import {
 } from "#test/setup/ruleset.ts";
 
 const gone = { type: "variant", variant: "gone" } satisfies Serve;
-
-const isPro = {
-  attribute: "plan",
-  kind: "user",
-  negate: false,
-  test: { operator: "in", values: ["pro"] },
-  type: "attribute",
-} satisfies AttributeCondition;
 
 const ruleWith = (condition: Partial<AttributeCondition>) => ({
   rules: [{ conditions: [{ ...isPro, ...condition }], id: "pro", serve: on }],
