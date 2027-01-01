@@ -16,8 +16,10 @@ export type Test =
 
 export interface AttributeCondition {
   readonly type: "attribute";
+  /** The kind in the context, such as `user`. */
   readonly kind: string;
   readonly attribute: string;
+  /** Matches the others who have the attribute. With `exists`, it matches those without it. */
   readonly negate: boolean;
   readonly test: Test;
 }

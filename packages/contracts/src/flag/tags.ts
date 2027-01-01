@@ -1,11 +1,9 @@
+import { maxTagLength, maxTags } from "@louver/core/saved/limits";
 import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";
 
 import { findRepeats } from "#contracts/internal/repeats.ts";
 import { isStorable } from "#contracts/text/text.ts";
-
-const maxTags = 20;
-const maxTagLength = 50;
 
 const hasUniqueTags = Schema.makeFilter<readonly string[]>((tags) =>
   findRepeats(

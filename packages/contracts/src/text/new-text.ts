@@ -1,13 +1,10 @@
+import { maxDescriptionLength, maxNameLength } from "@louver/core/saved/limits";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
 import type { EntityKey } from "#contracts/key.ts";
 
 import { DescriptionSchema, NameSchema } from "./text.ts";
-
-export const maxNameLength = 100;
-
-export const maxDescriptionLength = 2000;
 
 /** The name that people see: 1 to 100 characters. */
 export const NewNameSchema = NameSchema.check(

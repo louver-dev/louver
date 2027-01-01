@@ -1,0 +1,138 @@
+import { inside } from "#core/check/check.ts";
+import { hasKeyForm } from "#core/check/plain.ts";
+import type { FlagDefinition } from "#core/definition.ts";
+import { isSame } from "#core/is-same.ts";
+import { own } from "#core/own.ts";
+import type { Json } from "#core/ruleset/flag.ts";
+import type { SavedFlag } from "#core/saved/flags.ts";
+import { maxNameLength } from "#core/saved/limits.ts";
+import { isBoolean, isNumber, isText } from "#core/scalar.ts";
+
+import { assertJson } from "./assert-json.ts";
+import { assertWhole } from "./assert-whole.ts";
+import type { Step } from "./step.ts";
+import { without } from "./without.ts";
+
+const textOf = (value: Json) => {
+  if (isBoolean(value)) {
+    return value ? "on" : "off";
+  }
+
+  return isText(value) || isNumber(value) ? String(value) : "";
+};
+
+const newVariantId = (value: Json, variants: SavedFlag["variants"]) => {
+  const isFree = (id: string) => variants.every((variant) => variant.id !== id);
+  const text = textOf(value);
+
+  if (hasKeyForm(text) && isFree(text)) {
+    return text;
+  }
+
+  let number = 1;
+
+  while (!isFree(`value-${number}`)) {
+    number += 1;
+  }
+
+  return `value-${number}`;
+};
+
+/** Finds the variant with this value, or adds one. */
+export const withValue = (flag: SavedFlag, value: Json) => {
+  const known = flag.variants.find((variant) => isSame(variant.value, value));
+
+  if (known !== undefined) {
+    return { flag, id: known.id };
+  }
+
+  const id = newVariantId(value, flag.variants);
+
+  return { flag: { ...flag, variants: [...flag.variants, { id, value }] }, id };
+};
+
+/** What everyone else gets while some users get `value`: `false` instead of `true`, and the default value of the flag instead of any other value. */
+export const otherValue = <Value>(
+  flag: FlagDefinition<Value>,
+  value: Value
+) => {
+  if (value === true) {
+    return false;
+  }
+
+  const other: Value = flag.default;
+
+  assertJson(other, "default");
+
+  return other;
+};
+
+const newFlag = (flag: FlagDefinition<unknown>, salt: string) => {
+  const value = otherValue(flag, flag.default);
+  const id = newVariantId(value, []);
+
+  const off = {
+    salt,
+    clientSide: false,
+    description: "",
+    fallthrough: { type: "variant", variant: id },
+    maintainer: "",
+    name: flag.key.slice(0, maxNameLength),
+    offVariant: id,
+    on: false,
+    rules: [],
+    tags: [],
+    targets: [],
+    variants: [{ id, value }],
+  } satisfies SavedFlag;
+
+  if (flag.default !== true) {
+    return off;
+  }
+
+  const on = withValue(off, true);
+
+  return {
+    ...on.flag,
+    fallthrough: { type: "variant", variant: on.id },
+    on: true,
+  } satisfies SavedFlag;
+};
+
+/**
+ * Changes one flag, and creates it if it does not exist. A new flag gives everyone its default value.
+ *
+ * @param flag - The flag in the code of the app.
+ * @param salt - A random text. Only a new flag uses it, to choose the users of a percentage.
+ * @param edit - Returns the changed flag. It gets a copy.
+ * @returns The step.
+ */
+export const changeFlag = (
+  flag: FlagDefinition<unknown>,
+  salt: string,
+  edit: (flag: SavedFlag) => SavedFlag
+) =>
+  ({
+    needs: "editor",
+    next: (saved) => {
+      const before = own(saved.flags, flag.key) ?? newFlag(flag, salt);
+
+      const edited = edit(structuredClone(before));
+
+      assertWhole(edited, inside("flags", flag.key));
+
+      return { ...saved, flags: { ...saved.flags, [flag.key]: edited } };
+    },
+  }) satisfies Step;
+
+/** Deletes a flag. The app gets the default value again. */
+export const deleteFlag = (
+  flag: string | Pick<FlagDefinition<unknown>, "key">
+) =>
+  ({
+    needs: "editor",
+    next: (saved) => ({
+      ...saved,
+      flags: without(saved.flags, isText(flag) ? flag : flag.key),
+    }),
+  }) satisfies Step;

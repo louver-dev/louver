@@ -3,14 +3,12 @@ import { isText } from "#core/scalar.ts";
 
 import type { Check, Place } from "./check.ts";
 import { inside, refuse } from "./check.ts";
-import { isList, isObject } from "./plain.ts";
+import { hasKeyForm, isList, isObject } from "./plain.ts";
 import { text } from "./values.ts";
-
-const keyPattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/u;
 
 export const isKey = text(
   "a key of 1 to 128 letters, digits, dots, underscores or hyphens that starts with a letter or digit",
-  (value) => keyPattern.test(value)
+  hasKeyForm
 );
 
 const areAll = (results: readonly boolean[]) => results.every(Boolean);

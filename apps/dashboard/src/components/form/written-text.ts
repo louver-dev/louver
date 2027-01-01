@@ -1,8 +1,5 @@
-import {
-  maxDescriptionLength,
-  maxNameLength,
-} from "@louver/contracts/new-text";
 import { EmailSchema } from "@louver/contracts/user/user";
+import { maxDescriptionLength, maxNameLength } from "@louver/core/saved/limits";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";

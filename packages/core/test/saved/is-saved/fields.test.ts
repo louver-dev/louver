@@ -141,7 +141,7 @@ describe(isSaved, () => {
     const flags = { checkout: { ...checkout, variants } };
 
     expect(problemsOf({ ...nothingSaved, flags })).toContain(
-      "flags.checkout.variants[0].value is not a text, a finite number, true or false"
+      "flags.checkout.variants[0].value has a part that JSON cannot hold, such as undefined, NaN or a Date"
     );
   });
 });

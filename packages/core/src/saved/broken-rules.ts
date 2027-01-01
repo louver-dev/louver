@@ -1,9 +1,8 @@
 import { inside } from "#core/check/check.ts";
 import type { Serve } from "#core/ruleset/serve.ts";
+import { wholeWeight } from "#core/ruleset/serve.ts";
 
 import type { SavedFlag, SavedFlags } from "./flags.ts";
-
-const wholeWeight = 100_000;
 
 const findRepeats = (
   entries: readonly { readonly at: string; readonly id: string }[],

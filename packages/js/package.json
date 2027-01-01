@@ -16,6 +16,7 @@
     ".": "./src/index.ts",
     "./errors": "./src/errors.ts",
     "./store": "./src/public-store.ts",
+    "./types": "./src/types.ts",
     "./test-layout": "./test/setup/layout.ts",
     "./test-server": "./test/setup/browser-server.ts"
   },
@@ -32,11 +33,17 @@
       "./store": {
         "types": "./dist/public-store.d.ts",
         "default": "./dist/public-store.js"
+      },
+      "./types": {
+        "types": "./dist/types.d.ts",
+        "default": "./dist/types.js"
       }
     }
   },
   "devDependencies": {
+    "@fast-check/vitest": "catalog:",
     "@louver/core": "workspace:*",
-    "vite-plus": "catalog:"
+    "vite-plus": "catalog:",
+    "vitest-spock": "catalog:"
   }
 }

@@ -1,0 +1,143 @@
+// Several servers of an app change the flags of one environment at the same time. All flags are
+// one object, so a server loads everything and saves everything. The database stores the object
+// only if nobody else saved in between. If somebody did, the server loads the flags again and
+// repeats its change.
+type Server;
+
+const COMPARES: Bool;
+const LAST: Nat;
+
+type Outcome =
+    | Loaded
+    | Stored
+    | Refused
+
+struct Flags {
+    version: Nat,
+    // The servers whose change is in the flags.
+    changes: Set<Server>,
+}
+
+struct State {
+    saved: Flags,
+    outcome: Outcome,
+    // What a server loaded and works on.
+    loaded: Map<Server, Option<Flags>>,
+    // The servers that told their person that the change is saved.
+    confirmed: Map<Server, Bool>,
+    refusals: Map<Server, Nat>,
+}
+
+impl State {
+    action init() -> State {
+        State {
+            saved: Flags { version: 0, changes: {}, },
+            outcome: Loaded,
+            loaded: {server -> None for server: Server},
+            confirmed: {server -> false for server: Server},
+            refusals: {server -> 0 for server: Server},
+        }
+    }
+
+    action load(self, server: Server) -> State {
+        require self.loaded[server] == None;
+        require !self.confirmed[server];
+        Self {
+            ..self,
+            outcome: Loaded,
+            loaded: self.loaded.update(server, Some(self.saved)),
+        }
+    }
+
+    action save(self, server: Server) -> State {
+        require let Some(loaded) = self.loaded[server];
+        if COMPARES && loaded.version != self.saved.version {
+            Self {
+                ..self,
+                outcome: Refused,
+                loaded: self.loaded.update(server, None),
+                refusals: self.refusals.update(server, self.refusals[server] + 1),
+            }
+        } else {
+            Self {
+                ..self,
+                outcome: Stored,
+                saved: Flags { version: loaded.version + 1, changes: {server} | loaded.changes, },
+                loaded: self.loaded.update(server, None),
+                confirmed: self.confirmed.update(server, true),
+            }
+        }
+    }
+
+    action next(self) -> State {
+        any server: Server { self.load(server), self.save(server), }
+    }
+
+    fn no_change_is_lost(self) -> Bool {
+        all server: Server {
+            self.confirmed[server] ==> server in self.saved.changes
+        }
+    }
+
+    // So the repeat ends as soon as nobody else changes the flags.
+    fn each_refusal_needs_another_change(self) -> Bool {
+        all server: Server {
+            self.refusals[server] <= self.saved.version
+        }
+    }
+
+    fn refusals_are_older_than_the_loaded_flags(self) -> Bool {
+        all server: Server {
+            match self.loaded[server] {
+                Some(loaded) => self.refusals[server] <= loaded.version,
+                None => true,
+            }
+        }
+    }
+
+    fn a_version_has_only_one_content(self) -> Bool {
+        all server: Server {
+            match self.loaded[server] {
+                Some(loaded) => loaded.version < self.saved.version || loaded == self.saved,
+                None => true,
+            }
+        }
+    }
+
+    fn is_small(self) -> Bool {
+        self.saved.version <= LAST
+    }
+}
+
+// Proved for any number of servers.
+model any_number {
+    const COMPARES = true;
+    init = State::init;
+    next = State::next;
+    deadlock = false;
+    invariants = [
+        State::no_change_is_lost,
+        State::each_refusal_needs_another_change,
+    ];
+    inductive = [
+        State::no_change_is_lost,
+        State::each_refusal_needs_another_change,
+        State::refusals_are_older_than_the_loaded_flags,
+        State::a_version_has_only_one_content,
+    ];
+}
+
+model compares {
+    ..any_number;
+    type Server = {ann, bob, cem};
+    const LAST = 3;
+    symmetry = [Server];
+}
+
+model overwrites {
+    ..compares;
+    const COMPARES = false;
+    inductive = [];
+    constraints = [State::is_small];
+    expect = invariant(State::no_change_is_lost);
+}

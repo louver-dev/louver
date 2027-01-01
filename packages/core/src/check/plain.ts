@@ -11,3 +11,8 @@ export const isObject = (value: unknown): value is object => {
 
   return prototype === null || Object.getPrototypeOf(prototype) === null;
 };
+
+const keyPattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/u;
+
+/** Tells if a text can be the key of a flag or a segment, or the id of a variant. */
+export const hasKeyForm = (value: string) => keyPattern.test(value);

@@ -2,6 +2,8 @@ import type { SavedFlags } from "@louver/core/saved";
 import { createLouver } from "@louver/js";
 import { onTestFinished, vi } from "vite-plus/test";
 
+import { save } from "./memory.ts";
+
 /** What an app saved, with one flag that serves this color. */
 export const savedColor = (color: string, version = 1) =>
   ({
@@ -32,7 +34,9 @@ export const passTime = async (seconds: number) => {
 };
 
 export const useFakeTime = () => {
-  vi.useFakeTimers({ toFake: ["Date", "clearTimeout", "setTimeout"] });
+  vi.useFakeTimers({
+    toFake: ["Date", "clearTimeout", "performance", "setTimeout"],
+  });
 
   onTestFinished(() => {
     vi.useRealTimers();
@@ -59,6 +63,9 @@ export const startLouver = (
   return {
     onError,
     loads: () => loads,
-    louver: createLouver({ database: { load }, onError }),
+    louver: createLouver({
+      database: { load, save },
+      onError,
+    }),
   };
 };
