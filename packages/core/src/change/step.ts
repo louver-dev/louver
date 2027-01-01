@@ -10,7 +10,7 @@ export interface Person {
   readonly role: Role;
 }
 
-/** Who changed what, and when. Write it to a table of your app if you want a history. It contains no keys of users. */
+/** Who changed what, and when. Write it to a table of your app if you want a history. Apart from `by`, it contains no keys of users. */
 export interface Change {
   /** The id of the person. */
   readonly by: string;

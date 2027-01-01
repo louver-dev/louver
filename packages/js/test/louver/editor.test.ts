@@ -162,6 +162,101 @@ describe("a person", () => {
   });
 });
 
+describe("an admin", () => {
+  it("deletes a user, and learns which rules may still mean the user", async () => {
+    const { changes, louver, people } = startShop();
+    const admin = louver.as({ id: "1", role: "admin" });
+
+    await people.turnOn(checkout, {
+      users: ["4711"],
+      where: [{ userId: ["4711", "4712"] }, { level: "4711" }],
+    });
+
+    await expect(people.deleteUser("4711")).rejects.toThrow(ForbiddenError);
+
+    const found = { key: "checkout", kind: "user", what: "flag" } as const;
+
+    await expect(admin.deleteUser("4711")).resolves.toStrictEqual([
+      { ...found, attribute: "userId" },
+      { ...found, attribute: "level" },
+    ]);
+
+    await expect(
+      admin.deleteUser("4711", { attributes: ["userId"] })
+    ).resolves.toStrictEqual([{ ...found, attribute: "level" }]);
+
+    await expect(admin.deleteUser("4711")).resolves.toStrictEqual([
+      { ...found, attribute: "level" },
+    ]);
+
+    await admin.deleteUser("4711", { attributes: ["level"] });
+
+    expect(JSON.stringify([await admin.read(), changes])).not.toContain("4711");
+  });
+
+  it("deletes the key of another kind, and learns about a rule that another server added in the meantime", async () => {
+    const { database } = createMemory();
+    const people = createLouver({ database }).as(editor);
+
+    const interruptions = [
+      async () => {
+        await people.turnOn(checkout, { where: { level: "4711" } });
+      },
+    ];
+
+    const louver = createLouver({
+      database: {
+        load: database.load,
+        save: async (next, change) => {
+          await Promise.all(
+            interruptions.splice(0).map(async (interrupt) => {
+              await interrupt();
+            })
+          );
+
+          return await database.save(next, change);
+        },
+      },
+    });
+
+    await people.changeSegment("testers", (segment) => ({
+      ...segment,
+      included: [
+        { keys: ["4711"], kind: "user" },
+        { keys: ["4711"], kind: "device" },
+      ],
+      rules: [
+        {
+          conditions: [
+            {
+              attribute: "key",
+              kind: "device",
+              negate: false,
+              test: { operator: "contains", values: ["4711"] },
+              type: "attribute",
+            },
+          ],
+        },
+      ],
+    }));
+
+    await expect(
+      louver
+        .as({ id: "1", role: "admin" })
+        .deleteUser("4711", { kind: "device" })
+    ).resolves.toStrictEqual([
+      { attribute: "level", key: "checkout", kind: "user", what: "flag" },
+      { attribute: "key", key: "testers", kind: "device", what: "segment" },
+    ]);
+
+    await expect(people.read()).resolves.toMatchObject({
+      segments: {
+        testers: { included: [{ keys: ["4711"], kind: "user" }] },
+      },
+    });
+  });
+});
+
 describe("the flags that a person reads", () => {
   it("are a copy", async () => {
     const { louver, people } = startShop();

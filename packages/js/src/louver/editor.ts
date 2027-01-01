@@ -1,3 +1,5 @@
+import type { DeletedUser, Lookalike } from "@louver/core/change/delete-user";
+import { deleteUser, lookalikes } from "@louver/core/change/delete-user";
 import { changeFlag, deleteFlag } from "@louver/core/change/flag-steps";
 import {
   changeSegment,
@@ -61,6 +63,25 @@ export interface Editor {
   ) => Promise<void>;
   /** Deletes a segment. Fails with an `InvalidChangeError` from `@louver/js/errors` while a flag uses it. */
   readonly deleteSegment: (key: string) => Promise<void>;
+  /**
+   * Removes the key of a user from all flags and segments, for example when a person deletes the account. Only an admin can do it. Fails with an `InvalidChangeError` from `@louver/js/errors` if the key is empty or not a text.
+   *
+   * It removes the key from the exceptions, the lists of the segments and the rules about the key. A rule that only matched this user is deleted. Everybody else keeps the same values. If the user looked after a flag, nobody does then: the ids of the people in your app and the keys of users count as the same.
+   *
+   * It returns the flags and segments with a rule that still has the same text. Louver cannot know whether `level: "3"` means the user with the key "3", so check each one:
+   *
+   * - The attribute holds the user's own key: call it again, for example with `{ attributes: ["userId"] }`. Never name an attribute such as `managerId`. Its rules are about other users, and they would get another value.
+   * - The rule means the user in another way, for example with `contains` or for another `kind`: change it with `changeFlag` or `changeSegment`.
+   * - The rule does not mean the user: leave it.
+   *
+   * With `kind`, it removes the key of another kind, such as a device, and nobody stops looking after a flag.
+   *
+   * Not checked and not returned: other data about the user, such as an email address, entries of other kinds with the same key, rules that compare numbers, names, descriptions, tags, ids, and the values of flags. Old copies that your app keeps do not change. If people delete their own account, call `as` with an id for your system, because `save` gets the id of the person in `change.by`.
+   */
+  readonly deleteUser: (
+    key: string,
+    options?: Partial<Omit<DeletedUser, "key">>
+  ) => Promise<readonly Lookalike[]>;
   /** Loads everything for a page of your app that shows the flags. Every role can read. */
   readonly read: () => Promise<VisibleFlags>;
 }
@@ -77,12 +98,12 @@ const newSalt = () => crypto.randomUUID();
 /**
  * Turns the calls of a person into steps.
  *
- * @param change - Makes a change for this person.
+ * @param change - Makes a change for this person, and returns the flags after it.
  * @param loadSaved - Loads the saved flags.
  * @returns What the person can do.
  */
 export const editorOf = (
-  change: (step: Step) => Promise<void>,
+  change: (step: Step) => Promise<SavedFlags>,
   loadSaved: () => Promise<SavedFlags>
 ) =>
   ({
@@ -97,6 +118,11 @@ export const editorOf = (
     },
     deleteSegment: async (key) => {
       await change(deleteSegment(key));
+    },
+    deleteUser: async (key, { attributes = [], kind = "user" } = {}) => {
+      const user = { attributes, key, kind };
+
+      return lookalikes(await change(deleteUser(user)), user);
     },
     read: async () => {
       const { sdkKeys, ...rest } = structuredClone(await loadSaved());
