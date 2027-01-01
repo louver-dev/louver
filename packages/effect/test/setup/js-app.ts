@@ -1,10 +1,10 @@
 import { createLouver } from "@louver/js";
+import type { Database } from "@louver/js";
 import {
   ForbiddenError,
   InvalidChangeError,
   RulesWouldBeLostError,
 } from "@louver/js/errors";
-import type { Database } from "@louver/js/types";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 

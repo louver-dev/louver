@@ -1,7 +1,7 @@
 import { inspect } from "node:util";
 
 import { createLouver } from "@louver/js";
-import type { Editor } from "@louver/js/types";
+import type { Editor } from "@louver/js";
 import * as Clock from "effect/Clock";
 import * as Config from "effect/Config";
 import * as Context from "effect/Context";

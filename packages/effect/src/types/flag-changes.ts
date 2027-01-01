@@ -1,7 +1,6 @@
+import type { Person } from "@louver/core/change/step";
 import type { Descriptions } from "@louver/core/description/description";
 import type * as Effect from "effect/Effect";
-
-import type { Person } from "#effect/database.ts";
 
 import type { Editor } from "./editor.ts";
 

@@ -13,8 +13,7 @@ This example uses Effect SQL. It needs `@louver/effect`, `effect`, `@effect/plat
 
 ```ts
 // flags.ts
-import { Flag, Louver } from "@louver/effect";
-import type { SavedFlags } from "@louver/effect/database";
+import { Flag, Louver, type SavedFlags } from "@louver/effect";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";

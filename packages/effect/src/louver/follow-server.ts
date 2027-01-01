@@ -16,7 +16,7 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
-import type { ServerOptions } from "#effect/server.ts";
+import type { ServerOptions } from "#effect/server/server-options.ts";
 
 import { openAnswer } from "./open-answer.ts";
 import { dataOf } from "./server-sent-events.ts";

@@ -1,6 +1,6 @@
 import { fc, it } from "@fast-check/vitest";
 import { Flag } from "@louver/js";
-import type { Editor } from "@louver/js/types";
+import type { Editor } from "@louver/js";
 import { describe, expect } from "vite-plus/test";
 
 import { color } from "#test/setup/any-client.ts";

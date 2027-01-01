@@ -1,4 +1,4 @@
-import type { FlagDefinition } from "@louver/core/definition";
+import type { FixedValues, FlagDefinition } from "@louver/core/definition";
 import { fixedValue } from "@louver/core/definition";
 import type { AnyContext } from "@louver/core/description/any-context";
 import type {
@@ -22,10 +22,10 @@ import * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 
-import type { DatabaseOptions } from "#effect/database.ts";
+import type { DatabaseOptions } from "#effect/database/database-options.ts";
 import { handlersOf, httpHandlerOf } from "#effect/http/handlers.ts";
-import type { ServerOptions } from "#effect/server.ts";
-import type { FixedValues, FlagChanges } from "#effect/types.ts";
+import type { ServerOptions } from "#effect/server/server-options.ts";
+import type { FlagChanges } from "#effect/types/flag-changes.ts";
 
 import { followServer } from "./follow-server.ts";
 import { inDatabase } from "./in-database.ts";

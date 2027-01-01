@@ -1,7 +1,7 @@
 import type { SavedFlags } from "@louver/core/saved";
 import { createLouver } from "@louver/js";
+import type { Database } from "@louver/js";
 import { NeverSavedError } from "@louver/js/errors";
-import type { Database } from "@louver/js/types";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { color } from "#test/setup/any-client.ts";

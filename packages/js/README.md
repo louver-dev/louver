@@ -20,8 +20,7 @@ This example uses the SQLite of Node.js:
 // flags.ts
 import { DatabaseSync } from "node:sqlite";
 
-import { Flag, createLouver } from "@louver/js";
-import type { Database } from "@louver/js/types";
+import { Flag, createLouver, type Database } from "@louver/js";
 
 const sqlite = new DatabaseSync("app.db", { timeout: 5000 });
 

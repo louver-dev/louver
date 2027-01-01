@@ -28,7 +28,7 @@ import type {
   DatabaseFailed,
   RulesWouldBeLost,
 } from "#effect/errors.ts";
-import type { ChangeFailure, Editor } from "#effect/types.ts";
+import type { ChangeFailure, Editor } from "#effect/types/editor.ts";
 
 import { attempt, attemptNow } from "./failures.ts";
 

@@ -1,4 +1,4 @@
-import type { Database } from "@louver/js/types";
+import type { Database } from "@louver/js";
 
 let row: { readonly flags: string; readonly version: number } | undefined;
 

@@ -164,6 +164,14 @@ export const lint: NonNullable<UserConfig["lint"]> = {
         ],
       }),
     },
+    {
+      files: ["packages/{effect,js}/src/index.ts"],
+      rules: disable({
+        "Apps import every type from the package itself": [
+          "landmines/max-exports-per-module",
+        ],
+      }),
+    },
     ...nodeModuleOverrides,
     {
       files: ["packages/contracts/**"],

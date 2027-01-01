@@ -14,21 +14,14 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./database": "./src/database.ts",
     "./errors": "./src/errors.ts",
-    "./http": "./src/http.ts",
-    "./server": "./src/server.ts",
-    "./types": "./src/types.ts"
+    "./http": "./src/http.ts"
   },
   "publishConfig": {
     "exports": {
       ".": {
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
-      },
-      "./database": {
-        "types": "./dist/database.d.ts",
-        "default": "./dist/database.js"
       },
       "./errors": {
         "types": "./dist/errors.d.ts",
@@ -37,14 +30,6 @@
       "./http": {
         "types": "./dist/http.d.ts",
         "default": "./dist/http.js"
-      },
-      "./server": {
-        "types": "./dist/server.d.ts",
-        "default": "./dist/server.js"
-      },
-      "./types": {
-        "types": "./dist/types.d.ts",
-        "default": "./dist/types.js"
       }
     }
   },

@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { hashOf } from "@louver/core/saved/sdk-key";
+import type { Editor } from "@louver/effect";
 import { InvalidChange } from "@louver/effect/errors";
-import type { Editor } from "@louver/effect/types";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Record from "effect/Record";
