@@ -164,7 +164,7 @@ describe("a change", () => {
     );
   });
 
-  it("does not wait forever for a change that the platform stopped", async () => {
+  it("does not wait forever for a change that the platform stopped, and the next ones wait only once", async () => {
     useFakeTime();
 
     const { database } = createMemory(savedColor("red"));
@@ -185,13 +185,13 @@ describe("a change", () => {
 
     Object.assign(store, { save: database.save });
 
-    const change = people.serve(color, "blue");
+    const changes = [people.serve(color, "blue"), people.serve(color, "pink")];
 
-    await passTime(30);
+    await passTime(31);
 
-    await change;
+    await Promise.all(changes);
 
-    await expect(createLouver({ database }).get(color)).resolves.toBe("blue");
+    await expect(createLouver({ database }).get(color)).resolves.toBe("pink");
   });
 
   it("arrives in the end, also if another server is faster ten times", async () => {

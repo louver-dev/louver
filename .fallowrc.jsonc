@@ -59,6 +59,10 @@
           "pattern": "packages/*/test/setup/durable-object.ts",
           "exports": ["Louver"],
         },
+        {
+          "pattern": "packages/js/test/setup/workers/shop.ts",
+          "exports": ["worker"],
+        },
         // The worker sees them through the declarations in `types`.
         {
           "pattern": "apps/dashboard/{client-files,src/server/dashboard-routes}.ts",
