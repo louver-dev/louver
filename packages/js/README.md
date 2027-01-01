@@ -1,12 +1,221 @@
 # @louver/js
 
-Read [Louver](../../README.md) flags in browsers and in Node. For React, use [`@louver/react`](../react/README.md). For Effect, use [`@louver/effect`](../effect/README.md).
+[Louver](../../README.md) flags for JavaScript and TypeScript. For React, use [`@louver/react`](../react/README.md). For Effect, use [`@louver/effect`](../effect/README.md).
 
-Louver is not on npm yet.
+Louver is not on npm yet. In TypeScript, it needs `strict`.
 
-## Quick start
+| You want to | Use |
+| --- | --- |
+| Keep the flags in the database of your app, and change them there | [`createLouver` with `database`](#keep-the-flags-in-your-database) |
+| Read the flags of a Louver server in a service | [`createLouver` with `url`](#read-the-flags-of-a-server) |
+| Read flags in a browser | [`createClient`](#read-flags-in-a-browser) |
 
-You need the address of an app that serves [`Louver.routes`](../effect/README.md#read-flags-in-a-browser) and an SDK key of the kind `client`, also in Node. This key is public. Never pass a key of the kind `server` to `createClient`, because it is secret.
+## Keep the flags in your database
+
+You write two functions: `load` returns the saved flags, and `save` stores them. Louver opens no connection and creates no tables. One row is enough, in any database that can check a version and store in one step.
+
+This example uses the SQLite of Node.js:
+
+```ts
+// flags.ts
+import { DatabaseSync } from "node:sqlite";
+
+import { Flag, createLouver } from "@louver/js";
+import type { Database } from "@louver/js/types";
+
+const sqlite = new DatabaseSync("app.db", { timeout: 5000 });
+
+sqlite.exec(
+  "create table if not exists flags (id integer primary key, version integer not null, saved text not null)"
+);
+
+const database: Database = {
+  load: async () => {
+    const row = sqlite.prepare("select saved from flags where id = 1").get();
+
+    return row && JSON.parse(String(row["saved"]));
+  },
+  save: async (next) => {
+    const { changes } = sqlite
+      .prepare(
+        `insert into flags (id, version, saved) values (1, ?, ?)
+        on conflict (id) do update set version = excluded.version, saved = excluded.saved
+        where version = excluded.version - 1`
+      )
+      .run(next.version, JSON.stringify(next));
+
+    return changes === 1;
+  },
+};
+
+export const newCheckout = Flag.boolean("new-checkout");
+
+export const louver = createLouver({ database });
+```
+
+`save` stores the flags only if nobody else was faster, and returns whether it did. On `false`, Louver loads the flags again and repeats the change. Without the last line of the SQL, changes of other people get lost.
+
+Now read a flag and turn it on:
+
+```ts
+// main.ts
+import { louver, newCheckout } from "./flags.ts";
+
+const user = { key: "ada", plan: "pro" };
+
+await louver.get(newCheckout, { user }); // false, because nobody turned it on yet
+
+const editor = louver.as({ id: "17", role: "editor" });
+
+await editor.turnOn(newCheckout, { users: ["ada"] });
+
+await louver.get(newCheckout, { user }); // true
+```
+
+`key` is an id of the user that never changes. Louver uses it for `users` and `percent`. You can add any other attributes, such as `plan`.
+
+If `load` fails, `get` does not: you get the last value, or the default value of the flag, and the console shows a warning. `get` answers from memory, and loads the flags again in the background if they are older than 5 seconds. It only waits for the first flags, for at most 5 seconds, and after a pause of more than a minute, for at most one second.
+
+Call `createLouver` once when your app starts. If you have several environments, such as staging and production, give each one its own database, or its own row with another `id` in `load` and `save`.
+
+### Change flags
+
+`as` takes the id of a person and the role. Your app checks who it is. A `viewer` can only call `read`. An `editor` also changes flags and segments. An `admin` can do everything.
+
+| Call | What it does |
+| --- | --- |
+| `turnOn(flag, options)` | Turns a flag on for everyone, or for the users in `options` |
+| `turnOff(flag)` | Turns it off for everyone |
+| `serve(flag, value, options)` | Like `turnOn`, for [flags with other values](#use-flags-with-other-values) |
+| `changeFlag(flag, edit)` | Changes the name, the tags, the values, the rules, and whether browsers can read the flag |
+| `deleteFlag(flag)` | Deletes a flag. Your app gets the default value again |
+| `changeSegment(key, edit)`, `deleteSegment(key)` | Change a group that the rules of several flags can use |
+| `createSdkKey(key)`, `deleteSdkKey(id)` | Manage the keys for browsers and other services. Only for an `admin` |
+| `deleteUser(key)` | Removes the [key of a user](#delete-a-user) from the flags and segments. Only for an `admin` |
+| `read()` | Returns all flags, for a page of your app that shows them |
+
+When the promise of a call resolves, your database has the change.
+
+Each call of `turnOn`, or of `serve` with the same value, replaces the one before it:
+
+```ts
+await editor.turnOn(newCheckout); // everyone
+await editor.turnOn(newCheckout, { percent: 20 }); // 20 percent of all users
+await editor.turnOn(newCheckout, { where: { plan: ["pro", "team"] } }); // users with one of these plans
+await editor.turnOn(newCheckout, { users: ["ada", "grace"] }); // only these two
+```
+
+If you raise `percent` and keep the other options, the users who have the flag keep it.
+
+A change can fail. These errors are in `@louver/js/errors`:
+
+| Error | Reason |
+| --- | --- |
+| `ForbiddenError` | The role is too low |
+| `InvalidChangeError` | The change does not fit. `problems` says where |
+| `RulesWouldBeLostError` | `turnOn` or `serve` would delete rules from `changeFlag`, or users and rules that get another value. Pass `replace: true` to delete them |
+| `NeverSavedError` | `save` returned `false` again and again |
+| `DamagedFlagsError` | `load` returned something that Louver cannot read |
+
+You also get the errors of your own `load` and `save`.
+
+If you want a history, store the second argument of `save` in a table of your own: `save(next, change)`. It has the id of the person, the time, and what changed. Write it in the same transaction as the flags, and only if `save` returns `true`.
+
+### Serve browsers and other services
+
+1. Pass each request whose path starts with `/louver/sdk/` to `louver.handler`. It takes a `Request` and returns a promise of a `Response`:
+
+   - Hono: `app.all("/louver/sdk/*", ({ req }) => louver.handler(req.raw))`
+   - Next.js: export `louver.handler` as `GET`, `POST` and `OPTIONS` in `app/louver/sdk/[...path]/route.ts`
+   - `createServer` of Node.js: use an adapter from `Request` to `Response`. It has to cancel the body of the response when the client leaves
+
+2. Create a key. Do this once, for example in a script, and copy the key, because nobody can read it later:
+
+   ```ts
+   const admin = louver.as({ id: "1", role: "admin" });
+
+   console.log(await admin.createSdkKey({ kind: "client", name: "Web" }));
+   ```
+
+3. Let browsers read the flag:
+
+   ```ts
+   await editor.changeFlag(newCheckout, (flag) => ({
+     ...flag,
+     clientSide: true,
+   }));
+   ```
+
+4. Pass the key and the address of your app to [`createClient`](#read-flags-in-a-browser), or to [`@louver/react`](../react/README.md). If your app has a path before `/louver/sdk/`, such as `/api`, add it to the address.
+
+A key of the kind `client` is public, and reads only the values of flags with `clientSide: true`. A key of the kind `server` reads all rules, so keep it secret.
+
+### Delete a user
+
+`deleteUser` removes a key from the `users` of each flag, from the segments, and from the rules about the key. Rules about other attributes can have the same text, for example with `where: { userId: "grace" }`. Louver cannot know if they mean this user, so it leaves them, and returns the flag or segment and the attribute of each one:
+
+```ts
+const admin = louver.as({ id: "1", role: "admin" });
+
+const found = await admin.deleteUser("grace");
+```
+
+If an attribute holds the user's own key, name it: `admin.deleteUser("grace", { attributes: ["userId"] })`. Louver then removes the key from those rules too, and deletes a rule that only matched this user. Check what the call still returns, for example a rule with `contains`, and change it with `changeFlag`. Never name an attribute such as `managerId`. Its rules are about other users, and they would get another value.
+
+### Describe your users
+
+Add a description in `flags.ts`. TypeScript then reports a wrong attribute or value that you write in `get` and `where`:
+
+```ts
+export const louver = createLouver({
+  database,
+  user: { plan: ["free", "pro"], country: "text", seats: "number" },
+});
+```
+
+```ts
+await louver.get(newCheckout, { user: { key: "ada", plan: "pr0" } });
+// TypeScript reports "pr0", because no user has this plan.
+```
+
+If your app also has teams or devices, write `contexts: { user: { … }, team: { … } }` instead of `user`.
+
+### Cloudflare Workers
+
+Workers stop all work after the answer, also a load of the flags. Pass `waitUntil`, and use a `compatibility_date` of 2024-10-14 or later:
+
+```ts
+import { waitUntil } from "cloudflare:workers";
+
+const louver = createLouver({ database, waitUntil });
+```
+
+Wait for each change before you answer. `waitUntil` is only for loads.
+
+## Read the flags of a server
+
+A service can read the flags of a Louver server, or of another app with `louver.handler`. It needs an SDK key of the kind `server`, from the dashboard or from `createSdkKey({ kind: "server", name: "Mail" })`:
+
+```ts
+import { Flag, createLouver } from "@louver/js";
+
+const newCheckout = Flag.boolean("new-checkout");
+
+const louver = createLouver({
+  url: "https://louver.example.com",
+  sdkKey: "louver_server_…",
+});
+
+await louver.get(newCheckout, { user: { key: "ada" } });
+```
+
+The first `get` opens a connection, and the changes arrive over it. If the connection is lost, the flags keep their last values. Call `louver.close()` before the process ends. To change flags, use the dashboard of the server, or the app that has the database.
+
+Do not use this on Cloudflare Workers, because they end the connection after the answer. Read the flags from your `database` there.
+
+## Read flags in a browser
+
+You need an SDK key of the kind `client`, and the address of a Louver server, or of an app that [serves browsers](#serve-browsers-and-other-services). An Effect app serves them with [`Louver.routes`](../effect/README.md#read-flags-in-a-browser). This key is public. Never pass a key of the kind `server` to `createClient`, because it is secret.
 
 ```ts
 // browser.ts
@@ -28,7 +237,9 @@ client.subscribe(newCheckout, (isOn) => {
 });
 ```
 
-If you always get `false`, make sure that browsers can read the flag. In the dashboard of a Louver server, edit the flag and check "Also for browsers and mobile apps". If your own Effect app serves the flags, call `Management.allowBrowsers` once there.
+Do not import the file with `createLouver` in the browser, because it opens the database. If both sides need a flag, define it in a file of its own.
+
+If you always get `false`, make sure that the flag is on for this user, and that browsers can read it. In the dashboard of a Louver server, edit the flag and check "Also for browsers and mobile apps". If your own app serves the flags, set `clientSide: true` with `changeFlag`. In an Effect app, call `Management.allowBrowsers` once.
 
 | Call | What it does |
 | --- | --- |
@@ -38,7 +249,7 @@ If you always get `false`, make sure that browsers can read the flag. In the das
 | `await client.identify(context)` | Loads the flags of another user, for example after a login |
 | `client.close()` | Closes the connection |
 
-Until the first flags arrive, you get the default values. If the connection is lost, you keep the last values, and the console shows a warning. The client connects again by itself, usually within a second after the browser is online again. It stops only when Louver rejects the SDK key or the context. To handle the error yourself, pass `onError`.
+Until the first flags arrive, you get the values of `initial`, or the default values. If the connection is lost, you keep the last values, and the console shows a warning. The client connects again by itself, usually within a second after the browser is online again. It stops only when Louver rejects the SDK key or the context. To handle the error yourself, pass `onError`.
 
 ## Use flags with other values
 
@@ -57,9 +268,9 @@ For other types, pass a [Standard Schema](https://standardschema.dev), for examp
 
 ## Show the correct values immediately
 
-If your server uses `@louver/effect`, it can send the values with the page:
+Your server can send the values with the page:
 
-1. On the server, put the result of `Flags.forClient` into the page.
+1. On the server, put the result of `await louver.forClient({ user })` into the page. It has only the flags with `clientSide: true`. With `@louver/effect`, use `Flags.forClient`.
 2. In the browser, pass it to `createClient` as `initial`.
 
 ## Good to know
