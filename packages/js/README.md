@@ -74,7 +74,9 @@ await louver.get(newCheckout, { user }); // true
 
 `key` is an id of the user that never changes. Louver uses it for `users` and `percent`. You can add any other attributes, such as `plan`.
 
-If `load` fails, `get` does not: you get the last value, or the default value of the flag, and the console shows a warning. `get` answers from memory, and loads the flags again in the background if they are older than 5 seconds. It only waits for the first flags, for at most 5 seconds, and after a pause of more than a minute, for at most one second.
+If `load` fails, `get` does not: you get the last value, or the default value of the flag, and the console shows a warning. It has the name and the code of the error, but not its message, because that can contain data of your users. To see the whole error, pass `onError`.
+
+`get` answers from memory, and loads the flags again in the background if they are older than 5 seconds. It only waits for the first flags, for at most 5 seconds, and after a pause of more than a minute, for at most one second.
 
 Call `createLouver` once when your app starts. If you have several environments, such as staging and production, give each one its own database, or its own row with another `id` in `load` and `save`.
 

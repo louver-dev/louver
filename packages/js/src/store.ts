@@ -54,7 +54,7 @@ interface Observers {
  * @param place - Where the flags come from.
  * @returns A function that writes a warning to the console.
  */
-export const warnAbout = (place: string) => (error: Error) => {
+export const warnAbout = (place: string) => (error: Error | string) => {
   // oxlint-disable-next-line no-console -- The default for apps without `onError`.
   console.warn(`Louver has a problem with the flags from ${place}:`, error);
 };

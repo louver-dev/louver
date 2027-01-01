@@ -78,6 +78,16 @@ const read = (change: Parameters<typeof updateWith>[0]) =>
   readUpdate(JSON.stringify(updateWith(change)));
 
 describe(readUpdate, () => {
+  it("does not repeat rules that are not JSON", () => {
+    const text = '{"flags":{"checkout":{"targets":[{"keys":["ada"';
+
+    expect(() => readUpdate(text)).toThrow(
+      new Error(
+        "Louver cannot read the rules from the server, because they are not JSON. Check the address"
+      )
+    );
+  });
+
   it("ignores new fields of a newer server", () => {
     const ruleset = read({});
 

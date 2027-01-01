@@ -16,6 +16,7 @@ import type { Database } from "#effect/database.ts";
 import { DatabaseFailed } from "#effect/errors.ts";
 
 import { askDatabase } from "./ask-database.ts";
+import { describeFailure } from "./describe-failure.ts";
 import { readFlags } from "./failures.ts";
 import { rulesetsOf } from "./rulesets-of.ts";
 
@@ -95,8 +96,7 @@ export const followDatabase = Effect.fnUntraced(function* <E, R>({
       Cause.hasInterruptsOnly(cause)
         ? Effect.void
         : Effect.logWarning(
-            "Louver could not load the flags. They keep their last values",
-            cause
+            `Louver could not load the flags. They keep their last values: ${describeFailure("load", cause)}`
           )
     ),
     Effect.catchCause(() => Effect.succeed(false))

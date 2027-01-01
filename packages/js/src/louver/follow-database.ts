@@ -3,9 +3,13 @@ import { isSame } from "@louver/core/is-same";
 import { millisecondsIn } from "@louver/core/retry/milliseconds-in";
 import type { SavedFlags } from "@louver/core/saved";
 import { nothingSaved } from "@louver/core/saved";
-import { readSaved } from "@louver/core/saved/damaged-flags-error";
+import {
+  DamagedFlagsError,
+  readSaved,
+} from "@louver/core/saved/damaged-flags-error";
 import { keepNewest } from "@louver/core/saved/newest-flags";
 
+import { markOwn, ownError } from "./own-error.ts";
 import { within } from "./within.ts";
 
 const firstWait = 5000;
@@ -43,6 +47,17 @@ const noLoading: Loading = {
 
 const timeSince = (time: number) => Math.abs(Date.now() - time);
 
+const notJson = (cause: ErrorOptions["cause"]) =>
+  ownError("`load` returned something that is not JSON", { cause });
+
+const readFlags = (text: string) => {
+  try {
+    return readSaved(text);
+  } catch (error) {
+    throw error instanceof DamagedFlagsError ? markOwn(error) : notJson(error);
+  }
+};
+
 const keepAliveWith =
   ({
     onError,
@@ -55,7 +70,7 @@ const keepAliveWith =
     try {
       waitUntil?.(work);
     } catch (error) {
-      void onError(new Error("`waitUntil` failed", { cause: error }));
+      void onError(ownError("`waitUntil` failed", { cause: error }));
     }
   };
 
@@ -86,16 +101,26 @@ export const followDatabase = <Loaded>({
 
   const loadSaved = async () => {
     const loaded = await within(longestLoad, database.load(), () => {
-      throw new Error("`load` did not answer for 30 seconds");
+      throw ownError("`load` did not answer for 30 seconds");
     });
 
     if (loaded === undefined || loaded === null) {
       return nothingSaved;
     }
 
-    return isSame<unknown>(loaded, newest.saved())
-      ? newest.saved()
-      : readSaved(JSON.stringify(loaded));
+    if (isSame<unknown>(loaded, newest.saved())) {
+      return newest.saved();
+    }
+
+    let text: string;
+
+    try {
+      text = JSON.stringify(loaded);
+    } catch (error) {
+      throw notJson(error);
+    }
+
+    return readFlags(text);
   };
 
   const loadNewest = async (
@@ -130,7 +155,7 @@ export const followDatabase = <Loaded>({
           onError(
             error instanceof Error
               ? error
-              : new Error("`load` failed", { cause: error })
+              : ownError("`load` failed", { cause: error })
           )
         );
       }

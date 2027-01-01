@@ -38,7 +38,7 @@ export interface LouverOptions<Loaded> {
   readonly sdkKey?: never;
   /** After this time, the next `get` loads the flags again in the background. While a client of `handler` is connected, Louver loads them each time after this time, for all clients together, but at most once per second. Defaults to 5. */
   readonly refreshSeconds?: number | undefined;
-  /** Called when Louver cannot load the flags or keep a load alive: with the error of `load`, or with a `DamagedFlagsError` from `@louver/js/errors`. The flags keep their last values. It can be async. By default, Louver writes a warning to the console. */
+  /** Called when Louver cannot load the flags or keep a load alive: with the error of `load`, or with a `DamagedFlagsError` from `@louver/js/errors`. The flags keep their last values. It can be async. By default, Louver writes a warning to the console. It leaves out the message of an error from your code, because it can contain data of your users. */
   readonly onError?: OnError | undefined;
   /** Keeps a load alive that is not ready when your app answers a request. Only Cloudflare Workers and similar platforms need it, because they stop all work after the answer. Pass `waitUntil` from `cloudflare:workers` there, not `ctx.waitUntil` without its `ctx`. Without it, the flags there are often a minute old, and more than one call of `get` can wait for the first ones. Cloudflare Workers also need a `compatibility_date` of 2024-10-14 or later. It is only for loads: wait for each change before you answer. */
   readonly waitUntil?: ((work: Promise<void>) => void) | undefined;

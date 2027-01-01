@@ -182,6 +182,18 @@ describe(createLouver, () => {
     ]);
   });
 
+  it("says when the database returns something that is not JSON", async () => {
+    const { louver, onError } = startLouver(
+      Promise.resolve({ ...savedColor("blue"), version: 1n })
+    );
+
+    await louver.refresh();
+
+    expect(onError.mock.calls).toMatchObject([
+      [{ message: "`load` returned something that is not JSON" }],
+    ]);
+  });
+
   it("ignores an older version for thirty seconds, because a copy of the database can be behind", async () => {
     const { louver } = startLouver(savedColor("blue", 2), savedColor("red", 1));
 

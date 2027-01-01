@@ -5,6 +5,7 @@ import { applyUpdate } from "@louver/core/ruleset/update";
 import { nothingSaved, rulesetOf } from "@louver/core/saved";
 
 import { follow } from "#js/connection.ts";
+import { warnAbout } from "#js/store.ts";
 
 import { readerOf } from "./reader.ts";
 import type { OnError } from "./report-to.ts";
@@ -96,7 +97,11 @@ const followServer = ({
  *
  * @returns The functions to read flags. They wait for the first flags, for at most 5 seconds after the first call. `close` ends the connection.
  */
-export const louverOnServer = ({ onError, sdkKey, url }: RemoteOptions) => {
+export const louverOnServer = ({
+  sdkKey,
+  url,
+  onError = warnAbout(url),
+}: RemoteOptions) => {
   const report = reportTo(url, onError);
 
   const followed = followServer({

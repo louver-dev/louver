@@ -91,7 +91,9 @@ NodeRuntime.runMain(program.pipe(Effect.provide(AppLive)));
 
 `key` is an id of the user that never changes. Louver uses it for `users` and `percent`. You can add any other attributes, such as `plan`.
 
-`get` never fails. If `load` fails, you get the last value, or the default value of the flag, and the log has a warning. `get` answers from memory, and loads the flags again in the background if they are older than 5 seconds. It only waits for the first flags, for at most 5 seconds, and after a pause of more than a minute, for at most one second.
+`get` never fails. If `load` fails, you get the last value, or the default value of the flag, and the log has a warning. It has the name and the code of the error, but not its message, because that can contain data of your users. To see more, log the error of your own `load`, or check what it returns.
+
+`get` answers from memory, and loads the flags again in the background if they are older than 5 seconds. It only waits for the first flags, for at most 5 seconds, and after a pause of more than a minute, for at most one second.
 
 Read a flag before you start a transaction, not in it. If your database has only one connection, such as SQLite, `load` has to wait until the transaction ends. The first `get` of the app then returns the default value after 5 seconds.
 
