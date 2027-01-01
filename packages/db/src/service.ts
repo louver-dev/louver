@@ -1,5 +1,6 @@
 import { EffectDrizzleQueryError } from "drizzle-orm/effect-core/errors";
 import * as Cause from "effect/Cause";
+import * as Clock from "effect/Clock";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -15,6 +16,8 @@ import { UniqueViolation, isUniqueViolation } from "./unique-violation.ts";
 
 const isQueryError: Predicate.Refinement<unknown, EffectDrizzleQueryError> =
   Schema.is(EffectDrizzleQueryError);
+
+const ends = new WeakMap<SqlClient.TransactionConnection.Service, number>();
 
 const beginReading =
   (client: SqlClient.SqlClient) =>
@@ -32,29 +35,48 @@ export const databaseOf = ({
 }) => {
   const client = queries.$client;
 
-  const run = <A, E, R>(
+  const run = Effect.fnUntraced(function* <A, E, R>(
     body: Effect.Effect<A, E, R>,
     begin: SqlClient.SqlClient["withTransaction"],
     timeLimit?: Duration.Input
-  ) =>
-    client.transactionService.pipe(
-      Effect.serviceOption,
-      Effect.flatMap((outer) => {
-        const defaultLimit = Option.isSome(outer)
-          ? Duration.infinity
-          : "10 seconds";
+  ) {
+    const current = Effect.serviceOption(client.transactionService);
+    const outer = yield* current;
 
-        return body.pipe(
-          Effect.timeoutOrElse({
-            duration: timeLimit ?? defaultLimit,
-            orElse: () =>
-              Effect.die(new Cause.TimeoutError("Transaction timed out")),
-          }),
-          begin,
-          Effect.catchIf(SqlError.isSqlError, Effect.die, Effect.fail)
-        );
-      })
+    const defaultLimit = Option.isSome(outer)
+      ? Duration.infinity
+      : "10 seconds";
+
+    const limit = Duration.toMillis(timeLimit ?? defaultLimit);
+
+    const outerEnd = outer.pipe(
+      Option.flatMapNullishOr((transaction) => ends.get(transaction)),
+      Option.getOrElse(() => Infinity)
     );
+
+    const limited = Effect.gen(function* () {
+      const own = yield* current;
+      const now = yield* Clock.currentTimeMillis;
+      const end = Math.min(outerEnd, now + limit);
+
+      if (Option.isSome(own)) {
+        ends.set(own.value, end);
+      }
+
+      return yield* body.pipe(
+        Effect.timeoutOrElse({
+          duration: end - now,
+          orElse: () =>
+            Effect.die(new Cause.TimeoutError("Transaction timed out")),
+        })
+      );
+    });
+
+    return yield* limited.pipe(
+      begin,
+      Effect.catchIf(SqlError.isSqlError, Effect.die, Effect.fail)
+    );
+  });
 
   const runQueries =
     (begin: SqlClient.SqlClient["withTransaction"]) =>

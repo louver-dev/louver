@@ -8,6 +8,7 @@ import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 
 import { requireVisible } from "#server/project/access.ts";
+import { CallerSession } from "#server/project/caller-session.ts";
 
 import { projectVersionReader } from "./project-version.ts";
 import { watchChanges } from "./watch-changes.ts";
@@ -18,13 +19,6 @@ const signsOfLife = Stream.tick("15 seconds").pipe(
   Stream.drop(1),
   Stream.as(SignOfLife.make({}))
 );
-
-/** Fails when the session of the caller is over. By default, the caller has no session that can end. */
-export const CallerSession = Context.Reference<
-  Effect.Effect<void, Unauthorized>
->("@louver/server/watch/live-versions/CallerSession", {
-  defaultValue: () => Effect.void,
-});
 
 const requireAccess = (projectId: ProjectId) =>
   Effect.flatten(CallerSession).pipe(Effect.andThen(requireVisible(projectId)));

@@ -64,7 +64,7 @@ const makeRolesWithin = Effect.gen(function* () {
 export class Authentication extends Context.Service<
   Authentication,
   {
-    /** Reads the token from the `Authorization: Bearer <secret>` header. `roles` finds what the token can do: the current roles of the user, within the limits of the token. */
+    /** Reads the token from the `Authorization: Bearer <secret>` header. `roles` finds what the token can do now: the current roles of the user, within the current limits of the token. It finds no role if the token is no longer valid. */
     readonly authenticate: (headers: Headers.Headers) => Effect.Effect<
       {
         readonly roles: Effect.Effect<"everything" | ProjectRoles>;
@@ -120,6 +120,31 @@ export class Authentication extends Context.Service<
             )
           );
 
+      const find = Effect.fnUntraced(function* (secretHash: string) {
+        const now = yield* DateTime.nowAsDate;
+
+        const access = personalToken(secretHash, now)
+          .unionAll(tokenOfAssistant(secretHash, now))
+          .as("access");
+
+        const rows = yield* db
+          .select({ limits: access.limits, user: userColumns({ users }) })
+          .from(access)
+          .innerJoin(users, eq(users.id, access.userId))
+          .pipe(Effect.orDie);
+
+        return Arr.head(rows);
+      });
+
+      const rolesOfToken = (secretHash: string) =>
+        Effect.flatMap(
+          find(secretHash),
+          Option.match({
+            onNone: () => Effect.succeed(new Map<never, never>()),
+            onSome: ({ limits, user }) => rolesWithin(limits, user.id),
+          })
+        );
+
       return Authentication.of({
         authenticate: Effect.fn("Authentication.authenticate")(function* ({
           authorization = "",
@@ -131,25 +156,11 @@ export class Authentication extends Context.Service<
           }
 
           const secretHash = yield* hash(secret);
-          const now = yield* DateTime.nowAsDate;
+          const found = yield* find(secretHash);
 
-          const access = personalToken(secretHash, now)
-            .unionAll(tokenOfAssistant(secretHash, now))
-            .as("access");
-
-          const [found] = yield* db
-            .select({ limits: access.limits, user: userColumns({ users }) })
-            .from(access)
-            .innerJoin(users, eq(users.id, access.userId))
-            .pipe(Effect.orDie);
-
-          if (found === undefined) {
-            return yield* new Unauthorized();
-          }
-
-          const { limits, user } = found;
-
-          return { roles: rolesWithin(limits, user.id), user };
+          return Option.isNone(found)
+            ? yield* new Unauthorized()
+            : { roles: rolesOfToken(secretHash), user: found.value.user };
         }),
       });
     })

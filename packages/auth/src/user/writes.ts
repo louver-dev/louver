@@ -1,10 +1,11 @@
-import type { Forbidden } from "@louver/contracts/project/access";
+import { Forbidden } from "@louver/contracts/project/access";
 import { LastOwner } from "@louver/contracts/user/owner";
 import type { UserId, UserSchema } from "@louver/contracts/user/user";
 import { UserNotFound } from "@louver/contracts/user/user";
 import type { TransactionError } from "@louver/db/database";
 import { Database } from "@louver/db/database";
 import { requireOwner } from "@louver/server/access";
+import { requireSession } from "@louver/server/caller-session";
 import { and, eq, getColumns, inArray, ne, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import type { EffectDrizzleQueryError as QueryFailed } from "drizzle-orm/effect-core/errors";
@@ -93,7 +94,13 @@ export class UserWrites extends Context.Service<
 
       const write = <A, E, R>(body: Effect.Effect<A, E, R>) =>
         db.transaction(
-          lockUsers.pipe(Effect.andThen(requireOwner), Effect.andThen(body))
+          lockUsers.pipe(
+            Effect.andThen(
+              requireSession(() => new Forbidden({ needs: "owner" }))
+            ),
+            Effect.andThen(requireOwner),
+            Effect.andThen(body)
+          )
         );
 
       const requireOtherOwner = Effect.fnUntraced(function* (userId: UserId) {
