@@ -86,11 +86,13 @@ export const louverRoutes = (start: Start = {}) =>
         start.log ?? logOf([]),
         Effect.gen(function* () {
           const names = yield* people.names;
+          const visible = yield* projects["projects.list"]();
 
           return {
             ...(yield* flags.existing),
             environment: yield* settings.environments,
             people: mentioned(names, Arr.fromIterable(names.keys())),
+            project: Arr.map(visible, (one) => ({ ...one, projectId: one.id })),
           };
         })
       ),

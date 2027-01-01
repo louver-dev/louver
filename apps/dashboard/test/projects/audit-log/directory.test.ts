@@ -13,10 +13,16 @@ import { entryOf } from "#test/setup/louver/audit-log.ts";
 const { cases } = AuditEventSchema;
 const { id: flagId, key, name } = flagOf(1);
 
+const projectOf = (project: typeof kiosk) => ({
+  ...project,
+  projectId: project.id,
+});
+
 const existing = {
   environment: [],
   flag: [{ key, name, id: flagId, projectId: kiosk.id }],
   people: [],
+  project: [projectOf(kiosk), projectOf(bakery)],
   segment: [],
 };
 
@@ -29,15 +35,17 @@ const otherKind = cases["segment.updated"].make({
   segmentId: SegmentIdSchema.make(flagId),
 });
 
-const thingsOf = (events: readonly (typeof AuditEventSchema.Type)[]) => {
-  const entries = Arr.map(events, (event, index) =>
-    namedRecord(entryOf(events.length - index, event), existing)
+const entriesOf = (
+  events: readonly (typeof AuditEventSchema.Type)[],
+  now: Parameters<typeof namedRecord>[1] = existing
+) =>
+  Arr.map(events, (event, index) =>
+    namedRecord(entryOf(events.length - index, event), now)
   );
 
-  const thingsIn = directoryOf({
-    entries,
-    projects: [kiosk, bakery],
-  });
+const thingsOf = (events: readonly (typeof AuditEventSchema.Type)[]) => {
+  const entries = entriesOf(events);
+  const thingsIn = directoryOf(entries);
 
   return Arr.map(entries, (entry) => {
     const { flag, segment } = thingsIn(entry);
@@ -62,5 +70,29 @@ describe("an entry with the id of a flag that is not its own", () => {
     expect(thingsOf([own, mixed])).toStrictEqual([here, gone]);
 
     expect(thingsOf([mixed, own])).toStrictEqual([gone, here]);
+  });
+});
+
+describe("a project with the key of one that is gone", () => {
+  it("does not give its name to the entries of the other one", () => {
+    const again = { ...bakery, key: kiosk.key };
+
+    const entries = entriesOf(
+      Arr.map([again, kiosk], ({ id: projectId, key: projectKey }) =>
+        cases["project.created"].make({ key: projectKey, projectId })
+      ),
+      { ...existing, project: [projectOf(again)] }
+    );
+
+    expect(
+      Arr.map(entries, (entry) => directoryOf(entries)(entry).project)
+    ).toStrictEqual([
+      {
+        key: Option.some(kiosk.key),
+        name: Option.some(bakery.name),
+        state: "here",
+      },
+      { key: Option.none(), name: Option.some(kiosk.key), state: "gone" },
+    ]);
   });
 });

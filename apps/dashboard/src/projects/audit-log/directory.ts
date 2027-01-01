@@ -1,7 +1,6 @@
 import type { AuditEventSchema } from "@louver/contracts/audit/event";
 import type { ProjectId } from "@louver/contracts/id";
 import type { EntityKey } from "@louver/contracts/key";
-import type { ProjectSchema } from "@louver/contracts/project/project";
 import { peopleInRecord, thingsIn } from "@louver/rpc/named-record";
 import type { NamedRecordSchema } from "@louver/rpc/named-record";
 import * as Arr from "effect/Array";
@@ -43,7 +42,7 @@ type ProjectEvent = Extract<
   { readonly projectId: ProjectId }
 >;
 
-type Kind = keyof ReturnType<typeof thingsIn> | "project";
+type Kind = keyof ReturnType<typeof thingsIn>;
 
 const thingKey = (kind: Kind, projectId: ProjectId, id: string) =>
   `${kind} ${projectId} ${id}`;
@@ -121,11 +120,7 @@ const thingsOf = (entry: AuditRecord) => {
  * load later, so if two entries have different names for the same thing, the name in the older one
  * counts.
  */
-export const directoryOf = (options: {
-  readonly entries: readonly AuditRecord[];
-  readonly projects: readonly (typeof ProjectSchema.Type)[];
-}) => {
-  const { entries, projects } = options;
+export const directoryOf = (entries: readonly AuditRecord[]) => {
   const keys = keysIn(entries);
   const lastNames = lastNamesIn(entries);
   const names = namesIn(entries);
@@ -137,21 +132,11 @@ export const directoryOf = (options: {
   const missing = (place: string) =>
     found("gone", Option.fromUndefinedOr(keys.get(place)));
 
-  const projectAt = (id: ProjectId) =>
-    Arr.findFirst(projects, (one) => one.id === id).pipe(
-      Option.match({
-        onNone: () => missing(thingKey("project", id, id)),
-        onSome: existing,
-      })
-    );
-
   const thingAt = (kind: Kind, projectId: ProjectId, id: string) => {
     const place = thingKey(kind, projectId, id);
     const thing = things.get(place);
 
-    return thing === undefined || projectAt(projectId).state === "gone"
-      ? missing(place)
-      : existing(thing);
+    return thing === undefined ? missing(place) : existing(thing);
   };
 
   const personAt = (id: string) =>
@@ -172,7 +157,10 @@ export const directoryOf = (options: {
       "flagId" in event
         ? thingAt("flag", event.projectId, event.flagId)
         : nothing,
-    project: "projectId" in event ? projectAt(event.projectId) : nothing,
+    project:
+      "projectId" in event
+        ? thingAt("project", event.projectId, event.projectId)
+        : nothing,
     segment:
       "segmentId" in event
         ? thingAt("segment", event.projectId, event.segmentId)

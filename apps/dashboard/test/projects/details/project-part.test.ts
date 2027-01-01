@@ -1,4 +1,5 @@
 import { assert, layer } from "@effect/vitest";
+import { AuditEventSchema } from "@louver/contracts/audit/event";
 import { NameSchema } from "@louver/contracts/text";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
@@ -7,9 +8,11 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
+import { AppRoute } from "#dashboard/routes.ts";
 import { changeElsewhere, visitProfile } from "#test/setup/away.ts";
 import { browserAt, comeBack, openApp } from "#test/setup/browser.ts";
 import { jonas, kiosk } from "#test/setup/kiosk.ts";
+import { entryOf, logOf } from "#test/setup/louver/audit-log.ts";
 import { lateAnswer } from "#test/setup/louver/late-answer.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import { createNightCheckout } from "#test/setup/new-checkout.ts";
@@ -150,6 +153,43 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
         yield* lateAnswer;
 
         assert.strictEqual(router.location().url, "/");
+      })
+    );
+  }
+);
+
+const created = entryOf(
+  1,
+  AuditEventSchema.cases["project.created"].make({
+    key: kiosk.key,
+    projectId: kiosk.id,
+  })
+);
+
+layer(browserAt("/audit-log", { isSignedIn: true, log: logOf([created]) }))(
+  "a project in the log of the installation",
+  (it) => {
+    it.effect("has its new name there at once", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const router = yield* Router.Router;
+
+        yield* app.expect(role("link", { name: "Kiosk" })).toExist();
+
+        yield* router.push(
+          AppRoute.Settings({
+            params: { projectKey: kiosk.key },
+            search: { view: "project" },
+          })
+        );
+
+        yield* renameProject(app);
+
+        yield* app.expect(Locator.text("Name saved.")).toExist();
+
+        yield* router.push(AppRoute.InstallationLog());
+
+        yield* app.expect(role("link", { name: "Corner shop" })).toExist();
       })
     );
   }

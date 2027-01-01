@@ -4,6 +4,7 @@ import * as Str from "effect/String";
 import * as Command from "effect/ui/Command";
 
 import { loadAgain } from "#dashboard/components/page-state/load.ts";
+import { ListEntries } from "#dashboard/projects/audit-log/list-entries.ts";
 import { GetOwnRole } from "#dashboard/projects/queries/project/get-own-role.ts";
 import { ListEnvironments } from "#dashboard/projects/queries/project/list-environments.ts";
 import { ListProjects } from "#dashboard/projects/queries/project/list-projects.ts";
@@ -44,17 +45,18 @@ export const answer = <A, P, S>(options: {
     onSuccess: options.onSuccess,
   });
 
-/** What a change of the settings makes stale, for the `invalidates` of its command: the settings, and who may change them. */
+/** What a change of the settings makes stale, for the `invalidates` of its command: the settings, who may change them, and the audit log. */
 export const staleSettings = () => [
   GetCurrentUser,
   GetOwnRole,
+  ListEntries,
   ListEnvironments,
   ListProjects,
   ListSdkKeys,
   ...stalePeople(),
 ];
 
-/** Loads the settings again, and who may change them. */
+/** Loads the settings again, who may change them, and the audit log. */
 export const ReloadSettings = loadAgain(
   "projects/ReloadSettings",
   ...staleSettings()
