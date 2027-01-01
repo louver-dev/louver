@@ -1,4 +1,3 @@
-import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import type * as Scope from "effect/Scope";
@@ -49,15 +48,11 @@ export const askDatabase =
       inLayer(scope),
       Effect.timeoutOrElse({
         duration: longestAnswer,
-        orElse: () => {
-          const message = `\`${name}\` did not answer for ${longestAnswer}${meaning}`;
-
-          return Effect.fail(
+        orElse: () =>
+          Effect.fail(
             new DatabaseFailed({
-              cause: new Cause.TimeoutError(message),
-              message,
+              message: `\`${name}\` did not answer for ${longestAnswer}${meaning}`,
             })
-          );
-        },
+          ),
       })
     );

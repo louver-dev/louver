@@ -16,6 +16,7 @@ import { DatabaseFailed } from "#effect/errors.ts";
 import type { ChangeFailure } from "#effect/types.ts";
 
 import { askDatabase, inLayer } from "./ask-database.ts";
+import { describeFailure } from "./describe-failure.ts";
 import { attempt } from "./failures.ts";
 import type { Followed } from "./follow-database.ts";
 
@@ -98,8 +99,7 @@ export const changeDatabase = Effect.fnUntraced(function* <E, R>(
       Effect.tapCause((cause) =>
         current.isLeft && !Cause.hasInterruptsOnly(cause)
           ? Effect.logWarning(
-              "A change of the flags failed after somebody interrupted it. The database may have stored it already",
-              cause
+              `A change of the flags failed after somebody interrupted it. The database may have stored it already: ${describeFailure("save", cause)}`
             )
           : Effect.void
       )

@@ -81,8 +81,11 @@ describe("a change that somebody interrupts", () => {
     readonly release?: Effect.Effect<void>;
     readonly save: Effect.Effect<boolean, string>;
   }>([
-    { how: "fails", save: Effect.fail("connection lost") },
-    { how: "dies", save: Effect.die("broken driver") },
+    { how: "fails", save: Effect.fail("No row for ada@example.com") },
+    {
+      how: "dies",
+      save: Effect.die(new Error("No row for ada@example.com")),
+    },
     {
       how: "cannot give its connection back",
       release: Effect.die("connection lost"),
@@ -98,8 +101,8 @@ describe("a change that somebody interrupts", () => {
     ({ release = Effect.void, save }) => {
       const logs: string[] = [];
 
-      const logger = Logger.make(({ message }) => {
-        logs.push(String(message));
+      const logger = Logger.make((entry) => {
+        logs.push(Logger.formatLogFmt.log(entry));
       });
 
       return Effect.gen(function* () {
@@ -123,6 +126,8 @@ describe("a change that somebody interrupts", () => {
         assert.lengthOf(logs, 1);
 
         assert.include(logs[0], "A change of the flags failed");
+
+        assert.notInclude(logs[0], "ada@example.com");
       }).pipe(Effect.provide(Logger.layer([logger])));
     }
   );

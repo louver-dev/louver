@@ -1,5 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
-import * as Cause from "effect/Cause";
+import { DatabaseFailed } from "@louver/effect/errors";
+import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -331,8 +332,8 @@ describe("a problem with the database", () => {
   it.effect("goes to the log, and the flags keep their last values", () => {
     const logs: string[] = [];
 
-    const logger = Logger.make(({ cause, message }) => {
-      logs.push(String(message), Cause.pretty(cause));
+    const logger = Logger.make((entry) => {
+      logs.push(Logger.formatLogFmt.log(entry));
     });
 
     return Effect.gen(function* () {
@@ -340,7 +341,21 @@ describe("a problem with the database", () => {
 
       yield* server.get(color);
 
-      loadWith(Effect.fail("connection lost"));
+      loadWith(
+        Effect.die(
+          new DatabaseFailed({ message: "No row for ada@example.com" })
+        )
+      );
+
+      yield* server.refresh;
+
+      const closing = Object.assign(new TypeError("ada@example.com"), {
+        code: "ECONNRESET",
+      });
+
+      loadWith(
+        Effect.fail("no row").pipe(Effect.ensuring(Effect.die(closing)))
+      );
 
       yield* server.refresh;
 
@@ -352,18 +367,23 @@ describe("a problem with the database", () => {
 
       assert.strictEqual(value, "red");
 
-      const [first, lost, second, damaged] = logs;
+      const [lost, closed, damaged] = logs;
 
-      assert.strictEqual(
-        first,
-        "Louver could not load the flags. They keep their last values"
+      assert.include(
+        lost,
+        "They keep their last values: `load` failed\\nCaused by DatabaseFailed\\n"
       );
 
-      assert.strictEqual(second, first);
+      assert.include(lost, "The message is missing here");
 
-      assert.include(lost, "connection lost");
+      assert.include(closed, "Caused by TypeError with the code ECONNRESET");
 
-      assert.include(damaged, "cannot read the saved flags");
+      assert.notInclude(Arr.join(logs, "\n"), "ada@example.com");
+
+      assert.include(
+        damaged,
+        "They keep their last values: Louver cannot read the saved flags"
+      );
     }).pipe(Effect.provide(Logger.layer([logger])));
   });
 

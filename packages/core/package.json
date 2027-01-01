@@ -16,6 +16,7 @@
     "./sdk/*": "./src/sdk/*.ts",
     "./change/*": "./src/change/*.ts",
     "./definition": "./src/definition.ts",
+    "./describe-error": "./src/describe-error/describe-error.ts",
     "./evaluate": "./src/evaluate/evaluate.ts",
     "./evaluation": "./src/evaluate/evaluation.ts",
     "./is-same": "./src/is-same.ts",

@@ -191,18 +191,17 @@ describe("an error of the database", () => {
 
   it("is a warning in the console without `onError`, and if `onError` fails", async () => {
     const warn = vi.spyOn(console, "warn");
-    const lost = new Error("connection lost");
+
+    const lost = Object.assign(new Error("No row for ada@example.com"), {
+      code: "42P01",
+      params: ["ada@example.com"],
+    });
 
     const onError = () => {
       throw lost;
     };
 
     const database = failWith(lost);
-
-    const failed = [
-      "Louver has a problem with the flags from the database:",
-      new Error("`onError` failed", { cause: lost }),
-    ];
 
     await expect(createLouver({ database }).get(color)).resolves.toBe("grey");
 
@@ -215,11 +214,45 @@ describe("an error of the database", () => {
       },
     }).get(color);
 
-    expect(warn.mock.calls).toStrictEqual([
-      ["Louver has a problem with the flags from the database:", lost],
+    const warnings = warn.mock.calls.map((parts) =>
+      parts.join(" ").replaceAll(/^ +at .+\n/gmu, "")
+    );
+
+    const place = "Louver has a problem with the flags from the database:";
+
+    const hint =
+      "The message is missing here, because it can contain data of users. To see the whole error,";
+
+    const failed = `${place} \`onError\` failed\nCaused by Error with the code 42P01\n${hint} catch it in your \`onError\`.`;
+
+    expect(warnings).toStrictEqual([
+      `${place} Error with the code 42P01\n${hint} pass \`onError\`, and log it there.`,
       failed,
       failed,
     ]);
+  });
+
+  it("is a warning without data of users, also if `onError` changes the message", async () => {
+    const warn = vi.spyOn(console, "warn");
+
+    const database = { load: async () => await Promise.resolve([1n]), save };
+
+    await createLouver({
+      database,
+      onError: (error) => {
+        error.message = "No row for ada@example.com";
+
+        throw error;
+      },
+    }).get(color);
+
+    const [warning = []] = warn.mock.calls;
+
+    expect(warning.join(" ")).toContain(
+      "Caused by `load` returned something that is not JSON"
+    );
+
+    expect(warning.join(" ")).not.toContain("ada@example.com");
   });
 
   it("keeps an async `onError` alive, for example while it sends a report", async () => {

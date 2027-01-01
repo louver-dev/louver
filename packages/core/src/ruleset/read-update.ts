@@ -25,13 +25,7 @@ const isUpdate = object<RulesetUpdate>({
   readonly [Name in keyof RulesetUpdate]-?: Check<RulesetUpdate[Name]>;
 });
 
-/**
- * Reads the rules that a server sent.
- *
- * @param text - The update as JSON.
- * @returns The update. Fields that Louver does not know stay in it and change nothing, because they come from a newer server. It throws an error if Louver cannot read a part of it, such as a condition with a new `type`, because a rule that it does not understand could give a user the wrong value.
- */
-export const readUpdate = (text: string) => {
+const readRules = (text: string) => {
   const problems: Problem[] = [];
   const update: unknown = JSON.parse(text);
 
@@ -50,4 +44,22 @@ export const readUpdate = (text: string) => {
   }
 
   return update;
+};
+
+/**
+ * Reads the rules that a server sent.
+ *
+ * @param text - The update as JSON.
+ * @returns The update. Fields that Louver does not know stay in it and change nothing, because they come from a newer server. It throws an error if Louver cannot read a part of it, such as a condition with a new `type`, because a rule that it does not understand could give a user the wrong value.
+ */
+export const readUpdate = (text: string) => {
+  try {
+    return readRules(text);
+  } catch (error) {
+    throw error instanceof SyntaxError
+      ? new Error(
+          "Louver cannot read the rules from the server, because they are not JSON. Check the address"
+        )
+      : error;
+  }
 };

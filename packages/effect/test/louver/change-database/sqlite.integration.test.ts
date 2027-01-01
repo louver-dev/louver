@@ -1,12 +1,15 @@
+import * as SqliteClient from "@effect/sql-sqlite-node/SqliteClient";
 import { assert, describe, it } from "@effect/vitest";
 import type { SavedFlags } from "@louver/core/saved";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Logger from "effect/Logger";
 import * as Order from "effect/Order";
+import type * as SqlClient from "effect/sql/SqlClient";
 import * as TestClock from "effect/testing/TestClock";
 
-import { Flags, color, editor } from "#test/setup/app.ts";
+import { Flags, color, editor, startServer } from "#test/setup/app.ts";
 import { createFile, withDrizzle, withEffectSql } from "#test/setup/sqlite.ts";
 
 const words = Arr.makeBy(15, (index) => `${index + 10}`);
@@ -92,5 +95,57 @@ describe("changes of several servers at the same time in a SQLite file", () => {
 
       assert.isTrue(hasRefused());
     }).pipe(TestClock.withLive)
+  );
+});
+
+const warningOf = <E>(
+  load: Effect.Effect<
+    unknown,
+    E,
+    SqlClient.SqlClient | SqliteClient.SqliteClient
+  >
+) => {
+  const logs: string[] = [];
+
+  const logger = Logger.make((entry) => {
+    logs.push(Logger.formatLogFmt.log(entry));
+  });
+
+  return Effect.gen(function* () {
+    const { refresh } = yield* startServer({
+      load,
+      save: () => Effect.succeed(true),
+    });
+
+    yield* refresh;
+
+    return logs[0];
+  }).pipe(
+    Effect.provide([
+      Logger.layer([logger]),
+      SqliteClient.layer({ filename: ":memory:" }),
+    ])
+  );
+};
+
+describe("the warning about a SQLite file without the table", () => {
+  it.effect("has the error of the database with Effect SQL", () =>
+    Effect.gen(function* () {
+      const warning = yield* warningOf(withEffectSql.load);
+
+      assert.include(warning, "Caused by effect/sql/SqlError");
+
+      assert.include(warning, "Error with the code ERR_SQLITE_ERROR");
+    })
+  );
+
+  it.effect("has the error of the database with Drizzle", () =>
+    Effect.gen(function* () {
+      const warning = yield* warningOf(withDrizzle.load);
+
+      assert.include(warning, "Caused by EffectDrizzleQueryError");
+
+      assert.include(warning, "Error with the code ERR_SQLITE_ERROR");
+    })
   );
 });
