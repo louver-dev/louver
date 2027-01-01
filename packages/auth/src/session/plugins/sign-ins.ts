@@ -7,11 +7,12 @@ import { twoFactor } from "better-auth/plugins/two-factor";
 import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
 import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
 
 import { requestRunner } from "#auth/session/request-context.ts";
 
 const StartedSession = Schema.Struct({
-  user: Schema.Struct({ id: UserIdSchema }),
+  user: Schema.Struct({ id: UserIdSchema, name: Schema.String }),
 });
 
 const PasswordSignIn = Schema.Struct({
@@ -39,7 +40,7 @@ const methods = {
 } as const;
 
 /**
- * The Better Auth plugins that ask for a second factor and record each sign-in in the audit log.
+ * The Better Auth plugins that ask for a second factor and record each sign-in in the audit log and in the log.
  *
  * Better Auth starts a session after a correct password. If the user still needs a code,
  * `twoFactor` ends that session again, so the plugin that records comes after it. A browser that
@@ -57,11 +58,18 @@ export const signInPlugins = Effect.fnUntraced(function* (hostname: string) {
     }
 
     const { context, path } = request;
-    const { id: userId } = context.newSession.user;
+    const user = Struct.pick(context.newSession.user, ["id", "name"]);
+    const userId = user.id;
 
     return audit
       .record(events["user.signedIn"].make({ method: methods[path], userId }))
-      .pipe(Effect.provideService(Actor, userId), runPromise);
+      .pipe(
+        Effect.provideService(Actor, userId),
+        Effect.andThen(
+          Effect.logInfo("Signed in").pipe(Effect.annotateLogs({ user }))
+        ),
+        runPromise
+      );
   });
 
   const plugins: BetterAuthPlugin[] = [

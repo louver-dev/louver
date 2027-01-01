@@ -262,9 +262,9 @@ it.layer(Layer.merge(NodeHttpClient.layerUndici, NodeServices.layer))(
           Schema.fromJsonString(
             Schema.Struct({
               level: Schema.String,
-              requestLogs: Schema.Tuple([
-                Schema.Struct({ message: Schema.String }),
-              ]),
+              requestLogs: Schema.NonEmptyArray(
+                Schema.Struct({ message: Schema.String })
+              ),
             })
           )
         )(line);

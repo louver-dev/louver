@@ -86,6 +86,7 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
         { level, path: "/*" },
         {
           error: { message: "Invalid callbackURL" },
+          failure: "INVALID_CALLBACK_URL",
           level: "warn",
           path: "/louver/auth/sign-in/email",
         },
