@@ -28,6 +28,21 @@ export const App = () => (
 
 When a flag changes, the component renders again. When `context` changes, for example after a login, the provider loads the flags of the new user.
 
+Until the new flags arrive, the page shows the flags of the previous user. If they do not arrive within 5 seconds after the last change of `context`, it shows the default values. To show the default values at once, pass a `key` for each user. This example also works while nobody is signed in:
+
+```tsx
+<FlagsProvider
+  key={user?.id}
+  context={user ? { user: { key: user.id } } : undefined}
+  sdkKey="louver_client_…"
+  url="http://localhost:3000"
+>
+  <Checkout />
+</FlagsProvider>
+```
+
+React then starts everything inside `FlagsProvider` again, so the components lose their state. If you also pass `initial`, the page shows those values until the new flags arrive, so pass the values of the new user.
+
 If you always get `false`, make sure that browsers can read the flag. In the dashboard of a Louver server, edit the flag and check "Also for browsers and mobile apps". If your own app serves the flags, set `clientSide: true` with `changeFlag`.
 
 `Flag` also has `string`, `number`, `oneOf`, and `make`. See [Use flags with other values](../js/README.md#use-flags-with-other-values).
