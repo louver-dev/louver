@@ -54,10 +54,15 @@ describe("a page with `createClient`", () => {
     const url = await serveHandler(louver);
 
     const errors: string[] = [];
+    const lost = Promise.withResolvers<string>();
+    const refused = Promise.withResolvers<string>();
+    const waiting = [lost, refused];
 
     const client = startClient(url, {
       onError: ({ name }) => {
         errors.push(name);
+
+        waiting.shift()?.resolve(name);
       },
       sdkKey,
     });
@@ -69,6 +74,12 @@ describe("a page with `createClient`", () => {
     const [id] = Object.keys(sdkKeys);
 
     await people.deleteSdkKey(String(id));
+
+    await lost.promise;
+
+    await passSeconds(1);
+
+    await refused.promise;
 
     await passSeconds(3);
 
