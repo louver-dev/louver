@@ -1,11 +1,5 @@
-import type { ServedUpdate } from "@louver/core/evaluation";
-import type { EvaluationContext } from "@louver/core/ruleset/context";
-
 import { eventReader } from "./event-stream.ts";
 
-const badRequest = 400;
-const unauthorized = 401;
-const tooLong = 413;
 const longestSilence = 45_000;
 const firstDelay = 500;
 const longestDelay = 30_000;
@@ -13,36 +7,26 @@ const growth = 2;
 const jitter = 0.5;
 const longestAbsence = 2000;
 
-/** Louver rejected the SDK key or the context. The client does not connect again. */
+/** Louver rejected the SDK key or the context, so Louver does not connect again. */
 export class RefusedError extends Error {
   override readonly name = "RefusedError";
 }
 
-const refusals = new Map([
-  [tooLong, "The request is too long. Shorten the context"],
-  [
-    badRequest,
-    'Louver rejected the context. Each kind needs a key, for example { user: { key: "u1" } }',
-  ],
-  [
-    unauthorized,
-    "Louver does not know this SDK key. Make sure that nobody deleted it",
-  ],
-]);
-
-/** The app that serves the flags, and the key for it. */
-export interface ConnectionOptions {
-  /** The address of the app that serves the flags, for example `https://louver.example.com`. */
+/** What to ask an app that serves flags, and the functions to call when something happens. */
+export interface Session {
+  /** The whole address of the request. */
   readonly url: string;
-  /** An SDK key with the kind `client`. This key is public. */
-  readonly sdkKey: string;
-}
-
-/** The flags of one context, and the functions to call when something happens. */
-export interface Session extends ConnectionOptions {
-  readonly context: EvaluationContext;
+  /** The rest of the request. */
+  readonly init: {
+    readonly body?: string;
+    readonly headers?: Readonly<Record<string, string>>;
+    readonly method?: "POST";
+  };
+  /** What to tell the developer, by the status that ends the connection for good. */
+  readonly refusals: Readonly<Partial<Record<number, string>>>;
+  /** Gets the data of each event. Fails if it does not fit. */
+  readonly onData: (data: string) => void;
   readonly onError: (error: Error) => void;
-  readonly onFlags: (served: ServedUpdate) => void;
   readonly onRefused: () => void;
 }
 
@@ -52,25 +36,9 @@ const runtime: Partial<
 
 const longer = (delay: number) => Math.min(delay * growth, longestDelay);
 
-const isObject = (value: unknown): value is object =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-const isServedFlags = (value: unknown): value is ServedUpdate =>
-  isObject(value) && "flags" in value && isObject(value.flags);
-
-const parseServedFlags = (text: string) => {
-  const parsed: unknown = JSON.parse(text);
-
-  if (!isServedFlags(parsed)) {
-    throw new Error("Louver sent a response that does not contain flags");
-  }
-
-  return parsed;
-};
-
 const receive = async (
-  { context, sdkKey, url }: Session,
-  onFlags: Session["onFlags"],
+  { init, refusals, url }: Session,
+  onData: Session["onData"],
   request: AbortController
 ) => {
   const waitForSignOfLife = () =>
@@ -80,30 +48,13 @@ const receive = async (
 
   let timer = waitForSignOfLife();
 
-  const signsOfLife = new TransformStream<
-    Uint8Array<ArrayBuffer>,
-    Uint8Array<ArrayBuffer>
-  >({
-    transform: (chunk, controller) => {
-      clearTimeout(timer);
-
-      timer = waitForSignOfLife();
-
-      controller.enqueue(chunk);
-    },
-  });
-
   try {
-    const response = await fetch(
-      `${url.replace(/\/$/u, "")}/louver/sdk/flags`,
-      {
-        body: JSON.stringify({ context, sdkKey }),
-        method: "POST",
-        signal: request.signal,
-      }
-    );
+    const response = await fetch(url, {
+      ...init,
+      signal: request.signal,
+    });
 
-    const refusal = refusals.get(response.status);
+    const refusal = refusals[response.status];
 
     if (refusal !== undefined) {
       throw new RefusedError(refusal);
@@ -113,16 +64,20 @@ const receive = async (
       throw new Error(`Louver answered with status ${response.status}`);
     }
 
-    await response.body
-      .pipeThrough(signsOfLife)
-      .pipeThrough(new TextDecoderStream())
-      .pipeTo(
-        eventReader((event) => {
+    await response.body.pipeThrough(new TextDecoderStream()).pipeTo(
+      eventReader(
+        (event) => {
           if (!request.signal.aborted) {
-            onFlags(parseServedFlags(event));
+            onData(event);
           }
-        })
-      );
+        },
+        () => {
+          clearTimeout(timer);
+
+          timer = waitForSignOfLife();
+        }
+      )
+    );
 
     throw new Error("Louver closed the connection");
   } finally {
@@ -131,12 +86,12 @@ const receive = async (
 };
 
 /**
- * Loads the flags of one context and gets changes. It reconnects until Louver rejects the request, sooner when the browser is online again. A hidden tab disconnects once it has flags, and connects again when it is visible.
+ * Gets flags and their changes. It reconnects until Louver rejects the request, sooner when the browser is online again. A hidden tab disconnects once it has flags, and connects again when it is visible.
  *
- * @param session - The context, and the functions to call when something happens.
+ * @param session - What to ask, and the functions to call when something happens.
  * @returns A function that ends the connection.
  */
-export const followFlags = (session: Session) => {
+export const follow = (session: Session) => {
   const connection = new AbortController();
   let delay = firstDelay;
   let delayOnline = firstDelay;
@@ -145,12 +100,12 @@ export const followFlags = (session: Session) => {
   let leftAt = 0;
   let absence: ReturnType<typeof setTimeout> | undefined;
 
-  const onFlags = (served: ServedUpdate) => {
+  const onData = (data: string) => {
+    session.onData(data);
+
     delay = firstDelay;
 
     delayOnline = firstDelay;
-
-    session.onFlags(served);
 
     runtime.addEventListener?.(
       "visibilitychange",
@@ -207,10 +162,12 @@ export const followFlags = (session: Session) => {
     request = current;
 
     try {
-      await receive(session, onFlags, current);
+      await receive(session, onData, current);
     } catch (error) {
       if (request === current) {
         if (error instanceof RefusedError) {
+          pause();
+
           connection.abort();
 
           session.onRefused();

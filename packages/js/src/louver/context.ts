@@ -3,7 +3,7 @@ import type {
   WrittenContext,
 } from "@louver/core/ruleset/context";
 
-import type { Descriptions, ValuesOf } from "./description.ts";
+import type { Description, Descriptions, ValuesOf } from "./description.ts";
 
 /**
  * The names of all properties. For a union, these are the ones of every member.
@@ -66,3 +66,14 @@ export type ContextFor<
         | undefined;
     }
   : Context | WrittenContext;
+
+/**
+ * The attributes of each kind, from either form.
+ *
+ * @typeParam User - The attributes of a user.
+ * @typeParam Contexts - The attributes of each kind.
+ */
+export type DescribedBy<
+  User extends Description | undefined,
+  Contexts extends Descriptions | undefined,
+> = User extends Description ? { readonly user: User } : Contexts;

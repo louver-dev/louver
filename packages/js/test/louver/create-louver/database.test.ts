@@ -200,7 +200,7 @@ describe("an error of the database", () => {
     const database = failWith(lost);
 
     const failed = [
-      "Louver could not load the flags from the database:",
+      "Louver has a problem with the flags from the database:",
       new Error("`onError` failed", { cause: lost }),
     ];
 
@@ -216,7 +216,7 @@ describe("an error of the database", () => {
     }).get(color);
 
     expect(warn.mock.calls).toStrictEqual([
-      ["Louver could not load the flags from the database:", lost],
+      ["Louver has a problem with the flags from the database:", lost],
       failed,
       failed,
     ]);
