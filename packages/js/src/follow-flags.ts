@@ -1,5 +1,5 @@
 import type { ServedUpdate } from "@louver/core/evaluation";
-import type { EvaluationContext } from "@louver/core/ruleset/context";
+import type { WrittenContext } from "@louver/core/ruleset/context";
 
 import type { Session } from "./connection.ts";
 import { follow } from "./connection.ts";
@@ -37,7 +37,7 @@ export const followFlags = ({
   ...session
 }: ConnectionOptions &
   Pick<Session, "onError" | "onRefused"> & {
-    readonly context: EvaluationContext;
+    readonly context: WrittenContext;
     readonly onFlags: (served: ServedUpdate) => void;
   }) =>
   follow({

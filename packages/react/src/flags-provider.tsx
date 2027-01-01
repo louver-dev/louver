@@ -1,7 +1,7 @@
 "use client";
 
-import type { EvaluationContext } from "@louver/core/ruleset/context";
-import type { StoreOptions } from "@louver/js/store";
+import type { WrittenContext } from "@louver/core/ruleset/context";
+import type { AnyContext, StoreOptions } from "@louver/js/store";
 import { createStore } from "@louver/js/store";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
@@ -10,11 +10,15 @@ import { StoreContext } from "./store-context.ts";
 
 const nobody = {};
 
-/** The settings of `FlagsProvider`. */
-export interface FlagsProviderProps extends StoreOptions {
+/**
+ * The settings of `FlagsProvider`.
+ *
+ * @typeParam Context - What the app passes as the context.
+ */
+export interface FlagsProviderProps<Context> extends StoreOptions {
   readonly children: ReactNode;
-  /** The user to evaluate flags for, for example `{ user: { key: "u1", plan: "pro" } }`. */
-  readonly context?: EvaluationContext | undefined;
+  /** The user to evaluate flags for, for example `{ user: { key: "u1", plan: "pro" } }`. A kind or an attribute that is `undefined` counts as missing. */
+  readonly context?: Context | undefined;
 }
 
 /**
@@ -22,11 +26,13 @@ export interface FlagsProviderProps extends StoreOptions {
  *
  * @returns The children, with access to the flags.
  */
-export const FlagsProvider = ({
+export const FlagsProvider = <
+  Context extends AnyContext<Context> = WrittenContext,
+>({
   children,
   context = nobody,
   ...options
-}: FlagsProviderProps) => {
+}: FlagsProviderProps<Context | WrittenContext>) => {
   const [session, setSession] = useState(() => ({
     context,
     store: createStore(options),

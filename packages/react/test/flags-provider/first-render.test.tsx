@@ -8,7 +8,27 @@ import { ShowFlag } from "#test/setup/show-flag.tsx";
 
 const color = Flag.string("color", { default: "grey" });
 
-const context = { user: { key: "ada", plan: "pro" } };
+interface Account {
+  readonly key: string;
+  readonly plan: string;
+}
+
+const ada: Account = { key: "ada", plan: "pro" };
+
+const context = { user: ada };
+
+const withDate = { user: { key: "ada", since: new Date() } };
+
+const Wrong = () => (
+  <FlagsProvider
+    // @ts-expect-error This is a date and not a text, a number or a boolean.
+    context={withDate}
+    sdkKey=""
+    url=""
+  >
+    {[]}
+  </FlagsProvider>
+);
 
 describe("the first render on the server of an app", () => {
   it("has the values from its database for this user", async () => {
@@ -33,5 +53,9 @@ describe("the first render on the server of an app", () => {
     );
 
     expect(page).toContain("red");
+  });
+
+  it("needs a context that TypeScript accepts", () => {
+    expect(Wrong).toBeTypeOf("function");
   });
 });
