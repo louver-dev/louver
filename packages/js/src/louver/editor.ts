@@ -1,6 +1,10 @@
 import type { DeletedUser, Lookalike } from "@louver/core/change/delete-user";
 import { deleteUser, lookalikes } from "@louver/core/change/delete-user";
-import { changeFlag, deleteFlag } from "@louver/core/change/flag-steps";
+import {
+  changeFlag,
+  deleteFlag,
+  turnOff,
+} from "@louver/core/change/flag-steps";
 import { addSdkKey, deleteSdkKey } from "@louver/core/change/sdk-key-steps";
 import {
   changeSegment,
@@ -11,19 +15,18 @@ import { serve } from "@louver/core/change/serve";
 import type { Step } from "@louver/core/change/step";
 import type { FlagDefinition } from "@louver/core/definition";
 import type {
+  Descriptions,
+  WhereFor,
+} from "@louver/core/description/description";
+import type {
   SavedFlag,
   SavedFlags,
   SavedSdkKey,
   SavedSegment,
 } from "@louver/core/saved";
-
-import type { Descriptions, WhereFor } from "./description.ts";
-import { newSdkKey } from "./sdk-key.ts";
-
-/** The saved flags, without the hashes of the SDK keys. */
-export interface VisibleFlags extends Omit<SavedFlags, "sdkKeys"> {
-  readonly sdkKeys: Readonly<Record<string, Omit<SavedSdkKey, "hash">>>;
-}
+import { newSdkKey } from "@louver/core/saved/sdk-key";
+import type { VisibleFlags } from "@louver/core/saved/visible-flags";
+import { visibleFlags } from "@louver/core/saved/visible-flags";
 
 /**
  * What a person can do with the flags. Each change waits until the database has it. Wait for it with `await`, because some platforms stop the work after an answer. The changes of one `createLouver` are stored in the order of your calls, as long as each takes less than 30 seconds.
@@ -102,13 +105,6 @@ export interface Editor<
   readonly read: () => Promise<VisibleFlags>;
 }
 
-const withoutHash = ({
-  createdAt,
-  kind,
-  lastCharacters,
-  name,
-}: SavedSdkKey) => ({ createdAt, kind, lastCharacters, name });
-
 const newSalt = () => crypto.randomUUID();
 
 /**
@@ -132,7 +128,7 @@ export const editorOf = (
     createSdkKey: async (key) => {
       const { id, secret, toSave } = newSdkKey(key);
 
-      await change(async () => addSdkKey(id, await toSave()));
+      await change(async () => addSdkKey(id, await toSave(new Date())));
 
       return secret;
     },
@@ -150,23 +146,12 @@ export const editorOf = (
 
       return lookalikes(await change(deleteUser(user)), user);
     },
-    read: async () => {
-      const { sdkKeys, ...rest } = structuredClone(await loadSaved());
-
-      return {
-        ...rest,
-        sdkKeys: Object.fromEntries(
-          Object.entries(sdkKeys).map(([id, key]) => [id, withoutHash(key)])
-        ),
-      };
-    },
+    read: async () => visibleFlags(await loadSaved()),
     serve: async (flag, value, options = {}) => {
       await change(serve(flag, { options, value, salt: newSalt() }));
     },
     turnOff: async (flag) => {
-      await change(
-        changeFlag(flag, newSalt(), (before) => ({ ...before, on: false }))
-      );
+      await change(turnOff(flag, newSalt()));
     },
     turnOn: async (flag, options = {}) => {
       await change(serve(flag, { options, salt: newSalt(), value: true }));

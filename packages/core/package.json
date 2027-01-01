@@ -10,6 +10,8 @@
     "#test/*": "./test/*"
   },
   "exports": {
+    "./description/*": "./src/description/*.ts",
+    "./retry/*": "./src/retry/*.ts",
     "./ruleset/*": "./src/ruleset/*.ts",
     "./change/*": "./src/change/*.ts",
     "./definition": "./src/definition.ts",
@@ -20,7 +22,10 @@
     "./saved": "./src/saved/flags.ts",
     "./saved/damaged-flags-error": "./src/saved/damaged-flags-error.ts",
     "./saved/is-saved": "./src/saved/is-saved.ts",
-    "./saved/limits": "./src/saved/limits.ts"
+    "./saved/limits": "./src/saved/limits.ts",
+    "./saved/newest-flags": "./src/saved/newest-flags.ts",
+    "./saved/sdk-key": "./src/saved/sdk-key.ts",
+    "./saved/visible-flags": "./src/saved/visible-flags.ts"
   },
   "devDependencies": {
     "@fast-check/vitest": "catalog:",

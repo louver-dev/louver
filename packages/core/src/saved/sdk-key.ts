@@ -1,4 +1,4 @@
-import type { SavedSdkKey } from "@louver/core/saved";
+import type { SavedSdkKey } from "./flags.ts";
 
 const randomBytes = 32;
 const shownFrom = -4;
@@ -42,7 +42,7 @@ export const hashOf = async (secret: string) => {
 /**
  * Creates an SDK key.
  *
- * @returns The secret, which nobody can read later, and a function that returns what to save.
+ * @returns The secret, which nobody can read later, and a function that returns what to save. Pass it the time of the change.
  */
 export const newSdkKey = ({
   kind,
@@ -53,9 +53,9 @@ export const newSdkKey = ({
   return {
     secret,
     id: crypto.randomUUID(),
-    toSave: async () =>
+    toSave: async (at: Date) =>
       ({
-        createdAt: new Date().toISOString(),
+        createdAt: at.toISOString(),
         hash: await hashOf(secret),
         lastCharacters: secret.slice(shownFrom),
         kind,

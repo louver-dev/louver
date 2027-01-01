@@ -127,6 +127,10 @@ export const changeFlag = (
     },
   }) satisfies Step;
 
+/** Turns a flag off. Everyone gets its value for "off". The rules stay. */
+export const turnOff = (flag: FlagDefinition<unknown>, salt: string) =>
+  changeFlag(flag, salt, (before) => ({ ...before, on: false }));
+
 /** Deletes a flag. The app gets the default value again. */
 export const deleteFlag = (
   flag: string | Pick<FlagDefinition<unknown>, "key">

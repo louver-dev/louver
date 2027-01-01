@@ -1,4 +1,4 @@
-import type { Where } from "@louver/core/change/serve";
+import type { Where } from "#core/change/serve.ts";
 
 /** A list has all texts that the attribute can have. `text` means any text. */
 export type AttributeDescription =

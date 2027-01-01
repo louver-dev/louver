@@ -1,13 +1,11 @@
 import type { FlagDefinition } from "@louver/core/definition";
-import { evaluate, evaluateClientSide } from "@louver/core/evaluate";
+import type { AnyContext } from "@louver/core/description/any-context";
+import type { ContextFor } from "@louver/core/description/context-for";
+import type { Descriptions } from "@louver/core/description/description";
+import { evaluateClientSide, valueFor } from "@louver/core/evaluate";
 import type { ServedFlags } from "@louver/core/evaluation";
 import type { WrittenContext } from "@louver/core/ruleset/context";
 import type { Ruleset } from "@louver/core/ruleset/ruleset";
-
-import type { AnyContext } from "#js/any-context.ts";
-
-import type { ContextFor } from "./context.ts";
-import type { Descriptions } from "./description.ts";
 
 /**
  * Reads the flags of one environment.
@@ -46,15 +44,6 @@ export const readerOf = ({
   get: async <Value>(flag: FlagDefinition<Value>, context?: WrittenContext) => {
     await ready();
 
-    const evaluation = evaluate(ruleset(), flag.key, context ?? {});
-
-    const value =
-      evaluation.type === "served" ? flag.parse(evaluation.value) : undefined;
-
-    if (value === undefined) {
-      return flag.default;
-    }
-
-    return value;
+    return valueFor(ruleset(), flag, context ?? {});
   },
 });

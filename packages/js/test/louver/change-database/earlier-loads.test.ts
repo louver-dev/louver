@@ -180,7 +180,7 @@ describe("a load that started before a change", () => {
     await expect(louver.get(color)).resolves.toBe("blue");
   });
 
-  it("keeps the old flags only until the next load, if it ended before the database was restored and changed", async () => {
+  it("does not hide the change if it ended during the change, and somebody restored the database before", async () => {
     const { duringSave, louver, people, refreshSlowly, restore } = startLouver(
       savedColor("red", 9)
     );
@@ -193,8 +193,6 @@ describe("a load that started before a change", () => {
 
     await people.serve(color, "blue");
 
-    await louver.refresh();
-
     await expect(louver.get(color)).resolves.toBe("blue");
   });
 
@@ -204,19 +202,19 @@ describe("a load that started before a change", () => {
     );
 
     const finishOld = refreshSlowly();
-    let finish = atOnce;
+    let finished = atOnce();
 
     restore(savedColor("green"));
 
     duringSave(async () => {
       await finishOld();
 
-      finish = refreshSlowly();
+      finished = refreshSlowly()();
     });
 
     await people.serve(color, "blue");
 
-    await finish();
+    await finished;
 
     await expect(louver.get(color)).resolves.toBe("blue");
   });
@@ -232,7 +230,7 @@ describe("a load that started before a change", () => {
     } = startLouver(savedColor("red", 3));
 
     const finishOld = refreshSlowly();
-    let finish = atOnce;
+    let finished = atOnce();
 
     restore(savedColor("grey"));
 
@@ -241,12 +239,12 @@ describe("a load that started before a change", () => {
 
       await changeElsewhere("green");
 
-      finish = refreshSlowly();
+      finished = refreshSlowly()();
     });
 
     await people.serve(color, "blue");
 
-    await finish();
+    await finished;
 
     await expect(louver.get(color)).resolves.toBe("green");
   });
