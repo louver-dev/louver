@@ -17,7 +17,7 @@ const Checkout = () =>
 
 export const App = () => (
   <FlagsProvider
-    context={{ user: { key: "ada" } }}
+    context={{ user: { key: "4711" } }}
     sdkKey="louver_client_…"
     url="http://localhost:3000"
   >

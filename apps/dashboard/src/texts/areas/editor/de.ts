@@ -86,6 +86,8 @@ export const editorTextsDe: Translation<typeof editorTextsEn> = {
     person: "Dieselbe Person bekommt immer dieselbe Variante.",
   },
   divideBy: "Verteilen nach",
+  emailNote:
+    "Das sieht nach einer E-Mail aus. Eine ID, die deine App sendet, ist besser, denn dieser Eintrag bleibt im Verlauf.",
   everybodyGets: "Sie bekommen",
   gap: {
     attribute: "Gib ein Merkmal ein, zum Beispiel country.",

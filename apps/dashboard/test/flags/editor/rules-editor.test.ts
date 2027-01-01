@@ -16,6 +16,10 @@ const inDock = (name: string) => button(name).pipe(Locator.inside(dock));
 const onShare = label("Share of On in percent");
 const offShare = label("Share of Off in percent");
 
+const emailNote = Locator.text(/^This looks like an email\./u).pipe(
+  Locator.inside(role("status"))
+);
+
 const suggested = (list: string, value: string) =>
   Locator.attr("value", value).pipe(Locator.inside(Locator.attr("id", list)));
 
@@ -133,6 +137,32 @@ layer(signedIn, { buildPerTest: true })("the editor of a flag", (it) => {
       yield* app.click(inDock("Discard"));
 
       yield* app.expect(label("Divide by")).toBeAbsent();
+    })
+  );
+
+  it.effect("prefers an ID to an email, and still takes the email", () =>
+    Effect.gen(function* () {
+      const app = yield* openWithSeats("ann@example.com");
+
+      yield* app.expect(emailNote).toHaveCount(1);
+
+      yield* app.type(label("Values", { exact: false }), "@example.com");
+
+      yield* app.expect(emailNote).toBeAbsent();
+
+      yield* app.click(button("Add exception"));
+
+      yield* app.type(label("Keys"), "4711, bob@example.com, cem@example.com");
+
+      yield* app.expect(emailNote).toHaveCount(1);
+
+      yield* app.submit(label("Keys"));
+
+      yield* app
+        .expect(
+          button("Person is ann, 4711, bob@example.com, or cem@example.com")
+        )
+        .toExist();
     })
   );
 

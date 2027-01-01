@@ -80,6 +80,8 @@ export const editorTextsEn = {
     person: "The same person always gets the same variant.",
   },
   divideBy: "Divide by",
+  emailNote:
+    "This looks like an email. An ID that your app sends is better, because this entry stays in the history.",
   everybodyGets: "They get",
   gap: {
     attribute: "Enter an attribute, such as country.",

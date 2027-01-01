@@ -61,18 +61,18 @@ Now read a flag and turn it on:
 // main.ts
 import { louver, newCheckout } from "./flags.ts";
 
-const user = { key: "ada", plan: "pro" };
+const user = { key: "4711", plan: "pro" };
 
 await louver.get(newCheckout, { user }); // false, because nobody turned it on yet
 
 const editor = louver.as({ id: "17", role: "editor" });
 
-await editor.turnOn(newCheckout, { users: ["ada"] });
+await editor.turnOn(newCheckout, { users: ["4711"] });
 
 await louver.get(newCheckout, { user }); // true
 ```
 
-`key` is an id of the user that never changes. Louver uses it for `users` and `percent`. You can add any other attributes, such as `plan`.
+`key` is an id of the user that never changes. Louver uses it for `users` and `percent`. Do not take an email as the key, because Louver saves the keys in `users` with the flags. You can add any other attributes, such as `plan`.
 
 If `load` fails, `get` does not: you get the last value, or the default value of the flag, and the console shows a warning. It has the name and the code of the error, but not its message, because that can contain data of your users. To see the whole error, pass `onError`.
 
@@ -104,7 +104,7 @@ Each call of `turnOn`, or of `serve` with the same value, replaces the one befor
 await editor.turnOn(newCheckout); // everyone
 await editor.turnOn(newCheckout, { percent: 20 }); // 20 percent of all users
 await editor.turnOn(newCheckout, { where: { plan: ["pro", "team"] } }); // users with one of these plans
-await editor.turnOn(newCheckout, { users: ["ada", "grace"] }); // only these two
+await editor.turnOn(newCheckout, { users: ["4711", "4712"] }); // only these two
 ```
 
 If you raise `percent` and keep the other options, the users who have the flag keep it.
@@ -154,15 +154,15 @@ A key of the kind `client` is public, and reads only the values of flags with `c
 
 ### Delete a user
 
-`deleteUser` removes a key from the `users` of each flag, from the segments, and from the rules about the key. Rules about other attributes can have the same text, for example with `where: { userId: "grace" }`. Louver cannot know if they mean this user, so it leaves them, and returns the flag or segment and the attribute of each one:
+`deleteUser` removes a key from the `users` of each flag, from the segments, and from the rules about the key. Rules about other attributes can have the same text, for example with `where: { userId: "4712" }`. Louver cannot know if they mean this user, so it leaves them, and returns the flag or segment and the attribute of each one:
 
 ```ts
 const admin = louver.as({ id: "1", role: "admin" });
 
-const found = await admin.deleteUser("grace");
+const found = await admin.deleteUser("4712");
 ```
 
-If an attribute holds the user's own key, name it: `admin.deleteUser("grace", { attributes: ["userId"] })`. Louver then removes the key from those rules too, and deletes a rule that only matched this user. Check what the call still returns, for example a rule with `contains`, and change it with `changeFlag`. Never name an attribute such as `managerId`. Its rules are about other users, and they would get another value.
+If an attribute holds the user's own key, name it: `admin.deleteUser("4712", { attributes: ["userId"] })`. Louver then removes the key from those rules too, and deletes a rule that only matched this user. Check what the call still returns, for example a rule with `contains`, and change it with `changeFlag`. Never name an attribute such as `managerId`. Its rules are about other users, and they would get another value.
 
 ### Describe your users
 
@@ -176,7 +176,7 @@ export const louver = createLouver({
 ```
 
 ```ts
-await louver.get(newCheckout, { user: { key: "ada", plan: "pr0" } });
+await louver.get(newCheckout, { user: { key: "4711", plan: "pr0" } });
 // TypeScript reports "pr0", because no user has this plan.
 ```
 
@@ -208,7 +208,7 @@ const louver = createLouver({
   sdkKey: "louver_server_…",
 });
 
-await louver.get(newCheckout, { user: { key: "ada" } });
+await louver.get(newCheckout, { user: { key: "4711" } });
 ```
 
 The first `get` opens a connection, and the changes arrive over it. If the connection is lost, the flags keep their last values. Call `louver.close()` before the process ends. To change flags, use the dashboard of the server, or the app that has the database.
@@ -226,7 +226,7 @@ import { Flag, createClient } from "@louver/js";
 const newCheckout = Flag.boolean("new-checkout");
 
 const client = createClient({
-  context: { user: { key: "ada", plan: "pro" } },
+  context: { user: { key: "4711", plan: "pro" } },
   sdkKey: "louver_client_…",
   url: "http://localhost:3000",
 });
