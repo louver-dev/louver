@@ -46,6 +46,7 @@ export const testRules: Rules = {
         "node:events",
         "node:http",
         "node:net",
+        "node:sqlite",
         "node:stream/consumers",
         "node:timers/promises",
         "node:util",
@@ -60,6 +61,7 @@ export const testRules: Rules = {
   "vitest/valid-title": ["error", { ignoreTypeOfDescribeName: true }],
   ...disable({
     "Asks for the opposite of another active rule": [
+      "vitest/prefer-called-once",
       "vitest/prefer-to-be-falsy",
       "vitest/prefer-to-be-truthy",
     ],
