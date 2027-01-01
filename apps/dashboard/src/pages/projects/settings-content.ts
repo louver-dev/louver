@@ -82,7 +82,7 @@ export const SettingsContent = <M>(
           props: {
             canManage,
             project,
-            env: search.env,
+            route,
             environments: options.environments,
           },
         })

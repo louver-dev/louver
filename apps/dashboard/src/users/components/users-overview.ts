@@ -215,7 +215,7 @@ const UsersOverviewNoDeps = Definition.make({
               props: { address },
             }),
           ],
-          countOf: ({ total }) => total,
+          isAlwaysCounted: true,
           list: (page) =>
             UserList(html, {
               onEmit: {

@@ -1,3 +1,8 @@
+import { RowCountSchema, SameSchema } from "@louver/contracts/list/answer";
+import {
+  SdkKeysPageSchema,
+  SdkKeysQuestionSchema,
+} from "@louver/contracts/list/sdk-keys/answer";
 import { NewNameSchema } from "@louver/contracts/new-text";
 import { Forbidden } from "@louver/contracts/project/access";
 import {
@@ -18,10 +23,14 @@ import * as Schema from "effect/Schema";
 const environmentMissing = [EnvironmentNotFound, ProjectNotFound];
 
 export const sdkKeys = RpcGroup.make(
-  Rpc.make("list", {
+  Rpc.make("page", {
     error: Schema.Union(environmentMissing),
-    payload: EnvironmentRefSchema,
-    success: Schema.Array(SdkKeySchema),
+    payload: {
+      ...SdkKeysQuestionSchema.fields,
+      known: Schema.optionalKey(SdkKeysPageSchema.fields.digest),
+      rows: RowCountSchema,
+    },
+    success: Schema.Union([SdkKeysPageSchema, SameSchema]),
   }),
   Rpc.make("create", {
     error: Schema.Union([Forbidden, ...environmentMissing]),

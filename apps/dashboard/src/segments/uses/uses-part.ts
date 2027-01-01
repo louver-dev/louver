@@ -15,6 +15,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { TellRetry } from "#dashboard/api/tell-retry.ts";
 import {
   ListSearch,
+  isLongList,
   typeSearch,
 } from "#dashboard/components/filters/list-search.ts";
 import { MoreRow } from "#dashboard/components/form/more-row.ts";
@@ -37,8 +38,6 @@ import {
 const FirstNew = Html.ref("FirstNewUse", "a");
 const MoreButton = Html.ref("MoreUses", "button");
 const SearchInput = Html.ref("UsesSearch", "input");
-
-const mostWithoutSearch = 10;
 
 type Uses = Query.Result<typeof FindUses>;
 
@@ -251,7 +250,7 @@ export const UsesPart = Html.component({
 
     const isSearchable = Option.match(place, {
       onNone: () => hasSearched && shown.pipe(AsyncResult.value, Option.isNone),
-      onSome: ({ total }) => hasSearched || total > mostWithoutSearch,
+      onSome: ({ total }) => hasSearched || isLongList(total),
     });
 
     return html.section

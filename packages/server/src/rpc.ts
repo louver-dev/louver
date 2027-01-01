@@ -15,6 +15,7 @@ import { Environments } from "#server/project/environments.ts";
 import { Members } from "#server/project/members.ts";
 import { NamedAuditLog } from "#server/project/named-audit-log.ts";
 import { Projects } from "#server/project/projects.ts";
+import { SdkKeyList } from "#server/sdk/key-list.ts";
 import { SdkKeys } from "#server/sdk/keys.ts";
 import { SegmentLists } from "#server/segment/lists.ts";
 import { Segments } from "#server/segment/segments.ts";
@@ -31,6 +32,7 @@ export const ManagementHandlers = ManagementRpcs.toLayer(
     const named = yield* namedRevisions;
     const projectList = yield* ProjectList;
     const projects = yield* Projects;
+    const sdkKeyList = yield* SdkKeyList;
     const sdkKeys = yield* SdkKeys;
     const segments = yield* Segments;
     const segmentLists = yield* SegmentLists;
@@ -72,7 +74,7 @@ export const ManagementHandlers = ManagementRpcs.toLayer(
       "projects.rename": projects.rename,
       "sdkKeys.create": sdkKeys.create,
       "sdkKeys.delete": sdkKeys.delete,
-      "sdkKeys.list": sdkKeys.list,
+      "sdkKeys.page": sdkKeyList.page,
       "segments.byKey": segmentLists.byKey,
       "segments.byKeys": segmentLists.byKeys,
       "segments.create": segments.create,
@@ -98,6 +100,7 @@ export const ManagementHandlers = ManagementRpcs.toLayer(
     Members.layer,
     ProjectList.layer,
     Projects.layer,
+    SdkKeyList.layer,
     SdkKeys.layer,
     SegmentLists.layer,
     Segments.layer,

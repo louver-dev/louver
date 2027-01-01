@@ -34,7 +34,7 @@ onSqlite(Services, (it) => {
   it.effect("a secret opens its environment until one of them is deleted", () =>
     Effect.gen(function* () {
       const environments = yield* Environments;
-      const { authenticate, create, delete: remove, list } = yield* SdkKeys;
+      const { authenticate, create, delete: remove } = yield* SdkKeys;
       const { inProduction, inStaging, projectId } = yield* createShop;
 
       const production = {
@@ -47,10 +47,6 @@ onSqlite(Services, (it) => {
       const server = yield* create({ ...production, kind: "server", name });
       const client = yield* create({ ...production, kind: "client", name });
       const other = yield* create({ ...staging, kind: "server", name });
-
-      const bothKeys = yield* list(production);
-
-      assert.deepStrictEqual(bothKeys, [server.key, client.key]);
 
       const callers = yield* Effect.forEach(
         [server, client, other],
@@ -77,10 +73,6 @@ onSqlite(Services, (it) => {
       ]);
 
       yield* remove({ ...production, sdkKeyId: server.key.id });
-
-      const remainingKeys = yield* list(production);
-
-      assert.deepStrictEqual(remainingKeys, [client.key]);
 
       const outcomes = Effect.forEach(
         [server, client, other],
@@ -148,7 +140,7 @@ onSqlite(Services, (it) => {
 
   it.effect("keys of different environments and projects never mix", () =>
     Effect.gen(function* () {
-      const { authenticate, create, delete: remove, list } = yield* SdkKeys;
+      const { authenticate, create, delete: remove } = yield* SdkKeys;
       const shop = yield* createShop;
       const other = yield* createShop;
       const { projectId } = shop;
@@ -167,7 +159,6 @@ onSqlite(Services, (it) => {
 
       const outcomes = yield* Effect.all(
         [
-          outcomeOf(list(elsewhere)),
           outcomeOf(create({ ...elsewhere, kind: "server", name })),
           outcomeOf(remove({ ...elsewhere, sdkKeyId })),
           outcomeOf(remove(inStaging)),
@@ -177,7 +168,6 @@ onSqlite(Services, (it) => {
       );
 
       assert.deepStrictEqual(outcomes, [
-        "EnvironmentNotFound",
         "EnvironmentNotFound",
         "EnvironmentNotFound",
         "SdkKeyNotFound",

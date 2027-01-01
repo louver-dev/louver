@@ -1,19 +1,17 @@
 import * as Arr from "effect/Array";
-import * as Fn from "effect/Function";
 import * as Order from "effect/Order";
 
 import type { ProjectId } from "#contracts/id.ts";
-import { itemSearch } from "#contracts/list/item-search.ts";
-import { isSearch, plain } from "#contracts/list/search.ts";
+import { firstFound, onlyNames } from "#contracts/list/item-search.ts";
+import { isSearch } from "#contracts/list/search.ts";
 import type { ProjectSchema } from "#contracts/project/project.ts";
 
 import type { ProjectsQuestionSchema } from "./answer.ts";
 
-const plainTextsOf = Fn.memoize(({ key, name }: typeof ProjectSchema.Type) => {
-  const names = [plain(name), plain(key)];
-
-  return { all: names, names };
-});
+const textsOf = onlyNames(({ key, name }: typeof ProjectSchema.Type) => [
+  name,
+  key,
+]);
 
 type Project = typeof ProjectSchema.Type;
 
@@ -33,21 +31,12 @@ const chosenFirst = (
  */
 export const projectsPageOf = (
   projects: readonly (typeof ProjectSchema.Type)[],
-  {
-    first = [],
-    query,
-    rows,
-  }: typeof ProjectsQuestionSchema.Type & { readonly rows: number }
-) => {
-  const { bestFirst, fits } = itemSearch(query, plainTextsOf);
-
-  const found = isSearch(query)
-    ? bestFirst(Arr.filter(projects, (project) => fits(project)))
-    : chosenFirst(projects, first);
-
-  return {
-    count: found.length,
-    rows: Arr.take(found, rows),
-    total: projects.length,
-  };
-};
+  question: typeof ProjectsQuestionSchema.Type & { readonly rows: number }
+) =>
+  firstFound(
+    isSearch(question.query)
+      ? projects
+      : chosenFirst(projects, question.first ?? []),
+    question,
+    textsOf
+  );

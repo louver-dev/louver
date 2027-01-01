@@ -127,23 +127,32 @@ export const settingsTextsEn = {
     removalTitle: "Delete the project",
   },
   sdkKeys: {
+    added: "“{{name}}” is there now. It ends in {{characters}}.",
     clientHint:
       "Is public, for a browser or a phone. Reads only flags that are open to clients.",
     clientUse: "Pass it to your app in the browser:",
     copyTitle: "Copy your SDK key",
     create: "New SDK key",
-    deleteText: "Apps with this key get no flags any more, at once.",
+    countOf_one: "{{shown}} of {{count}} key",
+    countOf_other: "{{shown}} of {{count}} keys",
+    deleteText:
+      "It ends in {{characters}}. Apps with this key get no flags any more, at once.",
     deleteTitle: "Delete “{{name}}”?",
     key: "SDK key",
     kind: "Kind",
     lastCharacters: "ends in {{characters}}",
     lead: "An app reads the flags of one environment with a key.",
+    more: "Show more keys",
+    mostShown: "This list ends after {{rows}} keys. Search to find the others.",
     nameHint: "which app uses it",
+    noHits: "“{{query}}” is not in a name or in the last characters of a key.",
+    noHitsTitle: "No SDK key found",
     none: "Your app needs a key to read the flags of {{name}}.",
     noEnvironment:
       "A key belongs to an environment, and this project has none yet.",
     onlyNow:
       "You see it only now. After that, Louver shows only its last four characters.",
+    search: "Search SDK keys",
     serverHint:
       "Stays secret on your server. Reads all rules and decides there.",
     serverUse: "Set it as LOUVER_KEY and read the flags on your server:",

@@ -32,7 +32,7 @@ import { RunCreateSdkKey } from "./run-create-sdk-key.ts";
 const KindSchema = SdkKeySchema.fields.kind;
 
 const Events = UiSchema.TaggedEnum({
-  CreatedSdkKey: {},
+  CreatedSdkKey: { sdkKey: SdkKeySchema },
   FinishedCreation: {},
   RefusedSdkKey: { name: Schema.String, problem: ChangeProblemSchema },
   RequestedClose: {},
@@ -128,7 +128,7 @@ const CreateSdkKeyNoDeps = Definition.make({
           createdKind: Option.some(sdkKey.kind),
           secret: Option.some(secret),
         })
-        .emit(Events.CreatedSdkKey()),
+        .emit(Events.CreatedSdkKey({ sdkKey })),
   },
   view: (html, { createdKind, form, kind, problem, secret }) => {
     const { i18n } = html.reads;

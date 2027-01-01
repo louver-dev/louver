@@ -185,6 +185,7 @@ const brokenAudit = Layer.succeed(Audit, {
 onSqlite(Services, (it) => {
   it.effect("a change without its event is undone", () =>
     Effect.gen(function* () {
+      const db = yield* Database;
       const environments = yield* Environments;
       const flags = yield* Flags;
       const members = yield* Members;
@@ -219,7 +220,7 @@ onSqlite(Services, (it) => {
           history: flags.history(inProduction),
           members: members.rolesOf(userId),
           projects: projects.list,
-          sdkKeys: sdkKeys.list(environment),
+          sdkKeys: db.select().from(db.tables.sdkKeys),
           segment: segments.getConfig({ ...environment, segmentId }),
           segments: segments.list(projectId),
         },

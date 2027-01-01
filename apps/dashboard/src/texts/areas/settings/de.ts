@@ -132,23 +132,33 @@ export const settingsTextsDe: Translation<typeof settingsTextsEn> = {
     removalTitle: "Projekt löschen",
   },
   sdkKeys: {
+    added: "„{{name}}“ ist jetzt da. Der Key endet auf {{characters}}.",
     clientHint:
       "Ist öffentlich, für Browser oder Handy. Liest nur Flags, die für Clients offen sind.",
     clientUse: "Gib ihn deiner App im Browser mit:",
     copyTitle: "SDK-Key kopieren",
     create: "Neuer SDK-Key",
-    deleteText: "Apps mit diesem Key bekommen sofort keine Flags mehr.",
+    countOf_one: "{{shown}} von {{count}} Key",
+    countOf_other: "{{shown}} von {{count}} Keys",
+    deleteText:
+      "Der Key endet auf {{characters}}. Apps mit ihm bekommen sofort keine Flags mehr.",
     deleteTitle: "„{{name}}“ löschen?",
     key: "SDK-Key",
     kind: "Art",
     lastCharacters: "endet auf {{characters}}",
     lead: "Mit einem Key liest eine App die Flags einer Umgebung.",
+    more: "Mehr Keys zeigen",
+    mostShown:
+      "Die Liste endet nach {{rows}} Keys. Die übrigen findest du mit der Suche.",
     nameHint: "welche App ihn benutzt",
+    noHits: "„{{query}}“ steht in keinem Namen und nicht am Ende eines Keys.",
+    noHitsTitle: "Kein SDK-Key gefunden",
     none: "Deine App braucht einen Key, um die Flags von {{name}} zu lesen.",
     noEnvironment:
       "Ein Key gehört zu einer Umgebung, und dieses Projekt hat noch keine.",
     onlyNow:
       "Du siehst ihn nur jetzt. Danach zeigt Louver nur die letzten vier Zeichen.",
+    search: "SDK-Keys suchen",
     serverHint:
       "Bleibt geheim auf deinem Server. Liest alle Regeln und entscheidet dort.",
     serverUse: "Setze ihn als LOUVER_KEY und lies die Flags auf deinem Server:",

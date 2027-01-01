@@ -1,4 +1,3 @@
-import { EntityKeySchema } from "@louver/contracts/key";
 import type { EntityKey } from "@louver/contracts/key";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { ProjectSchema } from "@louver/contracts/project/project";
@@ -19,8 +18,8 @@ import { Texts } from "#dashboard/texts/i18n.ts";
 import { SdkKeysPart } from "./sdk-keys-part.ts";
 
 /**
- * The SDK keys of the environment with the key `env` from the address, or of the first one, with
- * links to the other environments.
+ * The SDK keys of the environment from the address, or of the first one. The links to the other
+ * environments keep the search.
  */
 export const SdkKeysAt = Html.component({
   message: Schema.Never,
@@ -28,19 +27,20 @@ export const SdkKeysAt = Html.component({
   name: "SdkKeysAt",
   props: Schema.Struct({
     canManage: Schema.Boolean,
-    env: Schema.optional(EntityKeySchema),
     environments: Schema.Array(EnvironmentSchema),
     project: ProjectSchema,
+    route: AppRoute.subset(["Settings"]),
   }),
   reads: { i18n: Texts },
 }).make({
   init: () => ({}),
   update: (state) => state.model,
   view: (html) => {
-    const { canManage, env, environments, project } = html.props;
+    const { canManage, environments, project, route } = html.props;
     const { i18n } = html.reads;
     const texts = settingsTexts(i18n);
     const params = { projectKey: project.key };
+    const { env } = route.search;
 
     if (!Arr.isReadonlyArrayNonEmpty(environments)) {
       return Empty(html, {
@@ -57,7 +57,7 @@ export const SdkKeysAt = Html.component({
     const hrefOf = (key: EntityKey) =>
       AppRoute.Settings.href({
         params,
-        search: { env: key, view: "sdk-keys" },
+        search: { ...route.search, env: key },
       });
 
     return Option.match(environmentAt(environments, env), {
@@ -82,7 +82,7 @@ export const SdkKeysAt = Html.component({
           }),
           SdkKeysPart(html, {
             key: environment.id,
-            props: { canManage, environment },
+            props: { canManage, environment, route },
           })
         ),
     });
