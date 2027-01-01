@@ -95,6 +95,12 @@ const answerPage = Effect.fnUntraced(function* (pages: Pages) {
     : pageResponse(pages, { ...page, nonce });
 });
 
+const nameOfPage = (url: string) =>
+  Option.match(AppRoute.resolve(url), {
+    onNone: () => "unknown",
+    onSome: ({ route }) => route._tag,
+  });
+
 /** Serves the pages and the files of the dashboard at `basePath`. */
 export const dashboardRoutes = (({ appUrl, basePath }) =>
   HttpRouter.use(
@@ -147,6 +153,7 @@ export const dashboardRoutes = (({ appUrl, basePath }) =>
           Effect.tapCause((cause) =>
             Effect.logError("The server cannot answer with a page", cause)
           ),
+          Effect.annotateLogs({ page: nameOfPage(request.url) }),
           Effect.catchCause(() => answerBroken(pages)),
           Effect.provideService(SecureRandom.SecureRandom, random)
         )
