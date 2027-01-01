@@ -11,6 +11,7 @@ import * as Command from "effect/ui/Command";
 import * as Query from "effect/ui/Query";
 import * as Router from "effect/ui/Router";
 
+import { asChange } from "#dashboard/api/server-error-news.ts";
 import { LouverClient } from "#dashboard/api/services/louver-client.ts";
 import { plainCode } from "#dashboard/domain/session/app-code.ts";
 import { IsSetUp } from "#dashboard/session/queries/is-set-up.ts";
@@ -103,7 +104,9 @@ export class SubmitCredentials extends Command.Service<SubmitCredentials>()(
           const { code, password } = credentials;
           const { email, name } = yield* decodePerson(credentials);
 
-          yield* louver["setup.run"]({ code, email, name, password });
+          yield* louver["setup.run"]({ code, email, name, password }).pipe(
+            asChange
+          );
 
           return yield* signIn(credentials);
         },

@@ -12,6 +12,7 @@ import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 import * as TestHost from "effect/ui/testing/TestHost";
 
+import { serverErrorNews } from "#dashboard/api/server-error-news.ts";
 import { FindAddress } from "#dashboard/components/copy/find-address.ts";
 import { loadLateCode } from "#dashboard/components/page-state/late-component.ts";
 import { AppRoute } from "#dashboard/routes.ts";
@@ -67,6 +68,7 @@ export const browserAt = (url: string, louver: Start = {}) =>
 
       return Layer.mergeAll(
         Router.memory({ history, routes: AppRoute }),
+        serverErrorNews(),
         Layer.succeed(PageLoads, {
           all: history.loaded,
           current: history.current,

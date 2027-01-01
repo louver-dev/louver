@@ -32,6 +32,7 @@
     "./louver": "./src/louver/louver.ts",
     "./louver-mark": "./src/louver/mark.ts",
     "./menu": "./src/popup/menu.ts",
+    "./messages": "./src/popup/messages.ts",
     "./panel": "./src/panel.ts",
     "./paste-list": "./src/fields/paste-list.ts",
     "./pick-field": "./src/popup/pick-field.ts",

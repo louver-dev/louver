@@ -1,4 +1,3 @@
-import { Button } from "@louver/ui/button";
 import { Panel } from "@louver/ui/panel";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -10,19 +9,19 @@ import { Texts } from "#dashboard/texts/i18n.ts";
 
 import type { LoadStatusSchema } from "./load.ts";
 import { PageState } from "./page-state.ts";
+import { RetryButton } from "./retry-button.ts";
 
 const Events = UiSchema.TaggedEnum({ Retried: {} });
-const Message = UiSchema.TaggedEnum({ PressedRetry: {} });
 
 const SectionProblem = Html.component({
   events: Events,
-  message: Message,
+  message: Events,
   model: Schema.Struct({}),
   name: "SectionProblem",
   reads: { i18n: Texts },
 }).make({
   init: () => ({}),
-  update: { PressedRetry: (state) => state.emit(Events.Retried()) },
+  update: { Retried: (state, retried) => state.emit(retried) },
   view: (html) => {
     const { i18n } = html.reads;
 
@@ -33,9 +32,10 @@ const SectionProblem = Html.component({
           .attr("role", "alert")
           .class("text-pretty")
           .children(i18n.text("unavailable.unknown")),
-        Button(html, { onPress: Message.PressedRetry() }).children(
-          i18n.text("unavailable.retry")
-        )
+        RetryButton(html, {
+          onEmit: { Retried: () => Events.Retried() },
+          props: { isBusy: false },
+        })
       );
   },
 });

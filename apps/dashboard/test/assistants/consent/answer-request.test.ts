@@ -234,7 +234,13 @@ layer(visit(signedQuery), { buildPerTest: true })(
 
         const app = yield* openApp;
 
-        yield* app.expect(HtmlLocator.role("status")).toHaveText(reason);
+        yield* app
+          .expect(
+            HtmlLocator.role("status").pipe(
+              Locator.inside(HtmlLocator.role("main"))
+            )
+          )
+          .toHaveText(reason);
       })
     );
   }

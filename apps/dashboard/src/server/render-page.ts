@@ -1,12 +1,15 @@
+import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
 import type * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as Layer from "effect/Layer";
 import * as Ref from "effect/Ref";
+import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import * as HtmlServer from "effect/ui/html/HtmlServer";
 import * as Router from "effect/ui/Router";
 
+import { ServerErrorNews } from "#dashboard/api/server-error-news.ts";
 import { hasBrokenApp } from "#dashboard/components/page-state/broken-app.ts";
 import { hasFailedPage } from "#dashboard/components/page-state/state-frame.ts";
 import { MissingPage } from "#dashboard/components/placeholder/missing-page.ts";
@@ -18,6 +21,22 @@ import { renderBrokenPage } from "./broken-page.ts";
 import { noncePlaceholder } from "./nonce-placeholder.ts";
 import type { preferencesAt } from "./preferences.ts";
 import { preloadCode } from "./preload-code.ts";
+
+/** The ID of the request for a page if the server had an error while it loaded the data, else an empty text. It hears about the error from the clients that are built with `layer`. */
+export class FailedRequest extends Context.Service<
+  FailedRequest,
+  Ref.Ref<string>
+>()("@louver/dashboard/server/render-page/FailedRequest") {
+  static readonly layer = this.pipe(
+    Effect.map((failedRequest) => ({
+      all: Stream.empty,
+      report: (requestId: string) => Ref.set(failedRequest, requestId),
+      retry: Effect.void,
+    })),
+    Layer.effect(ServerErrorNews),
+    Layer.provideMerge(Layer.effect(this, Ref.make("")))
+  );
+}
 
 const sparePage = (language: typeof LanguageSchema.Type) =>
   renderBrokenPage({
@@ -36,7 +55,8 @@ const code =
  *
  * `render` renders a page with its data. Data that is late loads in the browser. The status says if
  * the visitor gets the "not found" page, if the data of the page failed, so that the page says so
- * and can try again, or if an error left nothing to show. `renderBroken` renders the page for that
+ * and can try again, or if an error left nothing to show. A page with a server error carries the ID
+ * of the request along, and the browser shows it. `renderBroken` renders the page for that
  * last error, without scripts.
  */
 export const pagesOf = Effect.fnUntraced(function* (
@@ -97,18 +117,28 @@ export const pagesOf = Effect.fnUntraced(function* (
       ? "ServiceUnavailable"
       : loaded;
 
+    const failedRequest = yield* Effect.flatMap(FailedRequest, Ref.get);
+
+    const page = Str.replace(
+      fullTemplate,
+      'name="server-error" content=""',
+      `name="server-error" content="${failedRequest}"`
+    );
+
     return {
-      html: HtmlServer.document(
-        preloadCode(fullTemplate, rendered.state),
-        rendered,
-        { noncePlaceholder }
-      ),
+      html: HtmlServer.document(preloadCode(page, rendered.state), rendered, {
+        noncePlaceholder,
+      }),
       status: isBroken ? "InternalServerError" : statusOfPage,
     } as const;
   });
 
   const renderBroken = (request: HttpServerRequest.HttpServerRequest) =>
-    renderBrokenPage({ ...visitorOf(request), problem: "server" }).pipe(
+    renderBrokenPage({
+      ...visitorOf(request),
+      problem: "server",
+      requestId: request.headers["x-request-id"],
+    }).pipe(
       Effect.map((rendered) => HtmlServer.document(bareTemplate, rendered))
     );
 

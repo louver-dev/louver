@@ -1,11 +1,11 @@
 import { ProjectIdSchema } from "@louver/contracts/id";
-import { Button } from "@louver/ui/button";
 import { Check, CheckList } from "@louver/ui/choices";
 import { ErrorText } from "@louver/ui/error-text";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
+import { RetryButton } from "#dashboard/components/page-state/retry-button.ts";
 import { limitsTexts } from "#dashboard/texts/areas/limits/limits-texts.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
 
@@ -40,9 +40,10 @@ const LoadNote = <M>(
             .attr("role", "alert")
             .class("text-pretty")
             .children(texts.text("projectsFailed")),
-          Button(html, { busy: isWaiting, onPress: onRetry }).children(
-            i18n.text("unavailable.retry")
-          )
+          RetryButton(html, {
+            onEmit: { Retried: () => onRetry },
+            props: { isBusy: isWaiting },
+          })
         )
     : html.p
         .key("loading")

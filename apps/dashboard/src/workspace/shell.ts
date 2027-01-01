@@ -165,7 +165,7 @@ const view = Definition.view((html, { isDrawerOpen, openMenu }) => {
         .children(i18n.text("navigation.skip")),
       html.header
         .class(
-          "sticky top-0 z-2 flex h-dvh flex-col border-e border-line bg-rail max-desktop:hidden"
+          "sticky top-0 z-2 flex h-dvh [anchor-name:--sidebar] flex-col border-e border-line bg-rail max-desktop:hidden"
         )
         .children(home(html, "rail"), ...sidebar(true)),
       html.header

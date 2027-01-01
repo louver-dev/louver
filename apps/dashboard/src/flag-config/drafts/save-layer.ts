@@ -4,6 +4,7 @@ import type * as Schema from "effect/Schema";
 import type * as Command from "effect/ui/Command";
 import * as UiRpc from "effect/ui/UiRpc";
 
+import { asChange } from "#dashboard/api/server-error-news.ts";
 import { LouverClient } from "#dashboard/api/services/louver-client.ts";
 
 /**
@@ -33,8 +34,11 @@ export const saveLayer = <
       Effect.map(
         save,
         (run) => (args: Args) =>
-          Effect.catchDefect(run(args), () =>
-            Effect.fail(new UiRpc.UiRpcError({ kind: "TransportError" }))
+          run(args).pipe(
+            asChange,
+            Effect.catchDefect(() =>
+              Effect.fail(new UiRpc.UiRpcError({ kind: "TransportError" }))
+            )
           )
       )
     )

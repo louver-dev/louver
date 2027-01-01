@@ -57,6 +57,8 @@ const english = {
   title: "This page cannot load",
 };
 
+const requestId = "01a2d1c9-3cb4-770d-b81c-2524713784b0";
+
 const read = Effect.fnUntraced(function* (
   routes: Parameters<typeof startServer>[0],
   path: string,
@@ -66,6 +68,7 @@ const read = Effect.fnUntraced(function* (
 
   const response = yield* fetchPage(path, {
     cookie: `louver.language=${visitor.language}; louver.theme=${visitor.theme}`,
+    "x-request-id": requestId,
   });
 
   const page = yield* Effect.promise(() => response.text());
@@ -100,6 +103,8 @@ describe("the pages from the server", () => {
 
         assert.include(page, `${visitor.title} · Louver`);
 
+        assert.include(page, `>${requestId}</code>`);
+
         assert.notInclude(page, "SchemaError");
 
         assert.include(Arr.join(lines, ""), "SchemaError");
@@ -118,7 +123,7 @@ describe("the pages from the server", () => {
           "POST",
           "/louver/rpc",
           HttpServerResponse.empty({
-            status: HttpStatus.fromLiteral("BadGateway"),
+            status: HttpStatus.fromLiteral("InternalServerError"),
           })
         ),
         "/projects/kiosk/flags",
@@ -131,6 +136,8 @@ describe("the pages from the server", () => {
       );
 
       assert.include(page, "Try again");
+
+      assert.include(page, `name="server-error" content="${requestId}"`);
     })
   );
 
@@ -149,6 +156,8 @@ describe("the pages from the server", () => {
       assert.strictEqual(response.status, HttpStatus.fromLiteral("Ok"));
 
       assert.include(page, "&lt;div data-broken&gt; &lt;p");
+
+      assert.include(page, 'name="server-error" content=""');
     })
   );
 

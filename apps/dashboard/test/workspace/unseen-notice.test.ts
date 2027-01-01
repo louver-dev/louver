@@ -1,5 +1,4 @@
 import { layer } from "@effect/vitest";
-import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as Struct from "effect/Struct";
@@ -59,7 +58,9 @@ layer(browserAt(sdkKeys, { isSignedIn: true }), { buildPerTest: true })(
 
         yield* app.click(button("Close the message"));
 
-        yield* app.expect(Locator.text(/^You left before/u)).toBeAbsent();
+        yield* app
+          .expect(role("dialog", { name: /^You left before/u }))
+          .toBeAbsent();
       })
     );
 
@@ -201,7 +202,7 @@ layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
 
         yield* app.expect(unsaved).toExist();
 
-        yield* app.expect(role("dialog")).toBeAbsent();
+        yield* app.expect(button("Create link")).toBeAbsent();
       })
     );
   }
@@ -229,14 +230,17 @@ layer(
 
       yield* app.expect(unsaved).toExist();
 
-      yield* app.expect(role("dialog")).toBeAbsent();
+      yield* app.expect(save).toBeAbsent();
     })
   );
 
   it.effect("do not replace the message about a secret", () =>
     Effect.gen(function* () {
       const app = yield* openAssistants;
-      const secret = Locator.text(/“Nightly report”.+ deleted it again/u);
+
+      const secret = role("dialog", {
+        name: /“Nightly report”.+ deleted it again/u,
+      });
 
       yield* app.click(button("Create token"));
 
@@ -256,8 +260,8 @@ layer(
 
       yield* app.expect(unsaved).toExist();
 
-      const closeSecret = Locator.make("the first button to close", (root) =>
-        Arr.take(Locator.all(root, button("Close the message")), 1)
+      const closeSecret = button("Close the message").pipe(
+        Locator.inside(role("dialog", { name: /“Nightly report”/u }))
       );
 
       yield* app.click(closeSecret);

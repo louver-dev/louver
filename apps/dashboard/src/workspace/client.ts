@@ -9,6 +9,7 @@ import * as Str from "effect/String";
 import * as BrowserRouter from "effect/ui/html/BrowserRouter";
 import * as HtmlHydrate from "effect/ui/html/HtmlHydrate";
 
+import { serverErrorNews } from "#dashboard/api/server-error-news.ts";
 import {
   BrokenApp,
   brokenFallback,
@@ -28,6 +29,12 @@ const StateSchema = Schema.fromJsonString(
 
 const elementOf = (selector: string) =>
   Effect.fromOption(Option.fromNullishOr(document.querySelector(selector)));
+
+const metaOf = (name: "app-origin" | "base-path" | "server-error") =>
+  Effect.map(
+    elementOf(`meta[name="${name}"]`),
+    (meta) => meta.getAttribute("content") ?? ""
+  );
 
 const report = (name: "louver:broken" | "louver:ready") =>
   Effect.sync(() => {
@@ -50,8 +57,9 @@ const Dashboard = Effect.gen(function* () {
   const container = yield* elementOf("#app");
   const { textContent } = yield* elementOf("#state");
   const state = yield* Schema.decodeEffect(StateSchema)(textContent);
-  const appOrigin = yield* elementOf('meta[name="app-origin"]');
-  const basePath = yield* elementOf('meta[name="base-path"]');
+  const appOrigin = yield* metaOf("app-origin");
+  const basePath = yield* metaOf("base-path");
+  const failedRequest = yield* metaOf("server-error");
 
   if (import.meta.env.DEV) {
     yield* loadLateCode;
@@ -74,15 +82,13 @@ const Dashboard = Effect.gen(function* () {
     Layer.effectDiscard,
     Layer.provide([
       BrowserRouter.layer({
-        base: `${basePath.getAttribute("content")}/`,
+        base: `${basePath}/`,
         focus: false,
         routes: AppRoute,
       }),
       FetchHttpClient.layer,
-      Layer.succeed(
-        RightAddress,
-        rightAddress(appOrigin.getAttribute("content") ?? "")
-      ),
+      serverErrorNews(Option.liftPredicate(failedRequest, Str.isNonEmpty)),
+      Layer.succeed(RightAddress, rightAddress(appOrigin)),
       RenewApp.pipe(
         Effect.map((renew) => Effect.andThen(reportBroken, renew)),
         Layer.effect(BrokenApp),

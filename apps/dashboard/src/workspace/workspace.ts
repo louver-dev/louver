@@ -29,7 +29,6 @@ import {
 
 import { Commands } from "./commands.ts";
 import { Queries } from "./queries.ts";
-import { UnseenNotice } from "./unseen-notice.ts";
 import { WorkspacePages } from "./workspace-pages.ts";
 
 const refused = hearRefused(() => TabNews.RefusedRequest());
@@ -117,8 +116,7 @@ const WorkspaceNoDeps = Html.component({
         WorkspacePages(html, {
           fallback: brokenFallback(html),
           props: { isSignedIn: stage === "signedIn", route },
-        }),
-      UnseenNotice(html, {})
+        })
     );
   },
 });

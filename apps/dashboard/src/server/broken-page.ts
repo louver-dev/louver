@@ -23,6 +23,7 @@ const BrokenPage = Html.component({
   props: Schema.Struct({
     ...PreferencesSchema.fields,
     problem: ProblemSchema,
+    requestId: Schema.optional(Schema.String),
     theme: ThemeSchema,
   }),
 }).make({
@@ -34,6 +35,7 @@ const BrokenPage = Html.component({
   init: () => ({}),
   update: (state) => state.model,
   view: (html) => {
+    const { problem, requestId } = html.props;
     const i18n = translator(html.props);
 
     return EntranceFrame(html, {
@@ -44,9 +46,17 @@ const BrokenPage = Html.component({
               .attr("rel", "external")
               .children(i18n.text("unavailable.reload")),
           ],
-          lead: i18n.text(`unavailable.${html.props.problem}`),
+          lead: i18n.text(`unavailable.${problem}`),
           title: i18n.text("unavailable.title"),
         }),
+        requestId !== undefined &&
+          html.p
+            .class("mt-6 text-pretty wrap-anywhere text-soft")
+            .children(
+              i18n.text("unavailable.errorId"),
+              " ",
+              html.code.attr("translate", "no").children(requestId)
+            ),
       ],
       drawing: Louver(html, { props: { size: "window", state: "error" } }),
       footer: [],
@@ -55,7 +65,7 @@ const BrokenPage = Html.component({
   },
 });
 
-/** Renders the page for an error that leaves nothing else to show. It needs no browser app. */
+/** Renders the page for an error that leaves nothing else to show. It needs no browser app. With a `requestId`, it says under which ID the log has the error. */
 export const renderBrokenPage = Effect.fnUntraced(function* (
   props: typeof BrokenPage.props.Type
 ) {
