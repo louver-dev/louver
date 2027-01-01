@@ -23,12 +23,19 @@ const start = async () => {
       await commands.closeTab(tab);
     });
 
+    const evaluate = async (expression: string) => {
+      await commands.instructTab(tab, {
+        method: "Runtime.evaluate",
+        params: { expression },
+      });
+    };
+
+    const expectTitle = async (title: string) => {
+      await expect.poll(async () => await commands.readTitle(tab)).toBe(title);
+    };
+
     return {
-      expectTitle: async (title: string) => {
-        await expect
-          .poll(async () => await commands.readTitle(tab))
-          .toBe(title);
-      },
+      expectTitle,
       freeze: async () => {
         await commands.instructTab(tab, {
           method: "Page.setWebLifecycleState",
@@ -36,15 +43,64 @@ const start = async () => {
         });
       },
       reportHiddenAgain: async () => {
-        await commands.instructTab(tab, {
-          method: "Runtime.evaluate",
-          params: {
-            expression: `dispatchEvent(new Event("visibilitychange")); document.title = "hidden again"`,
-          },
-        });
+        await evaluate(
+          `dispatchEvent(new Event("visibilitychange")); document.title = "hidden again"`
+        );
       },
       show: async () => {
         await commands.showTab(tab);
+
+        await evaluate(`{
+          const report = () => {
+            if (!document.hidden) {
+              removeEventListener("visibilitychange", report);
+              document.title = "visible";
+            }
+          };
+
+          addEventListener("visibilitychange", report);
+          report();
+        }`);
+
+        await expectTitle("visible");
+      },
+      moveClockTo: async (time: number) => {
+        await evaluate(`moveClockTo(${time})`);
+
+        await expectTitle(`clock at ${time}`);
+      },
+      stopClock: async () => {
+        await evaluate(`{
+          const clearRealTimeout = clearTimeout;
+          const start = Date.now();
+          const timers = new Map();
+          let now = 0;
+          let last = 0;
+
+          Date.now = () => start + now;
+          setTimeout = (run, time = 0) => {
+            last -= 1;
+            timers.set(last, { end: now + time, run });
+            return last;
+          };
+          clearTimeout = (timer) => {
+            timers.delete(timer);
+            clearRealTimeout(timer);
+          };
+          moveClockTo = (time) => {
+            now = time;
+            for (const [timer, { end, run }] of timers) {
+              if (end <= now) {
+                timers.delete(timer);
+                run();
+              }
+            }
+            document.title = "clock at " + now;
+          };
+          moveClockTo(0);
+        }`);
+
+        await expectTitle("clock at 0");
       },
     };
   };
@@ -159,15 +215,19 @@ describe(createClient, () => {
 
     await first.expectTitle("red");
 
+    await first.stopClock();
+
     await second.show();
 
     await streamOfSecond.send(serving("red"));
 
     await second.expectTitle("red");
 
+    await first.moveClockTo(1500);
+
     await first.show();
 
-    await streamOfSecond.ended();
+    await first.moveClockTo(3000);
 
     await send(serving("blue"));
 
