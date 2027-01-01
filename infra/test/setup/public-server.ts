@@ -216,11 +216,13 @@ export class PublicServer extends Context.Service<
     readonly owner: Effect.Success<ReturnType<typeof setUpOwner>>;
     /** Somebody at the IP address `from` tries to sign in as the first user. In the headers, they claim another address. Returns the status. */
     readonly signInAt: (from: string, secret?: string) => Effect.Effect<number>;
+    readonly site: Site;
   }
 >()("@louver/infra/test/setup/public-server/PublicServer") {
   static readonly layer = <E, R>(start: Effect.Effect<Site, E, R>) =>
     Effect.gen(function* () {
-      const { authority, louver, reachable } = yield* start;
+      const site = yield* start;
+      const { authority, louver, reachable } = site;
 
       const visitor = yield* startContainer(
         new GenericContainer(nginxImage)
@@ -234,6 +236,7 @@ export class PublicServer extends Context.Service<
         setupCodes: yield* setupCodesOf(louver),
       }).pipe(
         Effect.map((firstUser) => ({
+          site,
           owner: firstUser,
           signInAt: (from: string, secret = Redacted.value(password)) =>
             signInAt(visitor, from, secret),

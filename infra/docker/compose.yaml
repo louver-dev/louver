@@ -29,7 +29,7 @@ services:
       louver:
         condition: service_healthy
     configs:
-      - source: caddyfile
+      - source: caddyfile-2
         target: /etc/caddy/Caddyfile
     ports:
       - 80:80
@@ -39,9 +39,39 @@ services:
       - caddy:/data
 
 configs:
-  caddyfile:
+  # An update replaces a running Caddy only if this name changes. Change it whenever the content changes.
+  caddyfile-2:
     content: |
+      (without-visitor) {
+        format filter {
+          request delete
+          resp_headers delete
+          remote delete
+          remote_addr delete
+          server_name delete
+          uri delete
+          user_agent delete
+          user_id delete
+          error regexp "->\S+|identifier: .*" ""
+          reason regexp ->\S+ ""
+        }
+      }
+      {
+        log default {
+          exclude http.log.access http.log.error
+          import without-visitor
+        }
+      }
       ${DOMAIN} {
+        log {
+          level ERROR
+          import without-visitor
+        }
+        @known method GET HEAD OPTIONS POST
+        log_append @known method {method}
+        handle_errors {
+          log_append reason {err.message}
+        }
         reverse_proxy louver:8080 {
           header_up X-Real-IP {remote_host}
         }
