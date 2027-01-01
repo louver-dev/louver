@@ -20,7 +20,7 @@ This example uses the SQLite of Node.js:
 // flags.ts
 import { DatabaseSync } from "node:sqlite";
 
-import { Flag, createLouver, type Database } from "@louver/js";
+import { Flag, createLouver, type FlagDatabase } from "@louver/js";
 
 const sqlite = new DatabaseSync("app.db", { timeout: 5000 });
 
@@ -28,7 +28,7 @@ sqlite.exec(
   "create table if not exists flags (id integer primary key, version integer not null, saved text not null)"
 );
 
-const database: Database = {
+const database: FlagDatabase = {
   load: async () => {
     const row = sqlite.prepare("select saved from flags where id = 1").get();
 

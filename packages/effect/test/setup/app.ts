@@ -1,6 +1,7 @@
-import type { Change } from "@louver/core/change/step";
+import type { ChangeRecord } from "@louver/core/change/step";
 import type { SavedFlags } from "@louver/core/saved";
-import { Flag, Louver } from "@louver/effect";
+import * as Flag from "@louver/effect/Flag";
+import * as Louver from "@louver/effect/Louver";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -18,13 +19,13 @@ export const editor = { id: "17", role: "editor" } as const;
 /** A database in the memory of the test. It stores only the next version. */
 export const createMemory = () => {
   let saved: SavedFlags | undefined;
-  const changes: Change[] = [];
+  const changes: ChangeRecord[] = [];
 
   return {
     changes,
     database: {
       load: Effect.sync(() => structuredClone(saved)),
-      save: (next: SavedFlags, change: Change) =>
+      save: (next: SavedFlags, change: ChangeRecord) =>
         Effect.sync(() => {
           const isNext = next.version === (saved?.version ?? 0) + 1;
 
@@ -52,7 +53,7 @@ export const startServer = Effect.fnUntraced(function* <
     readonly load: Effect.Effect<Loaded, LoadError, LoadServices>;
     readonly save: (
       next: SavedFlags,
-      change: Change
+      change: ChangeRecord
     ) => Effect.Effect<boolean, SaveError, SaveServices>;
   },
   options: { readonly refreshSeconds?: number } = {}

@@ -14,8 +14,10 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./errors": "./src/errors.ts",
-    "./http": "./src/http.ts"
+    "./Flag": "./src/flag.ts",
+    "./Louver": "./src/louver.ts",
+    "./LouverError": "./src/errors.ts",
+    "./LouverHttp": "./src/http.ts"
   },
   "publishConfig": {
     "exports": {
@@ -23,11 +25,19 @@
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
       },
-      "./errors": {
+      "./Flag": {
+        "types": "./dist/flag.d.ts",
+        "default": "./dist/flag.js"
+      },
+      "./Louver": {
+        "types": "./dist/louver.d.ts",
+        "default": "./dist/louver.js"
+      },
+      "./LouverError": {
         "types": "./dist/errors.d.ts",
         "default": "./dist/errors.js"
       },
-      "./http": {
+      "./LouverHttp": {
         "types": "./dist/http.d.ts",
         "default": "./dist/http.js"
       }

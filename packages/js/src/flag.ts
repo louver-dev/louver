@@ -1,6 +1,6 @@
 import type { FlagDefinition } from "@louver/core/definition";
-import { simpleFlags } from "@louver/core/definition";
 import type { Json } from "@louver/core/json";
+import { boolean, number, oneOf, string } from "@louver/core/simple-flags";
 
 /**
  * The value if it is valid, or the reasons why it is not.
@@ -24,9 +24,23 @@ export interface StandardSchema<Value> {
   };
 }
 
-/** Defines a flag. The app gets `default` until Louver loads the flag. `make` accepts a [Standard Schema](https://standardschema.dev), for example from Zod, Valibot, or ArkType. The schema must validate synchronously. */
+/** Defines a flag. The app gets `default` until Louver loads the flag, and for a value that does not fit. */
 export const Flag = {
-  ...simpleFlags,
+  /** Defines a flag that is on or off. `default` is `false` if you leave it out. */
+  boolean,
+  /** Defines a flag with a number. */
+  number,
+  /** Defines a flag that accepts only the values in its list. */
+  oneOf,
+  /** Defines a flag with a text. */
+  string,
+  /**
+   * Defines a flag with a [Standard Schema](https://standardschema.dev), for example from Zod, Valibot, or ArkType.
+   *
+   * @param key - The key of the flag in Louver.
+   * @param options - The app gets `default` until Louver loads the flag, and for a value that does not match the `schema`. The schema must validate synchronously.
+   * @returns The flag, for `get` and the other functions of Louver.
+   */
   make: <Value>(
     key: string,
     options: {

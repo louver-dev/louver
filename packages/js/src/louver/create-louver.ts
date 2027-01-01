@@ -12,7 +12,7 @@ import type { Client } from "#js/client.ts";
 import { changeDatabase } from "./change-database.ts";
 import type { Editor } from "./editor.ts";
 import { editorOf } from "./editor.ts";
-import type { Database } from "./follow-database.ts";
+import type { FlagDatabase } from "./follow-database.ts";
 import { followDatabase } from "./follow-database.ts";
 import { handlerOf } from "./handler.ts";
 import type { RemoteOptions } from "./louver-on-server.ts";
@@ -31,7 +31,7 @@ const defaultRefreshSeconds = 5;
  */
 export interface LouverOptions<Loaded> {
   /** Where your app keeps the flags. */
-  readonly database: Database<Loaded>;
+  readonly database: FlagDatabase<Loaded>;
   /** Leave it out if you pass `database`. */
   readonly url?: never;
   /** Leave it out if you pass `database`. */

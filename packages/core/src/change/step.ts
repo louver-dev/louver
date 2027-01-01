@@ -25,7 +25,7 @@ export const takePerson = (person: GivenPerson | undefined) =>
   ({ id: person?.id, role: person?.role }) satisfies GivenPerson;
 
 /** Who changed what, and when. Write it to a table of your app if you want a history. Apart from `by`, it contains no keys of users. */
-export interface Change {
+export interface ChangeRecord {
   /** The id of the person. */
   readonly by: string;
   readonly at: Date;

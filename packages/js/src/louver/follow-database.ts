@@ -1,4 +1,4 @@
-import type { Change } from "@louver/core/change/step";
+import type { ChangeRecord } from "@louver/core/change/step";
 import { isSame } from "@louver/core/is-same";
 import { millisecondsIn } from "@louver/core/retry/milliseconds-in";
 import type { SavedFlags } from "@louver/core/saved";
@@ -24,11 +24,11 @@ const shortestPause = 1000;
  *
  * @typeParam Loaded - What the database returns. Louver checks it.
  */
-export interface Database<Loaded = unknown> {
+export interface FlagDatabase<Loaded = unknown> {
   /** Returns the saved flags as an object that came from JSON, or `undefined` or `null` if there are none yet. Read the main database and not a copy of it. A copy can be behind. Then a change can end without an effect, and `handler` can reject an SDK key that was just created. A client that gets this answer does not try again. All users share the answer, so do not use the transaction of one of them in it. Do not read a flag in it, because that would wait for this load. */
   readonly load: () => Promise<Loaded>;
   /** Stores `next`, but only if the stored version is `next.version - 1`, or if there are no flags yet and `next.version` is 1. Returns whether it stored them. On `false`, Louver loads the flags again and repeats the change. Check and store in one step, for example with `UPDATE … WHERE version = …`, so that no change of another process gets lost, and return for example `result.rowCount === 1`. If it always returns `true`, changes get lost without an error. Do not change a flag in it, because that would wait for this change. `change` says who changed what, for a history in your app. Stop all changes while you restore the database from a backup. Changes that run at that moment can get lost. */
-  readonly save: (next: SavedFlags, change: Change) => Promise<boolean>;
+  readonly save: (next: SavedFlags, change: ChangeRecord) => Promise<boolean>;
 }
 
 interface Loading {
@@ -87,7 +87,7 @@ export const followDatabase = <Loaded>({
   refreshSeconds,
   waitUntil,
 }: {
-  readonly database: Pick<Database<Loaded>, "load">;
+  readonly database: Pick<FlagDatabase<Loaded>, "load">;
   readonly onError: (error: Error) => Promise<void>;
   readonly refreshSeconds: number;
   readonly waitUntil: ((work: Promise<void>) => void) | undefined;

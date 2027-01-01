@@ -1,5 +1,5 @@
 import { fc, it } from "@fast-check/vitest";
-import type { Change } from "@louver/core/change/step";
+import type { ChangeRecord } from "@louver/core/change/step";
 import type { SavedFlags } from "@louver/core/saved";
 import { createLouver } from "@louver/js";
 import { describe, expect } from "vite-plus/test";
@@ -25,7 +25,7 @@ describe("changes of two servers at the same time", () => {
         createLouver({
           database: {
             load: async () => await scheduler.schedule(database.load()),
-            save: async (next: SavedFlags, change: Change) =>
+            save: async (next: SavedFlags, change: ChangeRecord) =>
               await scheduler.schedule(database.save(next, change)),
           },
         });

@@ -1,9 +1,9 @@
 import { own } from "#core/own.ts";
 import type {
   AttributeCondition,
+  AttributeTest,
   Condition,
   NumberOperator,
-  Test,
   TextOperator,
 } from "#core/ruleset/condition.ts";
 import type {
@@ -17,9 +17,9 @@ import { isNumber, isText } from "#core/scalar.ts";
 
 import { includes } from "./includes.ts";
 
-type ValueTest = Exclude<Test, { readonly operator: "exists" }>;
+type ValueTest = Exclude<AttributeTest, { readonly operator: "exists" }>;
 
-type TextTest = Extract<Test, { readonly operator: TextOperator }>;
+type TextTest = Extract<AttributeTest, { readonly operator: TextOperator }>;
 
 const textTests = {
   contains: (text, part) => text.includes(part),

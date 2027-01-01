@@ -1,4 +1,4 @@
-import type { FlagDefinition } from "#core/definition.ts";
+import type { FlagDefinition } from "#core/definition/definition.ts";
 import type { Json } from "#core/json.ts";
 import { own } from "#core/own.ts";
 import type { WrittenContext } from "#core/ruleset/context.ts";

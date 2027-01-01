@@ -1,6 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
-import type { Editor } from "@louver/effect";
-import { Forbidden, InvalidChange } from "@louver/effect/errors";
+import type * as Louver from "@louver/effect/Louver";
+import * as LouverError from "@louver/effect/LouverError";
 import * as Effect from "effect/Effect";
 import * as Record from "effect/Record";
 import * as Redacted from "effect/Redacted";
@@ -25,8 +25,8 @@ const plans = {
 const calls: readonly {
   readonly what: string;
   readonly call: (
-    admin: Editor
-  ) => ReturnType<Editor["turnOn"] | Editor["createSdkKey"]>;
+    admin: Louver.Editor
+  ) => ReturnType<Louver.Editor["turnOn"] | Louver.Editor["createSdkKey"]>;
 }[] = [
   {
     what: "an option",
@@ -210,7 +210,7 @@ describe("a person whose object the app changes", () => {
 
       const error = yield* Effect.flip(change);
 
-      assert.instanceOf(error, Forbidden);
+      assert.instanceOf(error, LouverError.Forbidden);
 
       assert.lengthOf(changes, 0);
     })
@@ -274,7 +274,7 @@ describe("an effect that runs twice", () => {
 
       const error = yield* Effect.flip(deletion);
 
-      assert.instanceOf(error, InvalidChange);
+      assert.instanceOf(error, LouverError.InvalidChange);
     })
   );
 });

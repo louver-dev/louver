@@ -4,6 +4,7 @@ import type { Condition } from "./condition.ts";
 import type { KeyList } from "./segment.ts";
 import type { Serve } from "./serve.ts";
 
+/** One of the values that a flag can have. Rules name it by its `id`. */
 export interface Variant {
   readonly id: string;
   readonly value: Json;
@@ -14,6 +15,7 @@ export interface Target extends KeyList {
   readonly variant: string;
 }
 
+/** Serves a variant to everyone who matches the conditions. */
 export interface Rule {
   readonly id: string;
   /** All of them have to match. */

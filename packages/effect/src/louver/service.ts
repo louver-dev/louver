@@ -96,7 +96,11 @@ const fixedReader = <Values extends readonly unknown[]>(
 };
 
 /**
- * Makes the service of an app that reads flags.
+ * Makes the service that reads the flags of your app. Its `Changes` is the service that changes them. Make one for each environment.
+ *
+ * ```ts
+ * class Flags extends Louver.Service<Flags>()("app/Flags") {}
+ * ```
  *
  * @typeParam Self - The class itself.
  * @returns A function that takes the id of the service and, if you like, a description of your users.

@@ -1,8 +1,8 @@
-import type { DeletedUser } from "@louver/core/change/delete-user";
+import type { DeleteUserOptions } from "@louver/core/change/delete-user";
 import type { ServeOptions } from "@louver/core/change/serve";
 import type { FlagDefinition } from "@louver/core/definition";
 import type { SavedFlag, SavedSdkKey, SavedSegment } from "@louver/core/saved";
-import { Flag } from "@louver/effect";
+import * as Flag from "@louver/effect/Flag";
 import * as Schema from "effect/Schema";
 
 import { checkout } from "./app.ts";
@@ -28,10 +28,7 @@ export interface People<Result> {
   readonly deleteFlag: (flag: string) => Result;
   readonly deleteSdkKey: (id: string) => Result;
   readonly deleteSegment: (key: string) => Result;
-  readonly deleteUser: (
-    key: string,
-    options?: Partial<Omit<DeletedUser, "key">>
-  ) => Result;
+  readonly deleteUser: (key: string, options?: DeleteUserOptions) => Result;
   readonly serve: (
     flag: typeof theme,
     value: "dark" | "light",

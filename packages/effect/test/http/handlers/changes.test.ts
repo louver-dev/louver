@@ -3,7 +3,7 @@ import type { ServedUpdate } from "@louver/core/evaluation";
 import { readUpdate } from "@louver/core/ruleset/read-update";
 import { applyUpdate } from "@louver/core/ruleset/update";
 import { nothingSaved, rulesetOf } from "@louver/core/saved";
-import { Flag } from "@louver/effect";
+import * as Flag from "@louver/effect/Flag";
 import * as Effect from "effect/Effect";
 import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";

@@ -10,12 +10,16 @@ import { isText } from "#core/scalar.ts";
 import { checkOptions, failAt } from "./check-options.ts";
 import type { Step } from "./step.ts";
 
-export interface DeletedUser {
-  readonly key: string;
+/** Which kind `deleteUser` removes, and where else its key is. */
+export interface DeleteUserOptions {
   /** The kind in the context. `user` if you leave it out. */
-  readonly kind: string;
+  readonly kind?: string;
   /** The attributes of this kind that also hold the user's own key, such as `userId`. */
-  readonly attributes: readonly string[];
+  readonly attributes?: readonly string[];
+}
+
+export interface DeletedUser extends Required<DeleteUserOptions> {
+  readonly key: string;
 }
 
 /** A place in the rules with the same text as the key of a deleted user. Only a person can say whether it means the user. */
@@ -43,7 +47,7 @@ const isFilledText = (value: string) => isText(value) && value !== "";
  */
 export const readDeletedUser = (
   key: string,
-  options: Partial<Omit<DeletedUser, "key">> = {}
+  options: DeleteUserOptions = {}
 ) => {
   const { attributes = [], kind = "user" } = checkOptions(options, [
     "kind",

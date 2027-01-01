@@ -16,10 +16,10 @@ import {
 
 import type {
   AttributeCondition,
+  AttributeTest,
   Condition,
   NumberOperator,
   SegmentCondition,
-  Test,
   TextOperator,
 } from "./condition.ts";
 import type { Rule, Target, Variant } from "./flag.ts";
@@ -38,7 +38,10 @@ const isServe = formBy<Serve>("type", {
   }),
 });
 
-type TestWith<Operator> = Extract<Test, { readonly operator: Operator }>;
+type TestWith<Operator> = Extract<
+  AttributeTest,
+  { readonly operator: Operator }
+>;
 
 const textTest = (operator: TextOperator) =>
   object<TestWith<TextOperator>>({
@@ -52,7 +55,7 @@ const numberTest = (operator: NumberOperator) =>
     value: isFiniteNumber,
   });
 
-const isTest = formBy<Test>("operator", {
+const isTest = formBy<AttributeTest>("operator", {
   contains: textTest("contains"),
   endsWith: textTest("endsWith"),
   exists: object<TestWith<"exists">>({ operator: oneOf("exists") }),

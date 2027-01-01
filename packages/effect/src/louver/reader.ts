@@ -17,7 +17,9 @@ import * as Stream from "effect/Stream";
  *
  * @typeParam Described - The attributes of each kind, if the app described them.
  */
-export interface FlagReader<Described extends Descriptions | undefined> {
+export interface FlagReader<
+  Described extends Descriptions | undefined = undefined,
+> {
   /** Returns the value of a flag for one user. Without `context`, it is the user from `withContext`. Louver reads `context` at the call, and not when the effect runs. It never fails: without flags, you get the default value. The first call waits for the flags, for at most 5 seconds. Later calls answer at once. Only with a `database`, and after a pause of more than a minute, one waits up to a second for newer flags. Run it before you start a transaction: if the database has only one connection, such as SQLite, the first call in a transaction waits 5 seconds and returns the default value. A kind or an attribute that is `undefined` counts as missing. */
   readonly get: <Value, Context extends AnyContext<Context> = WrittenContext>(
     flag: FlagDefinition<Value>,

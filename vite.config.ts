@@ -22,7 +22,7 @@ export default defineConfig({
   },
   pack: {
     dts: { generator: "tsrs" },
-    entry: ["src/{errors,http,index,public-store}.ts"],
+    entry: ["src/{errors,flag,http,index,louver,public-store}.ts"],
     fixedExtension: false,
     platform: "neutral",
     sourcemap: true,

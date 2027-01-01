@@ -1,8 +1,8 @@
 import { turnOff } from "@louver/core/change/flag-steps";
 import type { ServeOptions } from "@louver/core/change/serve";
 import { serve } from "@louver/core/change/serve";
-import { simpleFlags } from "@louver/core/definition";
 import type { Json } from "@louver/core/json";
+import * as Flag from "@louver/core/simple-flags";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -63,7 +63,7 @@ describe(serve, () => {
   });
 
   it("gives everyone else `false` if `true` is the default, and the default if somebody serves `false`", () => {
-    const beta = simpleFlags.boolean("beta", { default: true });
+    const beta = Flag.boolean("beta", { default: true });
 
     const step = (value: boolean) =>
       serve(beta, { options: { users: ["ada"] }, value })("beta");
@@ -79,7 +79,7 @@ describe(serve, () => {
   });
 
   it("gives everyone the value of the others when somebody turns the flag off", () => {
-    const beta = simpleFlags.boolean("beta", { default: true });
+    const beta = Flag.boolean("beta", { default: true });
     const step = serve(beta, { options: {}, value: false })("beta");
 
     const off = turnOff(beta)("beta");
@@ -201,8 +201,7 @@ describe(serve, () => {
   it("refuses a value that the app would not get", () => {
     const size = {
       ...color,
-      parse: simpleFlags.oneOf("size", { default: "s", values: ["s", "m"] })
-        .parse,
+      parse: Flag.oneOf("size", { default: "s", values: ["s", "m"] }).parse,
     };
 
     expect(() => serve(size, { options: {}, value: "l" })("size")).toThrow(
@@ -211,7 +210,7 @@ describe(serve, () => {
   });
 
   it("gives everyone else the default value if the flag does not accept `false`", () => {
-    const mode = simpleFlags.oneOf("mode", {
+    const mode = Flag.oneOf("mode", {
       default: "auto",
       values: ["auto", true],
     });
@@ -234,7 +233,7 @@ describe(serve, () => {
   });
 
   it("refuses to turn a flag on that has no value for everyone else", () => {
-    const always = simpleFlags.oneOf("always", {
+    const always = Flag.oneOf("always", {
       default: true,
       values: [true],
     });

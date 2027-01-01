@@ -2,7 +2,7 @@ import { it } from "@fast-check/vitest";
 import { deleteUser, lookalikes } from "@louver/core/change/delete-user";
 import { changeSegment } from "@louver/core/change/segment-steps";
 import { evaluate } from "@louver/core/evaluate";
-import type { Test } from "@louver/core/ruleset/condition";
+import type { AttributeTest } from "@louver/core/ruleset/condition";
 import { rulesetOf } from "@louver/core/saved";
 import type { Arbitrary } from "fast-check";
 import {
@@ -28,7 +28,7 @@ const isOneOf = oneof(
   subarray(["7", 7, "77", 77, "ada"], { minLength: 1 })
 ).map((values) => ({ operator: "in", values }) as const);
 
-const isLike = constantFrom<Test[]>(
+const isLike = constantFrom<AttributeTest[]>(
   { operator: "contains", values: ["7"] },
   { operator: "startsWith", values: ["7", "a"] },
   { operator: "exists" }
@@ -40,7 +40,7 @@ const inSegment = record({
   type: constant("segment"),
 });
 
-const stepsWith = (test: Arbitrary<Test>, kind: Arbitrary<string>) => {
+const stepsWith = (test: Arbitrary<AttributeTest>, kind: Arbitrary<string>) => {
   const lists = array(record({ keys, kind }), { maxLength: 2 });
 
   const condition = record({

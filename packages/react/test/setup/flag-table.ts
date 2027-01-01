@@ -1,9 +1,9 @@
-import type { Database } from "@louver/js";
+import type { FlagDatabase } from "@louver/js";
 
 let row: { readonly flags: string; readonly version: number } | undefined;
 
 /** The flags of an app, as JSON in one row. */
-export const flagTable: Database = {
+export const flagTable: FlagDatabase = {
   load: async () => {
     const loaded: unknown = JSON.parse(row?.flags ?? "null");
 

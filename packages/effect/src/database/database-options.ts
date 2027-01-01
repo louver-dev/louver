@@ -1,4 +1,4 @@
-import type { Change } from "@louver/core/change/step";
+import type { ChangeRecord } from "@louver/core/change/step";
 import type { SavedFlags } from "@louver/core/saved";
 import type * as Effect from "effect/Effect";
 
@@ -21,7 +21,7 @@ export interface Database<
   /** Stores `next`, but only if the stored version is `next.version - 1`, or if there are no flags yet and `next.version` is 1. Returns whether it stored them. On `false`, Louver loads the flags again and repeats the change. Check and store in one step, for example with `UPDATE … WHERE version = …`, so that no change of another process gets lost. If it always returns `true`, changes get lost without an error. Do not change a flag in it, because that would wait for this change. `change` says who changed what, for a history in your app. Stop all changes while you restore the database from a backup. Changes that run at that moment can get lost. */
   readonly save: (
     next: SavedFlags,
-    change: Change
+    change: ChangeRecord
   ) => Effect.Effect<boolean, SaveError, SaveServices>;
 }
 

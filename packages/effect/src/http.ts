@@ -10,7 +10,7 @@ import type { FlagLayers } from "./louver/service.ts";
 /**
  * Answers browsers with `createClient`, and other services. They need an SDK key from `createSdkKey`.
  *
- * Add it to the routes of your app, for example `HttpRouter.serve(Layer.merge(AppRoutes, flagRoutes(Flags)))`. The addresses start with `/louver/sdk/`. If the app has several services, such as one for each environment, give each a `prefix`.
+ * Add it to the routes of your app, for example `HttpRouter.serve(Layer.merge(AppRoutes, LouverHttp.flagRoutes(Flags)))`. The addresses start with `/louver/sdk/`. If the app has several services, such as one for each environment, give each a `prefix`.
  *
  * Each client keeps one connection open and gets changes at once, or after `refreshSeconds` if another process made them. It needs no cookie, and it accepts every origin, unless a CORS middleware of your app allows only some. A request can have up to 64 KiB, with the context and the SDK key. Everybody can send requests to it, so limit them like other public addresses of your app.
  *

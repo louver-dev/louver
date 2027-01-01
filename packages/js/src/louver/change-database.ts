@@ -1,8 +1,8 @@
-import type { Change, GivenPerson, Step } from "@louver/core/change/step";
+import type { ChangeRecord, GivenPerson, Step } from "@louver/core/change/step";
 import { attemptsOf } from "@louver/core/retry/attempts";
 import type { SavedFlags } from "@louver/core/saved";
 
-import type { Database, followDatabase } from "./follow-database.ts";
+import type { FlagDatabase, followDatabase } from "./follow-database.ts";
 import { within } from "./within.ts";
 
 const longestSave = 30_000;
@@ -34,7 +34,7 @@ export const changeDatabase = <Loaded>({
   database,
   followed,
 }: {
-  readonly database: Pick<Database<Loaded>, "save">;
+  readonly database: Pick<FlagDatabase<Loaded>, "save">;
   readonly followed: Pick<
     ReturnType<typeof followDatabase>,
     "confirm" | "isBehind" | "loadSaved" | "refresh" | "saved"
@@ -42,7 +42,7 @@ export const changeDatabase = <Loaded>({
 }) => {
   let calls: readonly Call[] = [];
 
-  const isStored = async (next: SavedFlags, change: Change) => {
+  const isStored = async (next: SavedFlags, change: ChangeRecord) => {
     const answer = await within<unknown>(
       longestSave,
       database.save(next, change),

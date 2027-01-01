@@ -3,7 +3,7 @@ import {
   RulesetSchema,
   RulesetUpdateSchema,
 } from "@louver/contracts/ruleset/ruleset";
-import type { Test } from "@louver/core/ruleset/condition";
+import type { AttributeTest } from "@louver/core/ruleset/condition";
 import type { Ruleset } from "@louver/core/ruleset/ruleset";
 import * as Effect from "effect/Effect";
 import * as Record from "effect/Record";
@@ -20,7 +20,7 @@ import {
   rulesetWith,
 } from "#test/setup/ruleset.ts";
 
-const conditionWith = (test: Test) =>
+const conditionWith = (test: AttributeTest) =>
   ({
     test,
     attribute: "Plan name",

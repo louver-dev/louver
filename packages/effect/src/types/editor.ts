@@ -1,4 +1,7 @@
-import type { DeletedUser, Lookalike } from "@louver/core/change/delete-user";
+import type {
+  DeleteUserOptions,
+  Lookalike,
+} from "@louver/core/change/delete-user";
 import type { ServeOptions } from "@louver/core/change/serve";
 import type { FlagDefinition } from "@louver/core/definition";
 import type {
@@ -32,7 +35,7 @@ export type ChangeFailure =
  *
  * Do not make a change inside a transaction of your app. If the transaction is undone, Louver does not know that for up to 30 seconds.
  *
- * All errors are in `@louver/effect/errors`.
+ * All errors are in `@louver/effect/LouverError`. If you described your users, write `ReturnType<typeof Flags.Changes.Service.as>` for the type.
  *
  * @typeParam Described - The attributes of each kind, if you described them.
  */
@@ -87,7 +90,7 @@ export interface Editor<
    */
   readonly deleteUser: (
     key: string,
-    options?: Partial<Omit<DeletedUser, "key">>
+    options?: DeleteUserOptions
   ) => Effect.Effect<readonly Lookalike[], ChangeFailure>;
   /** Creates a key for browsers or other services and returns its secret. Only an admin can do it. Show the secret now, because nobody can read it later. A key of the kind `client` is public: it only reads the values of flags with `clientSide: true`. A key of the kind `server` reads all rules with the keys of users in them, so keep it secret. */
   readonly createSdkKey: (

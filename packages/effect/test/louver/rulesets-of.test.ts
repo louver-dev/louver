@@ -1,6 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
 import { nothingSaved, rulesetOf } from "@louver/core/saved";
-import { Flag } from "@louver/effect";
+import * as Flag from "@louver/effect/Flag";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Schema from "effect/Schema";

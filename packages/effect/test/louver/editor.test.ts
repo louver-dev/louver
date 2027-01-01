@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { hashOf } from "@louver/core/saved/sdk-key";
-import type { Editor } from "@louver/effect";
-import { InvalidChange } from "@louver/effect/errors";
+import type * as Louver from "@louver/effect/Louver";
+import * as LouverError from "@louver/effect/LouverError";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Record from "effect/Record";
@@ -36,7 +36,9 @@ describe("an SDK key", () => {
 });
 
 describe("an admin who deletes a user with options that do not fit", () => {
-  it.effect.each<{ readonly options: Parameters<Editor["deleteUser"]>[1] }>([
+  it.effect.each<{
+    readonly options: Parameters<Louver.Editor["deleteUser"]>[1];
+  }>([
     // @ts-expect-error This is the kind and not an object with it.
     { options: "device" },
     // @ts-expect-error This is the list and not an object with it.
@@ -69,7 +71,7 @@ describe("an admin who deletes a user with options that do not fit", () => {
       const error = yield* Effect.flip(admin.deleteUser("ada", options));
       const after = yield* database.load;
 
-      assert.instanceOf(error, InvalidChange);
+      assert.instanceOf(error, LouverError.InvalidChange);
 
       assert.deepStrictEqual(after, before);
 

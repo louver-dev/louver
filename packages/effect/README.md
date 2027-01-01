@@ -13,7 +13,8 @@ This example uses Effect SQL. It needs `@louver/effect`, `effect`, `@effect/plat
 
 ```ts
 // flags.ts
-import { Flag, Louver, type SavedFlags } from "@louver/effect";
+import * as Flag from "@louver/effect/Flag";
+import * as Louver from "@louver/effect/Louver";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
@@ -29,7 +30,7 @@ const load = Effect.gen(function* () {
   return row?.saved;
 });
 
-const save = Effect.fnUntraced(function* (next: SavedFlags) {
+const save = Effect.fnUntraced(function* (next: Louver.SavedFlags) {
   const sql = yield* SqlClient.SqlClient;
   const saved = yield* Schema.encodeEffect(Json)(next);
 
@@ -173,7 +174,7 @@ If you want a history, store the second argument of `save` in a table of your ow
 
 ## Serve browsers and other services
 
-1. Add `flagRoutes` to the routes of your app. Its addresses start with `/louver/sdk/`:
+1. Add `LouverHttp.flagRoutes` to the routes of your app. Its addresses start with `/louver/sdk/`:
 
    ```ts
    // server.ts
@@ -182,7 +183,7 @@ If you want a history, store the second argument of `save` in a table of your ow
    import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
    import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
    import * as SqliteClient from "@effect/sql-sqlite-node/SqliteClient";
-   import { flagRoutes } from "@louver/effect/http";
+   import * as LouverHttp from "@louver/effect/LouverHttp";
    import * as HttpRouter from "effect/http/HttpRouter";
    import * as HttpServerResponse from "effect/http/HttpServerResponse";
    import * as Layer from "effect/Layer";
@@ -191,7 +192,7 @@ If you want a history, store the second argument of `save` in a table of your ow
 
    const Routes = Layer.mergeAll(
      HttpRouter.add("GET", "/", HttpServerResponse.text("my app")),
-     flagRoutes(Flags)
+     LouverHttp.flagRoutes(Flags)
    );
 
    const ServerLive = HttpRouter.serve(Routes).pipe(
@@ -233,14 +234,14 @@ If your app has several services, such as one for each environment, give each a 
 
 ```ts
 const Routes = Layer.merge(
-  flagRoutes(Flags),
-  flagRoutes(Staging, { prefix: "/staging" })
+  LouverHttp.flagRoutes(Flags),
+  LouverHttp.flagRoutes(Staging, { prefix: "/staging" })
 );
 ```
 
 When a Node.js server stops, it waits up to 20 seconds for open connections. For a shorter time, set `gracefulShutdownTimeout` in `NodeHttpServer.layer`. The clients connect again by themselves.
 
-`@louver/effect/http` uses the HTTP modules of Effect, which are not stable yet. If your app does not use `HttpRouter`, pass each request to `handler` of `Flags.Changes`. It takes a `Request` and returns an effect with the `Response`. The responses end with the layer, so provide it once for the whole app.
+`@louver/effect/LouverHttp` uses the HTTP modules of Effect, which are not stable yet. If your app does not use `HttpRouter`, pass each request to `handler` of `Flags.Changes`. It takes a `Request` and returns an effect with the `Response`. The responses end with the layer, so provide it once for the whole app.
 
 ## Read the flags of a server
 
@@ -265,7 +266,7 @@ The layer keeps one connection open. If the connection is lost, the flags keep t
 
 ## Handle errors
 
-The compiler shows which errors a change can have. They are in `@louver/effect/errors`:
+The compiler shows which errors a change can have. They are in `@louver/effect/LouverError`:
 
 | Error | Reason |
 | --- | --- |

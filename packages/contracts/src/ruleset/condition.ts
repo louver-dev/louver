@@ -1,7 +1,7 @@
 import type {
   AttributeCondition,
+  AttributeTest,
   Condition,
-  Test,
 } from "@louver/core/ruleset/condition";
 import * as Schema from "effect/Schema";
 
@@ -11,7 +11,7 @@ import { StoredTextSchema } from "#contracts/text/text.ts";
 
 import { StoredScalarSchema } from "./context.ts";
 
-const TestSchema = modelSchema<Test>()(
+const TestSchema = modelSchema<AttributeTest>()(
   Schema.Union([
     Schema.Struct({ operator: Schema.Literal("exists") }),
     Schema.Struct({

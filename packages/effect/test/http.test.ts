@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { flagRoutes } from "@louver/effect/http";
+import * as LouverHttp from "@louver/effect/LouverHttp";
 import { createClient } from "@louver/js";
 import * as Arr from "effect/Array";
 import * as Config from "effect/Config";
@@ -115,7 +115,7 @@ describe("an app with `flagRoutes`", () => {
   );
 
   it.live.each<{
-    readonly options: Parameters<typeof flagRoutes>[1];
+    readonly options: Parameters<typeof LouverHttp.flagRoutes>[1];
     readonly path: string;
   }>([
     { options: {}, path: "" },
@@ -126,7 +126,10 @@ describe("an app with `flagRoutes`", () => {
     ({ options, path }) =>
       Effect.gen(function* () {
         const { http, keys } = yield* startShop({
-          routes: Layer.merge(ReadBodies, flagRoutes(Flags, options)),
+          routes: Layer.merge(
+            ReadBodies,
+            LouverHttp.flagRoutes(Flags, options)
+          ),
         });
 
         const { event, status } = yield* fetchValues(http, keys.client, path);
@@ -138,10 +141,10 @@ describe("an app with `flagRoutes`", () => {
   );
 
   it.live.each([
-    { name: "", routes: flagRoutes(Flags) },
+    { name: "", routes: LouverHttp.flagRoutes(Flags) },
     {
       name: ", also after a middleware read it",
-      routes: Layer.merge(ReadBodies, flagRoutes(Flags)),
+      routes: Layer.merge(ReadBodies, LouverHttp.flagRoutes(Flags)),
     },
   ])("refuses a body that is longer than 64 KiB$name", ({ routes }) =>
     Effect.gen(function* () {
@@ -156,8 +159,8 @@ describe("an app with `flagRoutes`", () => {
     Effect.gen(function* () {
       const { http, keys } = yield* startShop({
         routes: Layer.merge(
-          flagRoutes(Flags, { prefix: "/shop" }),
-          flagRoutes(Staging, { prefix: "/staging" })
+          LouverHttp.flagRoutes(Flags, { prefix: "/shop" }),
+          LouverHttp.flagRoutes(Staging, { prefix: "/staging" })
         ).pipe(
           Layer.provide(Staging.layer({ database: createMemory().database }))
         ),

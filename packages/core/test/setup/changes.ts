@@ -4,15 +4,15 @@ import type { ServeOptions } from "@louver/core/change/serve";
 import { serve } from "@louver/core/change/serve";
 import type { Step } from "@louver/core/change/step";
 import type { FlagDefinition } from "@louver/core/definition";
-import { simpleFlags } from "@louver/core/definition";
 import { evaluate } from "@louver/core/evaluate";
 import type { ContextEntry } from "@louver/core/ruleset/context";
 import type { SavedFlag, SavedFlags } from "@louver/core/saved";
 import { nothingSaved, rulesetOf } from "@louver/core/saved";
+import * as Flag from "@louver/core/simple-flags";
 
-export const checkout = simpleFlags.boolean("checkout");
+export const checkout = Flag.boolean("checkout");
 
-export const color = simpleFlags.string("color", { default: "grey" });
+export const color = Flag.string("color", { default: "grey" });
 
 export const at = new Date("2027-01-01T09:30:00.000Z");
 
