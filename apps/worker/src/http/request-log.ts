@@ -1,5 +1,5 @@
 import * as Arr from "effect/Array";
-import * as Cause from "effect/Cause";
+import type * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as HttpApiError from "effect/http-api/HttpApiError";
 import * as Headers from "effect/http/Headers";
@@ -13,6 +13,8 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Str from "effect/String";
 import { routerLayer, set } from "evlog/effect";
+
+import { thrownIn } from "#worker/log/thrown-in.ts";
 
 const badRequest = HttpStatus.fromLiteral("BadRequest");
 
@@ -40,27 +42,28 @@ const TellRequestId = HttpRouter.middleware(
   { global: true }
 );
 
+const failureOf = (
+  thrown: ReturnType<typeof thrownIn>[number],
+  status: number
+) => {
+  if (HttpServerError.isHttpServerError(thrown)) {
+    return [thrown.reason._tag];
+  }
+
+  return HttpApiError.HttpApiSchemaError.is(thrown) && status === badRequest
+    ? [`The ${Str.toLowerCase(thrown.kind)} is not valid`]
+    : [];
+};
+
 const answerWithoutAddress = Effect.fnUntraced(function* <E>(
   cause: Cause.Cause<E>
 ) {
   const [response] = yield* HttpServerError.causeResponse(cause);
 
-  const failures = Arr.flatMap(cause.reasons, (reason) => {
-    if (Cause.isInterruptReason(reason)) {
-      return [];
-    }
-
-    const thrown = Cause.isDieReason(reason) ? reason.defect : reason.error;
-
-    if (HttpServerError.isHttpServerError(thrown)) {
-      return [thrown.reason._tag];
-    }
-
-    return HttpApiError.HttpApiSchemaError.is(thrown) &&
-      response.status === badRequest
-      ? [`The ${Str.toLowerCase(thrown.kind)} is not valid`]
-      : [];
-  });
+  const failures = cause.pipe(
+    thrownIn,
+    Arr.flatMap((thrown) => failureOf(thrown, response.status))
+  );
 
   if (Arr.isReadonlyArrayEmpty(failures)) {
     return yield* Effect.failCause(cause);

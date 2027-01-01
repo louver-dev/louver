@@ -11,6 +11,7 @@ import { enricherPlugin, getRedactConfig, redactEvent } from "evlog/toolkit";
 
 import type { Bindings } from "./env.ts";
 import { cleanEvent, shortErrorIn } from "./log/clean-event.ts";
+import { thrownIn } from "./log/thrown-in.ts";
 
 const methods = {
   All: "trace",
@@ -23,19 +24,13 @@ const methods = {
   Warn: "warn",
 } as const;
 
-const errorsIn = (cause: Cause.Cause<unknown>) => {
-  const thrown = Arr.flatMap(cause.reasons, (reason) => {
-    if (Cause.isInterruptReason(reason)) {
-      return [];
-    }
-
-    return [Cause.isDieReason(reason) ? reason.defect : reason.error];
-  });
-
-  return Arr.flatMap(thrown, (one) =>
-    Predicate.isError(one) ? [one] : Cause.prettyErrors(Cause.fail(one))
+const errorsIn = (cause: Cause.Cause<unknown>) =>
+  cause.pipe(
+    thrownIn,
+    Arr.flatMap((one) =>
+      Predicate.isError(one) ? [one] : Cause.prettyErrors(Cause.fail(one))
+    )
   );
-};
 
 const errorField = Arr.match({
   onEmpty: () => ({}),
