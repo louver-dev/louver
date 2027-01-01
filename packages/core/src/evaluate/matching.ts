@@ -1,3 +1,4 @@
+import { own } from "#core/own.ts";
 import type {
   AttributeCondition,
   Condition,
@@ -11,7 +12,6 @@ import type { KeyList, Segment } from "#core/ruleset/segment.ts";
 import { isNumber, isText } from "#core/scalar.ts";
 
 import { includes } from "./includes.ts";
-import { own } from "./own.ts";
 
 type ValueTest = Exclude<Test, { readonly operator: "exists" }>;
 

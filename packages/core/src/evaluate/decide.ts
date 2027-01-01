@@ -1,3 +1,4 @@
+import { own } from "#core/own.ts";
 import type { EvaluationContext } from "#core/ruleset/context.ts";
 import type { Flag } from "#core/ruleset/flag.ts";
 import type { Ruleset } from "#core/ruleset/ruleset.ts";
@@ -6,7 +7,6 @@ import type { Serve } from "#core/ruleset/serve.ts";
 import { bucketOf } from "./bucket.ts";
 import type { Reason } from "./evaluation.ts";
 import { listsContext, matchesCondition } from "./matching.ts";
-import { own } from "./own.ts";
 
 const choose = (serve: Serve, salt: string, context: EvaluationContext) => {
   if (serve.type === "variant") {

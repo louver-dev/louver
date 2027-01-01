@@ -13,9 +13,15 @@
     "./ruleset/*": "./src/ruleset/*.ts",
     "./definition": "./src/definition.ts",
     "./evaluate": "./src/evaluate/evaluate.ts",
-    "./evaluation": "./src/evaluate/evaluation.ts"
+    "./evaluation": "./src/evaluate/evaluation.ts",
+    "./is-same": "./src/is-same.ts",
+    "./saved": "./src/saved/flags.ts",
+    "./saved/damaged-flags-error": "./src/saved/damaged-flags-error.ts",
+    "./saved/is-saved": "./src/saved/is-saved.ts"
   },
   "devDependencies": {
+    "@fast-check/vitest": "catalog:",
+    "fast-check": "catalog:",
     "vite-plus": "catalog:"
   }
 }

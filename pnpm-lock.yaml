@@ -204,6 +204,9 @@ catalogs:
     '@effect/vitest':
       specifier: 4.2.3
       version: 4.2.3
+    '@fast-check/vitest':
+      specifier: 0.6.2
+      version: 0.6.2
     '@playwright/test':
       specifier: 1.66.1
       version: 1.66.1
@@ -216,6 +219,9 @@ catalogs:
     effect:
       specifier: 4.2.3
       version: 4.2.3
+    fast-check:
+      specifier: 5.0.1
+      version: 5.0.1
     happy-dom:
       specifier: 21.0.4
       version: 21.0.4
@@ -580,6 +586,12 @@ importers:
 
   packages/core:
     devDependencies:
+      '@fast-check/vitest':
+        specifier: 'catalog:'
+        version: 0.6.2(vitest@5.1.2)
+      fast-check:
+        specifier: 'catalog:'
+        version: 5.0.1
       vite-plus:
         specifier: 'catalog:'
         version: 1.12.0(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jiti@2.7.0)(playwright@1.66.1)(typescript@6.0.3)(yaml@2.9.1)
@@ -1494,6 +1506,11 @@ packages:
     resolution: {integrity: sha512-CL4nppmpWo1svGPodwBuNSHEWWU2WTV01LIlJD8RBkNy8uekFYU4HpaYHqC1t/4dkV3kYIhJUzC3lB6EYp13Jg==}
     cpu: [x64]
     os: [win32]
+
+  '@fast-check/vitest@0.6.2':
+    resolution: {integrity: sha512-lk0e3xjMAZOJsuh9wO+wpmdgGJD+pc/JOZEs+NAWmNFazWeMooz/Vruyhtucj0fYc+rI9mF7DDu0051Ba6dXpw==}
+    peerDependencies:
+      vitest: ^4.1.0 || ^5.0.0
 
   '@fontsource-variable/public-sans@5.3.1':
     resolution: {integrity: sha512-CqFfKAccDwwTjSB+8xcAyiCbOcd9V35/Jm/X01OjmAkzTX5+MO78vw09oNfX9qxYcdEf+/wTc0X0SjcEIkMXEQ==}
@@ -4174,6 +4191,10 @@ packages:
     engines: {node: '>=22'}
     hasBin: true
 
+  fast-check@5.0.1:
+    resolution: {integrity: sha512-QhqzI5HwDBlYie0+RelgFvb/M8vadSaq23nAGsVU8KDYrVAog+2xMJ7OOLLhQEsCR4hjQ+UMSNMXaBBnKjZ7fA==}
+    engines: {node: '>=22.12.0'}
+
   fast-deep-equal@3.1.3:
     resolution: {integrity: sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q==}
 
@@ -5060,6 +5081,9 @@ packages:
   punycode@2.3.1:
     resolution: {integrity: sha512-vYt7UD1U9Wg6138shLtLOvdAu+8DsC/ilFtEVHcH+wydcSpNE20AfSOduf6MkRFahL5FY7X1oU7nKVZFtfq8Fg==}
     engines: {node: '>=6'}
+
+  pure-rand@8.4.2:
+    resolution: {integrity: sha512-vvuOGgcuPJAirlHvuQw1TrOiw7ptaIXXmIbNuiNOY6lNGJJH49PQ1Kj4nd783nPdQhQdicgOjVI2yI/9BD6/Ng==}
 
   qr@0.7.3:
     resolution: {integrity: sha512-+qegIu09374TZnkVJL2ABO2j+vxTVC5Kdf0pb8OP27nAIckRaewMEvNKnMCZJlYmf5Tphs7hEThfwZQ6MMvPmQ==}
@@ -6390,6 +6414,11 @@ snapshots:
 
   '@fallow-cli/win32-x64-msvc@4.1.0':
     optional: true
+
+  '@fast-check/vitest@0.6.2(vitest@5.1.2)':
+    dependencies:
+      fast-check: 5.0.1
+      vitest: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))(happy-dom@21.0.4)
 
   '@fontsource-variable/public-sans@5.3.1': {}
 
@@ -8418,6 +8447,10 @@ snapshots:
       '@fallow-cli/win32-arm64-msvc': 4.1.0
       '@fallow-cli/win32-x64-msvc': 4.1.0
 
+  fast-check@5.0.1:
+    dependencies:
+      pure-rand: 8.4.2
+
   fast-deep-equal@3.1.3: {}
 
   fast-diff@1.3.0: {}
@@ -9310,6 +9343,8 @@ snapshots:
       once: 1.4.0
 
   punycode@2.3.1: {}
+
+  pure-rand@8.4.2: {}
 
   qr@0.7.3: {}
 

@@ -1,0 +1,122 @@
+{
+  "format": 1,
+  "version": 7,
+  "flags": {
+    "new-checkout": {
+      "clientSide": true,
+      "description": "The checkout with one page.",
+      "fallthrough": {
+        "type": "rollout",
+        "kind": "user",
+        "split": [
+          { "variant": "on", "weight": 25000 },
+          { "variant": "off", "weight": 75000 }
+        ]
+      },
+      "maintainer": "person-1",
+      "name": "New checkout",
+      "offVariant": "off",
+      "on": true,
+      "rules": [
+        {
+          "id": "where-1",
+          "conditions": [
+            {
+              "type": "attribute",
+              "kind": "user",
+              "attribute": "plan",
+              "negate": false,
+              "test": { "operator": "in", "values": ["pro", 3, true] }
+            },
+            {
+              "type": "attribute",
+              "kind": "user",
+              "attribute": "email",
+              "negate": true,
+              "test": { "operator": "endsWith", "values": ["@example.com"] }
+            },
+            {
+              "type": "attribute",
+              "kind": "user",
+              "attribute": "age",
+              "negate": false,
+              "test": { "operator": "greaterThanOrEqual", "value": 18 }
+            },
+            {
+              "type": "attribute",
+              "kind": "team",
+              "attribute": "beta",
+              "negate": false,
+              "test": { "operator": "exists" }
+            },
+            { "type": "segment", "segment": "testers", "negate": false }
+          ],
+          "serve": { "type": "variant", "variant": "on" }
+        }
+      ],
+      "salt": "new-checkout",
+      "tags": ["shop"],
+      "targets": [{ "kind": "user", "keys": ["u1", "u2"], "variant": "on" }],
+      "variants": [
+        { "id": "on", "value": true },
+        { "id": "off", "value": false }
+      ]
+    },
+    "banner": {
+      "clientSide": false,
+      "description": "",
+      "fallthrough": { "type": "variant", "variant": "plain" },
+      "maintainer": "",
+      "name": "Banner",
+      "offVariant": "plain",
+      "on": false,
+      "rules": [],
+      "salt": "banner",
+      "tags": [],
+      "targets": [],
+      "variants": [
+        {
+          "id": "plain",
+          "value": { "title": "Hello", "sizes": [1, 2.5, null] }
+        }
+      ]
+    }
+  },
+  "segments": {
+    "testers": {
+      "description": "People who try new things first.",
+      "excluded": [{ "kind": "user", "keys": ["u3"] }],
+      "included": [{ "kind": "user", "keys": ["u4"] }],
+      "name": "Testers",
+      "rules": [
+        {
+          "conditions": [
+            {
+              "type": "attribute",
+              "kind": "user",
+              "attribute": "country",
+              "negate": false,
+              "test": { "operator": "in", "values": ["DE"] }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "sdkKeys": {
+    "key-1": {
+      "createdAt": "2027-01-01T09:30:00.000Z",
+      "hash": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+      "kind": "server",
+      "lastCharacters": "0a1B",
+      "name": "Shop"
+    },
+    "key-2": {
+      "createdAt": "2027-01-01T09:31:00.000Z",
+      "hash": "60303ae22b998861bce3b28f33eec1be758a213c86c93c076dbe9f558c11c752",
+      "kind": "client",
+      "lastCharacters": "-_9z",
+      "name": "Website"
+    }
+  }
+}

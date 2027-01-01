@@ -6,7 +6,12 @@ import type { Rules } from "./lint-presets.config.ts";
 
 /** The functions of Effect that define a test. */
 export const effectTests = {
-  additionalTestBlockFunctions: ["it.effect", "it.live", "it.effect.prop"],
+  additionalTestBlockFunctions: [
+    "it.effect",
+    "it.live",
+    "it.effect.prop",
+    "it.prop",
+  ],
 };
 
 /** The rules for tests. */

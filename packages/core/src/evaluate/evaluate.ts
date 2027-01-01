@@ -1,3 +1,4 @@
+import { own } from "#core/own.ts";
 import type { EvaluationContext } from "#core/ruleset/context.ts";
 import type { Json } from "#core/ruleset/flag.ts";
 import type { Ruleset } from "#core/ruleset/ruleset.ts";
@@ -5,7 +6,6 @@ import type { Ruleset } from "#core/ruleset/ruleset.ts";
 import { changedFlags } from "./changed-flags.ts";
 import { decide } from "./decide.ts";
 import type { Evaluation, ServedFlags, ServedUpdate } from "./evaluation.ts";
-import { own } from "./own.ts";
 
 export const evaluate: (
   ruleset: Ruleset,

@@ -14,7 +14,8 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./store": "./src/store.ts",
+    "./errors": "./src/errors.ts",
+    "./store": "./src/public-store.ts",
     "./test-layout": "./test/setup/layout.ts",
     "./test-server": "./test/setup/browser-server.ts"
   },
@@ -24,9 +25,13 @@
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
       },
+      "./errors": {
+        "types": "./dist/errors.d.ts",
+        "default": "./dist/errors.js"
+      },
       "./store": {
-        "types": "./dist/store.d.ts",
-        "default": "./dist/store.js"
+        "types": "./dist/public-store.d.ts",
+        "default": "./dist/public-store.js"
       }
     }
   },

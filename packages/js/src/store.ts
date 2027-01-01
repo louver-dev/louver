@@ -48,9 +48,15 @@ interface Observers {
   ) => object;
 }
 
-const warnAbout = (url: string) => (error: Error) => {
+/**
+ * Makes the `onError` of an app that has none.
+ *
+ * @param place - Where the flags come from.
+ * @returns A function that writes a warning to the console.
+ */
+export const warnAbout = (place: string) => (error: Error) => {
   // oxlint-disable-next-line no-console -- The default for apps without `onError`.
-  console.warn(`Louver could not load the flags from ${url}:`, error);
+  console.warn(`Louver could not load the flags from ${place}:`, error);
 };
 
 const makeValues = (initial: ServedFlags | undefined) => {
