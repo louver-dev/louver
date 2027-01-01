@@ -21,6 +21,10 @@ const fromJavaScript: readonly {
 }[] = [
   // @ts-expect-error The name of the option is wrong.
   { options: { percentage: 5 }, problem: 'options has "percentage"' },
+  {
+    options: Object.defineProperty({}, "percent", { value: 0 }),
+    problem: "options is not a plain object",
+  },
   // @ts-expect-error This is a text and not a list.
   { options: { users: "ada" }, problem: "users is not a list" },
   // @ts-expect-error This is a text and not an object.
@@ -31,8 +35,12 @@ const fromJavaScript: readonly {
   { options: { replace: "false" }, problem: "replace is not true or false" },
   // @ts-expect-error This is a text and not a number.
   { options: { percent: "20" }, problem: "percent is not a number" },
-  // @ts-expect-error This is a percentage and not an object.
-  { options: 0, problem: "options is not a plain object" },
+  {
+    // @ts-expect-error This is a percentage and not an object.
+    options: 0,
+    problem:
+      "options is not a plain object. Use an object with where, percent, users or replace",
+  },
   // @ts-expect-error This is a list and not an object.
   { options: [], problem: "options is not a plain object" },
   // @ts-expect-error This is nothing, for example because a setting is missing.
@@ -145,6 +153,32 @@ describe(serve, () => {
     const unset = Object.fromEntries([["percent", undefined]]);
 
     expect(() => savedAfter(turnOn(unset))).toThrow("percent is undefined");
+  });
+
+  it("accepts the hidden mark of a module that a compiler made", () => {
+    const settings = Object.defineProperty({ percent: 0 }, "__esModule", {
+      value: true,
+    });
+
+    const saved = savedAfter(turnOn(settings));
+
+    expect(servedTo(saved, checkout, { key: "ada" })).toBe(false);
+  });
+
+  it("reads each option once, so that it uses the value that it checked", () => {
+    const reads: string[] = [];
+
+    const step = turnOn({
+      get percent() {
+        reads.push("percent");
+
+        return 20;
+      },
+    });
+
+    savedAfter(step);
+
+    expect(reads).toStrictEqual(["percent"]);
   });
 
   it("refuses a value that the app would not get", () => {

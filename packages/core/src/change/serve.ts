@@ -10,8 +10,8 @@ import type { SavedFlag } from "#core/saved/flags.ts";
 import { isBoolean, isNumber } from "#core/scalar.ts";
 
 import { assertJson } from "./assert-json.ts";
+import { checkOptions, failAt } from "./check-options.ts";
 import { changeFlag, otherValue, withValue } from "./flag-steps.ts";
-import { InvalidChangeError } from "./invalid-change-error.ts";
 import { RulesWouldBeLostError } from "./rules-would-be-lost-error.ts";
 
 /** Attributes of a user, such as `{ plan: "pro" }`. All of them have to match. With a list of values for one attribute, one of them is enough. */
@@ -34,16 +34,11 @@ export interface ServeOptions<Group = Where> {
 }
 
 const wholePercent = 100;
-const optionNames = new Set(["percent", "replace", "users", "where"]);
 const shortRuleId = /^where-[1-9]\d*$/u;
-
-const fail = (at: string, problem: string) => {
-  throw new InvalidChangeError([{ at, problem }]);
-};
 
 const weightOf = (percent: number) => {
   if (!(isNumber(percent) && percent >= 0 && percent <= wholePercent)) {
-    return fail("percent", "is not a number from 0 to 100");
+    return failAt("percent", "is not a number from 0 to 100");
   }
 
   const weight = Math.round((percent * wholeWeight) / wholePercent);
@@ -51,7 +46,7 @@ const weightOf = (percent: number) => {
   const isRounded = weight === 0 || weight === wholeWeight;
 
   return isRounded && percent !== 0 && percent !== wholePercent
-    ? fail("percent", "is too close to 0 or 100. The smallest part is 0.001")
+    ? failAt("percent", "is too close to 0 or 100. The smallest part is 0.001")
     : weight;
 };
 
@@ -69,24 +64,24 @@ const conditionsOf: (group: Where, at: string) => Rule["conditions"] = (
   at
 ) => {
   if (!isObject(group)) {
-    return fail(at, "is not an object with attributes");
+    return failAt(at, "is not an object with attributes");
   }
 
   const entries = Object.entries(group);
 
   if (entries.length === 0) {
-    return fail(at, "has no attribute, so it matches everybody");
+    return failAt(at, "has no attribute, so it matches everybody");
   }
 
   return entries.map(([attribute, value]) => {
     const values = isList(value) ? value : [value];
 
     if (attribute === "key") {
-      return fail(at, "has the key of a user. Use `users` for single users");
+      return failAt(at, "has the key of a user. Use `users` for single users");
     }
 
     if (values.length === 0) {
-      return fail(at, "has an empty list, so it matches nobody");
+      return failAt(at, "has an empty list, so it matches nobody");
     }
 
     return conditionFor(attribute, values);
@@ -95,7 +90,7 @@ const conditionsOf: (group: Where, at: string) => Rule["conditions"] = (
 
 const rulesFor = (groups: readonly Where[], serve: Serve): SavedFlag["rules"] =>
   groups.length === 0
-    ? fail("where", "is an empty list, so it matches nobody")
+    ? failAt("where", "is an empty list, so it matches nobody")
     : groups.map((group, index) => ({
         conditions: conditionsOf(group, `where[${index}]`),
         id: `where-${index + 1}`,
@@ -181,43 +176,31 @@ const servedValue = <Value>(flag: FlagDefinition<Value>, value: Value) => {
 
   return parsed !== undefined && isSame<unknown>(parsed, raw)
     ? raw
-    : fail("value", "is not a value that the flag accepts");
+    : failAt("value", "is not a value that the flag accepts");
 };
 
 const valueForOthers = <Value>(flag: FlagDefinition<Value>, value: Value) => {
   const other = otherValue(flag, value);
 
   return value === true && other === false && flag.parse(false) !== false
-    ? fail(
+    ? failAt(
         "value",
         "is true, so everyone else gets false, but the flag does not accept false"
       )
     : other;
 };
 
-const readOptions = (options: ServeOptions) => {
-  if (!isObject(options)) {
-    return fail("options", "is not a plain object");
-  }
-
-  for (const [name, option] of Object.entries(options)) {
-    if (!optionNames.has(name)) {
-      fail("options", `has "${name}". Use where, percent, users or replace`);
-    }
-
-    if (option === undefined) {
-      fail(name, "is undefined. Leave it out if you do not need it");
-    }
-  }
+const readOptions = (given: ServeOptions) => {
+  const options = checkOptions(given, ["where", "percent", "users", "replace"]);
 
   const { replace = false, users = [], where } = options;
 
   if (!isList(users)) {
-    fail("users", "is not a list");
+    failAt("users", "is not a list");
   }
 
   if (!isBoolean(replace)) {
-    fail("replace", "is not true or false");
+    failAt("replace", "is not true or false");
   }
 
   const isOnlyForSome = options.users !== undefined && where === undefined;

@@ -1,5 +1,9 @@
 import { apply } from "@louver/core/change/apply";
-import { deleteUser, lookalikes } from "@louver/core/change/delete-user";
+import {
+  deleteUser,
+  lookalikes,
+  readDeletedUser,
+} from "@louver/core/change/delete-user";
 import { changeSegment } from "@louver/core/change/segment-steps";
 import type { AttributeCondition, Test } from "@louver/core/ruleset/condition";
 import { nothingSaved } from "@louver/core/saved";
@@ -37,13 +41,125 @@ const target = (kind: string, ...keys: readonly string[]) => ({
   variant: "off",
 });
 
-const unusable: readonly { readonly key: string }[] = [
-  { key: "" },
+const refused: readonly {
+  readonly call: Parameters<typeof readDeletedUser>;
+  readonly problem: string;
+}[] = [
+  { call: [""], problem: "key has to be a text that is not empty" },
   // @ts-expect-error A number never equals a key in the flags.
-  { key: 4711 },
+  { call: [4711], problem: "key has to be a text that is not empty" },
   // @ts-expect-error The app did not find the user.
-  {},
+  { call: [], problem: "key has to be a text that is not empty" },
+  {
+    // @ts-expect-error This is the kind and not an object with it.
+    call: ["4711", "device"],
+    problem:
+      "options is not a plain object. Use an object with kind or attributes",
+  },
+  {
+    // @ts-expect-error This is the list and not an object with it.
+    call: ["4711", ["userId"]],
+    problem:
+      "options is not a plain object. Use an object with kind or attributes",
+  },
+  {
+    // @ts-expect-error This is nothing, for example because a setting is missing.
+    call: ["4711", null],
+    problem:
+      "options is not a plain object. Use an object with kind or attributes",
+  },
+  {
+    call: ["4711", Object.defineProperty({}, "kind", { value: "device" })],
+    problem:
+      "options is not a plain object. Use an object with kind or attributes",
+  },
+  {
+    // @ts-expect-error The name of the option is wrong.
+    call: ["4711", { kinds: "device" }],
+    problem: 'options has "kinds". Use kind or attributes',
+  },
+  {
+    call: ["4711", { kind: "" }],
+    problem: "kind has to be a text that is not empty",
+  },
+  {
+    // @ts-expect-error This is a number and not a text.
+    call: ["4711", { kind: 3 }],
+    problem: "kind has to be a text that is not empty",
+  },
+  {
+    // @ts-expect-error This is nothing and not a text.
+    call: ["4711", { kind: null }],
+    problem: "kind has to be a text that is not empty",
+  },
+  {
+    // @ts-expect-error This is a text and not a list.
+    call: ["4711", { attributes: "userId" }],
+    problem: "attributes has to be a list of texts that are not empty",
+  },
+  {
+    // @ts-expect-error This is nothing and not a list.
+    call: ["4711", { attributes: null }],
+    problem: "attributes has to be a list of texts that are not empty",
+  },
+  {
+    call: ["4711", { attributes: ["userId", ""] }],
+    problem: "attributes has to be a list of texts that are not empty",
+  },
+  {
+    call: ["4711", { attributes: Object.assign([], { length: 1 }) }],
+    problem: "attributes has to be a list of texts that are not empty",
+  },
 ];
+
+describe(readDeletedUser, () => {
+  it("takes the usual kind and no attributes, unless the app names others", () => {
+    expect(readDeletedUser("4711")).toStrictEqual(ada);
+
+    expect(
+      readDeletedUser("4711", { attributes: ["owner"], kind: "device" })
+    ).toStrictEqual({ attributes: ["owner"], key: "4711", kind: "device" });
+  });
+
+  it("reads the options once, and keeps them if the app changes its own", () => {
+    const reads: string[] = [];
+    const attributes = ["owner"];
+
+    const user = readDeletedUser("4711", {
+      attributes,
+      get kind() {
+        reads.push("kind");
+
+        return `device${reads.length}`;
+      },
+    });
+
+    attributes.push("managerId");
+
+    expect(user).toStrictEqual({
+      attributes: ["owner"],
+      key: "4711",
+      kind: "device1",
+    });
+  });
+
+  it("refuses a kind that only comes from defaults of the app", () => {
+    const defaults = { kind: "device" };
+    const options = {};
+
+    Object.setPrototypeOf(defaults, null);
+
+    Object.setPrototypeOf(options, defaults);
+
+    expect(() => readDeletedUser("4711", options)).toThrow(
+      "options is not a plain object"
+    );
+  });
+
+  it.each(refused)("refuses $call, because $problem", ({ call, problem }) => {
+    expect(() => readDeletedUser(...call)).toThrow(problem);
+  });
+});
 
 describe(deleteUser, () => {
   it("takes the user out of the exceptions, the segments and the rules", () => {
@@ -129,14 +245,6 @@ describe(deleteUser, () => {
     expect(cleaned.flags["checkout"]?.maintainer).toBe("");
 
     expect(other.flags["checkout"]?.maintainer).toBe("4712");
-  });
-
-  it.each(unusable)("refuses a user without a usable key: %j", (user) => {
-    const { attributes, kind } = ada;
-
-    expect(() => savedAfter(deleteUser({ attributes, kind, ...user }))).toThrow(
-      "key has to be a text that is not empty"
-    );
   });
 
   it("needs an admin", () => {

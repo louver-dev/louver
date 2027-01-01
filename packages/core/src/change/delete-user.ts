@@ -1,3 +1,4 @@
+import { isList } from "#core/check/plain.ts";
 import { isSame } from "#core/is-same.ts";
 import { mapValues } from "#core/map-values.ts";
 import type { AttributeCondition, Condition } from "#core/ruleset/condition.ts";
@@ -6,7 +7,7 @@ import type { KeyList } from "#core/ruleset/segment.ts";
 import type { SavedFlag, SavedFlags, SavedSegment } from "#core/saved/flags.ts";
 import { isText } from "#core/scalar.ts";
 
-import { InvalidChangeError } from "./invalid-change-error.ts";
+import { checkOptions, failAt } from "./check-options.ts";
 import type { Step } from "./step.ts";
 
 export interface DeletedUser {
@@ -30,6 +31,41 @@ export interface Lookalike {
 interface RuleWith<Tested> {
   readonly conditions: readonly Tested[];
 }
+
+const isFilledText = (value: string) => isText(value) && value !== "";
+
+/**
+ * Reads which user an app wants to delete. It refuses a key and options that do not fit.
+ *
+ * @param key - The key of the user.
+ * @param options - The kind and the attributes, if they are not the usual ones.
+ * @returns The user for `deleteUser` and `lookalikes`.
+ */
+export const readDeletedUser = (
+  key: string,
+  options: Partial<Omit<DeletedUser, "key">> = {}
+) => {
+  const { attributes = [], kind = "user" } = checkOptions(options, [
+    "kind",
+    "attributes",
+  ]);
+
+  const names = isList(attributes) ? [...attributes] : undefined;
+
+  if (!isFilledText(key)) {
+    failAt("key", "has to be a text that is not empty");
+  }
+
+  if (!isFilledText(kind)) {
+    failAt("kind", "has to be a text that is not empty");
+  }
+
+  if (names?.every((name) => isFilledText(name)) !== true) {
+    return failAt("attributes", "has to be a list of texts that are not empty");
+  }
+
+  return { attributes: names, key, kind } satisfies DeletedUser;
+};
 
 const means = (value: Scalar, key: string) => String(value) === key;
 
@@ -121,21 +157,13 @@ const cleanSegment = (segment: SavedSegment, user: DeletedUser) => ({
 export const deleteUser = (user: DeletedUser) =>
   ({
     needs: "admin",
-    next: (saved) => {
-      if (!isText(user.key) || user.key === "") {
-        throw new InvalidChangeError([
-          { at: "key", problem: "has to be a text that is not empty" },
-        ]);
-      }
-
-      return {
-        ...saved,
-        flags: mapValues(saved.flags, (flag) => cleanFlag(flag, user)),
-        segments: mapValues(saved.segments, (segment) =>
-          cleanSegment(segment, user)
-        ),
-      };
-    },
+    next: (saved) => ({
+      ...saved,
+      flags: mapValues(saved.flags, (flag) => cleanFlag(flag, user)),
+      segments: mapValues(saved.segments, (segment) =>
+        cleanSegment(segment, user)
+      ),
+    }),
   }) satisfies Step;
 
 const isLookalike = (

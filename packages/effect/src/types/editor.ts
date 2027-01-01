@@ -71,7 +71,7 @@ export interface Editor<
   /** Deletes a segment. Fails with `InvalidChange` while a flag uses it. */
   readonly deleteSegment: (key: string) => Effect.Effect<void, ChangeFailure>;
   /**
-   * Removes the key of a user from all flags and segments, for example when a person deletes the account. Only an admin can do it. Fails with `InvalidChange` if the key is empty.
+   * Removes the key of a user from all flags and segments, for example when a person deletes the account. Only an admin can do it. Fails with `InvalidChange` if the key is empty or not a text, or if `options` does not fit, for example because of another name than `kind` and `attributes`, a wrong type, an empty text, or an option that is `undefined`.
    *
    * It removes the key from the exceptions, the lists of the segments and the rules about the key. A rule that only matched this user is deleted. Everybody else keeps the same values. If the user looked after a flag, nobody does then: the ids of the people in your app and the keys of users count as the same.
    *
@@ -81,7 +81,7 @@ export interface Editor<
    * - The rule means the user in another way, for example with `contains` or for another `kind`: change it with `changeFlag` or `changeSegment`.
    * - The rule does not mean the user: leave it.
    *
-   * With `kind`, it removes the key of another kind, such as a device, and nobody stops looking after a flag.
+   * With `kind`, it removes the key of another kind, such as a device, and nobody stops looking after a flag. Louver cannot notice a kind that is spelled wrong: it then removes nothing, without an error.
    *
    * Not checked and not returned: other data about the user, such as an email address, entries of other kinds with the same key, rules that compare numbers, names, descriptions, tags, ids, and the values of flags. Old copies that your app keeps do not change. If people delete their own account, call `as` with an id for your system, because `save` gets the id of the person in `change.by`.
    */

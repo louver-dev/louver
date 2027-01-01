@@ -1,7 +1,7 @@
 import { nothingSaved } from "@louver/core/saved";
 import type { Louver } from "@louver/js";
 import { Flag, createLouver } from "@louver/js";
-import { ForbiddenError } from "@louver/js/errors";
+import { ForbiddenError, InvalidChangeError } from "@louver/js/errors";
 import { describe, expect, it } from "vite-plus/test";
 
 import { createMemory, editor } from "#test/setup/memory.ts";
@@ -33,6 +33,28 @@ const mistakes = (louver: Louver) => [
   louver.as().turnOn(checkout),
   // @ts-expect-error This role does not exist.
   louver.as({ id: "17", role: "owner" }),
+];
+
+const unusableOptions: readonly {
+  readonly options: Parameters<ReturnType<Louver["as"]>["deleteUser"]>[1];
+}[] = [
+  // @ts-expect-error This is the kind and not an object with it.
+  { options: "device" },
+  // @ts-expect-error This is the list and not an object with it.
+  { options: ["userId"] },
+  // @ts-expect-error The name of the option is wrong.
+  { options: { kinds: "device" } },
+  { options: { kind: "" } },
+  // @ts-expect-error This is a number and not a text.
+  { options: { kind: 3 } },
+  // @ts-expect-error This is nothing and not a text.
+  { options: { kind: null } },
+  // @ts-expect-error This is a text and not a list.
+  { options: { attributes: "userId" } },
+  // @ts-expect-error This is nothing and not a list.
+  { options: { attributes: null } },
+  // @ts-expect-error This is nothing, for example because a setting is missing.
+  { options: null },
 ];
 
 describe("a person", () => {
@@ -255,6 +277,31 @@ describe("an admin", () => {
       },
     });
   });
+});
+
+describe("an admin who deletes a user with options that do not fit", () => {
+  it.each(unusableOptions)(
+    "gets an error, and nothing is deleted: $options",
+    async ({ options }) => {
+      const { changes, louver } = startShop();
+      const admin = louver.as({ id: "1", role: "admin" });
+
+      await admin.turnOn(checkout, {
+        users: ["ada"],
+        where: [{ user: "ada" }, { userId: "ada" }],
+      });
+
+      const before = await admin.read();
+
+      await expect(admin.deleteUser("ada", options)).rejects.toThrow(
+        InvalidChangeError
+      );
+
+      await expect(admin.read()).resolves.toStrictEqual(before);
+
+      expect(changes).toHaveLength(1);
+    }
+  );
 });
 
 describe("the flags that a person reads", () => {
