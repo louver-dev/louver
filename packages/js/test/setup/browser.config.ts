@@ -56,7 +56,7 @@ const controlTabs = async (
   return await control;
 };
 
-/** Runs tests in Chromium. The commands let them use the test server, which needs Node.js, and real tabs, which hide each other. Playwright keeps its own pages always visible. */
+/** Runs tests in Chromium. The commands let them use the test server, which needs Node.js, real tabs, which hide each other, and a dark screen. Playwright keeps its own pages always visible. */
 export default defineConfig({
   test: {
     browser: {
@@ -130,6 +130,9 @@ export default defineConfig({
           await serverAt(url).stop();
 
           servers.delete(url);
+        },
+        useTheme: async ({ page }, colorScheme: "dark" | "light") => {
+          await page.emulateMedia({ colorScheme });
         },
         waitForEnd: async (_, stream: Stream) => {
           await open(stream).ended();

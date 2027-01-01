@@ -45,10 +45,10 @@ const openLetter = Effect.fnUntraced(function* (
     document.body.append(frame);
   });
 
-  return frame.contentDocument;
+  return yield* Effect.fromNullishOr(frame.contentWindow);
 });
 
-const visibleLogos = Effect.fnUntraced(function* (options: {
+const showMail = Effect.fnUntraced(function* (options: {
   readonly knowsStyles: boolean;
   readonly logos: typeof both | { readonly light: typeof picture };
 }) {
@@ -58,14 +58,20 @@ const visibleLogos = Effect.fnUntraced(function* (options: {
   );
 
   if (!options.knowsStyles) {
-    mail?.querySelector("style")?.remove();
+    mail.document.querySelector("style")?.remove();
   }
 
-  return Arr.filterMap([...(mail?.images ?? [])], (image) =>
-    image.checkVisibility()
-      ? Result.succeed(image.getAttribute("src"))
-      : Result.failVoid
-  );
+  const isDark = mail.matchMedia("(prefers-color-scheme: dark)").matches;
+
+  return {
+    knowsStyles: mail.document.styleSheets.length === 1,
+    theme: isDark ? "dark" : "light",
+    visible: Arr.filterMap([...mail.document.images], (image) =>
+      image.checkVisibility()
+        ? Result.succeed(image.getAttribute("src"))
+        : Result.failVoid
+    ),
+  };
 });
 
 it.effect.each([
@@ -80,13 +86,17 @@ it.effect.each([
   },
 ] as const)(
   "a mail shows only $expected on a $theme screen (styles: $knowsStyles)",
-  ({ expected, theme, ...options }) =>
+  ({ expected, knowsStyles, logos, theme }) =>
     Effect.gen(function* () {
       yield* useScreen(theme);
 
-      const visible = yield* visibleLogos(options);
+      const shown = yield* showMail({ knowsStyles, logos });
 
-      assert.deepStrictEqual(visible, [`cid:${expected}@louver`]);
+      assert.deepStrictEqual(shown, {
+        knowsStyles,
+        theme,
+        visible: [`cid:${expected}@louver`],
+      });
     })
 );
 
@@ -94,9 +104,7 @@ it.effect("a long name without spaces is not wider than the screen", () =>
   Effect.gen(function* () {
     const name = Str.repeat(100)("W");
     const mail = yield* openLetter({ name }, name);
-    const page = mail?.documentElement;
-
-    assert.isDefined(page);
+    const page = mail.document.documentElement;
 
     assert.strictEqual(page.scrollWidth, page.clientWidth);
   })
