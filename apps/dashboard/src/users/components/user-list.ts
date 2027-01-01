@@ -1,16 +1,17 @@
 import { isSearch } from "@louver/contracts/list/search";
 import { UserRowSchema } from "@louver/contracts/list/users/answer";
 import { UserIdSchema } from "@louver/contracts/user/user";
-import { Button } from "@louver/ui/button";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { typeSearch } from "#dashboard/components/filters/list-search.ts";
-import { SearchedRows } from "#dashboard/components/filters/searched-rows.ts";
+import {
+  NoHits,
+  SearchedRows,
+} from "#dashboard/components/filters/searched-rows.ts";
 import { oneOpen } from "#dashboard/components/page-state/one-open.ts";
-import { Empty } from "#dashboard/components/placeholder/empty.ts";
 import { AnswerSchema } from "#dashboard/projects/queries/paged/loaded.ts";
 import { ShownUsersSchema } from "#dashboard/projects/queries/project/list-users.ts";
 import { AppRoute } from "#dashboard/routes.ts";
@@ -82,13 +83,10 @@ export const UserList = Html.component({
         answer,
         rows:
           count === 0
-            ? Empty(html, {
-                action: [
-                  Button(html, {
-                    onPress: Message.TypedQuery({ query: "" }),
-                  }).children(i18n.text("flags.searchClear")),
-                ],
+            ? NoHits(html, {
+                i18n,
                 lead: text("list.noHits", { query: question.query }),
+                onClear: Message.TypedQuery({ query: "" }),
                 title: text("list.noHitsTitle"),
               })
             : UserTable(html, {

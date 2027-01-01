@@ -17,6 +17,7 @@
     "./mails": "./src/mails/mails.ts",
     "./max-token-lifetime": "./src/user/max-token-lifetime.ts",
     "./password-turns": "./src/user/password-turns.ts",
+    "./project-people": "./src/user-list/project-people.ts",
     "./rpc": "./src/rpc.ts",
     "./setup": "./src/user/setup.ts",
     "./test-assistant": "./test/setup/assistant.ts",

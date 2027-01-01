@@ -57,7 +57,6 @@ export const ManagementHandlers = ManagementRpcs.toLayer(
       "flags.saveConfig": flags.saveConfig,
       "flags.update": flags.update,
       "members.add": members.add,
-      "members.list": ({ projectId }) => members.list(projectId),
       "members.ownRole": ({ projectId }) =>
         Effect.flatMap(CurrentUser, ({ id }) =>
           members.roleOf({ projectId, userId: id })

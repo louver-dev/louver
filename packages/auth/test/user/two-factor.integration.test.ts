@@ -3,7 +3,6 @@ import { Database } from "@louver/db/database";
 import { onEachDatabase } from "@louver/server/test-databases";
 import { outcomeOf } from "@louver/server/test-shop";
 import { eq } from "drizzle-orm";
-import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpStatus from "effect/http/HttpStatus";
@@ -284,18 +283,15 @@ onEachDatabase(Services, (it) => {
       const { rpc: askOwner } = yield* Owner;
       const { rpc, user } = yield* joinWithAuthenticator;
 
-      const seenWith = (ask: typeof rpc) =>
-        ask("users.list", undefined).pipe(
-          Effect.map(Arr.filter(({ id }) => id === user.id)),
-          Effect.map(Arr.map(({ twoFactorEnabled }) => twoFactorEnabled))
-        );
+      const question = { language: "en", query: user.email, rows: 50 } as const;
+      const seenByOwner = yield* askOwner("users.page", question);
+      const seenByUser = yield* outcomeOf(rpc("users.page", question));
 
-      const seenByOwner = yield* seenWith(askOwner);
-      const seenByUser = yield* seenWith(rpc);
+      assert.isTrue(
+        "rows" in seenByOwner && seenByOwner.rows[0]?.twoFactorEnabled
+      );
 
-      assert.deepStrictEqual(seenByOwner, [true]);
-
-      assert.deepStrictEqual(seenByUser, [undefined]);
+      assert.strictEqual(seenByUser, "Forbidden");
     })
   );
 

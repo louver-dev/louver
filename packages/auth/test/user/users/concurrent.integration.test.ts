@@ -2,16 +2,18 @@ import { assert, expect } from "@effect/vitest";
 import { Users } from "@louver/auth/users";
 import { EntityKeySchema } from "@louver/contracts/key";
 import { NameSchema } from "@louver/contracts/text";
-import type { OtherUserSchema } from "@louver/contracts/user/listed-user";
 import { EmailSchema } from "@louver/contracts/user/user";
+import type { UserSchema } from "@louver/contracts/user/user";
 import { onEachDatabase } from "@louver/server/test-databases";
 import { outcomeOf } from "@louver/server/test-shop";
 import { recordSteps, step } from "@louver/server/test-trace";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpStatus from "effect/http/HttpStatus";
+import * as Layer from "effect/Layer";
 import * as Record from "effect/Record";
 
+import { UserList } from "#auth/user-list/user-list.ts";
 import {
   Owner,
   invite,
@@ -21,6 +23,7 @@ import {
   password,
 } from "#test/setup/installation.ts";
 import { SlowInstallation, SlowSetup } from "#test/setup/node.ts";
+import { memberIdsIn } from "#test/setup/team.ts";
 
 const shop = { key: EntityKeySchema.make("shop") };
 
@@ -34,7 +37,7 @@ const accountOf = (name: string) => ({
   name: NameSchema.make(name),
 });
 
-const roleOf = (user: typeof OtherUserSchema.Type | undefined) => {
+const roleOf = (user: Pick<typeof UserSchema.Type, "owner"> | undefined) => {
   if (user === undefined) {
     return "Outside";
   }
@@ -106,7 +109,7 @@ onEachDatabase(SlowInstallation, (it) => {
         { concurrency: "unbounded" }
       );
 
-      const membersLeft = yield* rpc("members.list", { projectId });
+      const membersLeft = yield* memberIdsIn(projectId);
       const addedAfterRemoval = yield* addToProject;
 
       assert.strictEqual(removed, "Success");
@@ -118,7 +121,9 @@ onEachDatabase(SlowInstallation, (it) => {
   );
 });
 
-onEachDatabase(SlowSetup, (it) => {
+const SlowWithList = UserList.layer.pipe(Layer.provideMerge(SlowSetup));
+
+onEachDatabase(SlowWithList, (it) => {
   it.effect("changes of owners at the same time follow the model", () =>
     Effect.gen(function* () {
       const users = yield* Users;
@@ -126,9 +131,17 @@ onEachDatabase(SlowSetup, (it) => {
 
       yield* users.setUp({ ...accountOf("ann"), password });
 
+      const { page } = yield* UserList;
+
       const userByName = Effect.map(
-        users.list,
-        (list) => new Map(Arr.map(list, (user) => [user.name, user]))
+        page({ language: "en", query: "", rows: 50 }),
+        (list) =>
+          new Map(
+            Arr.map("rows" in list ? list.rows : [], (user) => [
+              user.name,
+              user,
+            ])
+          )
       );
 
       const observe = Effect.map(userByName, (found) => ({

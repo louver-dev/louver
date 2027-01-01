@@ -1,4 +1,3 @@
-import type { ProjectId } from "@louver/contracts/id";
 import type { Forbidden } from "@louver/contracts/project/access";
 import type {
   MemberRefSchema,
@@ -37,9 +36,6 @@ type SetRefused = Forbidden | ProjectNotFound | UserNotFound;
 export class Members extends Context.Service<
   Members,
   {
-    readonly list: (
-      projectId: ProjectId
-    ) => Effect.Effect<readonly (typeof MemberSchema.Type)[], ProjectNotFound>;
     /** Adds a member with their first role. It fails with `AlreadyMember` and changes nothing if they have one, and with `UserNotFound` only if Louver manages the users. */
     readonly add: (
       member: typeof MemberSchema.Type
@@ -72,17 +68,6 @@ export class Members extends Context.Service<
         and(eq(members.projectId, projectId), eq(members.userId, userId));
 
       return Members.of({
-        list: Effect.fn("Members.list")(function* (projectId) {
-          yield* requireVisible(projectId);
-
-          return yield* db
-            .select()
-            .from(members)
-            .where(eq(members.projectId, projectId))
-            .orderBy(members.userId)
-            .pipe(Effect.orDie);
-        }),
-
         add: Effect.fn("Members.add")((member) =>
           writeProject(
             member.projectId,

@@ -210,11 +210,6 @@ export const startSettings = Effect.fnUntraced(function* (
 
       return member;
     }),
-    "members.list": ({ projectId }) =>
-      members.pipe(
-        Ref.get,
-        Effect.map(Arr.filter((member) => member.projectId === projectId))
-      ),
     "members.ownRole": ({ projectId }) =>
       Effect.flatMap(Ref.get(members), ownRoleIn(projectId)),
     "members.remove": Effect.fnUntraced(function* (ref) {

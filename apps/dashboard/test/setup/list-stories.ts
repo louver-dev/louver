@@ -18,6 +18,7 @@ import {
   closedMenus,
 } from "#dashboard/components/filters/filter-menus.ts";
 import { FlagTable } from "#dashboard/flags/components/flag-table.ts";
+import { MemberTable } from "#dashboard/projects/members/member-table.ts";
 import { preferencesAddress } from "#dashboard/routes.ts";
 import { SegmentTable } from "#dashboard/segments/list/segment-table.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
@@ -83,13 +84,23 @@ const longestUsers = {
   total: 7000,
 };
 
+const longestMembers = {
+  ...longestUsers,
+  question: { ...longestUsers.question, projectId: kiosk.id },
+  rows: Arr.map(longestUsers.rows, ({ email, id, name }) => ({
+    id,
+    role: Option.some("viewer" as const),
+    user: Option.some({ email, name }),
+  })),
+};
+
 const LongestList = Html.component({
   message: Pressed,
   model: Schema.Struct({}),
   name: "EndOfList",
   props: Schema.Struct({
     language: Schema.Literals(["de", "en"]),
-    of: Schema.Literals(["flags", "segments", "users"]),
+    of: Schema.Literals(["flags", "members", "segments", "users"]),
   }),
   reads: { i18n: Texts },
 }).make({
@@ -119,6 +130,21 @@ const LongestList = Html.component({
       });
     }
 
+    if (html.props.of === "members") {
+      return MemberTable(html, {
+        ...shared,
+        controls: {
+          isBusy: () => false,
+          onPick: () => pressed,
+          onRemove: () => pressed,
+        },
+        labelledBy: "",
+        ownRole: Option.none(),
+        page: longestMembers,
+        userId: kioskIds.lena,
+      });
+    }
+
     return html.div.children(
       html.props.of === "flags"
         ? FlagTable(html, {
@@ -131,7 +157,7 @@ const LongestList = Html.component({
   },
 });
 
-/** A table whose list has more flags, segments or users than a page can get. */
+/** A table whose list has more flags, members, segments or users than a page can get. */
 export const EndOfList = Component.provide(LongestList, [
   {
     props: ({ language }) => ({ language, timeZone: "UTC" }),

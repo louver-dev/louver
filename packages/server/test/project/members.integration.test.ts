@@ -22,9 +22,9 @@ onEachDatabase(Services, (it) => {
 
       assert.deepStrictEqual(refused, new AlreadyMember({ role: "admin" }));
 
-      const afterRefusal = yield* members.list(projectId);
+      const afterRefusal = yield* members.rolesOf(userId);
 
-      assert.deepStrictEqual(afterRefusal, [admin]);
+      assert.deepStrictEqual([...afterRefusal], [[projectId, "admin"]]);
     })
   );
 
@@ -41,24 +41,21 @@ onEachDatabase(Services, (it) => {
 
       yield* members.set({ projectId: otherId, role: "admin", userId });
 
-      const before = yield* members.list(projectId);
-      const inOther = yield* members.list(otherId);
+      const before = yield* members.rolesOf(userId);
 
       yield* members.removeUser(userId);
 
-      assert.deepStrictEqual(before, [{ role: "editor", projectId, userId }]);
+      const after = yield* members.rolesOf(userId);
 
-      assert.deepStrictEqual(inOther, [
-        { projectId: otherId, role: "admin", userId },
-      ]);
+      assert.sameDeepMembers(
+        [...before],
+        [
+          [projectId, "editor"],
+          [otherId, "admin"],
+        ]
+      );
 
-      const remainingMembers = yield* members.list(projectId);
-
-      assert.deepStrictEqual(remainingMembers, []);
-
-      const remainingInOther = yield* members.list(otherId);
-
-      assert.deepStrictEqual(remainingInOther, []);
+      assert.deepStrictEqual([...after], []);
 
       const secondRemoval = yield* outcomeOf(
         members.remove({ projectId, userId })

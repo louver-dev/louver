@@ -7,7 +7,7 @@ import {
 import { NameSchema } from "@louver/contracts/text";
 import { noLimits } from "@louver/contracts/user/access-limits";
 import { onEachDatabase } from "@louver/server/test-databases";
-import { checkout, named, newId, outcomeOf } from "@louver/server/test-shop";
+import { checkout, outcomeOf } from "@louver/server/test-shop";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -17,7 +17,9 @@ import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
 import { Services, connectUser } from "#test/setup/connected-user.ts";
-import { Owner, invite, join, openBrowser } from "#test/setup/installation.ts";
+import type { Owner } from "#test/setup/installation.ts";
+import { invite, openBrowser } from "#test/setup/installation.ts";
+import { createTeam } from "#test/setup/team.ts";
 
 const { LogOfInstallation, LogOfProject, Maintainer, NewMember } =
   PeoplePurposeSchema.cases;
@@ -45,43 +47,14 @@ const nameOnly = Arr.map(({ id, name }: Pick<User, "id" | "name">) => ({
 
 const both = (outcome: string) => [outcome, outcome];
 
-const createTeam = Effect.gen(function* () {
-  const owner = yield* Owner;
-  const admin = yield* join();
-  const editor = yield* join();
-  const viewer = yield* join();
-  const stranger = yield* join();
-  const key = yield* newId;
-  const otherKey = yield* newId;
-
-  const { id: projectId } = yield* owner.rpc("projects.create", named(key));
-
-  const { id: otherProjectId } = yield* owner.rpc(
-    "projects.create",
-    named(otherKey)
-  );
-
-  yield* Effect.forEach(
-    [
-      { projectId, role: "admin", userId: admin.user.id },
-      { projectId, role: "editor", userId: editor.user.id },
-      { projectId, role: "viewer", userId: viewer.user.id },
-      {
-        projectId: otherProjectId,
-        role: "admin",
-        userId: stranger.user.id,
-      },
-    ] as const,
-    (member) => owner.rpc("members.add", member),
-    { concurrency: 1 }
-  );
+const createTeamToFind = Effect.map(createTeam, (team) => {
+  const { projectId } = team;
 
   return {
-    browsers: { admin, editor, owner, stranger, viewer },
+    ...team,
     forFlag: Maintainer.make({ projectId }),
     forLog: LogOfProject.make({ projectId }),
     forMembers: NewMember.make({ projectId }),
-    projectId,
   };
 });
 
@@ -99,7 +72,7 @@ const found = Effect.fnUntraced(function* (
 onEachDatabase(Services, (it) => {
   it.effect("the purpose decides who may ask, for a search and for names", () =>
     Effect.gen(function* () {
-      const { browsers, forFlag, forLog, forMembers } = yield* createTeam;
+      const { browsers, forFlag, forLog, forMembers } = yield* createTeamToFind;
       const signedOut = yield* openBrowser();
 
       const outcomes = yield* Effect.forEach(
@@ -146,7 +119,7 @@ onEachDatabase(Services, (it) => {
     () =>
       Effect.gen(function* () {
         const { browsers, forFlag, forLog, forMembers, projectId } =
-          yield* createTeam;
+          yield* createTeamToFind;
 
         const { admin, editor, owner, stranger, viewer } = browsers;
         const { user: secondOwner } = yield* invite("owner");
@@ -196,7 +169,7 @@ onEachDatabase(Services, (it) => {
 
   it.effect("a search looks at an email only if the answer has it", () =>
     Effect.gen(function* () {
-      const { browsers, forFlag, forLog, forMembers } = yield* createTeam;
+      const { browsers, forFlag, forLog, forMembers } = yield* createTeamToFind;
       const { owner, stranger, viewer } = browsers;
 
       const counts = yield* Effect.forEach(
@@ -221,7 +194,7 @@ onEachDatabase(Services, (it) => {
 
   it.effect("an answer stays the same until something in it changes", () =>
     Effect.gen(function* () {
-      const { browsers, forMembers, projectId } = yield* createTeam;
+      const { browsers, forMembers, projectId } = yield* createTeamToFind;
       const { admin, stranger } = browsers;
       const question = searchFor(forMembers, stranger.user.email);
       const page = yield* admin.rpc("users.find", question);

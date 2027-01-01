@@ -58,6 +58,8 @@ export const settingsTextsEn = {
     added: "“{{name}}” is a member now.",
     already: "“{{name}}” is already a member, with the role “{{role}}”.",
     adminHint: "Also changes these settings.",
+    countOf_one: "{{shown}} of {{count}} member",
+    countOf_other: "{{shown}} of {{count}} members",
     editorHint: "Changes flags and segments.",
     everybody: "Everybody who can sign in is already here.",
     gone: "“{{name}}” is not a member any more.",
@@ -66,6 +68,11 @@ export const settingsTextsEn = {
     lowerText:
       "You cannot change these settings any more. Only another admin or an owner can give you the role back.",
     lowerTitle: "Change your own role to “{{role}}”?",
+    more: "Show more members",
+    mostShown:
+      "This list ends after {{rows}} members. Search to find the others.",
+    noHits: "“{{query}}” is not in a name or email.",
+    noHitsTitle: "No member found",
     notAdded: "“{{name}}” was not added. {{problem}}",
     owner: "Owner, can do everything",
     person: "Person",
@@ -78,6 +85,7 @@ export const settingsTextsEn = {
     removedPersonNote: "This account does not exist any more",
     role: "Role",
     roleOf: "Role of {{name}}",
+    search: "Search members",
     submit: "Add member",
     title: "Members",
     toUsers: "Go to the users",

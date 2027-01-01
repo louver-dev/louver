@@ -9,8 +9,8 @@ import * as Mount from "effect/ui/Mount";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { SectionAround } from "#dashboard/components/list-section.ts";
 import { Question } from "#dashboard/components/question.ts";
+import { PagedSection } from "#dashboard/projects/components/paged-section.ts";
 import { ListProjects } from "#dashboard/projects/queries/project/list-projects.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import { usersTexts } from "#dashboard/texts/areas/users/users-texts.ts";
@@ -31,7 +31,7 @@ import { CreateLink } from "#dashboard/users/password-link/create-link.ts";
 import { findPasswordPage } from "#dashboard/users/password-link/find-password-page.ts";
 
 import { NextStep } from "./next-step.ts";
-import { KeptUsers, pagedUsers } from "./paged-users.ts";
+import { pagedUsers } from "./paged-users.ts";
 import { UserList } from "./user-list.ts";
 
 const Message = UiSchema.TaggedEnum({
@@ -209,8 +209,9 @@ const UsersOverviewNoDeps = Definition.make({
               }),
           })
         ),
-        SectionAround(html, {
+        ...PagedSection(html, {
           i18n,
+          shown,
           action: [
             InviteUser(html, {
               onEmit: {
@@ -219,32 +220,29 @@ const UsersOverviewNoDeps = Definition.make({
               props: { address },
             }),
           ],
-          content: Option.fromUndefinedOr(shown.page).pipe(
-            Option.map((page) =>
-              UserList(html, {
-                onEmit: {
-                  PickedAction: ({ action, user: { email, id, name } }) => {
-                    const person = { email, id, name };
+          countOf: ({ total }) => total,
+          list: (page) =>
+            UserList(html, {
+              onEmit: {
+                PickedAction: ({ action, user: { email, id, name } }) => {
+                  const person = { email, id, name };
 
-                    return action === "Link"
-                      ? Message.AskedLink({ person })
-                      : Message.AskedChange({
-                          change: Change[action]({ person }),
-                        });
-                  },
-                  WantedMore: () => Message.WantedMore(),
+                  return action === "Link"
+                    ? Message.AskedLink({ person })
+                    : Message.AskedChange({
+                        change: Change[action]({ person }),
+                      });
                 },
-                props: {
-                  answer: shown.answer,
-                  labelledBy: "all-users",
-                  ownId: user.id,
-                  page,
-                  route,
-                },
-              })
-            )
-          ),
-          count: shown.page?.total,
+                WantedMore: () => Message.WantedMore(),
+              },
+              props: {
+                answer: shown.answer,
+                labelledBy: "all-users",
+                ownId: user.id,
+                page,
+                route,
+              },
+            }),
           id: "all-users",
           news: Option.map(news, ({ change, problem }) =>
             changeNews(i18n, change, { isOwn: isOwn(change), problem })
@@ -253,12 +251,6 @@ const UsersOverviewNoDeps = Definition.make({
           result: current,
           title: texts.text("all"),
           titleRef: Title,
-        }),
-        ...KeptUsers(html, {
-          i18n,
-          shown,
-          onFailed: Message.PressedRetry(),
-          result: current,
         }),
         Option.match(link.person, {
           onNone: () => false,

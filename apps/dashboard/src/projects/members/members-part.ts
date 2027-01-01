@@ -3,15 +3,14 @@ import { ProjectSchema } from "@louver/contracts/project/project";
 import { UserSchema } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
-import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
+import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { AddButton } from "#dashboard/components/form/add-button.ts";
 import {
-  ListSection,
   focusAfter,
   focusAfterClose,
 } from "#dashboard/components/list-section.ts";
@@ -23,7 +22,6 @@ import {
 } from "#dashboard/projects/changes/change-news.ts";
 import {
   ChangeProblemSchema,
-  ReloadSettings,
   answer,
 } from "#dashboard/projects/changes/change-problem.ts";
 import {
@@ -31,16 +29,16 @@ import {
   ChangeQuestion,
 } from "#dashboard/projects/changes/change-question.ts";
 import { RunSetRole } from "#dashboard/projects/changes/role.ts";
-import { ListMembers } from "#dashboard/projects/queries/project/list-members.ts";
-import { ListPeople } from "#dashboard/projects/queries/project/list-people.ts";
+import { PagedSection } from "#dashboard/projects/components/paged-section.ts";
+import { AppRoute } from "#dashboard/routes.ts";
 import { changeLayer } from "#dashboard/session/change-layer.ts";
 import { settingsTexts } from "#dashboard/texts/areas/settings/settings-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
 import { AddMember } from "./add-member.ts";
+import { MemberList, PickedSchema, isLongList } from "./member-list.ts";
 import { memberQuestion } from "./member-question.ts";
-import { MemberTable, personName } from "./member-table.ts";
-import { PersonSchema, sortPeople } from "./person.ts";
+import { pagedMembers } from "./paged-members.ts";
 
 const News = UiSchema.TaggedEnum({
   Added: { name: Schema.String },
@@ -54,6 +52,7 @@ const { GiveUpRole, RemoveMember, SetRole } = Change.cases;
 
 const Message = UiSchema.TaggedEnum({
   AddedMember: { isAsking: Schema.Boolean, name: Schema.String },
+  ArrivedMembers: {},
   FoundMember: {
     isAsking: Schema.Boolean,
     name: Schema.String,
@@ -61,13 +60,14 @@ const Message = UiSchema.TaggedEnum({
   },
   LostRights: {},
   MadeChange: { change: Change, isAsking: Schema.Boolean },
-  PickedRole: { person: PersonSchema, role: ProjectRoleSchema },
+  PickedRole: { ...PickedSchema.fields, role: ProjectRoleSchema },
   PressedAdd: {},
-  PressedRemove: { person: PersonSchema },
+  PressedRemove: PickedSchema.fields,
   PressedRetry: {},
   RefusedChange: { name: Schema.String, problem: ChangeProblemSchema },
   RefusedMember: { name: Schema.String, problem: ChangeProblemSchema },
   RequestedCloseDialog: {},
+  WantedMore: {},
 });
 
 const Title = Html.ref("MembersTitle", "h2");
@@ -75,6 +75,7 @@ const Title = Html.ref("MembersTitle", "h2");
 const Definition = Html.component({
   message: Message,
   model: Schema.Struct({
+    ...pagedMembers.model,
     asked: Schema.Option(Schema.Union([GiveUpRole, RemoveMember, SetRole])),
     dialog: Schema.Literals(["add", "none", "question"]),
     news: Schema.Option(News),
@@ -83,32 +84,30 @@ const Definition = Html.component({
   props: Schema.Struct({
     canManage: Schema.Boolean,
     project: ProjectSchema,
+    route: AppRoute.subset(["Settings"]),
     user: UserSchema,
   }),
-  queries: {
-    members: {
-      args: ({ props }) => ({ projectId: props.project.id }),
-      query: ListMembers,
-    },
-    people: { args: () => ({}), query: ListPeople },
-  },
+  queries: pagedMembers.queries(() => Message.ArrivedMembers()),
   reads: { i18n: Texts },
-  restore: whenBack,
+  restore: (model) => pagedMembers.restore(whenBack(model)),
 });
 
 const MembersPartNoDeps = Definition.make({
   init: () => ({
+    ...pagedMembers.init,
     asked: Option.none(),
     dialog: "none",
     news: Option.none(),
   }),
   onPropsChange: whenRightsGo(() => Message.LostRights()),
+  subscriptions: (page) => [pagedMembers.isReturning(page) && Router.unsettled],
   update: {
     AddedMember: (state, { isAsking, name }) =>
       state.evolve({
         dialog: (dialog) => (isAsking ? "none" : dialog),
         news: Option.some(News.Added({ name })),
       }),
+    ArrivedMembers: (state) => state.evolve(pagedMembers.heard(state)),
     FoundMember: (state, { isAsking, name, role }) =>
       state.evolve({
         dialog: (dialog) => (isAsking ? "none" : dialog),
@@ -128,13 +127,12 @@ const MembersPartNoDeps = Definition.make({
         })
         .run(...focusAfter(Title, dialog));
     },
-    PickedRole: (state, { person, role }) => {
+    PickedRole: (state, { name, role, userId }) => {
       const { project, user } = state.props;
-      const name = personName(state.reads.i18n, person);
-      const member = { role, projectId: project.id, userId: person.id };
+      const member = { projectId: project.id, role, userId };
 
-      if (person.id === user.id) {
-        return state.set({
+      if (userId === user.id) {
+        return state.evolve({
           ...opening("question"),
           asked: Option.some(Change.SetRole({ name, ref: member })),
         });
@@ -150,24 +148,20 @@ const MembersPartNoDeps = Definition.make({
       );
     },
     PressedAdd: (state) => state.evolve(opening("add")),
-    PressedRemove: (state, { person }) => {
+    PressedRemove: (state, { name, userId }) => {
       const { project, user } = state.props;
+      const about = { name, ref: { projectId: project.id, userId } };
 
-      const about = {
-        name: personName(state.reads.i18n, person),
-        ref: { projectId: project.id, userId: person.id },
-      };
-
-      return state.set({
+      return state.evolve({
         ...opening("question"),
         asked: Option.some(
-          person.id === user.id
+          userId === user.id
             ? Change.GiveUpRole(about)
             : Change.RemoveMember(about)
         ),
       });
     },
-    PressedRetry: (state) => state.run(ReloadSettings.make()),
+    PressedRetry: (state) => state.run(pagedMembers.repeat(state)),
     RefusedChange: (state, { name, problem }) =>
       state.evolve({ news: Option.some(News.Unchanged({ name, problem })) }),
     RefusedMember: (state, about) =>
@@ -176,23 +170,20 @@ const MembersPartNoDeps = Definition.make({
       state
         .evolve({ dialog: "none" })
         .run(...focusAfterClose(Title, "none", state.props)),
+    WantedMore: (state) => state.evolve(pagedMembers.more(state)),
   },
   view: (html, { asked, dialog, news }) => {
-    const { canManage, project, user } = html.props;
-    const { members, people } = html.queries;
+    const { canManage, project, route, user } = html.props;
+    const { current } = html.queries;
     const { i18n } = html.reads;
     const texts = settingsTexts(i18n);
 
-    const everybody = AsyncResult.map(
-      AsyncResult.all({ members, people }),
-      (known) => sortPeople(known.members, known.people)
-    );
-
-    const shown = AsyncResult.map(everybody, (known) => known.people);
+    const shown = pagedMembers.read(html);
 
     return html.div.children(
-      ListSection(html, {
+      ...PagedSection(html, {
         i18n,
+        shown,
         action: canManage
           ? [
               AddButton(html, {
@@ -201,30 +192,33 @@ const MembersPartNoDeps = Definition.make({
               }),
             ]
           : undefined,
-        empty: "",
+        countOf: ({ total }) => (isLongList(total) ? total : undefined),
+        list: (page) =>
+          MemberList(html, {
+            onEmit: {
+              PickedRole: (picked) => Message.PickedRole(picked),
+              PressedRemove: (pressed) => Message.PressedRemove(pressed),
+              WantedMore: () => Message.WantedMore(),
+            },
+            props: {
+              canManage,
+              page,
+              route,
+              answer: shown.answer,
+              busyIds: Arr.flatMap(page.rows, ({ id }) =>
+                html.isRunning(RunSetRole, { userId: id }) ? [id] : []
+              ),
+              ownRole: asked.pipe(
+                Option.filter(Change.guards.SetRole),
+                Option.filter(() => dialog === "question"),
+                Option.map(({ ref }) => ref.role)
+              ),
+              labelledBy: "members",
+              userId: user.id,
+            },
+          }),
         id: "members",
         lead: texts.text("members.lead"),
-        list: ({ items }) =>
-          MemberTable(html, {
-            i18n,
-            items,
-            controls: canManage
-              ? {
-                  isBusy: ({ id }) =>
-                    html.isRunning(RunSetRole, { userId: id }),
-                  onPick: (person, picked) =>
-                    Message.PickedRole({ person, role: picked }),
-                  onRemove: (person) => Message.PressedRemove({ person }),
-                }
-              : undefined,
-            labelledBy: "members",
-            ownRole: asked.pipe(
-              Option.filter(Change.guards.SetRole),
-              Option.filter(() => dialog === "question"),
-              Option.map(({ ref }) => ref.role)
-            ),
-            userId: user.id,
-          }),
         news: news.pipe(
           Option.map(
             News.match({
@@ -242,7 +236,7 @@ const MembersPartNoDeps = Definition.make({
           Option.getOrUndefined
         ),
         onRetry: Message.PressedRetry(),
-        result: shown,
+        result: current,
         title: texts.text("members.title"),
         titleRef: Title,
       }),
@@ -254,9 +248,7 @@ const MembersPartNoDeps = Definition.make({
           RequestedClose: () => Message.RequestedCloseDialog(),
         },
         props: {
-          isEverybodyHere: AsyncResult.value(everybody).pipe(
-            Option.exists(({ others }) => Arr.isReadonlyArrayEmpty(others))
-          ),
+          isEverybodyHere: shown.page?.isEverybodyHere === true,
           isOpen: dialog === "add",
           isOwner: user.owner,
           projectId: project.id,

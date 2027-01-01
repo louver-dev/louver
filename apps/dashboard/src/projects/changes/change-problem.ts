@@ -6,7 +6,6 @@ import * as Command from "effect/ui/Command";
 import { loadAgain } from "#dashboard/components/page-state/load.ts";
 import { GetOwnRole } from "#dashboard/projects/queries/project/get-own-role.ts";
 import { ListEnvironments } from "#dashboard/projects/queries/project/list-environments.ts";
-import { ListMembers } from "#dashboard/projects/queries/project/list-members.ts";
 import { ListProjects } from "#dashboard/projects/queries/project/list-projects.ts";
 import { ListSdkKeys } from "#dashboard/projects/queries/project/list-sdk-keys.ts";
 import { stalePeople } from "#dashboard/projects/queries/project/stale-people.ts";
@@ -50,7 +49,6 @@ export const staleSettings = () => [
   GetCurrentUser,
   GetOwnRole,
   ListEnvironments,
-  ListMembers,
   ListProjects,
   ListSdkKeys,
   ...stalePeople(),

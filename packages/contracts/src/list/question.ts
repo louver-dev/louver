@@ -23,6 +23,11 @@ export const SearchQuestionSchema = Schema.Struct({
   query: Schema.String.check(isStorable, Schema.isMaxLength(longestQuery)),
 });
 
+/** A search for the first `rows` of a list. */
+export type FirstRows = typeof SearchQuestionSchema.Type & {
+  readonly rows: number;
+};
+
 /** What a list needs to know when it shows something of a project in one environment, and has a search. */
 export const ListQuestionSchema = Schema.Struct({
   ...SearchQuestionSchema.fields,

@@ -1,4 +1,5 @@
 import { ManagementRpcs } from "@louver/rpc/management";
+import * as Option from "effect/Option";
 import * as UiRpc from "effect/ui/UiRpc";
 
 import { LouverClient } from "#dashboard/api/services/louver-client.ts";
@@ -17,8 +18,15 @@ export class RunSetRole extends UiRpc.CommandService<RunSetRole>()(
     invalidates: staleSettings,
     mode: "queue",
     optimistic: ({ projectId, role, userId }) => [
-      ListMembers.patch({ projectId }, (members) =>
-        changeOne(members, (member) => member.userId === userId, { role })
+      ListMembers.patchAll((page, { question }) =>
+        question.projectId === projectId
+          ? {
+              ...page,
+              rows: changeOne(page.rows, ({ id }) => id === userId, {
+                role: Option.some(role),
+              }),
+            }
+          : page
       ),
       GetOwnRole.patch({ projectId }, (own) =>
         own.userId === userId ? { ...own, role } : own
