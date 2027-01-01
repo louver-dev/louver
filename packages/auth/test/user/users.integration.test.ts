@@ -16,6 +16,7 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Predicate from "effect/Predicate";
 import * as Str from "effect/String";
+import * as Struct from "effect/Struct";
 
 import { Owner, invite, join, newUser } from "#test/setup/installation.ts";
 import { InstallationWithOwner } from "#test/setup/node.ts";
@@ -28,6 +29,16 @@ const usersFrom = (rpc: Owner["Service"]["rpc"]) =>
     rpc("users.page", { language: "en", query: "", rows: 6400 }),
     (answer) => (Predicate.isTagged(answer, "Page") ? answer.rows : [])
   );
+
+const projectsSeenBy = Effect.fnUntraced(function* (
+  rpc: Owner["Service"]["rpc"]
+) {
+  const answer = yield* rpc("projects.page", { query: "", rows: 10 });
+
+  return yield* Predicate.isTagged(answer, "Page")
+    ? Effect.succeed(Struct.pick(answer, ["rows", "total"]))
+    : Effect.die("Nobody named a page that is still the same");
+});
 
 onSqlite(InstallationWithOwner, (it) => {
   it.effect("a user without a role sees no project, a member sees one", () =>
@@ -43,10 +54,10 @@ onSqlite(InstallationWithOwner, (it) => {
       const project = yield* askOwner("projects.create", input);
       const { id: projectId } = project;
 
-      const seenWithoutRole = yield* rpc("projects.list", undefined);
+      const seenWithoutRole = yield* projectsSeenBy(rpc);
       const creation = yield* outcomeOf(rpc("projects.create", input));
 
-      assert.deepStrictEqual(seenWithoutRole, []);
+      assert.deepStrictEqual(seenWithoutRole, { rows: [], total: 0 });
 
       assert.strictEqual(creation, "Forbidden");
 
@@ -56,10 +67,10 @@ onSqlite(InstallationWithOwner, (it) => {
         userId: user.id,
       });
 
-      const seenAsViewer = yield* rpc("projects.list", undefined);
+      const seenAsViewer = yield* projectsSeenBy(rpc);
       const deletion = yield* outcomeOf(rpc("projects.delete", { projectId }));
 
-      assert.deepStrictEqual(seenAsViewer, [project]);
+      assert.deepStrictEqual(seenAsViewer, { rows: [project], total: 1 });
 
       assert.strictEqual(deletion, "Forbidden");
 

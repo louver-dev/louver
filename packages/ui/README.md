@@ -47,6 +47,7 @@ Button(html, { onPress: Message.Saved(), variant: "primary" }).children("Save");
 | `field` | `TextField`, `TextAreaField`, `PasswordField`, `SelectField`, with label, hint and error |
 | `filter-menu` | `FilterMenu`: a button that opens the options of a filter and says which ones are picked |
 | `form` | `Form`, and `focusInvalid` for errors that the server finds |
+| `found-list` | `FoundList`: a `CheckList` below a search, which says when nothing fits |
 | `icon` | `Icon` and the names of all icons |
 | `louver` | `Louver`: the window with its blades for a page that is `missing`, `loading` or has an `error` |
 | `louver-mark` | `LouverMark`: the same three states as a small sign beside a text |

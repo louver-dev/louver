@@ -6,11 +6,9 @@ import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
+import type { ChosenState } from "#dashboard/assistants/limits/chosen-state.ts";
 import { LimitsForm } from "#dashboard/assistants/limits/limits-form.ts";
-import type {
-  LimitsChange,
-  LoadedProjects,
-} from "#dashboard/assistants/limits/limits-form.ts";
+import type { LimitsChange } from "#dashboard/assistants/limits/limits-form.ts";
 import { NameForm } from "#dashboard/components/form/name-form.ts";
 
 const periods = ["month", "quarter", "year"] as const;
@@ -66,12 +64,12 @@ export const TokenForm = {
   }),
   details: (
     { lifetime, limit, limits, name }: TokenFormState,
-    projects: Pick<LoadedProjects, "isCurrent" | "rows">
+    known: ChosenState
   ) =>
     Option.all({
       lifetime: Option.some(lifetime),
       limit: Option.some(limit),
-      limits: LimitsForm.value(limits, projects),
+      limits: LimitsForm.value(limits, known),
       name: NameForm.value(name),
     }),
   empty: () => ({
@@ -110,9 +108,9 @@ export const TokenForm = {
     lifetime: "latest" as const,
     limit: Option.some(limit),
   }),
-  submit: (form: TokenFormState) => ({
+  submit: (form: TokenFormState, known: ChosenState) => ({
     ...form,
-    limits: LimitsForm.submit(form.limits),
+    limits: LimitsForm.submit(form.limits, known),
     name: NameForm.submit(form.name),
   }),
 };

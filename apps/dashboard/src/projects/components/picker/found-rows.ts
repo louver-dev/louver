@@ -17,6 +17,8 @@ import type {
 import { pagedRows } from "#dashboard/projects/queries/paged/rows.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
 
+import type { PickerWords } from "./count-words.ts";
+
 /** A row in the list of a picker. */
 export const PickerRowSchema = Schema.Struct({
   label: Schema.String,
@@ -60,18 +62,6 @@ const unavailableText = (i18n: Translator, current: QueryResult) => {
   return i18n.text(`unavailable.${status === "ready" ? "loading" : status}`);
 };
 
-/** What the list of a picker says about its rows. */
-export interface PickerWords {
-  readonly all: (count: number) => string;
-  readonly hits: (found: {
-    readonly count: number;
-    readonly shown: string;
-  }) => string;
-  readonly mostShown: (rows: string) => string;
-  readonly noHits: (query: string) => string;
-  readonly none: string;
-}
-
 const countIn = (
   i18n: Translator,
   words: PickerWords,
@@ -92,15 +82,20 @@ const withTop = (
 ) =>
   Arr.dedupeWith([...top, ...rows], (one, other) => one.value === other.value);
 
-/** What a picker that searches for `query` has to show. `rowOf` makes a row of the list. The rows in `top` stand above the others while the person looks for nothing. */
-export const foundRows = <Row>(options: {
+/** The search of a picker, and what it has loaded. */
+export interface FoundOptions<Row> {
   readonly i18n: Translator;
   readonly loaded: LoadedRows<PickerPage<Row>>;
   readonly query: string;
+  /** Makes a row of the list. */
   readonly rowOf: (row: Row) => typeof PickerRowSchema.Type;
+  /** These rows stand above the others while the person looks for nothing. */
   readonly top?: readonly (typeof PickerRowSchema.Type)[];
   readonly words: PickerWords;
-}) => {
+}
+
+/** What a picker that searches for `query` has to show. */
+export const foundRows = <Row>(options: FoundOptions<Row>) => {
   const { i18n, loaded, query, rowOf, top = [], words } = options;
   const { current } = loaded;
   const isFailed = AsyncResult.isFailure(current);
@@ -135,10 +130,12 @@ export const foundRows = <Row>(options: {
 
   const found: typeof FoundRowsSchema.Type = {
     ...about,
-    hasMore: Option.exists(
-      answer,
-      (page) => page.rows.length < Math.min(page.count, mostRows)
-    ),
+    hasMore:
+      !isFailed &&
+      Option.exists(
+        answer,
+        (page) => page.rows.length < Math.min(page.count, mostRows)
+      ),
     isAnswered,
     isFailed,
     isWaiting: !isAnswered && (!isFailed || current.waiting),
@@ -152,7 +149,7 @@ export const foundRows = <Row>(options: {
 /**
  * `pagedRows` for a picker. It asks for the first rows only while the list `isShown`. `questionOf` makes
  * the question for the text that the person typed. Put `closed` into the model when the list is gone,
- * and `searched` when the person types: the rows then stay until the answer arrives.
+ * and `searched` when the person types: the rows then stay until the answer arrives. `more` asks for nothing after a request failed, because the list tries that one again.
  */
 export const pickerRows = <
   Self,
@@ -185,7 +182,10 @@ export const pickerRows = <
     closed: { ...rows.init, isShown: false, query: "" },
     heard: rows.heard,
     model: { ...rows.model, isShown: Schema.Boolean, query: Schema.String },
-    more: rows.more,
+    more: (page: Parameters<typeof rows.more>[0]) =>
+      AsyncResult.isSuccess(page.queries.current)
+        ? rows.more(page)
+        : { rows: page.model.rows },
     queries: rows.queries,
     searched: <Held>(
       page: {

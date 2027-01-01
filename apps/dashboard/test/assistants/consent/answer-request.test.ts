@@ -7,6 +7,7 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as TestGlobalEvents from "effect/ui/html/testing/TestGlobalEvents";
 import * as Locator from "effect/ui/testing/Locator";
 
+import { allProjects, tooEarly } from "#test/assistants/limits-choice.ts";
 import { returnLater, visitProfile } from "#test/setup/away.ts";
 import { PageLoads, alert, browserAt, openApp } from "#test/setup/browser.ts";
 import { kiosk, lena } from "#test/setup/kiosk.ts";
@@ -17,6 +18,7 @@ import {
 } from "#test/setup/louver/consent.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import { button, heading } from "#test/setup/pages/by-name.ts";
+import { withArcades } from "#test/setup/pages/project-list.ts";
 
 const readAll = callback.allowed({ projects: "all", readOnly: true });
 
@@ -309,3 +311,63 @@ layer(visit(signedQuery), { buildPerTest: true })(
     );
   }
 );
+
+layer(
+  browserAt(`/consent?${signedQuery}`, {
+    ...withArcades(12),
+    isSignedIn: true,
+  }).pipe(Layer.provideMerge(TestGlobalEvents.layer)),
+  { buildPerTest: true }
+)("a request while the person chooses among 13 projects", (it) => {
+  it.effect("loads the page again when the session ends", () =>
+    Effect.gen(function* () {
+      const app = yield* openReady;
+      const loads = yield* PageLoads;
+      const mood = yield* ServerMood;
+
+      yield* app.change(allProjects, { checked: false });
+
+      yield* Ref.set(mood, "forgetful");
+
+      yield* app.change(HtmlLocator.label("Kiosk", { exact: false }), {
+        checked: true,
+      });
+
+      assert.deepStrictEqual(loads.all(), [`/consent?${signedQuery}`]);
+    })
+  );
+
+  it.effect("does not say after Back that a press was too early", () =>
+    Effect.gen(function* () {
+      const app = yield* openReady;
+      const loads = yield* PageLoads;
+      const mood = yield* ServerMood;
+
+      yield* app.change(allProjects, { checked: false });
+
+      yield* Ref.set(mood, "lagging");
+
+      yield* app.change(HtmlLocator.label("Kiosk", { exact: false }), {
+        checked: true,
+      });
+
+      yield* app.click(allow);
+
+      yield* app.expect(tooEarly).toExist();
+
+      yield* visitProfile(app);
+
+      yield* app.expect(text("One project chosen")).toExist();
+
+      yield* app.expect(tooEarly).toBeAbsent();
+
+      yield* TestClock.adjust("10 seconds");
+
+      yield* app.click(allow);
+
+      assert.deepStrictEqual(loads.all(), [
+        callback.allowed({ projects: [kiosk.id], readOnly: true }),
+      ]);
+    })
+  );
+});

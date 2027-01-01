@@ -17,6 +17,7 @@ import type { ProjectAccessSchema } from "#dashboard/domain/project-access.ts";
 import { LeaveProject } from "#dashboard/projects/changes/leave-project.ts";
 import {
   FindProjects,
+  RefreshProjects,
   firstProjects,
   hasAllProjects,
 } from "#dashboard/projects/queries/projects/find-projects.ts";
@@ -25,7 +26,7 @@ import type { WorkspaceRoute } from "#dashboard/routes.ts";
 
 import { LastProject } from "./last-project.ts";
 import type { WithLast } from "./last-project.ts";
-import { LoadFirst, loadLost } from "./load-projects.ts";
+import { loadLost } from "./load-projects.ts";
 import { accessTo, needsProject, projectKeyOf } from "./project-in-view.ts";
 import {
   isFresh,
@@ -122,7 +123,7 @@ const learnt = (
     : projects.waiting;
 
   return {
-    load: isListOld ? Option.some(LoadFirst.make()) : Option.none(),
+    load: isListOld ? Option.some(RefreshProjects.make()) : Option.none(),
     model: Option.match(value.project, {
       onNone: () => LastProject.missed(model),
       onSome: (project) => LastProject.found(model, project),

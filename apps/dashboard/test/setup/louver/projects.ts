@@ -15,7 +15,7 @@ import { bakery, kiosk } from "#test/setup/kiosk.ts";
 
 import type { HandlersOf } from "./calls.ts";
 
-/** The projects that the user sees. */
+/** The projects that the user sees: `visible` has all of them. */
 export const startProjects = Effect.fnUntraced(function* (
   start: readonly (typeof ProjectSchema.Type)[],
   options: {
@@ -48,7 +48,7 @@ export const startProjects = Effect.fnUntraced(function* (
     return yield* Effect.filter(all, ({ id }) => isInside(id));
   });
 
-  return {
+  const handlers = {
     "projects.byKey": Effect.fnUntraced(function* ({ key }) {
       const seen = yield* visible;
 
@@ -85,7 +85,6 @@ export const startProjects = Effect.fnUntraced(function* (
         ? undefined
         : yield* new ProjectNotFound(gone);
     }),
-    "projects.list": () => visible,
     "projects.page": Effect.fnUntraced(function* (question) {
       const seen = yield* visible;
 
@@ -113,4 +112,6 @@ export const startProjects = Effect.fnUntraced(function* (
       );
     }),
   } satisfies HandlersOf<"projects">;
+
+  return { handlers, visible };
 });

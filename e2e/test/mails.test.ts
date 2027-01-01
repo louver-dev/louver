@@ -1,9 +1,9 @@
 import { expect } from "@playwright/test";
-import type { Page, Route } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import * as Str from "effect/String";
 
 import { openMails } from "#test/setup/mails.ts";
-import { callOf, calls, shopTest as test } from "#test/setup/shop.ts";
+import { calls, holdCall, shopTest as test } from "#test/setup/shop.ts";
 
 const drawing = `${import.meta.dirname}/setup/logo.svg`;
 const saved = "Saved. New mails look like this.";
@@ -35,22 +35,6 @@ const noise = async (page: Pick<Page, "evaluate">) => {
   });
 
   return Buffer.from(Str.slice(pngAddress.length)(address), "base64");
-};
-
-const holdCall = async (page: Pick<Page, "route">, tag: string) => {
-  const call = Promise.withResolvers<Route>();
-
-  await page.route(calls, async (route) => {
-    if (Str.includes(tag)(callOf(route))) {
-      call.resolve(route);
-
-      return;
-    }
-
-    await route.fallback();
-  });
-
-  return { call: call.promise };
 };
 
 test.describe("the page about the mails", () => {

@@ -26,6 +26,7 @@
     "./file-picker": "./src/fields/file-picker.ts",
     "./filter-menu": "./src/popup/filter-menu.ts",
     "./form": "./src/fields/form.ts",
+    "./found-list": "./src/choices/found-list.ts",
     "./icon": "./src/icon.ts",
     "./keep-focus": "./src/popup/keep-focus.ts",
     "./key-hint": "./src/fields/key-hint.ts",

@@ -4,9 +4,9 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Command from "effect/ui/Command";
 
-import { ListAccessTokens } from "#dashboard/assistants/queries/list-access-tokens.ts";
 import { RunDeleteToken } from "#dashboard/assistants/removal/run-delete-token.ts";
 import { changeLayer } from "#dashboard/session/change-layer.ts";
+import { ListAccessTokens } from "#dashboard/session/queries/list-access-tokens.ts";
 import { takeBackUnseen } from "#dashboard/session/take-back.ts";
 
 import { NewTokenMessage } from "./messages.ts";

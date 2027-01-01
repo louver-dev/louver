@@ -1,28 +1,26 @@
 import { ProjectSchema } from "@louver/contracts/project/project";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
-import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { loadAgain } from "#dashboard/components/page-state/load.ts";
 import { RetriedSearch } from "#dashboard/projects/components/kept-current.ts";
 import { shownIn } from "#dashboard/projects/queries/paged/loaded.ts";
 import type { RowsModel } from "#dashboard/projects/queries/paged/rows.ts";
 import {
   FindProjects,
+  RefreshProjects,
   firstProjects,
 } from "#dashboard/projects/queries/projects/find-projects.ts";
 import { projectsTexts } from "#dashboard/texts/areas/projects/projects-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
 import { AskFirst } from "./ask-first.ts";
-import { countWords } from "./count-words.ts";
-import { foundRows, pickerRows } from "./found-rows.ts";
-import type { PickerRowSchema } from "./found-rows.ts";
+import { foundProjects, projectRow } from "./found-projects.ts";
+import { pickerRows } from "./found-rows.ts";
 import { PickerLookSchema } from "./look.ts";
 import { SearchPicker, listEvents } from "./search-picker.ts";
 
@@ -41,8 +39,6 @@ const Message = UiSchema.TaggedEnum({
   WantedMore: {},
 });
 
-const RefreshProjects = loadAgain("projects/RefreshProjects", FindProjects);
-
 const projects = pickerRows({
   query: FindProjects,
   questionOf: (_page: { readonly model: RowsModel }, query) => ({ query }),
@@ -53,13 +49,6 @@ const closed = {
   asked: Option.none(),
   held: firstProjects,
 };
-
-const rowOf = ({ id, key, name }: typeof ProjectSchema.Type) =>
-  ({
-    label: name,
-    note: key,
-    value: id,
-  }) satisfies typeof PickerRowSchema.Type;
 
 const ProjectPickerNoDeps = Html.component({
   events: Events,
@@ -120,16 +109,13 @@ const ProjectPickerNoDeps = Html.component({
         .evolve(projects.searched(state, query))
         .run(Command.interrupt(AskFirst)),
     WaitedLong: (state) => state.run(RefreshProjects.make()),
-    WantedMore: (state) =>
-      AsyncResult.isSuccess(state.queries.current)
-        ? state.evolve(projects.more(state))
-        : state.model,
+    WantedMore: (state) => state.evolve(projects.more(state)),
   },
   view: (html, { asked, isShown, query }) => {
     const { isAbove, label, look, project } = html.props;
     const { i18n } = html.reads;
     const { text } = projectsTexts(i18n);
-    const picked = project && rowOf(project);
+    const picked = project && projectRow(project);
 
     const busy = asked.pipe(
       Option.filter(() => html.isRunning(AskFirst)),
@@ -156,17 +142,11 @@ const ProjectPickerNoDeps = Html.component({
           look,
           picked,
           query,
-          found: foundRows({
+          found: foundProjects({
             i18n,
             query,
-            rowOf,
             loaded: html.queries,
             top: isAbove && picked !== undefined ? [picked] : [],
-            words: {
-              ...countWords(text),
-              noHits: (searched) => text("noHits", { query: searched }),
-              none: text("none"),
-            },
           }),
           isLabelHidden: true,
           isNext: false,

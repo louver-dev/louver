@@ -68,7 +68,6 @@ export const ManagementHandlers = ManagementRpcs.toLayer(
       "projects.byKey": projects.byKey,
       "projects.create": projects.create,
       "projects.delete": ({ projectId }) => projects.delete(projectId),
-      "projects.list": () => projects.list,
       "projects.page": projectList.page,
       "projects.rename": projects.rename,
       "sdkKeys.create": sdkKeys.create,

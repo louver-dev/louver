@@ -68,7 +68,7 @@ const calls = {
     Effect.ignore(get("/get-session", { success: Schema.Unknown }))
   ),
   change: Effect.flatMap(LouverClient, (louver) =>
-    Effect.ignore(louver["projects.list"]())
+    Effect.ignore(louver["accessTokens.list"]())
   ).pipe(asChange),
   live: Effect.flatMap(LiveClient, ({ followVersion }) =>
     followVersion({ projectId: kiosk.id }).pipe(Stream.runDrain, Effect.ignore)
@@ -77,7 +77,7 @@ const calls = {
     Effect.ignore(post("/sign-out", { body: {}, success: Schema.Unknown }))
   ),
   louver: Effect.flatMap(LouverClient, (louver) =>
-    Effect.ignore(louver["projects.list"]())
+    Effect.ignore(louver["accessTokens.list"]())
   ),
   user: Effect.flatMap(LouverClient, (louver) =>
     Effect.ignore(louver["users.current"]())
@@ -246,7 +246,7 @@ describe("an error of the server", () => {
 
       const reported = yield* reportedAfter(both, (request) => {
         const text = textOf(request);
-        const isSlow = Str.includes("projects.list")(text);
+        const isSlow = Str.includes("accessTokens.list")(text);
 
         const body = Stream.make(crash(text)).pipe(
           Stream.encodeText,

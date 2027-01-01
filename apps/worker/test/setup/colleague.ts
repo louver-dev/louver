@@ -15,7 +15,12 @@ const wholeWeight = 100_000;
 export const workBeside = Effect.fnUntraced(function* ({
   rpc,
 }: Pick<Effect.Success<ReturnType<typeof openBrowser>>, "rpc">) {
-  const [project] = yield* rpc("projects.list", undefined);
+  const projects = yield* rpc("projects.page", { query: "", rows: 1 });
+
+  const [project] =
+    "rows" in projects
+      ? projects.rows
+      : yield* Effect.die("The server sent no projects.");
 
   if (project === undefined) {
     return;

@@ -1,17 +1,17 @@
 import * as Option from "effect/Option";
 
 import { loadAgain } from "#dashboard/components/page-state/load.ts";
-import { FindProjects } from "#dashboard/projects/queries/projects/find-projects.ts";
+import {
+  RefreshProjects,
+  projectAnswers,
+} from "#dashboard/projects/queries/projects/find-projects.ts";
 import { GetProject } from "#dashboard/projects/queries/projects/get-project.ts";
-
-/** Asks for the first projects again. */
-export const LoadFirst = loadAgain("workspace/LoadFirst", FindProjects);
 
 const LoadSingle = loadAgain("workspace/LoadSingle", GetProject);
 
 const LoadProjects = loadAgain(
   "workspace/LoadProjects",
-  FindProjects,
+  ...projectAnswers,
   GetProject
 );
 
@@ -24,5 +24,5 @@ export const loadLost = (lost: {
     return Option.some(lost.first ? LoadProjects.make() : LoadSingle.make());
   }
 
-  return lost.first ? Option.some(LoadFirst.make()) : Option.none();
+  return lost.first ? Option.some(RefreshProjects.make()) : Option.none();
 };

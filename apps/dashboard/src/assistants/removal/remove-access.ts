@@ -4,11 +4,9 @@ import * as Match from "effect/Match";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
 
-import {
-  changeAccess,
-  staleAccess,
-} from "#dashboard/assistants/change-access.ts";
+import { changeAccess } from "#dashboard/assistants/change-access.ts";
 import { Subject } from "#dashboard/assistants/subject.ts";
+import { staleAccess } from "#dashboard/session/queries/access.ts";
 
 import { RunDeleteToken } from "./run-delete-token.ts";
 import { RunDisconnect } from "./run-disconnect.ts";

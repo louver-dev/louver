@@ -1,7 +1,6 @@
 import { isSearch } from "@louver/contracts/list/search";
 import { PickField } from "@louver/ui/pick-field";
 import * as Arr from "effect/Array";
-import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
@@ -14,6 +13,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
 import { FoundRowsSchema, PickerRowSchema } from "./found-rows.ts";
+import { listNotes, longWait } from "./long-wait.ts";
 import { PickerLookSchema } from "./look.ts";
 
 const Events = UiSchema.TaggedEnum({
@@ -42,8 +42,6 @@ const Message = UiSchema.TaggedEnum({
 const Field = Html.ref("SearchPicker", "button");
 
 const focusField = HtmlCommand.Focus.make({ ref: Field }).pipe(Command.asNoop);
-
-const longWait = "300 millis";
 
 const Definition = Html.component({
   events: Events,
@@ -148,15 +146,7 @@ export const SearchPicker = Definition.make({
     return !isShown && previous.isShown ? Message.HidList() : undefined;
   },
   subscriptions: ({ model: { isSubmitted }, props: { found, isShown } }) => [
-    isShown &&
-      found.isWaiting &&
-      Subscription.make(
-        "LongWait",
-        Stream.as(
-          Stream.fromEffect(Effect.sleep(longWait)),
-          Message.PassedTime()
-        )
-      ),
+    longWait(isShown && found.isWaiting, Message.PassedTime()),
     isSubmitted &&
       !found.isWaiting &&
       Subscription.make("Answer", Stream.succeed(Message.ReachedAnswer())),
@@ -194,12 +184,12 @@ export const SearchPicker = Definition.make({
   view: (html, { isOpen, isSlow }) => {
     const { busy, error, found, isLabelHidden, label, look } = html.props;
     const { picked, placeholder, query, searchLabel } = html.props;
-    const { count, hasMore, isAnswered, isFailed, none, problem } = found;
-    const isMissing = !isAnswered && (isSlow || isFailed);
+    const { hasMore, isAnswered } = found;
 
     return html.div.class("contents").children(
       PickField(html, {
         ...look,
+        ...listNotes(found, isSlow),
         busy,
         error,
         isLabelHidden,
@@ -212,7 +202,6 @@ export const SearchPicker = Definition.make({
         isArriving: isArriving(found, isSlow),
         items: found.rows,
         key: "picker",
-        none: isMissing ? problem : none,
         onClosed: Message.Closed(),
         onEarlyEnter: isAnswered ? undefined : Message.PressedEarlyEnter(),
         onMore: hasMore ? Message.WantedMore() : undefined,
@@ -223,7 +212,6 @@ export const SearchPicker = Definition.make({
           onUpdate: (text) => Message.TypedQuery({ query: text }),
           value: query,
         },
-        status: isMissing || isFailed ? problem : count,
       })
     );
   },

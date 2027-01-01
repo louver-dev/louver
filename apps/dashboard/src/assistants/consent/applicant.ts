@@ -7,11 +7,14 @@ import * as Result from "effect/Result";
 import * as Str from "effect/String";
 import type * as Html from "effect/ui/html/Html";
 
+import type {
+  ChosenState,
+  LimitsAnswers,
+} from "#dashboard/assistants/limits/chosen-state.ts";
 import { LimitsFields } from "#dashboard/assistants/limits/limits-fields.ts";
 import type {
   LimitsChange,
   LimitsFormState,
-  LoadedProjects,
 } from "#dashboard/assistants/limits/limits-form.ts";
 import type { ApplicantSchema } from "#dashboard/assistants/services/consent.ts";
 import { PageHeading } from "#dashboard/components/page/page-heading.ts";
@@ -44,18 +47,20 @@ const destinationOf = (texts: ReturnType<typeof consentTexts>, address = "") =>
 export const Applicant = <M>(
   html: Html.H<M>,
   options: {
+    readonly answers: LimitsAnswers;
     readonly applicant: typeof ApplicantSchema.Type;
     /** What the user lets the assistant do. */
     readonly form: LimitsFormState;
     readonly i18n: Translator;
+    readonly known: ChosenState;
     readonly onChange: (change: typeof LimitsChange.Type) => M;
     readonly onRetry: M;
-    readonly projects: LoadedProjects;
     readonly request: AccessRequest;
     readonly user: typeof UserSchema.Type;
   }
 ) => {
-  const { applicant, form, i18n, onChange, onRetry, request, user } = options;
+  const { applicant, form, i18n, known, onChange, onRetry } = options;
+  const { request, user } = options;
   const texts = consentTexts(i18n);
   const isLasting = Str.includes("offline_access")(request.scope ?? "");
 
@@ -93,9 +98,10 @@ export const Applicant = <M>(
       LimitsFields(html, {
         form,
         i18n,
+        known,
         onChange,
         onRetry,
-        projects: options.projects,
+        answers: options.answers,
       })
     ),
     html.p

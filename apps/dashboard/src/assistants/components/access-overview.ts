@@ -8,17 +8,17 @@ import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as UiSchema from "effect/ui/UiSchema";
 import * as UiStruct from "effect/ui/UiStruct";
 
-import { staleAccess } from "#dashboard/assistants/change-access.ts";
 import { CreateToken } from "#dashboard/assistants/new-token/create-token.ts";
-import {
-  accessLayer,
-  accessQueries,
-} from "#dashboard/assistants/queries/access.ts";
 import { RemoveAccess } from "#dashboard/assistants/removal/remove-access.ts";
 import { Subject } from "#dashboard/assistants/subject.ts";
 import { ListSection } from "#dashboard/components/list-section.ts";
 import { loadAgain } from "#dashboard/components/page-state/load.ts";
 import { Question } from "#dashboard/components/question.ts";
+import {
+  accessLayer,
+  accessQueries,
+  staleAccess,
+} from "#dashboard/session/queries/access.ts";
 import { assistantsTexts } from "#dashboard/texts/areas/assistants/assistants-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 

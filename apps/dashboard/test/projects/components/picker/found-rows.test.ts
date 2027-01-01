@@ -4,9 +4,11 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
+import * as HtmlMount from "effect/ui/html/HtmlMount";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
+import { returnLater } from "#test/setup/away.ts";
 import { browserAt, openAppIn } from "#test/setup/browser.ts";
 import { segmentOf } from "#test/setup/louver/segments/known.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
@@ -25,6 +27,8 @@ import { english, german } from "#test/setup/translators.ts";
 const { role } = HtmlLocator;
 
 const list = role("dialog", { name: "Segment" });
+
+const end = Locator.className("h-64").pipe(Locator.inside(list));
 
 const loading = Locator.text(english.text("unavailable.loading")).pipe(
   Locator.inside(list)
@@ -154,6 +158,33 @@ layer(browserAt(flagPage, many), { buildPerTest: true })(
         yield* app.expect(problem).toExist();
 
         yield* app.expect(option).toBeAbsent();
+      })
+    );
+
+    it.effect("looks for the end of the list again after that", () =>
+      Effect.gen(function* () {
+        const app = yield* openList;
+        const mood = yield* ServerMood;
+
+        yield* app.expect(end).toExist();
+
+        yield* Ref.set(mood, "gone");
+
+        yield* returnLater;
+
+        yield* app.expect(problem).toExist();
+
+        yield* app.expect(option).toHaveCount(50);
+
+        yield* app.expect(end).toBeAbsent();
+
+        yield* Ref.set(mood, "well");
+
+        yield* TestClock.adjust("1 minute");
+
+        yield* app.mounted(HtmlMount.OnScreen, true);
+
+        yield* app.expect(option).toHaveCount(100);
       })
     );
 

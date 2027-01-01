@@ -1,4 +1,8 @@
 import { AuditFilterSchema } from "@louver/contracts/audit/filter";
+import {
+  AssistantRowSchema,
+  TokenRowSchema,
+} from "@louver/contracts/list/access/answer";
 import { RowCountSchema, SameSchema } from "@louver/contracts/list/answer";
 import { SearchQuestionSchema } from "@louver/contracts/list/question";
 import { UserPageSchema } from "@louver/contracts/list/users/answer";
@@ -24,7 +28,6 @@ import {
 import {
   AssistantIdSchema,
   AssistantNotFound,
-  AssistantSchema,
 } from "@louver/contracts/user/assistant";
 import {
   PasswordLinkSchema,
@@ -144,7 +147,7 @@ const users = RpcGroup.make(
 ).prefix("users.");
 
 const accessTokens = RpcGroup.make(
-  Rpc.make("list", { success: Schema.Array(AccessTokenSchema) }),
+  Rpc.make("list", { success: Schema.Array(TokenRowSchema) }),
   Rpc.make("create", {
     error: Schema.Union([ExpiryInPast, ExpiryTooLate, UserNotFound]),
     payload: {
@@ -171,7 +174,7 @@ const accessTokens = RpcGroup.make(
 ).prefix("accessTokens.");
 
 const assistants = RpcGroup.make(
-  Rpc.make("list", { success: Schema.Array(AssistantSchema) }),
+  Rpc.make("list", { success: Schema.Array(AssistantRowSchema) }),
   Rpc.make("limit", {
     error: AssistantNotFound,
     payload: { assistantId: AssistantIdSchema, limits: AccessLimitsSchema },
@@ -182,7 +185,7 @@ const assistants = RpcGroup.make(
   })
 ).prefix("assistants.");
 
-/** The calls that manage users, access tokens, and assistants. `users.rename` changes the name of the signed-in user. `users.page`, `users.create`, `users.createPasswordLink`, `users.setOwner`, `users.removeTwoFactor`, and `users.remove` need an owner. `users.removeTwoFactor` is for a user who lost the authenticator app: they sign in with only the password again. It fails with `Forbidden` for the own account. `users.page` answers with the first `rows` users that fit the search, each with their strongest roles, and says how many fit. The best hits come first, and the others follow by name. If its answer is still the one with the digest `known`, it only says `Same`. `users.ofProject` does the same for the people who can open a project, for everybody who can open it too: first its owners, and then its members, with their roles. `users.find` does the same for a field in which somebody picks a person, with only what the field shows. `users.names` finds the names of up to 30 people, and leaves out the ones that `users.find` cannot find for the same `purpose`. The `accessTokens` and `assistants` calls manage the tokens and the connected assistants of the signed-in user. `accessTokens.list` includes expired tokens. The `limit` calls change what a token or an assistant can do. */
+/** The calls that manage users, access tokens, and assistants. `users.rename` changes the name of the signed-in user. `users.page`, `users.create`, `users.createPasswordLink`, `users.setOwner`, `users.removeTwoFactor`, and `users.remove` need an owner. `users.removeTwoFactor` is for a user who lost the authenticator app: they sign in with only the password again. It fails with `Forbidden` for the own account. `users.page` answers with the first `rows` users that fit the search, each with their strongest roles, and says how many fit. The best hits come first, and the others follow by name. If its answer is still the one with the digest `known`, it only says `Same`. `users.ofProject` does the same for the people who can open a project, for everybody who can open it too: first its owners, and then its members, with their roles. `users.find` does the same for a field in which somebody picks a person, with only what the field shows. `users.names` finds the names of up to 30 people, and leaves out the ones that `users.find` cannot find for the same `purpose`. The `accessTokens` and `assistants` calls manage the tokens and the connected assistants of the signed-in user. `accessTokens.list` includes expired tokens. Both lists say how many of the chosen projects the user can see, and the name if it is only one. The `limit` calls change what a token or an assistant can do. */
 export const UserRpcs = users
   .merge(accessTokens, assistants)
   .middleware(Authenticated);

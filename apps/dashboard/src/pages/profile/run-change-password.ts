@@ -3,7 +3,7 @@ import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
 
-import { staleAccess } from "#dashboard/assistants/change-access.ts";
+import { staleAccess } from "#dashboard/session/queries/access.ts";
 import { Session } from "#dashboard/session/services/session.ts";
 import { tellUnsaved } from "#dashboard/session/take-back.ts";
 

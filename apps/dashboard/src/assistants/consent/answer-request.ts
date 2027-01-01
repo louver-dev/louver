@@ -7,19 +7,17 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as Router from "effect/ui/Router";
 
+import {
+  chosenState,
+  limitsQueries,
+} from "#dashboard/assistants/limits/chosen-state.ts";
 import { LimitsForm } from "#dashboard/assistants/limits/limits-form.ts";
+import type { LimitsFormState } from "#dashboard/assistants/limits/limits-form.ts";
 import { GetApplicant } from "#dashboard/assistants/queries/get-applicant.ts";
 import { Entrance } from "#dashboard/components/entrance/entrance.ts";
-import {
-  loadAgain,
-  loadStatus,
-} from "#dashboard/components/page-state/load.ts";
+import { loadStatus } from "#dashboard/components/page-state/load.ts";
 import { PageState } from "#dashboard/components/page-state/page-state.ts";
 import { ReloadPage } from "#dashboard/components/reload-page.ts";
-import {
-  everyProject,
-  knownFrom,
-} from "#dashboard/projects/queries/projects/all-projects.ts";
 import { onSignedOut } from "#dashboard/session/on-signed-out.ts";
 import { GetCurrentUser } from "#dashboard/session/queries/get-current-user.ts";
 import { showUser } from "#dashboard/session/show-user.ts";
@@ -30,13 +28,10 @@ import { Applicant } from "./applicant.ts";
 import { AnswerMessage } from "./messages.ts";
 import { RequestNotice, focusNotice } from "./request-notice.ts";
 import { SendAnswer } from "./send-answer.ts";
-import { ConsentServices } from "./services.ts";
+import { ConsentServices, RetryRequest } from "./services.ts";
 
-const RetryRequest = loadAgain(
-  "assistants/RetryRequest",
-  GetApplicant,
-  GetCurrentUser,
-  everyProject.query
+const projectQueries = limitsQueries(
+  ({ limits }: { readonly limits: LimitsFormState }) => Option.some(limits)
 );
 
 const AnswerRequestNoDeps = Html.component({
@@ -58,8 +53,13 @@ const AnswerRequestNoDeps = Html.component({
       onChange: onSignedOut(() => AnswerMessage.LostSession()),
       query: GetApplicant,
     },
+    chosen: {
+      ...projectQueries.chosen,
+      onChange: onSignedOut(() => AnswerMessage.LostSession()),
+    },
+    newest: projectQueries.newest,
     projects: {
-      ...everyProject,
+      ...projectQueries.projects,
       onChange: onSignedOut(() => AnswerMessage.LostSession()),
     },
     user: {
@@ -69,6 +69,10 @@ const AnswerRequestNoDeps = Html.component({
     },
   },
   reads: { i18n: Texts },
+  restore: (model) => ({
+    ...model,
+    limits: LimitsForm.restore(model.limits),
+  }),
 }).make({
   init: () => ({
     hasFailed: false,
@@ -88,9 +92,9 @@ const AnswerRequestNoDeps = Html.component({
         return next.run(SendAnswer.make({ limits: Option.none() }));
       }
 
-      const form = LimitsForm.submit(state.model.limits);
-
-      const limits = LimitsForm.value(form, knownFrom(state.queries.projects));
+      const known = chosenState(state.model.limits, state.queries);
+      const form = LimitsForm.submit(state.model.limits, known);
+      const limits = LimitsForm.value(form, known);
 
       const checked = next.evolve({ limits: () => form });
 
@@ -124,9 +128,7 @@ const AnswerRequestNoDeps = Html.component({
       });
     }
 
-    const known = knownFrom(projects);
-
-    const status = known.hasFailed
+    const status = AsyncResult.isFailure(projects)
       ? loadStatus(applicant, user)
       : loadStatus(applicant, projects, user);
 
@@ -136,6 +138,7 @@ const AnswerRequestNoDeps = Html.component({
     }).pipe(
       Option.filter(() => status === "ready"),
       Option.map((loaded) => {
+        const known = chosenState(limits, html.queries);
         const isRunning = html.isRunning(SendAnswer);
 
         return Entrance(html, {
@@ -143,7 +146,8 @@ const AnswerRequestNoDeps = Html.component({
             Applicant(html, {
               ...loaded,
               i18n,
-              projects: known,
+              known,
+              answers: html.queries,
               form: limits,
               onChange: (change) => AnswerMessage.ChangedLimits({ change }),
               onRetry: AnswerMessage.PressedRetry(),
@@ -154,7 +158,10 @@ const AnswerRequestNoDeps = Html.component({
                 AnsweredRequest: ({ isAllowed }) =>
                   AnswerMessage.AnsweredRequest({ isAllowed }),
               },
-              props: { isBlocked: !known.isCurrent, isSending: isRunning },
+              props: {
+                isBlocked: known.isBlocked,
+                isSending: isRunning,
+              },
             }),
             html.div
               .class("min-h-7.5 pt-2.5 text-sm")

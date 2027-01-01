@@ -38,7 +38,7 @@ onSqlite(InstallationWithOwner, (it) => {
       ).flat();
 
       const outcomeForVisitor = yield* outcomeOf(
-        rpc("projects.list", undefined)
+        rpc("projects.page", { query: "", rows: 10 })
       );
 
       assert.deepStrictEqual(open, ["setup.isDone", "setup.run"]);

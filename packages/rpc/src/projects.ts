@@ -40,7 +40,6 @@ export const projects = RpcGroup.make(
     payload: { key: EntityKeySchema },
     success: ProjectByKeySchema,
   }),
-  Rpc.make("list", { success: Schema.Array(ProjectSchema) }),
   Rpc.make("page", {
     payload: {
       ...ProjectsQuestionSchema.fields,

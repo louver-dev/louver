@@ -1,18 +1,12 @@
-import type { AccessLimits } from "@louver/contracts/user/access-limits";
-import * as Arr from "effect/Array";
-import * as Option from "effect/Option";
+import type { TokenRowSchema } from "@louver/contracts/list/access/answer";
 
 import { limitsTexts } from "#dashboard/texts/areas/limits/limits-texts.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
 
-import { labelled } from "./limits-form.ts";
-import type { LoadedProjects } from "./limits-form.ts";
-
 /** Says in a few words what an assistant or a token can do, for example "Read only" and "Shop". The second text is missing if it can use all projects. */
 export const limitsSummary = (
   i18n: Translator,
-  limits: AccessLimits,
-  projects: LoadedProjects["rows"]
+  { limits, reach }: Pick<typeof TokenRowSchema.Type, "limits" | "reach">
 ) => {
   const texts = limitsTexts(i18n);
   const access = texts.text(limits.readOnly ? "readOnly" : "full");
@@ -21,22 +15,17 @@ export const limitsSummary = (
     return [access] as const;
   }
 
-  const { projects: ids } = limits;
-
-  if (Option.isNone(projects)) {
+  if (reach === undefined) {
     return [access, texts.text("someProjects")] as const;
   }
 
-  const chosen = Arr.filter(labelled(projects.value), ({ item }) =>
-    Arr.contains(ids, item.id)
-  );
+  const { count, only } = reach;
 
-  const [first] = chosen;
+  if (only === undefined) {
+    return [access, texts.text("projectCount", { count })] as const;
+  }
 
-  const place =
-    first !== undefined && chosen.length === 1
-      ? first.label
-      : texts.text("projectCount", { count: chosen.length });
+  const { isNameShared, key, name } = only;
 
-  return [access, place] as const;
+  return [access, isNameShared ? `${name} (${key})` : name] as const;
 };

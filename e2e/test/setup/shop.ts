@@ -23,6 +23,23 @@ export const calls = "**/louver/rpc/";
 /** What a request to the server sends. */
 export const callOf = (route: Route) => route.request().postData() ?? "";
 
+/** Holds every call that has this `text`, until the test continues it. `call` is the first one. */
+export const holdCall = async (page: Pick<Page, "route">, text: string) => {
+  const call = Promise.withResolvers<Route>();
+
+  await page.route(calls, async (route) => {
+    if (Str.includes(text)(callOf(route))) {
+      call.resolve(route);
+
+      return;
+    }
+
+    await route.fallback();
+  });
+
+  return { call: call.promise };
+};
+
 const askForEnvironments = async (route: Route) => {
   await route.continue({
     postData: Str.replace(callOf(route), "flags.page", "environments.list"),
@@ -105,10 +122,11 @@ const signIn = async (
   });
 };
 
-/** A test with a `shop`: the owner is signed in and sees the settings of the project Kiosk. The `colleague` is a page in another browser, where the owner is signed in too. `moreFlags` makes the project bigger. */
+/** A test with a `shop`: the owner is signed in and sees the settings of the project Kiosk. The `colleague` is a page in another browser, where the owner is signed in too. `moreFlags` makes the project bigger, and `moreProjects` adds others. */
 export const shopTest = test.extend<{
   readonly colleague: Page;
   readonly moreFlags: number;
+  readonly moreProjects: number;
   readonly shop: Shop;
 }>({
   colleague: async ({ installation, shop: _shop, visitor }, use) => {
@@ -117,8 +135,9 @@ export const shopTest = test.extend<{
     await use(visitor);
   },
   moreFlags: [0, { option: true }],
-  shop: async ({ installation, moreFlags, page }, use) => {
-    await installation.addShop(moreFlags);
+  moreProjects: [0, { option: true }],
+  shop: async ({ installation, moreFlags, moreProjects, page }, use) => {
+    await installation.addShop({ moreFlags, moreProjects });
 
     await signIn(page, installation);
 

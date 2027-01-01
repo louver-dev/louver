@@ -29,8 +29,8 @@ const startAtFreePort = Effect.gen(function* () {
 );
 
 export interface Installation {
-  /** Creates the first user, `owner` of the worker, and the project of the shop Kiosk with its flags. `moreFlags` makes it bigger. */
-  readonly addShop: (moreFlags?: number) => Promise<void>;
+  /** Creates the first user, `owner` of the worker, and the project of the shop Kiosk with its flags, as `addExample` does. */
+  readonly addShop: (more?: Parameters<typeof addExample>[1]) => Promise<void>;
   readonly address: string;
   /** Waits for the line of the log with this text. */
   readonly logLineWith: (text: string) => Promise<string>;
@@ -99,9 +99,9 @@ export const test = base.extend<{
       const context = yield* Effect.context();
       const run = Effect.runPromiseWith(context);
 
-      const addShop = (moreFlags?: number) =>
+      const addShop = (more?: Parameters<typeof addExample>[1]) =>
         Queue.offer(app.setupCodes, setupCode).pipe(
-          Effect.andThen(addExample(app, moreFlags)),
+          Effect.andThen(addExample(app, more)),
           Effect.scoped,
           Effect.provide(FetchHttpClient.layer)
         );
@@ -112,8 +112,8 @@ export const test = base.extend<{
       yield* Effect.promise(async () => {
         await use({
           address,
-          addShop: async (moreFlags) => {
-            await run(addShop(moreFlags));
+          addShop: async (more) => {
+            await run(addShop(more));
           },
           logLineWith: (text) => run(lineWith(text)),
           setupCode: Redacted.value(setupCode),

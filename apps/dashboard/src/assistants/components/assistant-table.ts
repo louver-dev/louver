@@ -1,5 +1,6 @@
-import type { AssistantSchema } from "@louver/contracts/user/assistant";
+import type { AssistantRowSchema } from "@louver/contracts/list/access/answer";
 import * as Arr from "effect/Array";
+import * as Struct from "effect/Struct";
 import type * as Html from "effect/ui/html/Html";
 
 import { numberedNames } from "#dashboard/assistants/distinct-names.ts";
@@ -14,7 +15,7 @@ export const AssistantTable = <M>(
   html: Html.H<M>,
   options: {
     readonly i18n: Translator;
-    readonly items: readonly (typeof AssistantSchema.Type)[];
+    readonly items: readonly (typeof AssistantRowSchema.Type)[];
     readonly labelledBy: string;
     readonly now: Date;
     readonly onAsk: (subject: typeof Subject.Type) => M;
@@ -34,11 +35,11 @@ export const AssistantTable = <M>(
     ],
     remove: texts.text("disconnect"),
     rows: Arr.map(numberedNames(items), ({ item, label }) => ({
+      ...Struct.pick(item, ["limits", "reach"]),
       cells: [
         { text: i18n.date(item.connectedAt) },
         { text: i18n.relativeTime(item.lastSeenAt, now) },
       ],
-      limits: item.limits,
       note: item.website,
       subject: Subject.Assistant({ id: item.id, name: label }),
       title: label,

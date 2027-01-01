@@ -65,6 +65,28 @@ onSqlite(ProjectList.layer.pipe(Layer.provideMerge(Services)), (it) => {
     })
   );
 
+  it.effect("the wanted projects come first if somebody can see them", () =>
+    Effect.gen(function* () {
+      const list = yield* ProjectList;
+      const one = yield* createProject;
+      const two = yield* createProject;
+      const hidden = yield* createProject;
+      const viewer = yield* viewerOf(one.id, two.id);
+
+      const [usual, withHidden, ...pages] = yield* Effect.forEach(
+        [[], [hidden.id], [one.id], [two.id]],
+        (first) => list.page({ ...everything, first }),
+        { concurrency: 1 }
+      ).pipe(Effect.provideService(Access, viewer));
+
+      assert.deepStrictEqual(withHidden, usual);
+
+      assert.deepInclude(pages[0], { count: 2, rows: [one, two], total: 2 });
+
+      assert.deepInclude(pages[1], { count: 2, rows: [two, one], total: 2 });
+    })
+  );
+
   it.effect("a project without a role is like one that does not exist", () =>
     Effect.gen(function* () {
       const projects = yield* Projects;

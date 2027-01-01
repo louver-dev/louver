@@ -1,33 +1,39 @@
 import type { ProjectId } from "@louver/contracts/id";
 import type { AccessLimits } from "@louver/contracts/user/access-limits";
-import * as Option from "effect/Option";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 
+import { chosenState } from "#dashboard/assistants/limits/chosen-state.ts";
+import type { KnownProjects } from "#dashboard/assistants/limits/chosen-state.ts";
 import {
   LimitsChange,
   LimitsForm,
 } from "#dashboard/assistants/limits/limits-form.ts";
-import type { Projects } from "#dashboard/assistants/limits/limits-form.ts";
 
-/** What the form sends after the user picks "Read only". They see only `projects`. */
-export const afterReadOnly = (limits: AccessLimits, projects: Projects) =>
-  LimitsForm.value(
-    LimitsForm.change(
-      LimitsForm.edit(limits),
-      LimitsChange.PickedAccess({ readOnly: true })
-    ),
-    { isCurrent: true, rows: Option.some(projects) }
-  );
+const answersOf = (rows: KnownProjects["rows"]) => ({
+  chosen: AsyncResult.initial(),
+  newest: [],
+  projects: AsyncResult.success({ rows, total: rows.length }),
+});
 
-/** What the form sends after the user takes a project away. They see only `projects`. */
+const valueAfter = (
+  limits: AccessLimits,
+  change: typeof LimitsChange.Type,
+  rows: KnownProjects["rows"]
+) => {
+  const form = LimitsForm.change(LimitsForm.edit(limits), change);
+
+  return LimitsForm.value(form, chosenState(form, answersOf(rows)));
+};
+
+/** What the form sends after the user picks "Read only". They see only `rows`. */
+export const afterReadOnly = (
+  limits: AccessLimits,
+  rows: KnownProjects["rows"]
+) => valueAfter(limits, LimitsChange.PickedAccess({ readOnly: true }), rows);
+
+/** What the form sends after the user takes a project away. They see only `rows`. */
 export const without = (
   id: ProjectId,
   limits: AccessLimits,
-  projects: Projects
-) =>
-  LimitsForm.value(
-    LimitsForm.change(
-      LimitsForm.edit(limits),
-      LimitsChange.ToggledProject({ id })
-    ),
-    { isCurrent: true, rows: Option.some(projects) }
-  );
+  rows: KnownProjects["rows"]
+) => valueAfter(limits, LimitsChange.ToggledProject({ id }), rows);
