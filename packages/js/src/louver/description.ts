@@ -1,5 +1,4 @@
 import type { Where } from "@louver/core/change/serve";
-import type { WrittenContext } from "@louver/core/ruleset/context";
 
 /** A list has all texts that the attribute can have. `text` means any text. */
 export type AttributeDescription =
@@ -30,24 +29,6 @@ export type ValuesOf<Attribute> = Attribute extends "boolean"
       : Attribute extends readonly (infer Value)[]
         ? Value | readonly Value[]
         : never;
-
-/**
- * What `get` accepts. Without a description, it accepts every kind and attribute.
- *
- * @typeParam Described - The attributes of each kind.
- */
-export type ContextFor<Described extends Descriptions | undefined> =
-  Described extends Descriptions
-    ? {
-        readonly [Kind in keyof Described]?:
-          | ({
-              readonly [
-                Attribute in keyof Described[Kind] as Exclude<Attribute, "key">
-              ]?: ValuesOf<Described[Kind][Attribute]> | undefined;
-            } & { readonly key: string })
-          | undefined;
-      }
-    : WrittenContext;
 
 /**
  * What `where` accepts. It is about users, so it accepts no attribute if nobody described the users. Without any description, it accepts every attribute.

@@ -2,11 +2,13 @@ import type { Person } from "@louver/core/change/step";
 import type { FlagDefinition } from "@louver/core/definition";
 import { evaluate, evaluateClientSide } from "@louver/core/evaluate";
 import type { ServedFlags } from "@louver/core/evaluation";
+import type { WrittenContext } from "@louver/core/ruleset/context";
 
 import { warnAbout } from "#js/store.ts";
 
 import { changeDatabase } from "./change-database.ts";
-import type { ContextFor, Description, Descriptions } from "./description.ts";
+import type { AnyContext, ContextFor } from "./context.ts";
+import type { Description, Descriptions } from "./description.ts";
 import type { Editor } from "./editor.ts";
 import { editorOf } from "./editor.ts";
 import type { Database } from "./follow-database.ts";
@@ -82,12 +84,14 @@ export interface Louver<
   Described extends Descriptions | undefined = undefined,
 > {
   /** Returns the value of a flag for one user. It never fails: without flags, you get the default value. The first call waits for the flags, for at most 5 seconds. Later calls answer at once. Only after a pause of more than a minute, one waits up to a second for newer flags. All calls share a value that is an object or a list, so do not change it. A kind or an attribute that is `undefined` counts as missing. */
-  readonly get: <Value>(
+  readonly get: <Value, Context extends AnyContext<Context> = WrittenContext>(
     flag: FlagDefinition<Value>,
-    context?: ContextFor<Described>
+    context?: ContextFor<Described, Context>
   ) => Promise<Value>;
   /** Returns the values of all flags with `clientSide: true` for one user. Pass them to `createClient` or to React as `initial`, so that the first render is correct. */
-  readonly forClient: (context?: ContextFor<Described>) => Promise<ServedFlags>;
+  readonly forClient: <Context extends AnyContext<Context> = WrittenContext>(
+    context?: ContextFor<Described, Context>
+  ) => Promise<ServedFlags>;
   /** Returns the changes that a person of your app can make. Your app checks who it is and which role it has. */
   readonly as: (person: Person) => Editor<Described>;
   /**
