@@ -1,0 +1,122 @@
+import { changeFlag, deleteFlag } from "@louver/core/change/flag-steps";
+import {
+  changeSegment,
+  deleteSegment,
+} from "@louver/core/change/segment-steps";
+import type { ServeOptions } from "@louver/core/change/serve";
+import { serve } from "@louver/core/change/serve";
+import type { Step } from "@louver/core/change/step";
+import type { FlagDefinition } from "@louver/core/definition";
+import type {
+  SavedFlag,
+  SavedFlags,
+  SavedSdkKey,
+  SavedSegment,
+} from "@louver/core/saved";
+
+/** The saved flags, without the hashes of the SDK keys. */
+export interface VisibleFlags extends Omit<SavedFlags, "sdkKeys"> {
+  readonly sdkKeys: Readonly<Record<string, Omit<SavedSdkKey, "hash">>>;
+}
+
+/**
+ * What a person can do with the flags. Each change waits until the database has it. Wait for it with `await`, because some platforms stop the work after an answer. The changes of one `createLouver` are stored in the order of your calls, as long as each takes less than 30 seconds.
+ *
+ * All errors with a name are in `@louver/js/errors`. Each change can fail with:
+ *
+ * - `ForbiddenError`: the role of the person is too low.
+ * - `InvalidChangeError`: the change does not fit, and `problems` says where.
+ * - `NeverSavedError`: `save` returned `false` again and again.
+ * - `DamagedFlagsError`: `load` returned something that Louver cannot read.
+ * - Any error of your `load` or `save`.
+ * - An error without a name of its own: `load` or `save` did not answer for 30 seconds, or `load` returned older flags than before.
+ */
+export interface Editor {
+  /** Turns a flag on for everyone, for a part of the users, for a group, or for single users. Each call says completely who gets `true`, and replaces the call before it. Everyone else gets `false`. Creates the flag if it does not exist. Fails with a `RulesWouldBeLostError` from `@louver/js/errors` if the flag has rules that `changeFlag` made, or rules and exceptions for another value. */
+  readonly turnOn: (
+    flag: FlagDefinition<boolean>,
+    options?: ServeOptions
+  ) => Promise<void>;
+  /** Turns a flag off. Everyone gets its value for "off": what `turnOn` or `serve` gave to everyone else. The rules stay, but the next `turnOn` or `serve` replaces them. */
+  readonly turnOff: (flag: FlagDefinition<unknown>) => Promise<void>;
+  /** Like `turnOn`, for a flag with other values. Everyone else gets the default value of the flag. Fails with a `RulesWouldBeLostError` from `@louver/js/errors` if the flag has rules that `changeFlag` made, or rules and exceptions for another value. */
+  readonly serve: <Value>(
+    flag: FlagDefinition<Value>,
+    value: NoInfer<Value>,
+    options?: ServeOptions
+  ) => Promise<void>;
+  /** Changes everything else: the name, description, tags, rules, exceptions and values, and if browsers can read the flag. `edit` gets a copy and returns the whole flag. It can run more than once, because Louver repeats it if somebody else was faster. Creates the flag if it does not exist. A new flag gives everyone its default value. */
+  readonly changeFlag: (
+    flag: FlagDefinition<unknown>,
+    edit: (flag: SavedFlag) => SavedFlag
+  ) => Promise<void>;
+  /** Deletes a flag. The app gets the default value again. */
+  readonly deleteFlag: (
+    flag: string | Pick<FlagDefinition<unknown>, "key">
+  ) => Promise<void>;
+  /** Changes a segment, a group of users for the rules of several flags. `edit` works as in `changeFlag`. Creates the segment if it does not exist. */
+  readonly changeSegment: (
+    key: string,
+    edit: (segment: SavedSegment) => SavedSegment
+  ) => Promise<void>;
+  /** Deletes a segment. Fails with an `InvalidChangeError` from `@louver/js/errors` while a flag uses it. */
+  readonly deleteSegment: (key: string) => Promise<void>;
+  /** Loads everything for a page of your app that shows the flags. Every role can read. */
+  readonly read: () => Promise<VisibleFlags>;
+}
+
+const withoutHash = ({
+  createdAt,
+  kind,
+  lastCharacters,
+  name,
+}: SavedSdkKey) => ({ createdAt, kind, lastCharacters, name });
+
+const newSalt = () => crypto.randomUUID();
+
+/**
+ * Turns the calls of a person into steps.
+ *
+ * @param change - Makes a change for this person.
+ * @param loadSaved - Loads the saved flags.
+ * @returns What the person can do.
+ */
+export const editorOf = (
+  change: (step: Step) => Promise<void>,
+  loadSaved: () => Promise<SavedFlags>
+) =>
+  ({
+    changeFlag: async (flag, edit) => {
+      await change(changeFlag(flag, newSalt(), edit));
+    },
+    changeSegment: async (key, edit) => {
+      await change(changeSegment(key, edit));
+    },
+    deleteFlag: async (flag) => {
+      await change(deleteFlag(flag));
+    },
+    deleteSegment: async (key) => {
+      await change(deleteSegment(key));
+    },
+    read: async () => {
+      const { sdkKeys, ...rest } = structuredClone(await loadSaved());
+
+      return {
+        ...rest,
+        sdkKeys: Object.fromEntries(
+          Object.entries(sdkKeys).map(([id, key]) => [id, withoutHash(key)])
+        ),
+      };
+    },
+    serve: async (flag, value, options = {}) => {
+      await change(serve(flag, { options, value, salt: newSalt() }));
+    },
+    turnOff: async (flag) => {
+      await change(
+        changeFlag(flag, newSalt(), (before) => ({ ...before, on: false }))
+      );
+    },
+    turnOn: async (flag, options = {}) => {
+      await change(serve(flag, { options, salt: newSalt(), value: true }));
+    },
+  }) satisfies Editor;

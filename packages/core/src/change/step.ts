@@ -1,0 +1,31 @@
+import type { SavedFlags } from "#core/saved/flags.ts";
+
+/** A viewer only reads. An editor changes flags and segments. An admin can do everything. */
+export type Role = "admin" | "editor" | "viewer";
+
+/** A person of your app. Your app decides the role, and Louver checks it before each change. */
+export interface Person {
+  /** The id of the person in your app. Use no name and no email address, because it stays in your history. */
+  readonly id: string;
+  readonly role: Role;
+}
+
+/** Who changed what, and when. Write it to a table of your app if you want a history. It contains no keys of users. */
+export interface Change {
+  /** The id of the person. */
+  readonly by: string;
+  readonly at: Date;
+  readonly changed: readonly {
+    readonly what: "flag" | "sdkKey" | "segment";
+    /** The key of the flag or the segment, or the id of the SDK key. */
+    readonly key: string;
+    readonly how: "added" | "changed" | "deleted";
+  }[];
+}
+
+/** One step from the saved flags to the next ones. It can run again on newer flags, so it has no database, no clock and no random numbers. */
+export interface Step {
+  /** The lowest role that may do it. */
+  readonly needs: Exclude<Role, "viewer">;
+  readonly next: (saved: SavedFlags) => SavedFlags;
+}

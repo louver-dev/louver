@@ -1,4 +1,6 @@
+import type { Change } from "@louver/core/change/step";
 import { isSame } from "@louver/core/is-same";
+import type { SavedFlags } from "@louver/core/saved";
 import { nothingSaved, rulesetOf } from "@louver/core/saved";
 import { readSaved } from "@louver/core/saved/damaged-flags-error";
 
@@ -17,9 +19,11 @@ const second = 1000;
  *
  * @typeParam Loaded - What the database returns. Louver checks it.
  */
-export interface Database<Loaded> {
-  /** Returns the saved flags as an object that came from JSON, or `undefined` or `null` if there are none yet. Do not read a flag in it, because that would wait for this load. */
+export interface Database<Loaded = unknown> {
+  /** Returns the saved flags as an object that came from JSON, or `undefined` or `null` if there are none yet. Read the main database and not a copy of it. A copy can be behind, and then a change can end without an effect. Do not read a flag in it, because that would wait for this load. */
   readonly load: () => Promise<Loaded>;
+  /** Stores `next`, but only if the stored version is `next.version - 1`, or if there are no flags yet and `next.version` is 1. Returns whether it stored them. On `false`, Louver loads the flags again and repeats the change. Check and store in one step, for example with `UPDATE … WHERE version = …`, so that no change of another process gets lost, and return for example `result.rowCount === 1`. If it always returns `true`, changes get lost without an error. Do not change a flag in it, because that would wait for this change. `change` says who changed what, for a history in your app. */
+  readonly save: (next: SavedFlags, change: Change) => Promise<boolean>;
 }
 
 interface Loading {
@@ -47,7 +51,7 @@ const timeSince = (time: number) => Math.abs(Date.now() - time);
 /**
  * Keeps the newest flags from the database of an app.
  *
- * @returns `ready` loads the flags if they are old. It waits for them only if there are none yet, or if nobody asked for a long time. `refresh` loads them in any case, even if another load has just started.
+ * @returns `ready` loads the flags if they are old. It waits for them only if there are none yet, or if nobody asked for a long time. `refresh` loads them in any case, even if another load has just started. `loadSaved` only returns them. `isBehind` tells if flags are older than the ones from the last 30 seconds. `remember` keeps flags that are not behind, or that are certain.
  */
 export const followDatabase = <Loaded>({
   database,
@@ -55,7 +59,7 @@ export const followDatabase = <Loaded>({
   refreshSeconds,
   waitUntil,
 }: {
-  readonly database: Database<Loaded>;
+  readonly database: Pick<Database<Loaded>, "load">;
   readonly onError: (error: Error) => Promise<void>;
   readonly refreshSeconds: number;
   readonly waitUntil: ((work: Promise<void>) => void) | undefined;
@@ -81,11 +85,11 @@ export const followDatabase = <Loaded>({
       : readSaved(JSON.stringify(loaded));
   };
 
-  const remember = (next: typeof saved) => {
-    const isNewest =
-      next.version >= saved.version || timeSince(changedAt) > longestLag;
+  const isBehind = (next: SavedFlags) =>
+    next.version < saved.version && timeSince(changedAt) <= longestLag;
 
-    if (next !== saved && isNewest) {
+  const remember = (next: SavedFlags, isCertain = false) => {
+    if (next !== saved && (isCertain || !isBehind(next))) {
       saved = next;
 
       ruleset = rulesetOf(next);
@@ -146,6 +150,9 @@ export const followDatabase = <Loaded>({
   const current = () => (isLoading() ? loading : start());
 
   return {
+    isBehind,
+    loadSaved,
+    remember,
     ready: async () => {
       const age = timeSince(checkedAt);
 

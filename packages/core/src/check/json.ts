@@ -1,4 +1,5 @@
 import type { Json } from "#core/ruleset/flag.ts";
+import { isBoolean, isText } from "#core/scalar.ts";
 
 import type { Check } from "./check.ts";
 import { refuse } from "./check.ts";
@@ -10,8 +11,20 @@ const mostLevels = 32;
 const jsonWithin: (levels: number) => Check<Json> =
   (levels) =>
   (value, place): value is Json => {
+    if (isText(value)) {
+      return isScalar(value, place);
+    }
+
     if (!isList(value) && !isObject(value)) {
-      return value === null || isScalar(value, place);
+      return (
+        value === null ||
+        isBoolean(value) ||
+        Number.isFinite(value) ||
+        refuse(
+          place,
+          "has a part that JSON cannot hold, such as undefined, NaN or a Date"
+        )
+      );
     }
 
     if (levels === 0) {

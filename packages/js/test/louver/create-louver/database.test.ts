@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { color } from "#test/setup/any-client.ts";
 import { passTime, savedColor, useFakeTime } from "#test/setup/database.ts";
+import { save } from "#test/setup/memory.ts";
 
 class FlagStore {
   readonly #saved = savedColor("red");
@@ -10,12 +11,15 @@ class FlagStore {
   async load() {
     return await Promise.resolve(this.#saved);
   }
+
+  readonly save = save;
 }
 
 const loadProxy = async () =>
   await Promise.resolve(new Proxy(savedColor("blue"), {}));
 
 const failWith = (reason: Error | { readonly code: string }) => ({
+  save,
   load: async () => {
     AbortSignal.abort(reason).throwIfAborted();
 
@@ -31,7 +35,7 @@ describe(createLouver, () => {
 
       const load = async () => await Promise.resolve(nothing);
 
-      const louver = createLouver({ database: { load }, onError });
+      const louver = createLouver({ database: { load, save }, onError });
 
       await expect(louver.get(color)).resolves.toBe("grey");
 
@@ -42,7 +46,7 @@ describe(createLouver, () => {
   it("works with an object of a class, and with a proxy around the flags", async () => {
     const store = createLouver({ database: new FlagStore() });
 
-    const proxied = createLouver({ database: { load: loadProxy } });
+    const proxied = createLouver({ database: { save, load: loadProxy } });
 
     await expect(store.get(color)).resolves.toBe("red");
 
@@ -54,6 +58,7 @@ describe(createLouver, () => {
 
     const louver = createLouver({
       database: {
+        save,
         load: async () => {
           loads += 1;
 
@@ -86,7 +91,7 @@ describe(createLouver, () => {
         await Promise.resolve();
       };
 
-      const louver = createLouver({ database: { load }, ...options });
+      const louver = createLouver({ database: { load, save }, ...options });
 
       await louver.get(color);
 
@@ -110,7 +115,7 @@ describe(createLouver, () => {
       const load = vi.fn<() => Promise<object>>();
 
       expect(() =>
-        createLouver({ database: { load }, refreshSeconds })
+        createLouver({ database: { load, save }, refreshSeconds })
       ).toThrow("`refreshSeconds` has to be a number of 0 or more");
     }
   );
@@ -120,7 +125,7 @@ describe(createLouver, () => {
 
     const load = vi.fn<() => Promise<object>>();
 
-    await createLouver({ database: { load } }).get(color);
+    await createLouver({ database: { load, save } }).get(color);
 
     expect(vi.getTimerCount()).toBe(0);
   });
@@ -130,7 +135,7 @@ describe(createLouver, () => {
     const work: Promise<void>[] = [];
 
     const louver = createLouver({
-      database: { load: async () => await answer.promise },
+      database: { save, load: async () => await answer.promise },
       waitUntil: (load) => {
         work.push(load);
       },
@@ -231,7 +236,10 @@ describe("an error of the database", () => {
 
     const louver = createLouver({
       onError,
-      database: { load: async () => await Promise.resolve(savedColor("red")) },
+      database: {
+        save,
+        load: async () => await Promise.resolve(savedColor("red")),
+      },
       waitUntil: () => {
         throw illegal;
       },
