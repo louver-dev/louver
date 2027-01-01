@@ -84,9 +84,7 @@ export const createLouver = <Loaded>({
 
   const louver: Louver = {
     as: (person) =>
-      editorOf(async (step) => {
-        await change(step, person);
-      }, loadSaved),
+      editorOf(async (step) => await change(step, person), loadSaved),
     forClient: async (context = {}) => {
       await ready();
 

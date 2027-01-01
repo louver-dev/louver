@@ -18,12 +18,14 @@ export const at = new Date("2027-01-01T09:30:00.000Z");
 
 export const editor = { id: "17", role: "editor" } as const;
 
-/** The flags after an editor made these changes, one after the other. */
+const admin = { id: "1", role: "admin" } as const;
+
+/** The flags after an admin made these changes, one after the other. */
 export const savedAfter = (...steps: readonly Step[]) => {
   let saved: SavedFlags = nothingSaved;
 
   for (const step of steps) {
-    saved = apply(saved, step, { at, person: editor })?.next ?? saved;
+    saved = apply(saved, step, { at, person: admin })?.next ?? saved;
   }
 
   return saved;

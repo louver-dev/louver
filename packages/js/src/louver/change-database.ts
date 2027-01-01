@@ -29,7 +29,7 @@ const pause = async (round: number) => {
   await promise;
 };
 
-const hasEnded = async (change: Promise<void>) => {
+const hasEnded = async (change: Promise<unknown>) => {
   await Promise.allSettled([change]);
 
   return true;
@@ -48,7 +48,7 @@ interface Attempt {
 /**
  * Changes the flags in the database of an app. One change of a process waits for the one before it.
  *
- * @returns Makes a change, and repeats it on newer flags while other processes are faster.
+ * @returns Makes a change, and repeats it on newer flags while other processes are faster. It returns the flags after the change.
  */
 export const changeDatabase = <Loaded>({
   database,
@@ -60,7 +60,7 @@ export const changeDatabase = <Loaded>({
     "isBehind" | "loadSaved" | "remember"
   >;
 }) => {
-  let last: Promise<void> = Promise.resolve();
+  let last: Promise<unknown> = Promise.resolve();
 
   const isStored = async (next: SavedFlags, change: Change) => {
     const answer = await within<unknown>(
@@ -89,7 +89,7 @@ export const changeDatabase = <Loaded>({
     if (result === undefined) {
       remember(saved);
 
-      return { isDone: !wasBehind };
+      return { after: wasBehind ? undefined : saved };
     }
 
     const { change, next } = result;
@@ -100,18 +100,18 @@ export const changeDatabase = <Loaded>({
       remember(next, wasBehind);
     }
 
-    return { isDone, next };
+    return { next, after: isDone ? next : undefined };
   };
 
   const run = async (
     step: Step,
     person: Person,
     { highest, round, saved, triesAlone }: Attempt
-  ) => {
-    const { isDone, next } = await tryOnce(step, person, saved);
+  ): Promise<SavedFlags> => {
+    const { after, next } = await tryOnce(step, person, saved);
 
-    if (isDone) {
-      return;
+    if (after !== undefined) {
+      return after;
     }
 
     await pause(round);
@@ -132,7 +132,7 @@ export const changeDatabase = <Loaded>({
       throw next === undefined ? new Error(olderFlags) : new NeverSavedError();
     }
 
-    await run(step, person, attempt);
+    return await run(step, person, attempt);
   };
 
   let calls = 0;
@@ -170,7 +170,7 @@ export const changeDatabase = <Loaded>({
 
       const saved = await loadSaved();
 
-      await run(step, person, {
+      return await run(step, person, {
         saved,
         highest: saved.version,
         round: 0,
@@ -178,8 +178,10 @@ export const changeDatabase = <Loaded>({
       });
     };
 
-    last = runNext();
+    const next = runNext();
 
-    await last;
+    last = next;
+
+    return await next;
   };
 };
