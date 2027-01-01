@@ -2,8 +2,6 @@
 
 [Louver](../../README.md) flags for [Effect](https://effect.website) apps. Your app keeps the flags in its own database, so you do not need a separate server. It can also [read the flags of a server](#read-the-flags-of-a-server). Without Effect, use [`@louver/js`](../js/README.md).
 
-This package does not answer requests of browsers yet. For that, use `createLouver` of [`@louver/js`](../js/README.md).
-
 > [!WARNING]
 > Louver is in development and not on npm yet. An update can break your app, so use fixed versions.
 
@@ -172,9 +170,80 @@ Do not change a flag inside a transaction of your app either. If the transaction
 
 If you want a history, store the second argument of `save` in a table of your own: `save(next, change)`. It has the id of the person, the time, and what changed. Write it in the same transaction as the flags, and only if `save` returns `true`.
 
+## Serve browsers and other services
+
+1. Add `flagRoutes` to the routes of your app. Its addresses start with `/louver/sdk/`:
+
+   ```ts
+   // server.ts
+   import { createServer } from "node:http";
+
+   import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
+   import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+   import * as SqliteClient from "@effect/sql-sqlite-node/SqliteClient";
+   import { flagRoutes } from "@louver/effect/http";
+   import * as HttpRouter from "effect/http/HttpRouter";
+   import * as HttpServerResponse from "effect/http/HttpServerResponse";
+   import * as Layer from "effect/Layer";
+
+   import { Flags } from "./flags.ts";
+
+   const Routes = Layer.mergeAll(
+     HttpRouter.add("GET", "/", HttpServerResponse.text("my app")),
+     flagRoutes(Flags)
+   );
+
+   const ServerLive = HttpRouter.serve(Routes).pipe(
+     Layer.provide(Flags.live),
+     Layer.provide(SqliteClient.layer({ filename: "app.db" })),
+     Layer.provide(NodeHttpServer.layer(createServer, { port: 3000 }))
+   );
+
+   NodeRuntime.runMain(Layer.launch(ServerLive));
+   ```
+
+2. Create a key. Do this once, for example in a script, and copy the key, because nobody can read it later:
+
+   ```ts
+   import * as Redacted from "effect/Redacted";
+
+   const program = Effect.gen(function* () {
+     const { as } = yield* Flags.Changes;
+     const admin = as({ id: "1", role: "admin" });
+     const key = yield* admin.createSdkKey({ kind: "client", name: "Web" });
+
+     yield* Effect.log(Redacted.value(key));
+   });
+   ```
+
+3. Let browsers read the flag:
+
+   ```ts
+   editor.changeFlag(newCheckout, (flag) => ({ ...flag, clientSide: true }));
+   ```
+
+4. Pass the key and the address of your app to [`createClient`](../js/README.md#read-flags-in-a-browser) of `@louver/js`, or to [`@louver/react`](../react/README.md).
+
+A key of the kind `client` is public, and reads only the values of flags with `clientSide: true`. A key of the kind `server` reads all rules, so keep it secret. Another service uses it to [read the flags of your app](#read-the-flags-of-a-server).
+
+Each client keeps one connection open. It gets a change at once, or after 5 seconds if another process made it. Limit the requests to these addresses like other public addresses of your app. Every origin can read them, unless a CORS middleware of your app allows only some.
+
+If your app has several services, such as one for each environment, give each a path of its own. The clients have it in their `url`, here `https://example.com/staging`:
+
+```ts
+const Routes = Layer.merge(
+  flagRoutes(Flags),
+  flagRoutes(Staging, { prefix: "/staging" })
+);
+```
+
+When a Node.js server stops, it waits up to 20 seconds for open connections. For a shorter time, set `gracefulShutdownTimeout` in `NodeHttpServer.layer`. The clients connect again by themselves.
+
+`@louver/effect/http` uses the HTTP modules of Effect, which are not stable yet. If your app does not use `HttpRouter`, pass each request to `handler` of `Flags.Changes`. It takes a `Request` and returns an effect with the `Response`. The responses end with the layer, so provide it once for the whole app.
+
 ## Read the flags of a server
 
-The flags can also come from a Louver server, or from another app that serves its flags with `handler` of `@louver/js`. Then your app needs no database for them. Create an SDK key of the kind `server` in its dashboard, or with `createSdkKey`, and pass it with the address:
+The flags can also come from a Louver server, or from another app that [serves its flags](#serve-browsers-and-other-services). Then your app needs no database for them. Create an SDK key of the kind `server` in its dashboard, or with `createSdkKey`, and pass it with the address:
 
 ```ts
 import * as Config from "effect/Config";
@@ -283,4 +352,4 @@ canPayFaster.pipe(Effect.provide(Flags.layerTest([[newCheckout, true]]))); // tr
 
 ## Cloudflare Workers
 
-Workers end all work after the answer, also a load of the flags. Provide the layer to each request there, not once for the whole Worker. Each request then loads the flags when it reads the first one. Do not use the layer with `url` there.
+Workers end all work after the answer, also a load of the flags. Provide the layer to each request there, not once for the whole Worker. Each request then loads the flags when it reads the first one. Do not use the layer with `url` there, and do not serve browsers from there, because these connections stay open after the request. To serve browsers from a Worker, use `handler` of [`@louver/js`](../js/README.md#serve-browsers-and-other-services).

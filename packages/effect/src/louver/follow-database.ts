@@ -8,6 +8,7 @@ import type * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
@@ -24,7 +25,7 @@ const longPause = Duration.toMillis("1 minute");
 const shortestPause = 1000;
 
 interface Loading {
-  readonly done: Deferred.Deferred<void>;
+  readonly done: Deferred.Deferred<boolean>;
   isLate: boolean;
 }
 
@@ -44,7 +45,7 @@ const waitFor = (attempt: Loading, duration: Duration.Input) =>
 /**
  * Keeps the newest flags from the database of an app. All users share a load, and it belongs to the scope of the layer and not to the user who started it.
  *
- * @returns `ready` loads the flags if they are old. It waits for them only if there are none yet, or if nobody asked for a long time. `refresh` loads them in any case, even if another load has just started. `loadSaved` only returns them. `rulesets` emits the newest rules, and then each new version. While somebody runs it, the flags are loaded again when they are old, but at most once per second. The rest is from `keepNewest`.
+ * @returns `ready` loads the flags if they are old. It waits for them only if there are none yet, or if nobody asked for a long time. `refresh` loads them in any case, even if another load has just started, and tells if it has the newest flags now. `loadSaved` only returns them. `rulesets` emits the newest rules, and then each new version. While somebody runs it, the flags are loaded again when they are old, but at most once per second. The rest is from `keepNewest`.
  */
 export const followDatabase = Effect.fnUntraced(function* <E, R>({
   load,
@@ -86,17 +87,19 @@ export const followDatabase = Effect.fnUntraced(function* <E, R>({
   const loadNewest = Effect.suspend(() =>
     loadSaved.pipe(
       Effect.map(newest.startLoad()),
-      Effect.repeat({ while: (answer) => answer === "again" })
+      Effect.repeat({ while: (answer) => answer === "again" }),
+      Effect.map((answer) => answer === "newest")
     )
   ).pipe(
-    Effect.catchCause((cause) =>
+    Effect.tapCause((cause) =>
       Cause.hasInterruptsOnly(cause)
         ? Effect.void
         : Effect.logWarning(
             "Louver could not load the flags. They keep their last values",
             cause
           )
-    )
+    ),
+    Effect.catchCause(() => Effect.succeed(false))
   );
 
   const start = () => {
@@ -108,12 +111,15 @@ export const followDatabase = Effect.fnUntraced(function* <E, R>({
       Effect.updateContext((_: Context.Context<never>) => services),
       Effect.forkIn(scope),
       Effect.map((fiber) => {
-        fiber.addObserver(() => {
+        fiber.addObserver((exit) => {
           checkedAt = now();
 
           loading = Option.none();
 
-          Deferred.doneUnsafe(attempt.done, Effect.void);
+          Deferred.doneUnsafe(
+            attempt.done,
+            exit.pipe(Exit.getSuccess, Option.contains(true), Effect.succeed)
+          );
         });
 
         return attempt;
@@ -166,7 +172,7 @@ export const followDatabase = Effect.fnUntraced(function* <E, R>({
 
       const attempt = yield* current;
 
-      yield* Deferred.await(attempt.done);
+      return yield* Deferred.await(attempt.done);
     }),
   };
 });

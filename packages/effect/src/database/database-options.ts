@@ -45,6 +45,6 @@ export interface DatabaseOptions<
   readonly url?: never;
   /** Leave it out if you pass `database`. */
   readonly sdkKey?: never;
-  /** After this time, the next `get` loads the flags again in the background. Defaults to 5. Anything but a number of 0 or more stops the layer with a `RangeError`. */
+  /** After this time, the next `get` loads the flags again in the background. While a browser or another service is connected, Louver loads them each time after this time, for all connections together, but at most once per second. Defaults to 5. Anything but a number of 0 or more stops the layer with a `RangeError`. */
   readonly refreshSeconds?: number | undefined;
 }

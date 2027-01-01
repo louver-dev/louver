@@ -22,6 +22,7 @@ import type * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 
 import type { DatabaseOptions } from "#effect/database.ts";
+import { handlersOf, httpHandlerOf } from "#effect/http/handlers.ts";
 import type { ServerOptions } from "#effect/server.ts";
 import type { FixedValues, FlagChanges } from "#effect/types.ts";
 
@@ -145,11 +146,14 @@ export const service =
       }
 
       return inDatabase(options).pipe(
-        Effect.map(({ changes, source }) =>
-          Context.make(Reader, readerOf(source, Visitor)).pipe(
-            Context.add(ChangesOfSelf, changes)
-          )
-        ),
+        Effect.map(({ changes, source }) => {
+          const { handler, httpHandler } = handlersOf(source);
+
+          return Context.make(Reader, readerOf(source, Visitor)).pipe(
+            Context.add(ChangesOfSelf, { ...changes, handler }),
+            Context.add(httpHandlerOf(ChangesOfSelf), httpHandler)
+          );
+        }),
         Layer.effectContext
       );
     }

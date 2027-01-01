@@ -9,7 +9,6 @@ import * as Fiber from "effect/Fiber";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
 import * as Scope from "effect/Scope";
-import * as Tracer from "effect/Tracer";
 
 import { Flags, color } from "#test/setup/app.ts";
 import {
@@ -18,6 +17,7 @@ import {
   showAll,
   unknownKey,
 } from "#test/setup/louver-server.ts";
+import { recordSpans } from "#test/setup/spans.ts";
 
 const url = "https://louver.example.com";
 
@@ -274,17 +274,7 @@ describe("the connection to a server", () => {
   );
 
   it.effect("leaves no trace with the key", () => {
-    const spans: Tracer.Span[] = [];
-
-    const tracer = Tracer.make({
-      span: (options) => {
-        const span = new Tracer.NativeSpan(options);
-
-        spans.push(span);
-
-        return span;
-      },
-    });
+    const { spans, tracer } = recordSpans();
 
     return Effect.gen(function* () {
       yield* connect(staysOpen("Unauthorized"));
