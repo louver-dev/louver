@@ -1,14 +1,17 @@
 import type { Flag, FlagConfig } from "@louver/core/ruleset/flag";
 import type { Serve } from "@louver/core/ruleset/serve";
 import * as Arr from "effect/Array";
+import * as Option from "effect/Option";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 
 import { modelSchema } from "#contracts/internal/model-schema.ts";
 import { findRepeats } from "#contracts/internal/repeats.ts";
 import { KeySchema } from "#contracts/key.ts";
+import { StoredTextSchema, isStorable } from "#contracts/text/text.ts";
 
 import { ConditionSchema } from "./condition.ts";
-import { ScalarSchema } from "./context.ts";
 import { KeyListSchema } from "./segment.ts";
 import { ServeSchema } from "./serve.ts";
 
@@ -36,8 +39,6 @@ const hasUniqueTargets = Schema.makeFilter<Pick<FlagConfig, "targets">>(
     )
 );
 
-const VariantSchema = Schema.Struct({ id: KeySchema, value: Schema.Json });
-
 const hasUniqueIds = Schema.makeFilter<Flag["variants"]>((variants) =>
   findRepeats(
     Arr.map(variants, ({ id }, index) => ({
@@ -50,33 +51,55 @@ const hasUniqueIds = Schema.makeFilter<Flag["variants"]>((variants) =>
 
 const maxLevels = 32;
 
-const PrimitiveSchema = Schema.NullOr(ScalarSchema);
+const isStorableText = Schema.is(Schema.String.check(isStorable));
 
-const isShallow = Schema.is(
-  Arr.reduce<number, Schema.Schema<Schema.Json>>(
-    Arr.range(1, maxLevels),
-    PrimitiveSchema,
-    (inner) =>
-      Schema.Union([
-        PrimitiveSchema,
-        Schema.Array(inner),
-        Schema.Record(Schema.String, inner),
-      ])
+const isList = (value: Schema.Json): value is Schema.JsonArray =>
+  Arr.isArray(value);
+
+const problemOfJson: (
+  value: Schema.Json,
+  levels: number
+) => Option.Option<string> = (value, levels) => {
+  if (Predicate.isString(value)) {
+    return isStorableText(value)
+      ? Option.none()
+      : Option.some(
+          "NUL characters and broken Unicode are not allowed in a value"
+        );
+  }
+
+  if (
+    value === null ||
+    Predicate.isNumber(value) ||
+    Predicate.isBoolean(value)
+  ) {
+    return Option.none();
+  }
+
+  if (levels === 0) {
+    return Option.some(
+      `the value has more than ${maxLevels} levels of objects and arrays`
+    );
+  }
+
+  const parts = isList(value) ? value : Arr.flatten(Record.toEntries(value));
+
+  return Option.firstSomeOf(
+    Arr.map(parts, (part) => problemOfJson(part, levels - 1))
+  );
+};
+
+/** The value of a variant. It has at most 32 levels of objects and arrays, and only texts that a `jsonb` column of Postgres can store. */
+export const StoredJsonSchema = Schema.Json.check(
+  Schema.makeFilter<Schema.Json>((value) =>
+    Option.getOrElse(problemOfJson(value, maxLevels), () => true)
   )
 );
 
-const hasShallowValues = Schema.makeFilter<Flag["variants"]>((variants) =>
-  Arr.flatMap(variants, ({ value }, index) =>
-    isShallow(value)
-      ? []
-      : [
-          {
-            issue: `the value has more than ${maxLevels} levels of objects and arrays`,
-            path: [index, "value"],
-          },
-        ]
-  )
-);
+const VariantSchema = Schema.Struct({
+  id: KeySchema,
+  value: StoredJsonSchema,
+});
 
 const variantsServed = (serve: Serve, path: readonly PropertyKey[]) =>
   serve.type === "variant"
@@ -86,10 +109,8 @@ const variantsServed = (serve: Serve, path: readonly PropertyKey[]) =>
         variant,
       }));
 
-export const VariantsSchema = Schema.NonEmptyArray(VariantSchema).check(
-  hasUniqueIds,
-  hasShallowValues
-);
+export const VariantsSchema =
+  Schema.NonEmptyArray(VariantSchema).check(hasUniqueIds);
 
 export const findVariantUses = (config: FlagConfig) => [
   { path: ["offVariant"], variant: config.offVariant },
@@ -143,7 +164,7 @@ export const FlagConfigSchema = modelSchema<FlagConfig>()(
     ),
     rules: Schema.Array(
       Schema.Struct({
-        id: Schema.NonEmptyString,
+        id: StoredTextSchema,
         conditions: Schema.Array(ConditionSchema),
         serve: ServeSchema,
       })
@@ -156,7 +177,7 @@ export const FlagSchema = modelSchema<Flag>()(
   Schema.Struct({
     ...FlagConfigSchema.fields,
     clientSide: Schema.Boolean,
-    salt: Schema.NonEmptyString,
+    salt: StoredTextSchema,
     variants: Schema.Array(VariantSchema).check(
       Schema.isMinLength(1),
       hasUniqueIds

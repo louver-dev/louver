@@ -29,7 +29,7 @@ export const valueScenarios = {
           id: "json",
           value: {
             second: [null, true, 0.1, 1e21, -7],
-            first: { text: 'ü 🚩 "quoted" \\ \u0000 \uD800', empty: {} },
+            first: { text: 'ü 🚩 "quoted" \\', empty: {} },
           },
         },
         { id: "null", value: null },

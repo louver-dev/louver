@@ -6,22 +6,25 @@ import * as Schema from "effect/Schema";
 const decodeContext = Schema.decodeUnknownEffect(EvaluationContextSchema);
 
 describe(EvaluationContextSchema, () => {
-  it.effect("accepts several kinds with free attribute names", () =>
-    Effect.gen(function* () {
-      const context = {
-        organization: { key: "ü 1" },
-        user: {
-          "Plan name": "pro",
-          age: 30,
-          groups: ["a", 1, true],
-          key: "u1",
-        },
-      };
+  it.effect(
+    "accepts several kinds with free attribute names and any text",
+    () =>
+      Effect.gen(function* () {
+        const context = {
+          device: { "a\0b": "a\0b", key: "a\0b" },
+          organization: { key: "ü 1" },
+          user: {
+            "Plan name": "pro",
+            age: 30,
+            groups: ["a", 1, true],
+            key: "u1",
+          },
+        };
 
-      const accepted = yield* decodeContext(context);
+        const accepted = yield* decodeContext(context);
 
-      assert.deepStrictEqual(accepted, context);
-    })
+        assert.deepStrictEqual(accepted, context);
+      })
   );
 
   it.effect.each<[string, unknown, string]>([
