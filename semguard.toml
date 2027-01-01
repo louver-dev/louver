@@ -22,7 +22,6 @@ packs = [
   "bash",
   "datalog",
   "sql",
-  "sql-postgres",
 ]
 dir = ".semguard/rules"
 inline_ignore = "reason"
@@ -96,12 +95,6 @@ deny = [
   "spock/no-empty-model",
   "spock/no-hole",
   "spock/no-trivially-true-invariant",
-  "sql-postgres/add-foreign-key-without-not-valid",
-  "sql-postgres/create-index-not-concurrently",
-  "sql-postgres/no-char-n",
-  "sql-postgres/no-column-type-change",
-  "sql-postgres/no-money-type",
-  "sql-postgres/no-rename-in-migration",
   "sql/comment-ai-vocabulary",
   "sql/comment-banner",
   "sql/comment-change-narration",
@@ -206,8 +199,6 @@ off = [
   "anti-slop/no-runtime-typeof",
   # `Effect.gen` in a layer is already three functions deep.
   "typescript/nested-closures",
-  # Drizzle writes the type as `timestamp with time zone`, which the rule does not know.
-  "sql-postgres/prefer-timestamptz",
   # Reads the statement breakpoints of Drizzle as comments.
   "sql/comment-restates-code",
 ]

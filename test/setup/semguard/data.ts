@@ -101,26 +101,17 @@ export const dataFixtures = {
       "packages/server/src/database/taken-apart.ts:4",
     ],
   },
-  "query-runs-on-both-databases": {
+  "no-limit-on-writes": {
     files: {
-      "packages/server/src/queries/run-by-method.ts":
-        "const first = db.select().from(flags).get();\nconst all = db.select().from(flags).all();\nconst raw = db.select().from(flags).values();\nconst done = db.delete(flags).run();\nconst bound = db.select().from(flags).values({ key });\n",
       "packages/server/src/queries/limited-write.ts":
-        "const { update } = db;\nconst renamed = update(flags).set(name).limit(1);\nconst gone = db.delete(flags).orderBy(flags.id);\n",
-      "packages/server/src/queries/kept-query.ts":
-        "const query = db.select().from(flags);\nconst first = query.get();\n",
-      "packages/server/src/queries/on-both.ts":
-        "const added = db.insert(flags).values({ key });\nconst newest = db.select().from(flags).orderBy(flags.id).limit(1);\nconst known = new Map().get(key);\nconst every = known.values();\n",
+        "const { update } = db;\nconst renamed = update(flags).set(name).limit(1);\nconst gone = db.delete(flags).orderBy(flags.id);\nconst kept = db.delete(flags);\nconst few = kept.limit(1);\n",
+      "packages/server/src/queries/chosen-rows.ts":
+        "const oldest = db.select().from(flags).orderBy(flags.id).limit(1);\nconst gone = db.delete(flags).where(inArray(flags.id, oldest));\n",
     },
     findings: [
-      "packages/server/src/queries/kept-query.ts:2",
       "packages/server/src/queries/limited-write.ts:2",
       "packages/server/src/queries/limited-write.ts:3",
-      "packages/server/src/queries/run-by-method.ts:1",
-      "packages/server/src/queries/run-by-method.ts:2",
-      "packages/server/src/queries/run-by-method.ts:3",
-      "packages/server/src/queries/run-by-method.ts:4",
-      "packages/server/src/queries/run-by-method.ts:5",
+      "packages/server/src/queries/limited-write.ts:5",
     ],
   },
   "rpc-groups-in-rpc": {

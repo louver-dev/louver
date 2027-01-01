@@ -1,0 +1,15 @@
+% An `update` or a `delete` has no `.limit()` and no `.orderBy()`.
+%
+% In Node, SQLite does not know them there, so the query fails with a syntax error. In Bun, a
+% `.limit()` works, so a test there does not find the mistake. Choose the ids with a `select`
+% first: `db.delete(flags).where(inArray(flags.id, oldest))`.
+% semguard-ignore: reason
+write(C) :-
+  ts:expr(C, _, call, Name, _, _), matchesRegex(Name, "^(update|delete)$").
+write(C) :- ts:expr(C, _, call, _, _, _), ts:operand(C, 0, M), ts:operand(M, 0, W), write(W).
+write(C) :- ts:names(C, B), ts:binding_init(B, W), write(W).
+found(Method, File, Line) :-
+  write(C), ts:expr(C, _, call, Method, File, Line),
+  matchesRegex(Method, "^(limit|orderBy)$"),
+  matchesRegex(File, "^packages/(db|server)/").
+found(Method, File, Line)
