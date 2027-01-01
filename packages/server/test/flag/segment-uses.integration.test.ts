@@ -12,7 +12,7 @@ import * as Struct from "effect/Struct";
 
 import { SegmentUses } from "#server/flag/segment-uses.ts";
 import { withoutRole } from "#test/flag/without-role.ts";
-import { onEachDatabase, onSqlite } from "#test/setup/databases.ts";
+import { onSqlite } from "#test/setup/databases.ts";
 import { readWhileWriting } from "#test/setup/read-while-writing.ts";
 import {
   Services,
@@ -65,7 +65,7 @@ const createUses = Effect.gen(function* () {
 
 const WithUses = SegmentUses.layer.pipe(Layer.provideMerge(Services));
 
-onEachDatabase(WithUses, (it) => {
+onSqlite(WithUses, (it) => {
   it.effect("finds the flags in each environment and counts them all", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;
@@ -155,9 +155,7 @@ onEachDatabase(WithUses, (it) => {
       );
     })
   );
-});
 
-onSqlite(WithUses, (it) => {
   it.effect("a refused deletion counts all uses and names the first ones", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;

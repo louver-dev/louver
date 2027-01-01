@@ -7,27 +7,9 @@ import type * as Effect from "effect/Effect";
 import type * as Migrator from "effect/sql/Migrator";
 import type * as SqlError from "effect/sql/SqlError";
 
-import type { auditEvents } from "#db/schema/sqlite/audit.ts";
-import type {
-  flagConfigs,
-  flagRevisions,
-  flags,
-} from "#db/schema/sqlite/flags.ts";
-import type {
-  environments,
-  members,
-  projects,
-  sdkKeys,
-} from "#db/schema/sqlite/projects.ts";
-import type {
-  segmentConfigs,
-  segmentRevisions,
-  segments,
-} from "#db/schema/sqlite/segments.ts";
-
 import type { LouverDatabase } from "./louver-database.ts";
 import type { Migrations } from "./migrate.ts";
-import type { SameRows } from "./same-rows.ts";
+import type { tables } from "./tables.ts";
 import type { UniqueViolation } from "./unique-violation.ts";
 
 export interface QueryResult extends QueryEffectHKTBase {
@@ -35,35 +17,12 @@ export interface QueryResult extends QueryEffectHKTBase {
   readonly context: never;
 }
 
-export interface Tables {
-  readonly auditEvents: typeof auditEvents;
-  readonly environments: typeof environments;
-  readonly flagConfigs: typeof flagConfigs;
-  readonly flagRevisions: typeof flagRevisions;
-  readonly flags: typeof flags;
-  readonly members: typeof members;
-  readonly projects: typeof projects;
-  readonly sdkKeys: typeof sdkKeys;
-  readonly segmentConfigs: typeof segmentConfigs;
-  readonly segmentRevisions: typeof segmentRevisions;
-  readonly segments: typeof segments;
-}
+export type Tables = typeof tables;
 
 export type Queries = Pick<
   SQLiteEffectDatabase<QueryResult, unknown>,
   "$count" | "delete" | "insert" | "select" | "update"
 >;
-
-export interface AddedTables<Sqlite, Postgres> {
-  readonly postgres: {
-    readonly migrations: Migrations;
-    readonly tables: Postgres & SameRows<Postgres, Sqlite>;
-  };
-  readonly sqlite: {
-    readonly migrations: Migrations;
-    readonly tables: Sqlite;
-  };
-}
 
 /** The errors that are left after a transaction. */
 export type TransactionError<E> = Exclude<
@@ -77,10 +36,11 @@ export class Database extends Context.Service<
   Queries & {
     readonly tables: Tables;
     /** Creates the tables of another package and runs its migrations. The names of the tables and the migrations must start with `louver_`. */
-    readonly addTables: <Sqlite, Postgres>(
-      added: AddedTables<Sqlite, Postgres>
-    ) => Effect.Effect<Sqlite, Migrator.MigrationError | SqlError.SqlError>;
-    /** Runs the body in a transaction, or in the outer transaction if there is one. A failed query is a defect. On Postgres, a `timeLimit` of more than one minute has no effect. */
+    readonly addTables: <Added>(added: {
+      readonly migrations: Migrations;
+      readonly tables: Added;
+    }) => Effect.Effect<Added, Migrator.MigrationError | SqlError.SqlError>;
+    /** Runs the body in a transaction, or in the outer transaction if there is one. A failed query is a defect. */
     readonly transaction: <A, E, R>(
       body: Effect.Effect<A, E, R>,
       options?: { readonly timeLimit?: Duration.Input }

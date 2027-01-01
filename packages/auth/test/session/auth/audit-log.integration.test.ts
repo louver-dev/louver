@@ -2,7 +2,7 @@ import { assert } from "@effect/vitest";
 import type { UserSchema } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
 import { events } from "@louver/server/audit";
-import { onEachDatabase } from "@louver/server/test-databases";
+import { onSqlite } from "@louver/server/test-databases";
 import { and, eq, inArray } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
@@ -56,7 +56,7 @@ const eventsOf = ({ id: userId, name: userName }: typeof UserSchema.Type) => {
   };
 };
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect("the audit log has each sign-in, and what the user needed", () =>
     Effect.gen(function* () {
       const { authenticator, user } = yield* joinWithAuthenticator;

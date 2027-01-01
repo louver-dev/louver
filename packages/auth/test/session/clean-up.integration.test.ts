@@ -1,6 +1,6 @@
 import { assert } from "@effect/vitest";
 import { Database } from "@louver/db/database";
-import { onEachDatabase } from "@louver/server/test-databases";
+import { onSqlite } from "@louver/server/test-databases";
 import { eq, inArray } from "drizzle-orm";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -28,7 +28,7 @@ const hoursAgo = (hours: number) =>
     now.pipe(DateTime.subtract({ hours }), DateTime.toDate)
   );
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect("a new connection removes expired tokens of all users", () =>
     Effect.gen(function* () {
       const db = yield* Database;

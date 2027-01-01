@@ -2,7 +2,7 @@ import { assert } from "@effect/vitest";
 import { AuthSecret } from "@louver/auth/auth-secret";
 import { Database } from "@louver/db/database";
 import { AppRpcs } from "@louver/rpc/app";
-import { onEachDatabase } from "@louver/server/test-databases";
+import { onSqlite } from "@louver/server/test-databases";
 import { isDefect, outcomeOf } from "@louver/server/test-shop";
 import { eq } from "drizzle-orm";
 import * as DateTime from "effect/DateTime";
@@ -27,7 +27,7 @@ const unauthorized = HttpStatus.fromLiteral("Unauthorized");
 const forbidden = HttpStatus.fromLiteral("Forbidden");
 const notFound = HttpStatus.fromLiteral("NotFound");
 
-onEachDatabase(InstallationWithOwner, (it) => {
+onSqlite(InstallationWithOwner, (it) => {
   it.effect("without a session, only the setup answers", () =>
     Effect.gen(function* () {
       const { rpc } = yield* openBrowser();

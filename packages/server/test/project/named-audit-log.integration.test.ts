@@ -10,7 +10,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
 import { NamedAuditLog } from "#server/project/named-audit-log.ts";
-import { onEachDatabase } from "#test/setup/databases.ts";
+import { onSqlite } from "#test/setup/databases.ts";
 import {
   Services,
   createTesters,
@@ -24,7 +24,7 @@ const WithNames = NamedAuditLog.layer.pipe(
   Layer.provideMerge(databaseAudit)
 );
 
-onEachDatabase(WithNames, (it) => {
+onSqlite(WithNames, (it) => {
   it.effect("each entry has the names of today, and none of what is gone", () =>
     Effect.gen(function* () {
       const environments = yield* Environments;

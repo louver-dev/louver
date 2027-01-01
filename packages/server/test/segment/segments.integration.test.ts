@@ -7,7 +7,7 @@ import { Segments } from "@louver/server/segments";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 
-import { onEachDatabase } from "#test/setup/databases.ts";
+import { onSqlite } from "#test/setup/databases.ts";
 import {
   Services,
   createShop,
@@ -21,7 +21,7 @@ import {
   withMembers,
 } from "#test/setup/shop.ts";
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect("creates, updates and deletes one segment of a project", () =>
     Effect.gen(function* () {
       const segments = yield* Segments;

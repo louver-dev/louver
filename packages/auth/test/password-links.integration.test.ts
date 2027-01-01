@@ -1,6 +1,6 @@
 import { assert, expect } from "@effect/vitest";
 import { Database } from "@louver/db/database";
-import { onEachDatabase } from "@louver/server/test-databases";
+import { onSqlite } from "@louver/server/test-databases";
 import { outcomeOf } from "@louver/server/test-shop";
 import { recordSteps, step } from "@louver/server/test-trace";
 import { eq } from "drizzle-orm";
@@ -24,7 +24,7 @@ const Services = PasswordLinks.layer.pipe(
   Layer.provideMerge(Layer.merge(SlowInstallation, AuthTables.layer))
 );
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect(
     "the database keeps no usable token, and none of removed users",
     () =>

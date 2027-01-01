@@ -3,7 +3,6 @@ import { SegmentSchema } from "@louver/contracts/ruleset/segment";
 import type { SegmentIdSchema } from "@louver/contracts/segment/id";
 import type { Description } from "@louver/contracts/text";
 import {
-  foreignKey,
   index,
   integer,
   primaryKey,
@@ -13,7 +12,8 @@ import {
 } from "drizzle-orm/sqlite-core";
 
 import { createdAt, id, json, key, name } from "./columns.ts";
-import { environments, projectId } from "./projects.ts";
+import { currentRevision } from "./current-revision.ts";
+import { environmentId, projectId } from "./projects.ts";
 
 export const segments = snakeCase.table(
   "louver_segments",
@@ -36,10 +36,7 @@ export const segmentRevisions = snakeCase.table(
       .$type<typeof SegmentIdSchema.Type>()
       .notNull()
       .references(() => segments.id, { onDelete: "cascade" }),
-    environmentId: text()
-      .$type<EnvironmentId>()
-      .notNull()
-      .references(() => environments.id, { onDelete: "cascade" }),
+    environmentId: environmentId(),
     revision: integer().notNull(),
     config: json(SegmentSchema),
     actorId: text(),
@@ -60,17 +57,14 @@ export const segmentConfigs = snakeCase.table(
     environmentId: text().$type<EnvironmentId>().notNull(),
     revision: integer().notNull(),
   },
-  (table) => [
-    primaryKey({ columns: [table.segmentId, table.environmentId] }),
-    foreignKey({
-      name: "louver_segment_configs_revision_fk",
-      columns: [table.segmentId, table.environmentId, table.revision],
-      foreignColumns: [
+  (table) =>
+    currentRevision(
+      "louver_segment_configs",
+      [table.segmentId, table.environmentId, table.revision],
+      [
         segmentRevisions.segmentId,
         segmentRevisions.environmentId,
         segmentRevisions.revision,
-      ],
-    }).onDelete("cascade"),
-    index("louver_segment_configs_environment_idx").on(table.environmentId),
-  ]
+      ]
+    )
 );

@@ -12,7 +12,7 @@ import * as Struct from "effect/Struct";
 
 import { FlagLookup } from "#server/flag/lookup.ts";
 import { withoutRole } from "#test/flag/without-role.ts";
-import { onEachDatabase, onSqlite } from "#test/setup/databases.ts";
+import { onSqlite } from "#test/setup/databases.ts";
 import {
   Services,
   checkout,
@@ -36,7 +36,7 @@ const foundFlag = Effect.fnUntraced(function* (
 
 const WithFlag = FlagLookup.layer.pipe(Layer.provideMerge(Services));
 
-onEachDatabase(WithFlag, (it) => {
+onSqlite(WithFlag, (it) => {
   it.effect("finds and counts a flag until somebody deletes it", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;
@@ -80,9 +80,7 @@ onEachDatabase(WithFlag, (it) => {
       assert.deepStrictEqual([last._tag, left.total], ["NoFlag", 1]);
     })
   );
-});
 
-onSqlite(WithFlag, (it) => {
   it.effect("only a new name of somebody in the flag is a new state", () =>
     Effect.gen(function* () {
       const shop = yield* createShop;

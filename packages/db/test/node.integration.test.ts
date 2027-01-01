@@ -15,16 +15,12 @@ import * as Str from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
 
 import { migrateSqlite } from "#db/migrate.ts";
-import { migrations } from "#db/migrations/sqlite.gen.ts";
 import {
   checksNoFileWithoutWal,
   hearsOtherConnections,
 } from "#test/scenarios/other-connections.ts";
 import { startsTogetherAndAgain } from "#test/scenarios/starts.ts";
-import {
-  keepsRowsOfFirstRelease,
-  sqliteRows,
-} from "#test/scenarios/upgrade.ts";
+import { keepsRowsOfFirstRelease } from "#test/scenarios/upgrade.ts";
 import { newFile } from "#test/setup/sqlite-file.ts";
 import { first, sqliteMigrations } from "#test/setup/sqlite-migrations.ts";
 
@@ -52,6 +48,20 @@ withLayer(EmbeddedDatabase, { excludeTestServices: true })("Node", (it) => {
   it.effect.each(Record.toEntries(sqliteMigrations))("%s", ([, scenario]) =>
     Effect.provide(scenario, SqliteClient.layer({ filename: ":memory:" }), {
       local: true,
+    })
+  );
+
+  it.effect("creates only tables that start with the name of Louver", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+
+      const prefixes = yield* sql`
+          SELECT DISTINCT substr(name, 1, 7)
+          FROM sqlite_schema
+          WHERE type = 'table'
+        `.values;
+
+      assert.deepStrictEqual(prefixes, [["louver_"]]);
     })
   );
 
@@ -128,12 +138,7 @@ withLayer(EmbeddedDatabase, { excludeTestServices: true })("Node", (it) => {
     Effect.gen(function* () {
       const filename = yield* newFile;
 
-      yield* keepsRowsOfFirstRelease({
-        migrate: migrateSqlite,
-        rows: sqliteRows,
-        start: layerFromFile(filename),
-        migrations,
-      }).pipe(
+      yield* keepsRowsOfFirstRelease(layerFromFile(filename)).pipe(
         Effect.provide(SqliteClient.layer({ filename }), { local: true })
       );
     })

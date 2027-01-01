@@ -4,7 +4,8 @@ import { EntityKeySchema } from "@louver/contracts/key";
 import { NameSchema } from "@louver/contracts/text";
 import { EmailSchema } from "@louver/contracts/user/user";
 import type { UserSchema } from "@louver/contracts/user/user";
-import { onEachDatabase } from "@louver/server/test-databases";
+import { Overtaking, overtake } from "@louver/db/test-overtake";
+import { onSqlite } from "@louver/server/test-databases";
 import { outcomeOf } from "@louver/server/test-shop";
 import { recordSteps, step } from "@louver/server/test-trace";
 import * as Arr from "effect/Array";
@@ -22,13 +23,10 @@ import {
   openBrowser,
   password,
 } from "#test/setup/installation.ts";
-import { SlowInstallation, SlowSetup } from "#test/setup/node.ts";
+import { InstallationWithOwner, SlowSetup } from "#test/setup/node.ts";
 import { memberIdsIn } from "#test/setup/team.ts";
 
 const shop = { key: EntityKeySchema.make("shop") };
-
-const ok = HttpStatus.fromLiteral("Ok");
-const unauthorized = HttpStatus.fromLiteral("Unauthorized");
 
 const names = ["ann", "bob", "cleo"] as const;
 
@@ -45,41 +43,25 @@ const roleOf = (user: Pick<typeof UserSchema.Type, "owner"> | undefined) => {
   return user.owner ? "Owner" : "Member";
 };
 
-onEachDatabase(SlowInstallation, (it) => {
-  it.effect("somebody who loses the owner role cannot take it back", () =>
-    Effect.gen(function* () {
-      const { rpc: askOwner } = yield* Owner;
-      const { rpc, user } = yield* join("owner");
-      const { id: userId } = user;
-
-      yield* Effect.all(
-        [
-          outcomeOf(askOwner("users.setOwner", { owner: false, userId })),
-          outcomeOf(rpc("users.setOwner", { owner: true, userId })).pipe(
-            Effect.delay("20 millis")
-          ),
-        ],
-        { concurrency: "unbounded" }
-      );
-
-      assert.isFalse((yield* rpc("users.current", undefined)).owner);
-    })
-  );
-
+onSqlite(InstallationWithOwner.pipe(Layer.provideMerge(Overtaking)), (it) => {
   it.effect("a user whom an owner removes during the sign-in stays out", () =>
     Effect.gen(function* () {
       const { rpc: askOwner } = yield* Owner;
       const { user } = yield* join();
       const { rpc, signIn } = yield* openBrowser();
 
-      const [status] = yield* Effect.all(
-        [signIn(user.email), askOwner("users.remove", { userId: user.id })],
-        { concurrency: "unbounded" }
-      );
+      const outcomes = yield* overtake({
+        before: 'insert into "louver_sessions"',
+        first: signIn(user.email),
+        second: outcomeOf(askOwner("users.remove", { userId: user.id })),
+      });
 
       const answer = yield* outcomeOf(rpc("users.current", undefined));
 
-      assert.include([ok, unauthorized], status);
+      assert.deepStrictEqual(outcomes, [
+        HttpStatus.fromLiteral("Unauthorized"),
+        "Success",
+      ]);
 
       assert.strictEqual(answer, "Unauthorized");
     })
@@ -88,42 +70,61 @@ onEachDatabase(SlowInstallation, (it) => {
   it.effect("a removed user stays out of every project", () =>
     Effect.gen(function* () {
       const { rpc } = yield* Owner;
-      const { id: userId } = (yield* invite()).user;
 
       const { id: projectId } = yield* rpc("projects.create", {
         ...shop,
         name: (yield* newUser).name,
       });
 
-      const addToProject = outcomeOf(
-        rpc("members.set", { role: "viewer", projectId, userId })
-      );
+      for (const call of ["members.add", "members.set"] as const) {
+        const { id: userId } = (yield* invite()).user;
 
-      const [, removed] = yield* Effect.all(
-        [
-          addToProject,
-          outcomeOf(rpc("users.remove", { userId })).pipe(
-            Effect.delay("10 millis")
-          ),
-        ],
-        { concurrency: "unbounded" }
-      );
+        const addToProject = outcomeOf(
+          rpc(call, { role: "viewer", projectId, userId })
+        );
 
-      const membersLeft = yield* memberIdsIn(projectId);
-      const addedAfterRemoval = yield* addToProject;
+        const outcomes = yield* overtake({
+          before: "transaction",
+          first: addToProject,
+          second: outcomeOf(rpc("users.remove", { userId })),
+        });
 
-      assert.strictEqual(removed, "Success");
+        const membersLeft = yield* memberIdsIn(projectId);
+        const addedAfterRemoval = yield* addToProject;
 
-      assert.deepStrictEqual(membersLeft, []);
+        assert.deepStrictEqual(outcomes, ["UserNotFound", "Success"]);
 
-      assert.strictEqual(addedAfterRemoval, "UserNotFound");
+        assert.deepStrictEqual(membersLeft, []);
+
+        assert.strictEqual(addedAfterRemoval, "UserNotFound");
+      }
+    })
+  );
+
+  it.effect("an owner who loses the role meanwhile saves nothing", () =>
+    Effect.gen(function* () {
+      const { rpc: askOwner } = yield* Owner;
+      const { rpc, user } = yield* join("owner");
+      const { id: userId } = user;
+
+      const outcomes = yield* overtake({
+        before: "transaction",
+        first: outcomeOf(rpc("users.setOwner", { owner: true, userId })),
+        second: outcomeOf(askOwner("users.setOwner", { owner: false, userId })),
+      });
+
+      const { owner } = yield* rpc("users.current", undefined);
+
+      assert.deepStrictEqual(outcomes, ["Forbidden", "Success"]);
+
+      assert.isFalse(owner);
     })
   );
 });
 
 const SlowWithList = UserList.layer.pipe(Layer.provideMerge(SlowSetup));
 
-onEachDatabase(SlowWithList, (it) => {
+onSqlite(SlowWithList, (it) => {
   it.effect("changes of owners at the same time follow the model", () =>
     Effect.gen(function* () {
       const users = yield* Users;

@@ -21,7 +21,8 @@ import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
-import { onEachDatabase, onPostgres, onSqlite } from "#test/setup/databases.ts";
+import { readChangingTesters } from "#test/setup/changing-shop.ts";
+import { onSqlite } from "#test/setup/databases.ts";
 import {
   Services,
   checkout,
@@ -153,15 +154,7 @@ onSqlite(Services, (it) => {
   it.effect.prop(keepsConfig, anyConfig, saveAndEvaluate, {
     arbitrary: { runs: 100 },
   });
-});
 
-onPostgres(Services, (it) => {
-  it.effect.prop(keepsConfig, anyConfig, saveAndEvaluate, {
-    arbitrary: { runs: 5 },
-  });
-});
-
-onEachDatabase(Services, (it) => {
   it.effect("names the variant that a user gets, and why", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;
@@ -220,9 +213,19 @@ onEachDatabase(Services, (it) => {
       ]);
     })
   );
-});
 
-onSqlite(Services, (it) => {
+  it.effect("the flag and its segments are always from the same state", () =>
+    readChangingTesters((flags, ref) =>
+      flags.evaluate({ ...ref, context: { user: { key: "ada" } } }).pipe(
+        Effect.tap(({ variant }) =>
+          Effect.sync(() => {
+            assert.strictEqual(variant, "beta");
+          })
+        )
+      )
+    )
+  );
+
   it.effect("a new flag with the same key never answers for the old one", () =>
     Effect.gen(function* () {
       const db = yield* Database;

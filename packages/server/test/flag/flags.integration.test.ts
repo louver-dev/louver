@@ -9,7 +9,7 @@ import { Flags } from "@louver/server/flags";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 
-import { onEachDatabase } from "#test/setup/databases.ts";
+import { onSqlite } from "#test/setup/databases.ts";
 import {
   Services,
   checkout,
@@ -24,7 +24,7 @@ import {
 
 const [on, , off] = checkout.variants;
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect("creates, updates and deletes one flag of a project", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;

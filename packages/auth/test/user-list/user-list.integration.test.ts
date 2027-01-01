@@ -2,7 +2,7 @@ import { assert } from "@effect/vitest";
 import { SameSchema } from "@louver/contracts/list/answer";
 import { UserIdSchema } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
-import { onEachDatabase } from "@louver/server/test-databases";
+import { onSqlite } from "@louver/server/test-databases";
 import { named, newId, outcomeOf } from "@louver/server/test-shop";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
@@ -38,7 +38,7 @@ const createProject = Effect.gen(function* () {
   return yield* rpc("projects.create", named(key));
 });
 
-onEachDatabase(InstallationWithOwner, (it) => {
+onSqlite(InstallationWithOwner, (it) => {
   it.effect("a user on the page has only their own roles", () =>
     Effect.gen(function* () {
       const { rpc } = yield* Owner;
@@ -152,7 +152,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
   );
 });
 
-onEachDatabase(InstallationWithOwner, (it) => {
+onSqlite(InstallationWithOwner, (it) => {
   it.effect("names the only owner who can sign in, whatever it finds", () =>
     Effect.gen(function* () {
       const { user: owner } = yield* Owner;

@@ -7,7 +7,7 @@ import * as Layer from "effect/Layer";
 import * as Struct from "effect/Struct";
 
 import { SegmentLists } from "#server/segment/lists.ts";
-import { onEachDatabase } from "#test/setup/databases.ts";
+import { onSqlite } from "#test/setup/databases.ts";
 import {
   Services,
   createTesters,
@@ -17,7 +17,7 @@ import {
   withMembers,
 } from "#test/setup/shop.ts";
 
-onEachDatabase(SegmentLists.layer.pipe(Layer.provideMerge(Services)), (it) => {
+onSqlite(SegmentLists.layer.pipe(Layer.provideMerge(Services)), (it) => {
   it.effect("finds the segments of rules by their keys", () =>
     Effect.gen(function* () {
       const segments = yield* Segments;

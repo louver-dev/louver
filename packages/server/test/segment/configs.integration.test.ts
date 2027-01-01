@@ -6,7 +6,7 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Str from "effect/String";
 
-import { onEachDatabase } from "#test/setup/databases.ts";
+import { onSqlite } from "#test/setup/databases.ts";
 import {
   Services,
   createTesters,
@@ -19,7 +19,7 @@ const empty = {
   revision: 0,
 };
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect("each environment has its own members", () =>
     Effect.gen(function* () {
       const segments = yield* Segments;

@@ -1,7 +1,5 @@
-import { assert, expect } from "@effect/vitest";
+import { assert } from "@effect/vitest";
 import { Database } from "@louver/db/database";
-import { PostgresDatabase } from "@louver/db/test-postgres";
-import { Flags } from "@louver/server/flags";
 import { Rulesets } from "@louver/server/rulesets";
 import { eq, sql } from "drizzle-orm";
 import * as Effect from "effect/Effect";
@@ -10,16 +8,14 @@ import * as Layer from "effect/Layer";
 import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
-import { createTrace } from "vitest-spock";
 
-import { onPostgres, onSqlite } from "#test/setup/databases.ts";
+import { onSqlite } from "#test/setup/databases.ts";
 import { loseSignals } from "#test/setup/lost-signals.ts";
 import {
   Services,
   checkout,
   createShop,
   serveFirst,
-  serving,
 } from "#test/setup/shop.ts";
 import { versionsOf } from "#test/setup/versions.ts";
 
@@ -35,80 +31,6 @@ const startReader = Effect.gen(function* () {
   const versions = yield* versionsOf(inProduction.environmentId);
 
   return { first: yield* Queue.take(versions), inProduction, versions };
-});
-
-onPostgres(Services, (it) => {
-  it.effect("a change without a connection follows the model", () =>
-    Effect.gen(function* () {
-      const flags = yield* Flags;
-      const db = yield* Database;
-      const { first, inProduction, versions } = yield* startReader;
-
-      const save = (expectedRevision: number) =>
-        flags.saveConfig({
-          ...inProduction,
-          config: serving("beta"),
-          expectedRevision,
-        });
-
-      const read = Queue.take(versions).pipe(
-        Effect.timeout("10 seconds"),
-        Effect.map((version) => version - first)
-      );
-
-      const disconnect = db
-        .select({ pid: sql`pg_terminate_backend(pid)` })
-        .from(sql`pg_stat_activity`)
-        .where(sql`datname = current_database() AND query LIKE 'LISTEN%'`)
-        .pipe(Effect.repeat({ until: ({ length }) => length > 0 }));
-
-      yield* save(0);
-
-      const second = yield* read;
-
-      yield* disconnect;
-
-      yield* save(1);
-
-      const third = yield* read;
-
-      const trace = createTrace({ served: 0, version: 0 })
-        .step("commit", { version: 1 })
-        .step("read", { served: second })
-        .step("disconnect", {})
-        .step("commit", { version: 2 })
-        .step("read", { served: third });
-
-      yield* Effect.promise(() =>
-        expect(trace).toConformTo("spec/change-signal.spock", {
-          maxStutters: 0,
-          model: "signal",
-          requireActions: ["commit", "disconnect", "read"],
-          requireFields: ["served", "version"],
-        })
-      );
-    })
-  );
-
-  it.effect("a reader outlives a failing database", () =>
-    Effect.gen(function* () {
-      const { execute } = yield* PostgresDatabase;
-      const { inProduction } = yield* createShop;
-
-      yield* execute("ALTER TABLE louver_environments RENAME TO away");
-
-      const versions = yield* versionsOf(inProduction.environmentId);
-
-      yield* execute("ALTER TABLE away RENAME TO louver_environments");
-
-      const firstVersion = yield* Effect.timeout(
-        Queue.take(versions),
-        "10 seconds"
-      );
-
-      assert.strictEqual(firstVersion, 2);
-    })
-  );
 });
 
 onSqlite(Services, (it) => {

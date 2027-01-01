@@ -10,7 +10,7 @@ import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Layer from "effect/Layer";
 
-import { onEachDatabase } from "#test/setup/databases.ts";
+import { onSqlite } from "#test/setup/databases.ts";
 import {
   Services,
   checkout,
@@ -24,7 +24,12 @@ import {
   testers,
   withMembers,
 } from "#test/setup/shop.ts";
-import { holdTransactionsOpen, recordSteps, step } from "#test/setup/trace.ts";
+import {
+  holdTransactionsOpen,
+  recordSteps,
+  shortTurns,
+  step,
+} from "#test/setup/trace.ts";
 
 const [on, beta, off] = checkout.variants;
 
@@ -42,7 +47,7 @@ const versionsOf = Effect.fnUntraced(function* (
   return Arr.map(lists.flat(), ({ version }) => version);
 });
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect("a write raises the version of what it changes, by one", () =>
     Effect.gen(function* () {
       const environments = yield* Environments;
@@ -151,7 +156,12 @@ onEachDatabase(Services, (it) => {
   );
 });
 
-onEachDatabase(Services.pipe(Layer.provide(holdTransactionsOpen)), (it) => {
+const SlowServices = Services.pipe(
+  Layer.provide(holdTransactionsOpen),
+  Layer.provideMerge(shortTurns)
+);
+
+onSqlite(SlowServices, (it) => {
   it.effect("concurrent writes on one flag follow the model", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;

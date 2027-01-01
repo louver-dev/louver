@@ -6,7 +6,7 @@ import { noLimits } from "@louver/contracts/user/access-limits";
 import { UserIdSchema } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
 import { Access } from "@louver/server/access";
-import { onEachDatabase } from "@louver/server/test-databases";
+import { onSqlite } from "@louver/server/test-databases";
 import { newId, outcomeOf } from "@louver/server/test-shop";
 import { not } from "drizzle-orm";
 import * as Arr from "effect/Array";
@@ -42,7 +42,7 @@ const pageFor = Effect.fnUntraced(function* (
     : Effect.die("Nobody named a page that is still the same");
 });
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect("whoever can open a project sees who else can", () =>
     Effect.gen(function* () {
       const { browsers, projectId } = yield* createTeam;

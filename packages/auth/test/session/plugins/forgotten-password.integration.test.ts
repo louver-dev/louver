@@ -1,6 +1,6 @@
 import { assert } from "@effect/vitest";
 import { Database } from "@louver/db/database";
-import { onEachDatabase } from "@louver/server/test-databases";
+import { onSqlite } from "@louver/server/test-databases";
 import { eq } from "drizzle-orm";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
@@ -55,7 +55,7 @@ const passFiveMinutes = Effect.gen(function* () {
 
 const Services = Layer.provideMerge(AuthTables.layer, Inbox.layer);
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect("a user who forgot the password sets a new one", () =>
     Effect.gen(function* () {
       const { nextMail } = yield* Inbox;

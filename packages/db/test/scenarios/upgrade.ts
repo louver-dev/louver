@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 
 import { AuditEventSchema } from "@louver/contracts/audit/event";
 import * as Arr from "effect/Array";
-import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import type * as Layer from "effect/Layer";
 import * as Record from "effect/Record";
@@ -11,27 +10,14 @@ import * as SqlClient from "effect/sql/SqlClient";
 
 import { Database } from "#db/database.ts";
 import type { LouverDatabase } from "#db/louver-database.ts";
-import type { Migrations } from "#db/migrate.ts";
+import { migrateSqlite } from "#db/migrate.ts";
+import { migrations } from "#db/migrations/sqlite.gen.ts";
 
 import { rowsOfFirstRelease } from "./first-release.ts";
 
-const createdAt = DateTime.makeUnsafe("2026-12-24T12:00:00Z");
-
-/** The rows of the first release as SQLite stores them. */
-export const sqliteRows = rowsOfFirstRelease({
-  createdAt: DateTime.toEpochMillis(createdAt),
-  yes: 1,
-});
-
-/** The rows of the first release as Postgres stores them. */
-export const postgresRows = rowsOfFirstRelease({
-  createdAt: DateTime.toDateUtc(createdAt),
-  yes: true,
-});
-
 const isInFirstRelease = (_: string, name: string) => name < "20261224";
 
-const { louver_audit_events: _oldEvents, ...keptTables } = sqliteRows;
+const { louver_audit_events: _oldEvents, ...keptTables } = rowsOfFirstRelease;
 
 const readRows = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
@@ -85,31 +71,17 @@ const readWithLouver = Effect.gen(function* () {
 });
 
 /** Fills a database of the first release, starts the present Louver on it, and compares the rows. */
-export const keepsRowsOfFirstRelease = Effect.fnUntraced(function* <
-  E,
-  R,
-  E2,
-  R2,
->({
-  migrate,
-  migrations,
-  rows,
-  start,
-}: {
-  readonly migrate: (
-    sql: SqlClient.SqlClient,
-    migrations: Migrations
-  ) => Effect.Effect<unknown, E, R>;
-  readonly migrations: Migrations;
-  readonly rows: typeof postgresRows;
-  readonly start: Layer.Layer<LouverDatabase, E2, R2>;
-}) {
+export const keepsRowsOfFirstRelease = Effect.fnUntraced(function* <E, R>(
+  start: Layer.Layer<LouverDatabase, E, R>
+) {
   const sql = yield* SqlClient.SqlClient;
 
-  yield* migrate(sql, Record.filter(migrations, isInFirstRelease));
+  yield* migrateSqlite(sql, Record.filter(migrations, isInFirstRelease));
 
   yield* Effect.forEach(
-    Record.toEntries<string, Record.ReadonlyRecord<string, unknown>>(rows),
+    Record.toEntries<string, Record.ReadonlyRecord<string, unknown>>(
+      rowsOfFirstRelease
+    ),
     ([table, row]) => sql`INSERT INTO ${sql(table)} ${sql.insert(row)}`,
     { concurrency: 1, discard: true }
   );

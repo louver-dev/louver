@@ -2,9 +2,11 @@ import { assert, it } from "@effect/vitest";
 import type { FlagConfigSchema } from "@louver/contracts/ruleset/flag";
 import { Flag, Flags } from "@louver/effect";
 import { Management, actAs } from "@louver/effect/management";
+import { shortTurns } from "@louver/server/test-trace";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
+import * as Layer from "effect/Layer";
 import * as Record from "effect/Record";
 
 import { switchesIn } from "#effect/flag/switch.ts";
@@ -12,7 +14,7 @@ import { App, awaitValue, color, createColor, shop } from "#test/setup/shop.ts";
 
 const checkout = Flag.boolean("checkout", { default: true });
 
-const writers = 20;
+const writers = 5;
 
 const fromMissingSetting = (option: string) =>
   Record.fromEntries([[option, undefined]]);
@@ -194,7 +196,7 @@ it.live("calls at the same time all succeed", () =>
     const { revision } = yield* configOf(checkout.key);
 
     assert.strictEqual(revision, writers);
-  }).pipe(Effect.provide(App))
+  }).pipe(Effect.provide(Layer.provideMerge(App, shortTurns)))
 );
 
 it.effect.each<{

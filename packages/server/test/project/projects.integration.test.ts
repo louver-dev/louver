@@ -9,7 +9,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 
-import { onEachDatabase } from "#test/setup/databases.ts";
+import { onSqlite } from "#test/setup/databases.ts";
 import {
   Services,
   createProject,
@@ -19,7 +19,7 @@ import {
   outcomeOf,
 } from "#test/setup/shop.ts";
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect("creates, renames and deletes a project", () =>
     Effect.gen(function* () {
       const projects = yield* Projects;
@@ -120,7 +120,7 @@ const failsForEnvironments = Layer.succeed(Audit, {
     _tag === "environment.created" ? Effect.die("no space left") : Effect.void,
 });
 
-onEachDatabase(Services.pipe(Layer.provide(failsForEnvironments)), (it) => {
+onSqlite(Services.pipe(Layer.provide(failsForEnvironments)), (it) => {
   it.effect("creates no project without its environments", () =>
     Effect.gen(function* () {
       const projects = yield* Projects;

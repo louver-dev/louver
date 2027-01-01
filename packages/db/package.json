@@ -16,17 +16,13 @@
     "./durable-object": "./src/durable-object.ts",
     "./louver-database": "./src/louver-database.ts",
     "./node": "./src/node.ts",
-    "./postgres": "./src/postgres.ts",
-    "./postgres-columns": "./src/schema/postgres/columns.ts",
     "./sqlite-columns": "./src/schema/sqlite/columns.ts",
     "./test-durable-object": "./test/setup/in-durable-object.ts",
-    "./test-postgres": "./test/setup/postgres-database.ts",
+    "./test-overtake": "./test/setup/overtake.ts",
     "./test-sqlite": "./test/setup/sqlite-file.ts",
-    "./test-tables": "./test/setup/tables.ts",
     "./test-workerd": "./test/setup/workerd.ts"
   },
   "dependencies": {
-    "@effect/sql-pg": "4.2.3",
     "@effect/sql-sqlite-bun": "4.2.3",
     "@effect/sql-sqlite-do": "catalog:",
     "@effect/sql-sqlite-node": "4.2.3",
@@ -38,7 +34,6 @@
   "devDependencies": {
     "@effect/platform-node": "catalog:",
     "@effect/vitest": "catalog:",
-    "@testcontainers/postgresql": "12.2.4",
     "drizzle-kit": "1.0.0-rc.6",
     "miniflare": "catalog:",
     "vite-plus": "catalog:"

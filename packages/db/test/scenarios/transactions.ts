@@ -7,6 +7,7 @@ import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Num from "effect/Number";
 import * as Ref from "effect/Ref";
+import * as SqlClient from "effect/sql/SqlClient";
 
 import { Database } from "#db/database.ts";
 
@@ -88,6 +89,24 @@ export const transactionScenarios = {
     const versionAfterInterruption = yield* readVersion(flag);
 
     assert.equal(versionAfterInterruption, 1);
+  }),
+
+  "joins a transaction of the host": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    const db = yield* Database;
+    const flag = yield* createFlag;
+
+    yield* db
+      .transaction(bumpVersion(flag, 2))
+      .pipe(
+        Effect.andThen(Effect.fail("failed")),
+        sql.withTransaction,
+        Effect.ignore
+      );
+
+    const versionAfterRollback = yield* readVersion(flag);
+
+    assert.equal(versionAfterRollback, 1);
   }),
 
   "all queries of a snapshot see the same state": Effect.gen(function* () {

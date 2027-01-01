@@ -4,10 +4,10 @@ import { Flags } from "@louver/server/flags";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 
-import { onEachDatabase } from "#test/setup/databases.ts";
+import { onSqlite } from "#test/setup/databases.ts";
 import { Services, createShop, editFlag, serving } from "#test/setup/shop.ts";
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect("a text that a database cannot store is refused", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;

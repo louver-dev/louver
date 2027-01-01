@@ -24,7 +24,9 @@ const encodeFailures = Schema.encodeEffect(
 const tests: Readonly<Record<string, Effect.Effect<void, unknown>>> = {
   ...Record.map(
     scenarios,
-    Effect.provide(layer.pipe(Layer.provide(SqliteClient.layer({ filename }))))
+    Effect.provide(
+      layer.pipe(Layer.provideMerge(SqliteClient.layer({ filename })))
+    )
   ),
   "starts together and again on its data": startsTogetherAndAgain(
     layerFromFile(filename)

@@ -9,9 +9,10 @@ import { Rulesets } from "@louver/server/rulesets";
 import { Segments } from "@louver/server/segments";
 import { eq } from "drizzle-orm";
 import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 
-import { onEachDatabase, onPostgres } from "#test/setup/databases.ts";
+import { onSqlite } from "#test/setup/databases.ts";
 import {
   createSavedTesters,
   readWhileWriting,
@@ -29,6 +30,7 @@ import {
   serving,
   withMembers,
 } from "#test/setup/shop.ts";
+import { shortTurns } from "#test/setup/trace.ts";
 import { firstOf } from "#test/setup/watched-lists.ts";
 
 const { clientSide, variants } = checkout;
@@ -45,7 +47,7 @@ const currentRules = Effect.fnUntraced(function* (
   return yield* firstOf(changes(environmentId));
 });
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect(
     "holds every flag of the project as its environment serves it",
     () =>
@@ -173,7 +175,7 @@ onEachDatabase(Services, (it) => {
   );
 });
 
-onPostgres(Services, (it) => {
+onSqlite(Services.pipe(Layer.provideMerge(shortTurns)), (it) => {
   it.effect("the version always belongs to the rules next to it", () =>
     Effect.gen(function* () {
       const db = yield* Database;

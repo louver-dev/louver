@@ -1,19 +1,20 @@
 import { assert, expect } from "@effect/vitest";
-import { onPostgres } from "@louver/server/test-databases";
+import { Overtaking, overtake } from "@louver/db/test-overtake";
+import { onSqlite } from "@louver/server/test-databases";
 import { recordSteps, step } from "@louver/server/test-trace";
 import * as Effect from "effect/Effect";
 import * as HttpStatus from "effect/http/HttpStatus";
+import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 
 import { Services } from "#test/setup/connected-user.ts";
 import {
   Owner,
-  invite,
+  join,
   openBrowser,
   password,
 } from "#test/setup/installation.ts";
 import { outcomeOfStatus } from "#test/setup/outcome.ts";
-import { overlap } from "#test/setup/overlap.ts";
 import {
   codeEvents,
   isSignedIn,
@@ -22,71 +23,65 @@ import {
   turnOn,
 } from "#test/setup/two-factor.ts";
 
+const ok = HttpStatus.fromLiteral("Ok");
+const unauthorized = HttpStatus.fromLiteral("Unauthorized");
 const changed = Redacted.make("a good password of the member");
 const reset = Redacted.make("a good password from a link");
 
-onPostgres(Services, (it) => {
-  for (const { during, first, latest, second, write } of [
+const insertsSession = 'insert into "louver_sessions"';
+
+onSqlite(Services.pipe(Layer.provideMerge(Overtaking)), (it) => {
+  for (const { before, first, latest, outcomes, second, when } of [
     {
-      during: "a sign-in that stores its session",
+      before: insertsSession,
       first: "signIn",
       latest: reset,
+      outcomes: ["Unauthorized", "Success"],
       second: "reset",
-      write: "BEFORE INSERT ON louver_sessions",
+      when: "during a sign-in",
     },
     {
-      during: "a reset that saves the password",
-      first: "reset",
+      before: "transaction",
+      first: "change",
       latest: reset,
-      second: "signIn",
-      write: "AFTER UPDATE ON louver_accounts",
+      outcomes: ["BadRequest", "Success"],
+      second: "reset",
+      when: "during a change of the password",
     },
     {
-      during: "a change that saves the password",
+      before: "transaction",
       first: "change",
       latest: changed,
-      second: "signIn",
-      write: "AFTER UPDATE ON louver_accounts",
-    },
-    {
-      during: "a reset, with a change that waits for it",
-      first: "reset",
-      latest: reset,
-      second: "change",
-      write: "AFTER UPDATE ON louver_accounts",
-    },
-    {
-      during: "a change, with another change that waits for it",
-      first: "change",
-      latest: changed,
+      outcomes: ["BadRequest", "Success"],
       second: "changeAgain",
-      write: "AFTER UPDATE ON louver_accounts",
+      when: "during a change of the password, with another change",
     },
     {
-      during: "a browser that turns two-factor authentication on",
+      before: insertsSession,
       first: "turnOn",
       latest: reset,
+      outcomes: ["Unauthorized", "Success"],
       second: "reset",
-      write: "BEFORE INSERT ON louver_sessions",
+      when: "while a browser turns on two-factor authentication",
     },
     {
-      during: "a browser that turns two-factor authentication off",
+      before: insertsSession,
       first: "turnOff",
       latest: reset,
+      outcomes: ["Unauthorized", "Success"],
       second: "reset",
-      write: "BEFORE INSERT ON louver_sessions",
+      when: "while a browser turns off two-factor authentication",
     },
   ] as const) {
-    it.effect(`only the new password counts after ${during}`, () =>
+    it.effect(`only the new password counts ${when}`, () =>
       Effect.gen(function* () {
         const { createLink } = yield* Owner;
-        const member = yield* invite();
+        const member = yield* join();
         const stranger = yield* openBrowser();
         const visitor = yield* openBrowser();
-        const { link, user } = member;
-        const { email, id: userId } = user;
+        const { email, id: userId } = member.user;
 
-        yield* member.setPassword(link);
+        yield* member.post("/sign-out", {});
 
         const { strictly, together, trace } = yield* recordSteps(
           Effect.all(
@@ -160,13 +155,18 @@ onPostgres(Services, (it) => {
           turnOn: turnOnStep,
         };
 
-        const overlapping = yield* overlap({
+        const [doneFirst, doneSecond] = yield* overtake({
+          before,
           first: steps[first],
           second: steps[second],
-          write,
         });
 
-        yield* together(overlapping.second, overlapping.first);
+        assert.deepStrictEqual(
+          [doneFirst.outcome, doneSecond.outcome],
+          [...outcomes]
+        );
+
+        yield* together(Effect.succeed(doneFirst), Effect.succeed(doneSecond));
 
         yield* Effect.promise(() =>
           expect(trace).toConformTo("spec/password-resets.spock", {
@@ -204,29 +204,19 @@ onPostgres(Services, (it) => {
       const stranger = yield* openBrowser();
       const link = yield* createLink(userId);
 
-      const { first, second } = yield* overlap({
+      const statuses = yield* overtake({
+        before: 'insert into "louver_verifications"',
         first: stranger.signIn(email),
         second: setPassword(link, reset),
-        write: "BEFORE INSERT ON louver_verifications",
       });
-
-      const statuses = yield* Effect.all([first, second], {
-        concurrency: "unbounded",
-      });
-
-      const code = yield* authenticator.code;
 
       const withCode = yield* stranger.post("/two-factor/verify-totp", {
-        code,
+        code: yield* authenticator.code,
       });
 
       assert.deepStrictEqual(
         [...statuses, withCode],
-        [
-          HttpStatus.fromLiteral("Unauthorized"),
-          HttpStatus.fromLiteral("Ok"),
-          HttpStatus.fromLiteral("Unauthorized"),
-        ]
+        [unauthorized, ok, unauthorized]
       );
     })
   );

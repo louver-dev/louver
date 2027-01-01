@@ -35,7 +35,6 @@
         "allowedUnstableApis": [
           "@effect/platform-node",
           "@effect/platform-node-shared",
-          "@effect/sql-pg",
           "@effect/sql-sqlite-bun",
           "@effect/sql-sqlite-do",
           "@effect/sql-sqlite-node",

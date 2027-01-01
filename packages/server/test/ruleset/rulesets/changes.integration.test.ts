@@ -14,7 +14,7 @@ import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
 
-import { onEachDatabase } from "#test/setup/databases.ts";
+import { onSqlite } from "#test/setup/databases.ts";
 import {
   Services,
   checkout,
@@ -28,7 +28,7 @@ import {
 } from "#test/setup/shop.ts";
 import { versionsOf } from "#test/setup/versions.ts";
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect("follows an environment until it is deleted", () =>
     Effect.gen(function* () {
       const environments = yield* Environments;

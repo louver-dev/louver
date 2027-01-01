@@ -6,10 +6,10 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
 import { storeEntries } from "#test/setup/audit-entries.ts";
-import { onEachDatabase } from "#test/setup/databases.ts";
+import { onSqlite } from "#test/setup/databases.ts";
 import { Services, createProject } from "#test/setup/shop.ts";
 
-onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
+onSqlite(Services.pipe(Layer.provide(databaseAudit)), (it) => {
   it.effect("begins at one change, but only in a log that has it", () =>
     Effect.gen(function* () {
       const log = yield* AuditLog;

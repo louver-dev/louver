@@ -13,5 +13,7 @@ export const scenarios = Record.map(
     ...valueScenarios,
     ...constraintScenarios,
   },
-  Effect.orDie
+  Effect.fnUntraced(function* (scenario) {
+    yield* scenario;
+  }, Effect.orDie)
 );

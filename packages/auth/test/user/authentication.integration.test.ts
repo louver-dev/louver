@@ -4,7 +4,7 @@ import { NameSchema } from "@louver/contracts/text";
 import type { AccessLimits } from "@louver/contracts/user/access-limits";
 import { noLimits } from "@louver/contracts/user/access-limits";
 import { Projects } from "@louver/server/projects";
-import { onEachDatabase } from "@louver/server/test-databases";
+import { onSqlite } from "@louver/server/test-databases";
 import { createProject } from "@louver/server/test-shop";
 import * as Effect from "effect/Effect";
 import * as Headers from "effect/http/Headers";
@@ -51,7 +51,7 @@ const rolesWith = Effect.fnUntraced(function* (token: Redacted.Redacted) {
   return yield* roles;
 });
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect.each(["access token", "assistant"] as const)(
     "the limits of an %s lower the roles of its user",
     (kind) =>

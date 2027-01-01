@@ -20,8 +20,7 @@ export const isUniqueViolation = ({ cause }: EffectDrizzleQueryError) => {
   const { reason } = error;
 
   return (
-    Predicate.isTagged(reason, "UniqueViolation") ||
-    (Predicate.isError(reason.cause) &&
-      Str.includes(reason.cause.message, "UNIQUE constraint failed"))
+    Predicate.isError(reason.cause) &&
+    Str.includes(reason.cause.message, "UNIQUE constraint failed")
   );
 };

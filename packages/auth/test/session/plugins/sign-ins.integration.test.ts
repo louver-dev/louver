@@ -1,19 +1,20 @@
 import { assert } from "@effect/vitest";
 import { Database } from "@louver/db/database";
-import { onPostgres } from "@louver/server/test-databases";
+import { Overtaking, overtake } from "@louver/db/test-overtake";
+import { onSqlite } from "@louver/server/test-databases";
 import { and, eq } from "drizzle-orm";
 import * as Effect from "effect/Effect";
 import * as HttpStatus from "effect/http/HttpStatus";
+import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 
 import { Services } from "#test/setup/connected-user.ts";
 import { Owner, openBrowser } from "#test/setup/installation.ts";
-import { overlap } from "#test/setup/overlap.ts";
 import { isSignedIn, joinWithAuthenticator } from "#test/setup/two-factor.ts";
 
 const reset = Redacted.make("a good password from a link");
 
-onPostgres(Services, (it) => {
+onSqlite(Services.pipe(Layer.provideMerge(Overtaking)), (it) => {
   it.effect("the audit log has no sign-in that a new password ends", () =>
     Effect.gen(function* () {
       const db = yield* Database;
@@ -40,18 +41,14 @@ onPostgres(Services, (it) => {
 
       const before = yield* signIns;
 
-      const { first, second } = yield* overlap({
+      const statuses = yield* overtake({
+        before: 'insert into "louver_verifications"',
         first: remembered.signIn(email),
         second: setPassword(link, reset),
-        write: "BEFORE INSERT ON louver_verifications",
-      });
-
-      const statuses = yield* Effect.all([first, second], {
-        concurrency: "unbounded",
       });
 
       const isAccepted = yield* isSignedIn(remembered);
-      const after = yield* signIns;
+      const afterwards = yield* signIns;
 
       assert.deepStrictEqual(statuses, [
         HttpStatus.fromLiteral("Unauthorized"),
@@ -60,7 +57,7 @@ onPostgres(Services, (it) => {
 
       assert.isFalse(isAccepted);
 
-      assert.strictEqual(after, before);
+      assert.strictEqual(afterwards, before);
     })
   );
 });

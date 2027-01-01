@@ -1,6 +1,6 @@
 import { assert } from "@effect/vitest";
 import { Database } from "@louver/db/database";
-import { onEachDatabase } from "@louver/server/test-databases";
+import { onSqlite } from "@louver/server/test-databases";
 import { outcomeOf } from "@louver/server/test-shop";
 import { eq } from "drizzle-orm";
 import * as Effect from "effect/Effect";
@@ -50,7 +50,7 @@ const trustLaptop = Effect.gen(function* () {
   return { email, laptop, user };
 });
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect("neither the password nor the code signs in alone", () =>
     Effect.gen(function* () {
       const { authenticator, user } = yield* joinWithAuthenticator;
@@ -245,7 +245,7 @@ onEachDatabase(Services, (it) => {
   );
 });
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect("an owner helps others who lost the phone, not themselves", () =>
     Effect.gen(function* () {
       const { createLink, rpc: askOwner, user: owner } = yield* Owner;

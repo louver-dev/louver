@@ -9,7 +9,7 @@ import * as Stream from "effect/Stream";
 
 import { Database } from "./database.ts";
 
-/** Reports changes of projects and environments. On Postgres, the signal reaches all processes that use the database. On SQLite, it reaches the listeners in the same layer immediately, and those of other processes after about a second if the file is in WAL mode. */
+/** Reports changes of projects and environments. The signal reaches the listeners in the same layer immediately, and those of other connections to the file, also of other processes, after about a second if the file is in WAL mode. */
 export class ChangeSignal extends Context.Service<
   ChangeSignal,
   {
@@ -24,26 +24,8 @@ export class ChangeSignal extends Context.Service<
 
 const everything = "everything";
 
-export const signalsInProcess = Effect.gen(function* () {
-  const signals = yield* PubSub.unbounded<string>();
-
-  return {
-    changes: (id: EnvironmentId | ProjectId) =>
-      signals.pipe(
-        PubSub.subscribe,
-        Effect.map((subscription) =>
-          Stream.fromSubscription(subscription).pipe(
-            Stream.filter((signal) => signal === id || signal === everything),
-            Stream.prepend([everything]),
-            Stream.as(undefined)
-          )
-        ),
-        Stream.unwrap
-      ),
-    publish: (ids: readonly string[]) => PubSub.publishAll(signals, ids),
-    publishGap: PubSub.publish(signals, everything),
-  };
-});
+const mayChange = (id: string) => (signal: string) =>
+  signal === id || signal === everything;
 
 /** `watchOthers` runs as long as somebody listens. It gets the effect that reports a possible change of everything. */
 export const layerInProcess = (
@@ -55,13 +37,26 @@ export const layerInProcess = (
     ChangeSignal,
     Effect.gen(function* () {
       const db = yield* Database;
-      const { changes, publish, publishGap } = yield* signalsInProcess;
-      const watch = yield* RcRef.make({ acquire: watchOthers(publishGap) });
+      const signals = yield* PubSub.unbounded<string>();
+
+      const watch = yield* RcRef.make({
+        acquire: watchOthers(PubSub.publish(signals, everything)),
+      });
 
       return {
-        announce: (ids) => db.afterCommit(publish(ids)),
+        announce: (ids) => db.afterCommit(PubSub.publishAll(signals, ids)),
         changes: (id) =>
-          watch.pipe(RcRef.get, Effect.as(changes(id)), Stream.unwrap),
+          Effect.gen(function* () {
+            yield* RcRef.get(watch);
+
+            const subscription = yield* PubSub.subscribe(signals);
+
+            return Stream.fromSubscription(subscription).pipe(
+              Stream.filter(mayChange(id)),
+              Stream.prepend([everything]),
+              Stream.as(undefined)
+            );
+          }).pipe(Stream.unwrap),
       };
     })
   );

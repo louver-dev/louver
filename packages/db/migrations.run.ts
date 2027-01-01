@@ -15,12 +15,7 @@ import * as Runtime from "effect/Runtime";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
-const schemas = Arr.flatMap(["packages/db", "packages/auth"], (root) => [
-  { dialect: "sqlite", folder: "sqlite", root },
-  { dialect: "postgresql", folder: "postgres", root },
-]);
-
-type SchemaPlace = (typeof schemas)[number];
+const packages = ["packages/db", "packages/auth"];
 
 class MigrationsOutdated extends Schema.TaggedError<
   MigrationsOutdated,
@@ -33,25 +28,23 @@ const encodeRecord = Schema.encodeEffect(
   Schema.fromJsonString(Schema.Record(Schema.String, Schema.String))
 );
 
-const migrationsFolder = ({ folder, root }: SchemaPlace) =>
-  `${root}/migrations/${folder}`;
+const migrationsFolder = (root: string) => `${root}/migrations/sqlite`;
 
-const recordFile = ({ folder, root }: SchemaPlace) =>
-  `${root}/src/migrations/${folder}.gen.ts`;
+const recordFile = (root: string) => `${root}/src/migrations/sqlite.gen.ts`;
 
-const generateArgs = (place: SchemaPlace) => [
+const generateArgs = (root: string) => [
   "generate",
-  `--dialect=${place.dialect}`,
-  `--schema=${place.root}/src/schema/${place.folder}`,
-  `--out=${migrationsFolder(place)}`,
+  "--dialect=sqlite",
+  `--schema=${root}/src/schema/sqlite`,
+  `--out=${migrationsFolder(root)}`,
 ];
 
 const drizzleKit = "packages/db/node_modules/.bin/drizzle-kit";
 
-const renderRecord = Effect.fnUntraced(function* (place: SchemaPlace) {
+const renderRecord = Effect.fnUntraced(function* (root: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const files = yield* fs.glob(`${migrationsFolder(place)}/*/migration.sql`);
+  const files = yield* fs.glob(`${migrationsFolder(root)}/*/migration.sql`);
 
   const entries = yield* Effect.forEach(
     Arr.sort(files, Order.String),
@@ -90,39 +83,39 @@ const run = Effect.fnUntraced(function* (
     );
 });
 
-const write = Effect.fnUntraced(function* (place: SchemaPlace) {
+const write = Effect.fnUntraced(function* (root: string) {
   const fs = yield* FileSystem.FileSystem;
 
-  yield* run(drizzleKit, generateArgs(place));
+  yield* run(drizzleKit, generateArgs(root));
 
-  yield* run("node_modules/.bin/vp", ["fmt", migrationsFolder(place)]);
+  yield* run("node_modules/.bin/vp", ["fmt", migrationsFolder(root)]);
 
-  const record = yield* renderRecord(place);
+  const record = yield* renderRecord(root);
 
-  yield* fs.writeFileString(recordFile(place), record);
+  yield* fs.writeFileString(recordFile(root), record);
 });
 
-const findProblems = Effect.fnUntraced(function* (place: SchemaPlace) {
+const findProblems = Effect.fnUntraced(function* (root: string) {
   const fs = yield* FileSystem.FileSystem;
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 
   const output = yield* spawner.string(
     ChildProcess.make(drizzleKit, [
-      ...generateArgs(place),
+      ...generateArgs(root),
       "--explain",
       "--output=json",
     ])
   );
 
-  const record = yield* fs.readFileString(recordFile(place));
+  const record = yield* fs.readFileString(recordFile(root));
 
   return [
     ...(Str.includes(output, '"status":"no_changes"')
       ? []
-      : [`${migrationsFolder(place)} does not match its schema: ${output}`]),
-    ...(record === (yield* renderRecord(place))
+      : [`${migrationsFolder(root)} does not match its schema: ${output}`]),
+    ...(record === (yield* renderRecord(root))
       ? []
-      : [`${recordFile(place)} does not match ${migrationsFolder(place)}`]),
+      : [`${recordFile(root)} does not match ${migrationsFolder(root)}`]),
   ];
 });
 
@@ -140,7 +133,7 @@ const findChangesOfPublished = Effect.gen(function* () {
         "--merge-base",
         "origin/main",
         "--",
-        ...Arr.map(schemas, (place) => migrationsFolder(place)),
+        ...Arr.map(packages, (root) => migrationsFolder(root)),
       ],
       { stderr: "inherit", stdout: "inherit" }
     )
@@ -157,7 +150,7 @@ const check = Effect.gen(function* () {
   const problems = (yield* Effect.all(
     [
       findChangesOfPublished,
-      ...Arr.map(schemas, (place) => findProblems(place)),
+      ...Arr.map(packages, (root) => findProblems(root)),
     ],
     { concurrency: "unbounded" }
   )).flat();
@@ -182,7 +175,7 @@ const migrations = Command.make(
   },
   ({ write: shouldWrite }) =>
     shouldWrite
-      ? Effect.forEach(schemas, write, { concurrency: 1, discard: true })
+      ? Effect.forEach(packages, write, { concurrency: 1, discard: true })
       : check
 );
 

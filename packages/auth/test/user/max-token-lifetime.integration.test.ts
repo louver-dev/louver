@@ -3,7 +3,7 @@ import { MaxTokenLifetime } from "@louver/auth/max-token-lifetime";
 import { NameSchema } from "@louver/contracts/text";
 import { noLimits } from "@louver/contracts/user/access-limits";
 import { ExpiryTooLate } from "@louver/contracts/user/token-expiry";
-import { onEachDatabase } from "@louver/server/test-databases";
+import { onSqlite } from "@louver/server/test-databases";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -39,7 +39,7 @@ const withLimitOf = (lifetime: Duration.Input) =>
     { local: true }
   );
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect("a new token must expire within the limit", () =>
     Effect.gen(function* () {
       const { create, list } = yield* AccessTokens;

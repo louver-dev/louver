@@ -17,7 +17,7 @@ import * as Layer from "effect/Layer";
 import * as Record from "effect/Record";
 
 import { SegmentUses } from "#server/flag/segment-uses.ts";
-import { onEachDatabase } from "#test/setup/databases.ts";
+import { onSqlite } from "#test/setup/databases.ts";
 import {
   Services,
   checkout,
@@ -267,7 +267,7 @@ const expected = {
 
 const WithUses = SegmentUses.layer.pipe(Layer.provideMerge(Services));
 
-onEachDatabase(WithUses, (it) => {
+onSqlite(WithUses, (it) => {
   it.effect(
     "each role may do what it is for, and strangers see nothing",
     () =>
