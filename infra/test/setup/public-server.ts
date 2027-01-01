@@ -29,7 +29,8 @@ const certificates = `/etc/letsencrypt/live/${domain}`;
 /** The address of the server in the browser. */
 export const address = `https://${domain}`;
 
-const claimedAddress = "203.0.113.9";
+/** The IP address that a visitor of `signInAt` claims to have. */
+export const claimedAddress = "203.0.113.9";
 
 /** After so many seconds without data, nginx ends a connection. */
 export const longestSilence = 20;
@@ -134,8 +135,10 @@ export const nginxOfGuides = nginxWith(`
     proxy_set_header X-Forwarded-Host $host;
     proxy_set_header X-Forwarded-Proto $scheme;`);
 
-/** Caddy and Louver as `infra/docker/compose.yaml` starts them, but on a free port. */
-export const compose = Effect.gen(function* () {
+/** Caddy and Louver as `infra/docker/compose.yaml` starts them, but on a free port. The `settings` are the ones of the file `.env`, without the domain. */
+export const composeWith = Effect.fnUntraced(function* (
+  settings: Readonly<Record<string, string>>
+) {
   const fs = yield* FileSystem.FileSystem;
   const folder = yield* fs.makeTempDirectoryScoped();
   const changes = `${folder}/changes.yaml`;
@@ -166,7 +169,7 @@ configs:
         "compose.yaml",
         changes,
       ])
-        .withEnvironment({ DOMAIN: domain })
+        .withEnvironment({ ...settings, DOMAIN: domain })
         .withWaitStrategy(
           "caddy-1",
           Wait.forLogMessage(/certificate obtained successfully/u)
@@ -187,6 +190,9 @@ configs:
     reachable: caddy,
   };
 });
+
+/** `composeWith` without more settings. */
+export const compose = composeWith({});
 
 const signInAt = (
   visitor: StartedTestContainer,
