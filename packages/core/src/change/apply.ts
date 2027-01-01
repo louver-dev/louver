@@ -10,7 +10,7 @@ import { ForbiddenError } from "./forbidden-error.ts";
 import { InvalidChangeError } from "./invalid-change-error.ts";
 import type { Texts } from "./limits.ts";
 import { findLongTexts } from "./limits.ts";
-import type { Change, Person, Step } from "./step.ts";
+import type { Change, GivenPerson, Person, Step } from "./step.ts";
 
 type Changed = Change["changed"];
 
@@ -120,7 +120,10 @@ const nextOf = (saved: SavedFlags, edited: SavedFlags, changed: Changed) => {
   return next;
 };
 
-const assertPerson = ({ id, role }: Partial<Person> = {}) => {
+const assertPerson: (person: GivenPerson) => asserts person is Person = ({
+  id,
+  role,
+}) => {
   if (!isText(id) || id === "") {
     throw new InvalidChangeError([
       { at: "person.id", problem: "is missing. Use the id of the person" },
@@ -145,7 +148,7 @@ const assertPerson = ({ id, role }: Partial<Person> = {}) => {
 export const apply = (
   saved: SavedFlags,
   step: Step,
-  { at, person }: { readonly at: Date; readonly person: Person }
+  { at, person }: { readonly at: Date; readonly person: GivenPerson }
 ) => {
   assertPerson(person);
 

@@ -1,4 +1,4 @@
-import type { Person, Step } from "@louver/core/change/step";
+import type { GivenPerson, Step } from "@louver/core/change/step";
 import { attemptsOf } from "@louver/core/retry/attempts";
 import type { SavedFlags } from "@louver/core/saved";
 import * as Cause from "effect/Cause";
@@ -159,7 +159,7 @@ export const changeDatabase = Effect.fnUntraced(function* <E, R>(
 
   return {
     inTurn,
-    change: Effect.fnUntraced(function* (person: Person, step: Step) {
+    change: Effect.fnUntraced(function* (person: GivenPerson, step: Step) {
       const saved = yield* followed.loadSaved;
 
       return yield* run(attemptsOf(followed, { person, saved, step }));

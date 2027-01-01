@@ -21,7 +21,7 @@ describe(changeFlag, () => {
     const key = `a${"b".repeat(119)}`;
 
     const saved = savedAfter(
-      changeFlag({ ...checkout, key }, "salt", (flag) => flag)
+      changeFlag({ ...checkout, key }, (flag) => flag)("salt")
     );
 
     expect(saved.flags[key]).toMatchObject({
@@ -40,11 +40,11 @@ describe(changeFlag, () => {
       const ada = { key: "ada" };
 
       const tagged = savedAfter(
-        changeFlag(beta, "salt", (flag) => ({ ...flag, tags: ["shop"] }))
+        changeFlag(beta, (flag) => ({ ...flag, tags: ["shop"] }))("salt")
       );
 
       const off = savedAfter(
-        changeFlag(beta, "salt", (flag) => ({ ...flag, on: false }))
+        changeFlag(beta, (flag) => ({ ...flag, on: false }))("salt")
       );
 
       expect(servedTo(tagged, beta, ada)).toBe(value);
@@ -54,14 +54,34 @@ describe(changeFlag, () => {
   );
 
   it("refuses a value that JSON would change", () => {
-    const step = changeFlag(checkout, "salt", (flag) => ({
+    const step = changeFlag(checkout, (flag) => ({
       ...flag,
       variants: [...flag.variants, { id: "part", value: Number.NaN }],
-    }));
+    }))("salt");
 
     expect(() => savedAfter(step)).toThrow(
       "flags.checkout.variants[1].value has a part that JSON cannot hold"
     );
+  });
+
+  it("needs a default value that JSON can hold only to create the flag", () => {
+    const limits = {
+      default: "\uD800",
+      key: "checkout",
+      parse: () => null,
+    };
+
+    const change = changeFlag(limits, (flag) => ({ ...flag, tags: ["shop"] }))(
+      "salt"
+    );
+
+    expect(() => savedAfter(change)).toThrow(
+      "default has a NUL character or broken Unicode"
+    );
+
+    expect(savedAfter(turnOn(), change).flags["checkout"]?.tags).toStrictEqual([
+      "shop",
+    ]);
   });
 
   it("names a variant after its value, if the value can be an id", () => {
@@ -86,15 +106,14 @@ describe(changeFlag, () => {
 describe("an `edit` that does not return everything", () => {
   it.each([
     // @ts-expect-error It returns nothing.
-    changeFlag(checkout, "salt", vi.fn<() => void>()),
+    changeFlag(checkout, vi.fn<() => void>())("salt"),
     // @ts-expect-error It returns a promise.
-    changeFlag(checkout, "salt", async (flag) => await Promise.resolve(flag)),
+    changeFlag(checkout, async (flag) => await Promise.resolve(flag))("salt"),
     changeFlag(
       checkout,
-      "salt",
       // @ts-expect-error It returns a promise.
       async () => await Promise.reject(new Error("broken"))
-    ),
+    )("salt"),
     // @ts-expect-error It returns nothing.
     changeSegment("testers", vi.fn<() => void>()),
   ])("is refused", (step) => {
@@ -107,11 +126,11 @@ describe("an `edit` that does not return everything", () => {
 describe(withValue, () => {
   it("keeps the number 1 and the text 1 apart", () => {
     const saved = savedAfter(
-      changeFlag(checkout, "salt", (flag) => {
+      changeFlag(checkout, (flag) => {
         const { flag: withNumber } = withValue(flag, 1);
 
         return withValue(withNumber, "1").flag;
-      })
+      })("salt")
     );
 
     expect(saved.flags["checkout"]?.variants).toStrictEqual([

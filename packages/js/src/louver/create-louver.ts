@@ -1,4 +1,5 @@
 import type { Person } from "@louver/core/change/step";
+import { takePerson } from "@louver/core/change/step";
 import type { DescribedBy } from "@louver/core/description/context-for";
 import type {
   DescribedContexts,
@@ -51,7 +52,7 @@ export interface LouverOptions<Loaded> {
 export interface Louver<
   Described extends Descriptions | undefined = undefined,
 > extends FlagReader<Described> {
-  /** Returns the changes that a person of your app can make. Your app checks who it is and which role it has. */
+  /** Returns the changes that a person of your app can make. Your app checks who it is and which role it has. Louver reads the id and the role once, here. Call it again if the role changes. */
   readonly as: (person: Person) => Editor<Described>;
   /**
    * Answers browsers with `createClient`, and other services. They need an SDK key from `createSdkKey`. Give it every `GET`, `POST` and `OPTIONS` request to `/louver/sdk/`:
@@ -89,8 +90,11 @@ const inDatabase = <Loaded>({
 
   return {
     ...readerOf(followed),
-    as: (person: Person) =>
-      editorOf(async (step) => await change(step, person), loadSaved),
+    as: (person: Person) => {
+      const taken = takePerson(person);
+
+      return editorOf(async (step) => await change(step, taken), loadSaved);
+    },
     handler: handlerOf(followed),
     refresh: async () => {
       await refresh();

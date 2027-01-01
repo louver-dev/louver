@@ -10,6 +10,20 @@ export interface Person {
   readonly role: Role;
 }
 
+/** A person as an app passed it. In JavaScript, each part can be missing. */
+export type GivenPerson = {
+  readonly [Part in keyof Person]: Person[Part] | undefined;
+};
+
+/**
+ * Keeps the id and the role that a person has now, because an app can change its own object before a change is made.
+ *
+ * @param person - What the app passed.
+ * @returns The id and the role. `apply` checks them.
+ */
+export const takePerson = (person: GivenPerson | undefined) =>
+  ({ id: person?.id, role: person?.role }) satisfies GivenPerson;
+
 /** Who changed what, and when. Write it to a table of your app if you want a history. Apart from `by`, it contains no keys of users. */
 export interface Change {
   /** The id of the person. */

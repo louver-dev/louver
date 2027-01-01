@@ -8,6 +8,7 @@ import {
 } from "@louver/core/saved/damaged-flags-error";
 import * as Effect from "effect/Effect";
 import * as Match from "effect/Match";
+import * as Result from "effect/Result";
 
 import {
   DamagedFlags,
@@ -47,6 +48,18 @@ export const attempt = <A>(run: () => A) =>
       )
     )
   );
+
+/**
+ * Runs a function like `attempt`, but at once, so that it reads what the app passed before the app can change it.
+ *
+ * @param run - The function.
+ * @returns Its result. Its errors come when the effect runs.
+ */
+export const attemptNow = <A>(run: () => A) => {
+  const result = Result.try(run);
+
+  return attempt(() => Result.getOrThrow(result));
+};
 
 /**
  * Reads what an app saved.

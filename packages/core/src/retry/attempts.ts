@@ -1,6 +1,6 @@
 import { apply } from "#core/change/apply.ts";
 import { InvalidChangeError } from "#core/change/invalid-change-error.ts";
-import type { Person, Step } from "#core/change/step.ts";
+import type { GivenPerson, Step } from "#core/change/step.ts";
 import { isSame } from "#core/is-same.ts";
 import type { SavedFlags } from "#core/saved/flags.ts";
 import type { keepNewest } from "#core/saved/newest-flags.ts";
@@ -41,7 +41,7 @@ export const attemptsOf = (
     step,
     ...first
   }: {
-    readonly person: Person;
+    readonly person: GivenPerson;
     readonly saved: SavedFlags;
     readonly step: Step;
   }

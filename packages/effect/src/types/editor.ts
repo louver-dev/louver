@@ -28,7 +28,7 @@ export type ChangeFailure =
   | NeverSaved;
 
 /**
- * What a person can do with the flags. When a change ends without an error, the database has it. The changes of one layer are stored in the order in which you run them. If you interrupt a change while `save` runs, `save` goes on in the background, because nobody can take back what the database may store already. If it returns `false`, the change ends without another attempt.
+ * What a person can do with the flags. When a change ends without an error, the database has it. The changes of one layer are stored in the order in which you run them. Louver reads what you pass when you call the function, and runs `edit` when you run the effect. If you interrupt a change while `save` runs, `save` goes on in the background, because nobody can take back what the database may store already. If it returns `false`, the change ends without another attempt.
  *
  * Do not make a change inside a transaction of your app. If the transaction is undone, Louver does not know that for up to 30 seconds.
  *

@@ -5,6 +5,7 @@ import {
   deleteSegment,
 } from "@louver/core/change/segment-steps";
 import type { Person } from "@louver/core/change/step";
+import { takePerson } from "@louver/core/change/step";
 import { nothingSaved } from "@louver/core/saved";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -93,9 +94,9 @@ describe(apply, () => {
   });
 
   it.each(wrongPersons)("refuses the person $person", ({ person, problem }) => {
-    expect(() => apply(nothingSaved, turnOn(), { at, person })).toThrow(
-      problem
-    );
+    expect(() =>
+      apply(nothingSaved, turnOn(), { at, person: takePerson(person) })
+    ).toThrow(problem);
   });
 
   it("keeps the saved flags as they are when an app changes the copy that it gets", () => {
@@ -109,9 +110,9 @@ describe(apply, () => {
     const before = structuredClone(saved);
 
     const steps = [
-      changeFlag(checkout, "salt", (flag) =>
+      changeFlag(checkout, (flag) =>
         Object.assign(flag, { name: "New checkout" })
-      ),
+      )("salt"),
       changeSegment("testers", (segment) =>
         Object.assign(segment, { name: "Everyone who tests" })
       ),

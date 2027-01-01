@@ -1,4 +1,4 @@
-import type { Change, Person, Step } from "@louver/core/change/step";
+import type { Change, GivenPerson, Step } from "@louver/core/change/step";
 import { attemptsOf } from "@louver/core/retry/attempts";
 import type { SavedFlags } from "@louver/core/saved";
 
@@ -128,7 +128,7 @@ export const changeDatabase = <Loaded>({
     calls = calls.filter(({ place }) => place >= call.place);
   };
 
-  return async (step: Step | (() => Promise<Step>), person: Person) => {
+  return async (step: Step | (() => Promise<Step>), person: GivenPerson) => {
     lastPlace += 1;
 
     const call = {
