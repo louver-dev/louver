@@ -14,21 +14,29 @@ import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Queue from "effect/Queue";
 import * as Redacted from "effect/Redacted";
+import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
 import { Platform, repository } from "#test/setup/repository.ts";
+
+const decodeWorker = Schema.decodeEffect(
+  Schema.fromJsonString(
+    Schema.Struct({ props: Schema.Struct({ observability: Schema.Unknown }) })
+  )
+);
 
 const address = /ready at (?<url>http:\S+)/u;
 
 withLayer(Platform, { excludeTestServices: true })((it) => {
   it.effect(
-    "Alchemy starts an installation that can be set up and that sends mails",
+    "Alchemy starts an installation that can be set up, sends mails, and turns off the request log of Cloudflare",
     () =>
       Effect.gen(function* () {
         const files = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
         const home = yield* files.makeTempDirectoryScoped();
+        const state = path.join(home, ".alchemy");
 
         const { all } = yield* spawner.spawn(
           ChildProcess.make(
@@ -37,10 +45,12 @@ withLayer(Platform, { excludeTestServices: true })((it) => {
               "dev",
               path.join(import.meta.dirname, "setup/local.run.ts"),
               "--no-input",
+              "--stage=test",
             ],
             {
               cwd: home,
               env: {
+                ALCHEMY_DIR: state,
                 ALCHEMY_TELEMETRY_DISABLED: "1",
                 HOME: home,
                 MAIL_FROM: "louver@example.com",
@@ -97,6 +107,19 @@ withLayer(Platform, { excludeTestServices: true })((it) => {
         assert.strictEqual(callStatus, HttpStatus.fromLiteral("Ok"));
 
         assert.isTrue(isMailed);
+
+        const { props } = yield* files
+          .readFileString(
+            path.join(state, "state/louver-test/test/Louver.json")
+          )
+          .pipe(Effect.flatMap(decodeWorker));
+
+        assert.deepStrictEqual(props.observability, {
+          enabled: true,
+          logs: { enabled: true, invocationLogs: false },
+          redactQueryString: true,
+          traces: { enabled: false },
+        });
       }),
     60_000
   );

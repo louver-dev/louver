@@ -234,6 +234,8 @@ Then open `https://flags.example.com` and create your user. To find the setup co
 vp exec alchemy logs --stage production | grep "setup code"
 ```
 
+Cloudflare keeps this log for [at most seven days](https://developers.cloudflare.com/workers/observability/logs/workers-logs/#limits). The deployment turns off the log entry that Cloudflare itself writes for each request, because it can contain the IP address of the visitor. For a domain in your account, Cloudflare also keeps its own [security statistics](https://developers.cloudflare.com/waf/analytics/security-analytics/) with IP addresses, and Louver cannot turn them off.
+
 You can also set `MAX_TOKEN_DAYS` and `MAIL_FROM`. Set them and `DOMAIN` on every deploy, because a deploy without them removes them.
 
 With `MAIL_FROM`, Louver sends mails with the [Email Service](https://developers.cloudflare.com/email-service/) of Cloudflare, so it needs no `SMTP_URL`. The service is a beta. Its domain must be set up for sending in your account, and to reach any recipient, you need the paid plan for Workers.
