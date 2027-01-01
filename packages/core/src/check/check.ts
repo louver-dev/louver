@@ -8,6 +8,8 @@ export interface Problem {
 
 export interface Place {
   readonly at: string;
+  /** Accepts fields that Louver does not know, except `type`. Use it only for data that Louver does not write back, because it would lose them. */
+  readonly allowsUnknownFields?: true;
   readonly report: (problem: Problem) => void;
 }
 

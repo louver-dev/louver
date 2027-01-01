@@ -29,7 +29,7 @@ const isUpdate = object<RulesetUpdate>({
  * Reads the rules that a server sent.
  *
  * @param text - The update as JSON.
- * @returns The update. It throws an error if Louver cannot read a part of it, because a rule that it does not understand could give a user the wrong value.
+ * @returns The update. Fields that Louver does not know stay in it and change nothing, because they come from a newer server. It throws an error if Louver cannot read a part of it, such as a condition with a new `type`, because a rule that it does not understand could give a user the wrong value.
  */
 export const readUpdate = (text: string) => {
   const problems: Problem[] = [];
@@ -37,6 +37,7 @@ export const readUpdate = (text: string) => {
 
   const isFine = isUpdate(update, {
     at: "",
+    allowsUnknownFields: true,
     report: (problem) => {
       problems.push(problem);
     },
