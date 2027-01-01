@@ -1,5 +1,4 @@
 import * as Arr from "effect/Array";
-import * as Bool from "effect/Boolean";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Option from "effect/Option";
@@ -36,7 +35,6 @@ const openWorld = Effect.fnUntraced(function* (
 ) {
   const app = yield* openApp;
   const allowed = yield* Ref.make(true);
-  const isFar = yield* Ref.make(false);
   const isOld = yield* Ref.make(false);
   const places = yield* Ref.make(Arr.of<Place>(start));
   const version = yield* Ref.make(1);
@@ -85,7 +83,6 @@ const openWorld = Effect.fnUntraced(function* (
       connected: Option.exists(line, ({ isOpen }) => isOpen),
       first: yield* Ref.get(projects.first.question),
       hasLine: Option.isSome(line),
-      isFar: yield* Ref.get(isFar),
       isOld: yield* Ref.get(isOld),
       key: yield* Ref.get(projects.key.question),
       request: Arr.last(requests),
@@ -109,7 +106,7 @@ const openWorld = Effect.fnUntraced(function* (
 
   yield* projects.hold;
 
-  return { allowed, app, isFar, isOld, look, places, version };
+  return { allowed, app, isOld, look, places, version };
 });
 
 type World = Effect.Success<ReturnType<typeof openWorld>>;
@@ -122,14 +119,6 @@ const isWaitingLine = ({ connected, hasLine, view }: View) =>
 const isAsking = ({ first, key }: View) =>
   Option.isSome(first) || Option.isSome(key);
 
-const partOf = ({ allowed, isFar }: View) => {
-  if (isFar) {
-    return "CannotSay";
-  }
-
-  return allowed ? "Has" : "Lacks";
-};
-
 type Held = Option.Option<{ readonly reading: Option.Option<unknown> }>;
 
 const isRead = (question: Held) =>
@@ -139,7 +128,7 @@ const isUnread = (question: Held) =>
   Option.exists(question, ({ reading }) => Option.isNone(reading));
 
 const stepsOf = (
-  { allowed, app, isFar, isOld, places, version }: World,
+  { allowed, app, isOld, places, version }: World,
   server: Effect.Success<typeof handServer>,
   projects: Effect.Success<typeof handProjects>
 ) => {
@@ -192,7 +181,6 @@ const stepsOf = (
     loseKey: ({ key }: View) => when(Option.isSome(key), projects.key.lose),
     loseProjects: ({ first }: View) =>
       when(Option.isSome(first), goOn(places, projects.first.lose)),
-    move: () => when(true, Ref.update(isFar, Bool.not)),
     read: ({ allowed: isAllowed, request, version: newest }: View) =>
       request.pipe(
         Option.filter(({ reading }) => reading === "Sent"),
@@ -204,7 +192,12 @@ const stepsOf = (
     readKey: (view: View) =>
       when(isUnread(view.key), projects.key.read(view.allowed)),
     readProjects: (view: View) =>
-      when(isUnread(view.first), projects.first.read(partOf(view))),
+      when(
+        isUnread(view.first),
+        projects.first.read(view.allowed ? "Has" : "Lacks")
+      ),
+    "readProjects of many": (view: View) =>
+      when(isUnread(view.first), projects.first.read("CannotSay")),
     refuse: ({ request }: View) =>
       request.pipe(
         Option.filter(({ reading }) => reading === "Refusal"),
@@ -248,7 +241,6 @@ const keyOf = Option.match({
 
 const observe = (view: View) => ({
   allowed: view.allowed,
-  is_far: view.isFar,
   tab: {
     line: view.connected,
     place: view.places[0],
@@ -268,6 +260,12 @@ const observe = (view: View) => ({
   },
 });
 
+const observeFirst = (view: View) => {
+  const { allowed, tab } = observe(view);
+
+  return { allowed, tab: { ...tab, answers: { part: "Has" } } };
+};
+
 /** Records what happens to the page of a project that the server refuses, also while the person goes to other pages and returns. The person begins at the page of this project, or at another place. */
 export const accessRecorder = (start: "Inside" | "Other") =>
   recordList(
@@ -279,6 +277,7 @@ export const accessRecorder = (start: "Inside" | "Other") =>
         Effect.flatMap((world) =>
           recorderOf({
             observe,
+            observeFirst,
             look: world.look,
             steps: stepsOf(world, server, projects),
           })
@@ -297,7 +296,6 @@ export const accessRecorder = (start: "Inside" | "Other") =>
 /** How a trace has to follow the model. */
 export const likeTheAccess = likeModel("refused_projects", [
   "allowed",
-  "is_far",
   "tab.line",
   "tab.place",
   "tab.questions",

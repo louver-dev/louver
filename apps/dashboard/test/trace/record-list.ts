@@ -8,6 +8,9 @@ import { arcadeOf, kiosk } from "#test/setup/kiosk.ts";
 
 import { handServer } from "./hand-server.ts";
 
+/** The projects that the server has when the app opens. */
+export const firstProjects = [arcadeOf(1), kiosk];
+
 export interface Recorder<A, E, R> {
   readonly recordAny: (picks: readonly number[]) => Effect.Effect<A, E, R>;
   readonly recordSteps: (steps: readonly string[]) => Effect.Effect<A, E, R>;
@@ -40,7 +43,7 @@ export const recordList = <A, E, R, E2, R2>(
                 browserAt(url, {
                   answers: server.answers,
                   isSignedIn: true,
-                  projects: [arcadeOf(1), kiosk],
+                  projects: firstProjects,
                 })
               )
             )

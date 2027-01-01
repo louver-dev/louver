@@ -15,6 +15,7 @@ import * as Str from "effect/String";
 
 import { arcadeOf, kiosk } from "#test/setup/kiosk.ts";
 import { answered, lost, textOf } from "#test/setup/louver/server-mood.ts";
+import { firstProjects } from "#test/trace/record-list.ts";
 
 type Part = "CannotSay" | "Has" | "Lacks";
 
@@ -33,7 +34,7 @@ const singleAsJson = Schema.encodeEffect(
 
 const rowsIn = {
   CannotSay: Arr.makeBy(10, (at) => arcadeOf(at + 1)),
-  Has: [arcadeOf(1), kiosk],
+  Has: firstProjects,
   Lacks: [arcadeOf(1)],
 };
 

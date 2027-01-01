@@ -78,6 +78,7 @@ type View =
 
 // What the tab knows about the last project that the person opened, if it is the one of this model.
 type Last =
+// It is another one, or the person is on no page of the workspace.
     | Another
     // The tab waits for the first answer since the person came.
     | Unknown
@@ -121,11 +122,14 @@ impl Questions {
 
 // What only this model knows, to prove its rules.
 struct Proof {
-    // The server refused the project or said that it is missing, and no later answer has it.
+    // The server refused the project or said that it is missing, and the tab has not believed a later
+    // answer that has it.
     doubtful: Bool,
     // The questions for the projects are newer than the last refusal.
     is_newer: Bool,
-    // The first projects that the tab has are newer than the last refusal.
+    // The tab still has an answer by key that the server read before the last refusal.
+    is_key_old: Bool,
+    // The first projects came while there was no page, have the project, and are newer than the refusal.
     is_part_newer: Bool,
     // The server said that the person cannot see the project, since they came to the page.
     is_denied: Bool,
@@ -133,8 +137,21 @@ struct Proof {
     is_lost: Bool,
     // After the person gave the project up, the tab opened it again.
     is_led_back: Bool,
-    // How often the page came back by itself since the person came or tried again, or a minute passed.
-    comebacks: Nat,
+    // The page came back by itself since the person came or tried again, or a minute passed.
+    has_come_back: Bool,
+    // It did so once more.
+    is_back_again: Bool,
+}
+
+impl Proof {
+    // The person leaves, gives the project up or opens another page of it.
+    fn begin_again(self) -> Proof {
+        Self {
+            ..self,
+            is_denied: false,
+            has_come_back: false,
+        }
+    }
 }
 
 // What the tab shows, asks and knows.
@@ -154,8 +171,6 @@ struct Tab {
 
 struct State {
     allowed: Bool,
-    // The project is not among the first ones that the person can see.
-    is_far: Bool,
     tab: Tab,
 }
 
@@ -169,6 +184,11 @@ impl Tab {
             Away => false,
             Leaving => true,
         }
+    }
+
+    // Whether a question that nobody needs any more goes on.
+    fn ways_to_go_on(self) -> Set<Bool> {
+        if self.questions.are_running() { {true, false} } else { {false} }
     }
 
     // A page needs the answer by key.
@@ -261,7 +281,6 @@ impl Tab {
                 },
             access:
                 Access {
-                    ..self.access,
                     stage: Asking,
                     is_repeated:
                         if self.access.stage == Open {
@@ -269,15 +288,39 @@ impl Tab {
                         } else {
                             self.access.is_repeated
                         },
+                    is_new: false,
                 },
         };
-        if self.questions.are_running() && !ASKS_AFTER_EVERY_REFUSAL { next } else { next.ask() }
+        let asked = if self.questions.are_running() && !ASKS_AFTER_EVERY_REFUSAL {
+            next
+        } else {
+            next.ask()
+        };
+        asked.check_key()
+    }
+
+    // The server refused the project. An answer by key that is left now says nothing about that.
+    fn check_key(self) -> Tab {
+        let is_read = match self.questions.key {
+            Idle => false,
+            Sent => false,
+            Read(_) => true,
+        };
+        Self {
+            ..self,
+            proof:
+                Proof {
+                    ..self.proof,
+                    is_key_old: is_read || self.answers.has_key,
+                },
+        }
     }
 
     // The tab hears an answer that has the project.
     fn hear_yes(self, is_newer: Bool) -> Tab {
         let was_asking = self.access.stage == Asking;
         let is_back = was_asking && !(self.access.is_repeated && STOPS_WHEN_REFUSED_AGAIN);
+        let is_page_back = is_back && self.place == Inside;
         Self {
             ..self,
             last: if self.wants() && self.last != Another { Known } else { self.last },
@@ -298,14 +341,13 @@ impl Tab {
             proof:
                 Proof {
                     ..self.proof,
-                    doubtful: self.proof.doubtful && !is_newer,
+                    doubtful:
+                        self.proof.doubtful
+                        && !(is_newer && (is_back || self.access.stage == Open)),
                     is_denied: false,
-                    comebacks:
-                        if is_back && self.place == Inside {
-                            self.proof.comebacks + 1
-                        } else {
-                            self.proof.comebacks
-                        },
+                    has_come_back: self.proof.has_come_back || is_page_back,
+                    is_back_again:
+                        self.proof.is_back_again || (self.proof.has_come_back && is_page_back),
                 },
         }
     }
@@ -327,8 +369,8 @@ impl Tab {
                 Proof {
                     ..self.proof,
                     doubtful: true,
-                    is_denied: true,
-                    comebacks: 0,
+                    is_denied: self.place == Inside,
+                    has_come_back: false,
                 },
         }
     }
@@ -339,7 +381,7 @@ impl Tab {
             self
         } else if self.answers.has_key {
             if HEARS_KEPT_ANSWERS {
-                self.hear_yes(true)
+                self.hear_yes(!self.proof.is_key_old)
             } else {
                 Self {
                     ..self,
@@ -390,12 +432,7 @@ impl Tab {
         let arrived = Self {
             ..self,
             place: Inside,
-            last:
-                if keeps || (was_away && !ASKS_AGAIN_ON_THE_WAY_BACK && self.last != Another) {
-                    Known
-                } else {
-                    Unknown
-                },
+            last: if keeps || (was_away && !ASKS_AGAIN_ON_THE_WAY_BACK) { Known } else { Unknown },
             questions:
                 Questions {
                     ..self.questions,
@@ -419,8 +456,7 @@ impl Tab {
             proof:
                 Proof {
                     ..self.proof,
-                    is_denied: false,
-                    comebacks: 0,
+                    is_part_newer: false,
                 },
         };
         // A page that opens hears the answers that came while there was no page.
@@ -436,7 +472,9 @@ impl Tab {
                 proof:
                     Proof {
                         ..arrived.proof,
-                        doubtful: self.proof.doubtful && !self.proof.is_part_newer,
+                        doubtful:
+                            self.proof.doubtful
+                            && !(self.proof.is_part_newer && self.access.stage == Open),
                     },
             }
         } else if keeps && !self.answers.has_key_failed {
@@ -465,6 +503,7 @@ impl Tab {
                     Answers {
                         ..self.answers,
                         is_part_old: goes_away || self.answers.has_part_failed,
+                        has_part_failed: false,
                     },
             }
         }
@@ -497,14 +536,16 @@ impl Tab {
                     part: part,
                     has_part_failed: false,
                 },
-            proof:
-                Proof {
-                    ..self.proof,
-                    is_part_newer: self.proof.is_newer,
-                },
         };
         if self.place == Away {
-            next
+            Self {
+                ..next,
+                proof:
+                    Proof {
+                        ..next.proof,
+                        is_part_newer: part == Has && self.proof.doubtful && self.proof.is_newer,
+                    },
+            }
         } else if part == Has {
             next.stop_by_key(goes_on).hear_yes(self.proof.is_newer).draw_on()
         } else if part == Lacks && !KEEPS_WHAT_A_LIST_LACKS {
@@ -557,7 +598,7 @@ impl Tab {
         if !self.asks_by_key() {
             next
         } else if is_there {
-            next.hear_yes(self.proof.is_newer).draw_on()
+            next.hear_yes(self.proof.is_newer && !self.proof.is_key_old).draw_on()
         } else {
             next.hear_no().ask_for_newer_list().draw()
         }
@@ -593,7 +634,7 @@ impl Tab {
         Self {
             ..self,
             place: place,
-            last: if place == Other { Another } else { self.last },
+            last: if place == Profile { self.last } else { Another },
             // Whoever comes to another project asks again for what got lost.
             questions:
                 Questions {
@@ -612,6 +653,7 @@ impl Tab {
                     ..self.answers,
                     has_part_failed: place != Other && self.answers.has_part_failed,
                 },
+            proof: self.proof.begin_again(),
         }
     }
 }
@@ -625,6 +667,7 @@ impl Tab {
             line: self.line && keeps_line,
             request: if keeps_request { self.request } else { Idle },
             last: if FORGETS_A_PROJECT_THAT_IS_GONE { Another } else { self.last },
+            proof: self.proof.begin_again(),
         }.ask().draw()
     }
 
@@ -648,11 +691,10 @@ impl Tab {
 
 impl State {
     action init() -> State {
-        any is_far: Bool,
+        any has_more: Bool,
         starts_elsewhere: Bool {
             State {
                 allowed: true,
-                is_far: is_far,
                 tab:
                     Tab {
                         place: if starts_elsewhere { Other } else { Inside },
@@ -661,10 +703,10 @@ impl State {
                         questions: Questions { first: NotAsked, key: Idle },
                         answers:
                             Answers {
-                                part: if is_far { CannotSay } else { Has },
+                                part: if has_more { CannotSay } else { Has },
                                 is_part_old: false,
                                 has_part_failed: false,
-                                has_key: is_far && !starts_elsewhere,
+                                has_key: has_more && !starts_elsewhere,
                                 has_key_failed: false,
                             },
                         last: if starts_elsewhere { Another } else { Known },
@@ -674,11 +716,13 @@ impl State {
                             Proof {
                                 doubtful: false,
                                 is_newer: true,
-                                is_part_newer: true,
+                                is_key_old: false,
+                                is_part_newer: false,
                                 is_denied: false,
                                 is_lost: false,
                                 is_led_back: false,
-                                comebacks: 0,
+                                has_come_back: false,
+                                is_back_again: false,
                             },
                     },
             },
@@ -796,25 +840,16 @@ impl State {
         self.with(self.tab.hear_of_refusal().draw())
     }
 
-    // Other projects come and go, so the project can move into the first ones or out of them.
-    action move(self) -> State {
-        Self {
-            ..self,
-            is_far: !self.is_far,
-        }
-    }
-
     // The person opens the page of the project, with a link, the menu, its address or the way back.
     action enter(self) -> State {
         require self.tab.place != Inside && self.tab.place != Leaving;
         // With `is_old`, the first projects that the tab has are older than a minute.
-        any is_old: Bool,
-        asks: Bool,
-        goes_on: Bool,
-        keeps_request: Bool {
+        any is_old in {false, self.tab.place == Away},
+        goes_on in self.tab.ways_to_go_on(),
+        request in {Idle, Sent, self.tab.request} {
             self.with(Tab {
-                ..self.tab.arrive(is_old && self.tab.place == Away).stop_by_key(goes_on),
-                request: if asks { Sent } else if keeps_request { self.tab.request } else { Idle },
+                ..self.tab.arrive(is_old).stop_by_key(goes_on),
+                request: request,
             }),
         }
     }
@@ -836,12 +871,7 @@ impl State {
                     ..tab.answers,
                     has_key_failed: false,
                 },
-            proof:
-                Proof {
-                    ..tab.proof,
-                    is_denied: false,
-                    comebacks: 0,
-                },
+            proof: tab.proof.begin_again(),
         }.draw())
     }
 
@@ -850,13 +880,13 @@ impl State {
         let tab = self.tab;
         require place != Inside && place != Leaving;
         require tab.place != place && tab.place != Away && tab.place != Leaving;
-        any goes_on: Bool,
-        keeps_line: Bool,
-        keeps_request: Bool {
+        any goes_on in tab.ways_to_go_on(),
+        line in {false, tab.line},
+        request in {Idle, tab.request} {
             self.with(Tab {
                 ..tab.go(place).stop_by_key(goes_on).draw(),
-                line: tab.line && keeps_line,
-                request: if keeps_request { tab.request } else { Idle },
+                line: line,
+                request: request,
             }.leave_first(goes_on)),
         }
     }
@@ -893,6 +923,8 @@ impl State {
         }
     }
 
+    // Other projects come and go at any time. So the answer can be an incomplete list without this
+    // project (`has_more`).
     action read_projects(self) -> State {
         require self.tab.questions.first == Asked;
         any has_more: Bool {
@@ -908,13 +940,7 @@ impl State {
     }
 
     fn part(self, has_more: Bool) -> Part {
-        if self.is_far || (!self.allowed && has_more) {
-            CannotSay
-        } else if self.allowed {
-            Has
-        } else {
-            Lacks
-        }
+        if has_more { CannotSay } else if self.allowed { Has } else { Lacks }
     }
 
     action read_key(self) -> State {
@@ -925,6 +951,11 @@ impl State {
                 Questions {
                     ..self.tab.questions,
                     key: Read(self.allowed),
+                },
+            proof:
+                Proof {
+                    ..self.tab.proof,
+                    is_key_old: false,
                 },
         })
     }
@@ -963,7 +994,7 @@ impl State {
                     Answers {
                         ..tab.answers,
                         is_part_old: tab.place == Away,
-                        has_part_failed: true,
+                        has_part_failed: tab.place != Away,
                     },
             }.draw_on().go_on(goes_on)),
         }
@@ -1001,7 +1032,7 @@ impl State {
             proof:
                 Proof {
                     ..tab.proof,
-                    comebacks: 0,
+                    has_come_back: false,
                 },
         }.ask().draw())
     }
@@ -1026,7 +1057,7 @@ impl State {
                 proof:
                     Proof {
                         ..tab.proof,
-                        comebacks: 0,
+                        has_come_back: false,
                     },
             }),
         }
@@ -1044,7 +1075,6 @@ impl State {
             self.disconnect(),
             self.refuse_open_line(),
             self.refuse_new_line(),
-            self.move(),
             self.enter(),
             self.turn_page(),
             any place: Place { self.leave(place), },
@@ -1066,7 +1096,7 @@ impl State {
     }
 
     fn comes_back_once_by_itself(self) -> Bool {
-        self.tab.proof.comebacks <= 1
+        !self.tab.proof.is_back_again
     }
 
     fn waits_only_for_an_answer(self) -> Bool {
@@ -1139,6 +1169,7 @@ model takes_the_first_projects_for_all {
     expect = invariant(State::is_missing_only_after_a_new_answer);
 }
 
+// The way back then opens the page also when the person was in another project in between.
 model brings_a_project_back_through_the_history {
     ..refused_projects;
     const ASKS_AGAIN_ON_THE_WAY_BACK = false;
