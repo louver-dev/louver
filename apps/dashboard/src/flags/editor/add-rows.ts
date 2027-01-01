@@ -8,6 +8,7 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 
+import { hasEmail } from "#dashboard/domain/has-email.ts";
 import { readTexts } from "#dashboard/domain/written-values.ts";
 import { ConfigEdit } from "#dashboard/flag-config/config-edit.ts";
 import { isKind } from "#dashboard/flag-config/targets/targets.ts";
@@ -123,6 +124,7 @@ const TargetForm = (
             isLow: true,
             key: "target-key",
             label: form.keyLabel,
+            note: hasEmail(key) ? editorTexts(i18n).text("emailNote") : "",
             onUpdate: (value) => typed({ key: value }),
             value: key,
           }),

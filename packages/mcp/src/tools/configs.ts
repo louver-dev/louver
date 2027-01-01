@@ -87,7 +87,7 @@ const toolkit = Toolkit.make(
       ...place,
       context: EvaluationContextSchema.annotate({
         description:
-          'What the app knows about the user, for example {"user": {"key": "ada", "country": "DE"}}. Each kind needs a key. Pass all attributes that the rules test.',
+          'What the app knows about the user, for example {"user": {"key": "4711", "country": "DE"}}. Each kind needs a key. Pass all attributes that the rules test.',
       }),
     }),
     success: Schema.Struct({

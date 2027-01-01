@@ -71,12 +71,12 @@ const program = Effect.gen(function* () {
 
   yield* sql`create table if not exists flags (id integer primary key, version integer not null, saved text not null)`;
 
-  const user = { key: "ada", plan: "pro" };
+  const user = { key: "4711", plan: "pro" };
 
   yield* Effect.log(yield* flags.get(newCheckout, { user })); // false, because nobody turned it on yet
 
   yield* as({ id: "17", role: "editor" }).turnOn(newCheckout, {
-    users: ["ada"],
+    users: ["4711"],
   });
 
   yield* Effect.log(yield* flags.get(newCheckout, { user })); // true
@@ -89,7 +89,7 @@ const AppLive = Flags.live.pipe(
 NodeRuntime.runMain(program.pipe(Effect.provide(AppLive)));
 ```
 
-`key` is an id of the user that never changes. Louver uses it for `users` and `percent`. You can add any other attributes, such as `plan`.
+`key` is an id of the user that never changes. Louver uses it for `users` and `percent`. Do not take an email as the key, because Louver saves the keys in `users` with the flags. You can add any other attributes, such as `plan`.
 
 `get` never fails. If `load` fails, you get the last value, or the default value of the flag, and the log has a warning. It has the name and the code of the error, but not its message, because that can contain data of your users. To see more, log the error of your own `load`, or check what it returns.
 
@@ -126,7 +126,7 @@ import * as Stream from "effect/Stream";
 const program = Effect.gen(function* () {
   const { changes } = yield* Flags;
 
-  yield* changes(newCheckout, { user: { key: "ada" } }).pipe(
+  yield* changes(newCheckout, { user: { key: "4711" } }).pipe(
     Stream.runForEach((isOn) => Effect.log(`new checkout: ${isOn}`))
   );
 });
@@ -162,7 +162,7 @@ const program = Effect.gen(function* () {
   yield* editor.turnOn(newCheckout); // everyone
   yield* editor.turnOn(newCheckout, { percent: 20 }); // 20 percent of all users
   yield* editor.turnOn(newCheckout, { where: { plan: ["pro", "team"] } }); // users with one of these plans
-  yield* editor.turnOn(newCheckout, { users: ["ada", "grace"] }); // only these two
+  yield* editor.turnOn(newCheckout, { users: ["4711", "4712"] }); // only these two
 });
 ```
 
@@ -298,7 +298,7 @@ export class Flags extends Louver.Service<Flags>()("app/Flags", {
 ```
 
 ```ts
-flags.get(newCheckout, { user: { key: "ada", plan: "pr0" } });
+flags.get(newCheckout, { user: { key: "4711", plan: "pr0" } });
 // TypeScript reports "pr0", because no user has this plan.
 ```
 
@@ -344,7 +344,7 @@ Your server can send the values with the page:
 const canPayFaster = Effect.gen(function* () {
   const { get } = yield* Flags;
 
-  return yield* get(newCheckout, { user: { key: "ada" } });
+  return yield* get(newCheckout, { user: { key: "4711" } });
 });
 
 canPayFaster.pipe(Effect.provide(Flags.layerTest([[newCheckout, true]]))); // true

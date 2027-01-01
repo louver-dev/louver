@@ -4,6 +4,7 @@ import { TextLink } from "@louver/ui/text-link";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 
+import { hasEmail } from "#dashboard/domain/has-email.ts";
 import { ConfigEdit } from "#dashboard/flag-config/config-edit.ts";
 import {
   conditionField,
@@ -125,6 +126,7 @@ const AttributeFields = (
             hint: editorTexts(i18n).text("valueHint"),
             isLow: true,
             label: editorTexts(i18n).text("values"),
+            note: hasEmail(text) ? editorTexts(i18n).text("emailNote") : "",
           })
         : TextField(html, {
             ...valuePart,
