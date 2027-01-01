@@ -110,29 +110,42 @@ export const handlerOf = (
         );
   };
 
-  const answerRules = async ({ headers }: Request) => {
+  const openForServer = async ({ headers }: Request) => {
     const authorization = headers.get("authorization") ?? "";
 
     const opened = await openWith(authorization.replace(/^Bearer /iu, ""));
 
-    if (opened instanceof Response) {
-      return opened;
-    }
+    return opened instanceof Response || opened.kind === "server"
+      ? opened
+      : refuse("ServerKeyRequired");
+  };
 
-    return opened.kind === "server"
-      ? new Response(
+  const answerContexts = async (request: Request) => {
+    const opened = await openForServer(request);
+
+    return opened instanceof Response
+      ? opened
+      : new Response(undefined, { status: 204 });
+  };
+
+  const answerRules = async (request: Request) => {
+    const opened = await openForServer(request);
+
+    return opened instanceof Response
+      ? opened
+      : new Response(
           streamFlags({
             followed,
             isAllowed: opened.isAllowed,
             nextEvent: eventsOfRules(),
           }),
           { headers: answers.stream }
-        )
-      : refuse("ServerKeyRequired");
+        );
   };
 
   return async (request: Request) => {
     const answerOf = {
+      contexts: answerContexts,
       flags: answerFlags,
       nothing: () => refuse("NotFound"),
       preflight: () =>

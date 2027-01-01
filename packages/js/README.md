@@ -235,7 +235,7 @@ If you want a history, store the second argument of `save` in a table of your ow
 1. Pass each request whose path starts with `/louver/sdk/` to `louver.handler`. It takes a `Request` and returns a promise of a `Response`:
 
    - Hono: `app.all("/louver/sdk/*", ({ req }) => louver.handler(req.raw))`
-   - Next.js: export `louver.handler` as `GET`, `POST` and `OPTIONS` in `app/louver/sdk/[...path]/route.ts`
+   - Next.js: export `louver.handler` as `GET`, `POST`, `PUT` and `OPTIONS` in `app/louver/sdk/[...path]/route.ts`
    - `createServer` of Node.js: use an adapter from `Request` to `Response`. It has to cancel the body of the response when the client leaves
 
 2. Create a key. Do this once, for example in a script, and copy the key, because nobody can read it later:

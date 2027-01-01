@@ -59,6 +59,10 @@ export class ProjectRows extends Context.Service<
       needs: ProjectRole,
       change: Effect.Effect<A, E, R>
     ) => Effect.Effect<A, Forbidden | ProjectNotFound | TransactionError<E>, R>;
+    /** Gives a project a new version and announces it, so that open pages load it again. Call this in the transaction that makes the change. It does not check the role of the caller. */
+    readonly renewProject: (
+      projectId: ProjectId
+    ) => Effect.Effect<void, ProjectNotFound | QueryFailed>;
     /** Gives one or all environments of a project a new version, so that the SDKs load the flags again. */
     readonly raiseVersions: (
       projectId: ProjectId,
@@ -87,6 +91,12 @@ export class ProjectRows extends Context.Service<
           .returning();
 
         return project ?? (yield* new ProjectNotFound({ projectId }));
+      });
+
+      const renewProject = Effect.fnUntraced(function* (projectId: ProjectId) {
+        yield* lockProject(projectId);
+
+        yield* announce([projectId]);
       });
 
       const writeProject = <A, E, R>(
@@ -173,6 +183,7 @@ export class ProjectRows extends Context.Service<
         changeServed,
         listOfProject,
         raiseVersions,
+        renewProject,
         writeProject,
       });
     })

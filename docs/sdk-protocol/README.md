@@ -10,6 +10,7 @@ An app can have a path before `/louver`, so let the developer pass a whole addre
 | --- | --- | --- |
 | `GET /louver/sdk/v1/rulesets` | Your server | The rules of all flags. The SDK finds the value for each user itself |
 | `POST /louver/sdk/v1/flags` | Browsers and mobile apps | The values for one user, only of flags that browsers can read |
+| `PUT /louver/sdk/v1/contexts` | Your server | Nothing. It tells Louver [which attributes the users have](#describe-the-users) |
 
 An SDK for `/rulesets` also needs the steps from the rules to a value. This document does not describe them. Until it does, follow [the code that `@louver/js` and `@louver/effect` use](../../packages/core/src/evaluate), so that every app gives a user the same value.
 
@@ -25,7 +26,7 @@ Each SDK key belongs to one environment.
 - A key of the kind `server` starts with `louver_server_`. It is secret, because the rules can have the keys of users in them. Send it in the header `Authorization: Bearer <key>`, and warn the developer if the address has no `https`, unless it is the own computer.
 - A key of the kind `client` starts with `louver_client_`. It is public, and works only for `/flags`.
 
-For `/rulesets`, send the key in the header. For `/flags`, send a key of any kind in the body.
+For `/rulesets` and `/contexts`, send the key in the header. For `/flags`, send a key of any kind in the body.
 
 ```sh
 curl --no-buffer https://louver.example.com/louver/sdk/v1/rulesets \
@@ -71,13 +72,13 @@ The schemas cannot say everything. Louver also makes sure of this before it save
 
 ## Errors
 
-The status says what to do. Some answers also have JSON with a `message` for a person.
+The status of `/rulesets` and `/flags` says what to do. Some answers also have JSON with a `message` for a person.
 
 | Status | Reason | What the SDK does |
 | --- | --- | --- |
 | 400 | The body is wrong, for example a kind without `key` | Stops, until the app passes another user |
 | 401 | Louver does not know the key, or somebody deleted it | Stops |
-| 403 | `/rulesets` needs a key of the kind `server` | Stops |
+| 403 | `/rulesets` and `/contexts` need a key of the kind `server` | Stops |
 | 404 | Nothing answers here. The address is wrong, or the server has another version of the protocol | Tries again later |
 | 413 | The body is too long | Stops, until the app passes another user |
 | 415 | The type of the body is not `text/plain` | This is a mistake in the SDK |
@@ -87,6 +88,34 @@ The status says what to do. Some answers also have JSON with a `message` for a p
 If somebody deletes the key, the answer ends. The next request gets the status 401.
 
 An SDK never throws an error when the app reads a flag. It keeps the last values, or uses the default values if it never had others. If the app passes another user, and no values for this user arrive in 5 seconds, it uses the default values, and not the ones of the user before. It also uses the default value if a value has another type than the app expects. If the same error comes back at each attempt, it tells the developer only once, until the next event arrives.
+
+## Describe the users
+
+An SDK for servers can let the developer describe the attributes that the users have. It sends this description to `/contexts`, and Louver stores it. The flags work without it, so an SDK does not need it.
+
+```sh
+curl --request PUT https://louver.example.com/louver/sdk/v1/contexts \
+  --header "Authorization: Bearer $LOUVER_KEY" \
+  --header "Content-Type: application/json" \
+  --data '{"user":{"plan":["free","pro"],"seats":"number"},"team":{"isPaying":"boolean"}}'
+```
+
+The body has the attributes of each kind. An attribute is a `boolean`, a `number`, a `text`, or a list of all texts that it can have, at least one. [`contexts.gen.json`](contexts.gen.json) describes the body. It cannot say everything: the name of a kind has up to 128 letters, digits, dots, underscores and hyphens, and starts with a letter or a digit. Each other name and each text has up to 256 UTF-16 code units, so most emojis count as two, and no NUL characters or broken Unicode. The whole body has up to 1 MiB. It has names from the code of the app. Never send names, emails or keys of users.
+
+Louver adds the descriptions of all apps of a project together. If no app sends an attribute or a text for about 30 days, Louver deletes it there. So send the description after the first event of each connection, and then once a day.
+
+| Status | Reason | What the SDK does |
+| --- | --- | --- |
+| 204 | Louver has the description. An app that serves its flags also answers this, but does not use it | Nothing |
+| 404, 405 | The server is older than this address, or an app that serves its flags does not pass `PUT` on | Nothing. This is no error |
+| 409 | The project would have more than 2,000 attributes and texts. Louver stored nothing new | Tells the developer |
+| 400 | The description is wrong, for example a list without a text | Tells the developer |
+| 401, 403 | The same as [for `/rulesets`](#errors) | Tells the developer |
+| 413 | The body has more than 1 MiB | Tells the developer |
+| 415 | The type of the body is not `application/json` | This is a mistake in the SDK |
+| All others, and no answer | For example, the server restarts | Tells the developer |
+
+An error here never changes the flags or their connection. The SDK tells the developer about the same error only once, and sends the description again with the next connection or a day later.
 
 ## Waiting times
 

@@ -81,13 +81,9 @@ export const openLouver = Effect.gen(function* () {
   };
 });
 
-/** Starts a service that reads the flags of a server, until the scope ends. `handler` answers its requests. `log` has all warnings with everything in them, and `requests` all requests and the second of each. */
-export const connect = Effect.fnUntraced(function* (
-  handler: (request: Request) => Effect.Effect<Response>,
-  {
-    sdkKey = unknownKey,
-    url = "https://louver.example.com",
-  }: { readonly sdkKey?: string; readonly url?: string } = {}
+/** Lets `handler` answer everything that an effect sends, if the effect gets `services`. `log` has all its warnings with everything in them, and `requests` all requests and the second of each. */
+export const recordRequests = Effect.fnUntraced(function* (
+  handler: (request: Request) => Effect.Effect<Response>
 ) {
   const clock = yield* Clock.Clock;
   const log: string[] = [];
@@ -109,16 +105,32 @@ export const connect = Effect.fnUntraced(function* (
     }),
   ]);
 
+  return {
+    log,
+    requests,
+    services: yield* Log.pipe(
+      Layer.merge(Layer.succeed(FetchHttpClient.Fetch, answer)),
+      Layer.build
+    ),
+  };
+});
+
+/** Starts a service that reads the flags of a server, until the scope ends. `handler` answers its requests, and `recordRequests` explains the rest. */
+export const connect = Effect.fnUntraced(function* (
+  handler: (request: Request) => Effect.Effect<Response>,
+  {
+    sdkKey = unknownKey,
+    url = "https://louver.example.com",
+  }: { readonly sdkKey?: string; readonly url?: string } = {}
+) {
+  const { services, ...recorded } = yield* recordRequests(handler);
+
   const context = yield* Flags.layer({
     sdkKey: Config.succeed(Redacted.make(sdkKey)),
     url,
-  }).pipe(
-    Layer.build,
-    Effect.provide(Log),
-    Effect.provideService(FetchHttpClient.Fetch, answer)
-  );
+  }).pipe(Layer.build, Effect.provide(services));
 
-  return { ...Context.get(context, Flags), log, requests };
+  return { ...Context.get(context, Flags), ...recorded };
 });
 
 /** Lets time pass on the clock of the test, and waits for the promises of `fetch` after each step. */

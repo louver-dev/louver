@@ -262,9 +262,14 @@
     "secret-to-network": "error",
   },
   "overrides": [
-    // The app sets the address that the client calls.
+    // These files call the address that the developer of the app passes as `url`. Nothing from a user of
+    // the app or from a request gets into it. It cannot be a constant, because each team runs its own
+    // Louver.
     {
-      "files": ["packages/js/src/connection.ts"],
+      "files": [
+        "packages/js/src/connection.ts",
+        "packages/js/src/louver/describe-users.ts",
+      ],
       "rules": { "ssrf": "off" },
     },
   ],

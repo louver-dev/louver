@@ -302,6 +302,19 @@ To keep more or less:
 
 [Run it on Cloudflare](#run-it-on-cloudflare) says how long Cloudflare keeps the log.
 
+## What Louver stores
+
+All of this is in the database of Louver:
+
+- **The people who use the dashboard**: their names and emails, and what they need to sign in. Louver stores only a hash of a password. To slow down somebody who tries many passwords, it also counts the attempts of an IP address, and deletes old counts once a day.
+- **Your flags**: projects, environments, flags and segments, with all older versions. A flag and a segment can have keys of the users of your apps, if somebody puts them there.
+- **Access**: hashes of the SDK keys and access tokens, and the connected assistants.
+- **Mails**: the name and the logos that your mails show. Until a mail is delivered, also for which user it is and in which language, but not its text.
+- **The audit log**: who signed in, and who changed what.
+- **The attributes that your apps describe in their code**, such as `plan` with the texts `free` and `pro`, and the day when an app last sent them. Write no data of a user into such a description. Louver deletes what no app sent for about 30 days.
+
+Louver does not store who uses your apps. It gets the key and the attributes of a user to find the values of the flags, and keeps them only as long as the app is connected.
+
 ## Update and back up
 
 To update Louver, get the new version of this repository, and run `vp install` and `vp run docker` again. Then:

@@ -55,9 +55,9 @@ export interface Louver<
   /** Returns the changes that a person of your app can make. Your app checks who it is and which role it has. Louver reads the id and the role once, here. Call it again if the role changes. */
   readonly as: (person: Person) => Editor<Described>;
   /**
-   * Answers browsers with `createClient`, and other services. They need an SDK key from `createSdkKey`. Give it every `GET`, `POST` and `OPTIONS` request to `/louver/sdk/`:
+   * Answers browsers with `createClient`, and other services. They need an SDK key from `createSdkKey`. Give it every `GET`, `POST`, `PUT` and `OPTIONS` request to `/louver/sdk/`:
    *
-   * - Next.js: `export const GET = louver.handler` in `app/louver/sdk/[...path]/route.ts`, and the same for `POST` and `OPTIONS`.
+   * - Next.js: `export const GET = louver.handler` in `app/louver/sdk/[...path]/route.ts`, and the same for `POST`, `PUT` and `OPTIONS`.
    * - Hono: `app.all("/louver/sdk/*", ({ req }) => louver.handler(req.raw))`.
    * - Cloudflare Workers, Deno and Bun: `return await louver.handler(request)` in `fetch`.
    * - `createServer` of Node.js: use an adapter from `Request` to `Response`. It has to cancel the body when the client leaves.

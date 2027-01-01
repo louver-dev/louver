@@ -1,5 +1,6 @@
 import { ServerKeyRequired } from "@louver/contracts/sdk/secret";
 import { refusalFor } from "@louver/core/sdk/requests";
+import { Attributes } from "@louver/server/attributes";
 import { Rulesets } from "@louver/server/rulesets";
 import { SdkKeys } from "@louver/server/sdk-keys";
 import * as Arr from "effect/Array";
@@ -38,6 +39,7 @@ const handlers = HttpApiBuilder.group(
   "sdk",
   Effect.fnUntraced(function* (group) {
     const { changes } = yield* Rulesets;
+    const { describe } = yield* Attributes;
     const keys = yield* SdkKeys;
     const respondWith = yield* sdkResponses;
 
@@ -47,17 +49,23 @@ const handlers = HttpApiBuilder.group(
         Stream.interruptWhen(keys.awaitDeletion(key))
       );
 
+    const serverKey = Effect.filterOrElse(
+      CurrentSdkKey,
+      ({ kind }) => kind === "server",
+      () => new ServerKeyRequired()
+    );
+
     return group.handleAll({
+      contexts: ({ payload }) =>
+        Effect.flatMap(serverKey, ({ environmentId }) =>
+          describe(environmentId, payload)
+        ),
       flags: ({ payload }) =>
         Effect.map(keys.authenticate(payload.sdkKey), (key) =>
           respondWith.flags(rulesetsOf(key), payload.context)
         ),
       rulesets: () =>
-        Effect.flatMap(CurrentSdkKey, (key) =>
-          key.kind === "server"
-            ? Effect.succeed(respondWith.rulesets(rulesetsOf(key)))
-            : new ServerKeyRequired()
-        ),
+        Effect.map(serverKey, (key) => respondWith.rulesets(rulesetsOf(key))),
     });
   })
 );
@@ -65,7 +73,7 @@ const handlers = HttpApiBuilder.group(
 const { json, status } = refusalFor("NotFound");
 
 const unknownAddress = Layer.mergeAll(
-  ...Arr.map(["GET", "POST"] as const, (method) =>
+  ...Arr.map(["GET", "POST", "PUT"] as const, (method) =>
     HttpRouter.add(
       method,
       "/louver/sdk/*",
@@ -82,5 +90,5 @@ export const sdkApiLayer = HttpApiBuilder.layer(SdkApi).pipe(
   Layer.provide(auth),
   Layer.merge(unknownAddress),
   Layer.provide([fromEveryOrigin, pastEveryProxy]),
-  Layer.provide([Rulesets.layer, Layer.fresh(SdkKeys.layer)])
+  Layer.provide([Attributes.layer, Rulesets.layer, Layer.fresh(SdkKeys.layer)])
 );

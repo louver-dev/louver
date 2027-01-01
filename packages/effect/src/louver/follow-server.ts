@@ -2,6 +2,7 @@ import { readUpdate } from "@louver/core/ruleset/read-update";
 import { applyUpdate } from "@louver/core/ruleset/update";
 import { nothingSaved, rulesetOf } from "@louver/core/saved";
 import { missingServer } from "@louver/core/sdk/address";
+import { contextsRequest } from "@louver/core/sdk/contexts-request";
 import { refusals, rulesRequest } from "@louver/core/sdk/rules-request";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -21,6 +22,7 @@ import * as SubscriptionRef from "effect/SubscriptionRef";
 
 import type { ServerOptions } from "#effect/server/server-options.ts";
 
+import { describeUsers } from "./describe-users.ts";
 import { openAnswer } from "./open-answer.ts";
 import { dataOf } from "./server-sent-events.ts";
 
@@ -101,17 +103,24 @@ const receive = ({
 /**
  * Keeps the newest rules from a server over one connection, as long as the scope is open. It connects again until the server rejects the SDK key.
  *
+ * @param options - Where the server is.
+ * @param described - What the app says about its users. The server gets it with each new connection, and then each day.
  * @returns `ready` waits for the first rules, for at most 5 seconds after the first call. `rulesets` emits the rules after `ready`, and then each new version. A reader that is slow gets only the last one.
  */
-export const followServer = Effect.fnUntraced(function* ({
-  sdkKey,
-  url,
-}: ServerOptions) {
+export const followServer = Effect.fnUntraced(function* (
+  { sdkKey, url }: ServerOptions,
+  described: Parameters<typeof contextsRequest>[1]
+) {
   const secret = yield* sdkKey;
 
   const request = yield* Effect.sync(() =>
     rulesRequest({ sdkKey: Redacted.value(secret), url })
   );
+
+  const users = yield* describeUsers({
+    description: contextsRequest(url, described),
+    key: request.key,
+  });
 
   const newest = yield* SubscriptionRef.make(rulesetOf(nothingSaved));
   const first = yield* Deferred.make();
@@ -159,6 +168,8 @@ export const followServer = Effect.fnUntraced(function* ({
     ),
     Stream.tap(() => Ref.set(reported, Option.none())),
     Stream.tap(() => finish),
+    Stream.tap(() => users.start),
+    Stream.tapError(() => users.stop),
     Stream.tapError(report),
     Stream.retry(reconnects),
     Stream.provide(FetchHttpClient.layer),

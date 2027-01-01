@@ -15,6 +15,7 @@ import {
   eventsOf,
   requestTo,
   sendBody,
+  sendDescription,
 } from "#test/setup/sdk.ts";
 
 const oneAfterTheOther = { concurrency: 1 } as const;
@@ -76,6 +77,16 @@ describe("the answers to an SDK", () => {
     {
       name: "the SDK key of a browser for the rules",
       request: ({ client }) => askForRules(client),
+      status: "Forbidden",
+    },
+    {
+      name: "a description of the users, although nobody needs it here",
+      request: ({ server }) => sendDescription(server),
+      status: "NoContent",
+    },
+    {
+      name: "a description of the users from a browser",
+      request: ({ client }) => sendDescription(client),
       status: "Forbidden",
     },
     {

@@ -35,9 +35,9 @@ export const serveHandler = async (
     const { body, headers, status } = await handler(
       new Request(`http://localhost${incoming.url}`, {
         headers: { authorization: incoming.headers.authorization ?? "" },
-        ...(incoming.method === "POST" && {
+        ...(incoming.method !== "GET" && {
           body: await text(incoming),
-          method: "POST",
+          method: incoming.method ?? "",
         }),
       })
     );

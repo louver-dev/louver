@@ -4,6 +4,7 @@ import { SdkApi, SdkKeyAuth } from "@louver/api/sdk";
 import { sdkApiLayer } from "@louver/api/sdk/routes";
 import type { SdkKeyKind } from "@louver/contracts/sdk/key";
 import type { SdkSecret } from "@louver/contracts/sdk/secret";
+import { Database } from "@louver/db/database";
 import { SdkKeys } from "@louver/server/sdk-keys";
 import { onSqlite } from "@louver/server/test-databases";
 import {
@@ -70,6 +71,14 @@ const openShop = Effect.fnUntraced(function* (kind: SdkKeyKind) {
   };
 });
 
+const planWith = (length: number) =>
+  `{"user":{"plan":["${Arr.join(Arr.replicate("a", length), "")}"]}}`;
+
+const manyValues = `{"user":{"plan":[${Arr.join(
+  Arr.makeBy(2001, (index) => `"${index}"`),
+  ","
+)}]}}`;
+
 const received = <A, E>(stream: Stream.Stream<A, E>) =>
   Stream.toQueue(stream, { capacity: "unbounded" });
 
@@ -129,6 +138,60 @@ onSqlite(Layer.merge(Services, App), (it) => {
 
       assert.strictEqual(rulesetsOutcome, "ServerKeyRequired");
     })
+  );
+
+  it.effect("a server key says which attributes the users have", () =>
+    Effect.gen(function* () {
+      const db = yield* Database;
+      const { attributes } = db.tables;
+      const { client, projectId } = yield* openShop("server");
+
+      yield* client.contexts({ payload: { user: { plan: ["free", "pro"] } } });
+
+      const rows = yield* db.select().from(attributes);
+
+      const values = Arr.flatMap(rows, (row) =>
+        row.projectId === projectId ? [row.value] : []
+      );
+
+      assert.sameMembers(values, ["free", "pro"]);
+    })
+  );
+
+  it.effect.each<{
+    readonly body: string;
+    readonly kind?: SdkKeyKind;
+    readonly status: Parameters<typeof HttpStatus.fromLiteral>[0];
+  }>([
+    { body: '{"user":{"seats":"number"}}', status: "NoContent" },
+    { body: '{"user":{"seats":"integer"}}', status: "BadRequest" },
+    { body: '{"user":{"plan":[]}}', status: "BadRequest" },
+    { body: '{"user":{"key":"text"}}', status: "BadRequest" },
+    { body: planWith(256), status: "NoContent" },
+    { body: planWith(257), status: "BadRequest" },
+    {
+      body: '{"user":{"seats":"number"}}',
+      kind: "client",
+      status: "Forbidden",
+    },
+    { body: manyValues, status: "Conflict" },
+  ])(
+    "a description of the users can get the answer $status",
+    ({ body, kind = "server", status }) =>
+      Effect.gen(function* () {
+        const http = yield* HttpClient.HttpClient;
+        const { secret } = yield* openShop(kind);
+
+        const answer = yield* HttpClientRequest.put(
+          "/louver/sdk/v1/contexts"
+        ).pipe(
+          HttpClientRequest.bearerToken(secret),
+          HttpClientRequest.bodyText(body, "application/json"),
+          HttpClient.withScope(http).execute
+        );
+
+        assert.strictEqual(answer.status, HttpStatus.fromLiteral(status));
+      })
   );
 
   it.effect("a key works at once, and until somebody deletes it", () =>
