@@ -207,7 +207,7 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
 
         assert.match(
           entry,
-          /"rpcs":\[\{"outcome":"streaming","durationMs":\d+,"name":"live.watch"\}\]/u
+          /"rpcs":\[\{"projectId":"[^"]+","outcome":"streaming","durationMs":\d+,"name":"live.watch"\}\]/u
         );
       })
   );

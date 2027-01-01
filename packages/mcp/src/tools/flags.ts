@@ -19,13 +19,12 @@ import * as Tool from "effect/ai/Tool";
 import * as Toolkit from "effect/ai/Toolkit";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as Fn from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
 import { findByKey } from "#mcp/find-by-key.ts";
-import { Refused, refuse } from "#mcp/refused.ts";
+import { Refused, refuse, refuseBecause } from "#mcp/refused.ts";
 import { Version, requireVersion, versionOfFlag } from "#mcp/versions.ts";
 
 import { FlagDetails, flag, project } from "./fields.ts";
@@ -128,10 +127,10 @@ const handlers = toolkit.toLayer(
 
     const refuseUsed = (
       ref: { readonly project: string; readonly projectId: ProjectId },
-      { uses }: VariantInUse
+      { _tag, uses }: VariantInUse
     ) =>
       environments.list(ref.projectId).pipe(
-        Effect.mapError(refuse(ref.project)),
+        Effect.catch(refuse(ref.project)),
         Effect.flatMap((all) => {
           const keys = new Map(Arr.map(all, ({ id, key }) => [id, key]));
 
@@ -141,9 +140,10 @@ const handlers = toolkit.toLayer(
               `"${variant}" in the environment "${keys.get(environmentId) ?? environmentId}"`
           );
 
-          return new Refused({
-            message: `Environments still use variants that you want to remove, so nothing was saved: ${Arr.join(places, ", ")}. Change their configurations with save_flag_config first, then call this tool again.`,
-          });
+          return refuseBecause(
+            _tag,
+            `Environments still use variants that you want to remove, so nothing was saved: ${Arr.join(places, ", ")}. Change their configurations with save_flag_config first, then call this tool again.`
+          );
         })
       );
 
@@ -173,12 +173,7 @@ const handlers = toolkit.toLayer(
             tags,
             variants,
           })
-          .pipe(
-            Effect.mapBoth({
-              onFailure: refuse(projectKey),
-              onSuccess: withVersion,
-            })
-          );
+          .pipe(Effect.map(withVersion), Effect.catch(refuse(projectKey)));
       }),
 
       update_flag: Effect.fnUntraced(function* (input) {
@@ -186,7 +181,7 @@ const handlers = toolkit.toLayer(
         const { id: flagId, projectId, revision } = current;
 
         yield* requireVersion(input.expectedVersion, withVersion(current)).pipe(
-          Effect.mapError(refuse(input.project))
+          Effect.catch(refuse(input.project))
         );
 
         return yield* flags
@@ -202,7 +197,7 @@ const handlers = toolkit.toLayer(
               "VariantInUse",
               (error) =>
                 refuseUsed({ project: input.project, projectId }, error),
-              Fn.flow(refuse(input.project), Effect.fail)
+              (error) => refuse(input.project)(error)
             )
           );
       }),
@@ -212,7 +207,7 @@ const handlers = toolkit.toLayer(
 
         yield* flags
           .delete({ flagId, projectId })
-          .pipe(Effect.mapError(refuse(keys.project)));
+          .pipe(Effect.catch(refuse(keys.project)));
 
         return { deleted: true as const };
       }),

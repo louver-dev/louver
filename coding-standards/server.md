@@ -25,4 +25,4 @@ Start with `node_modules/effect/AGENTS.md`, the guide for the installed version,
 
 - **Services hold the logic**: each Domain Module has an Effect service with its queries and rules.
 - **Expected failure or defect**: a failure the caller can act on is a tagged error in `packages/contracts`, next to the schemas. Everything else is a defect (`Effect.orDie`).
-- **Ids only**: logs and error messages identify everything by id. Names, e-mail addresses and content stay out.
+- **Ids only**: logs and error messages identify everything by id. E-mail addresses, content and all other names stay out. One exception: a log entry has the name of the person who uses the dashboard, next to the id.

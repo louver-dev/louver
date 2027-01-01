@@ -51,21 +51,27 @@ const authenticate = Effect.fnUntraced(function* (headers: Headers.Headers) {
   ).pipe(Option.map(([id, roles]) => ({ id, roles: Effect.succeed(roles) })));
 });
 
-export const Mcp = Layer.unwrap(
-  Effect.gen(function* () {
-    const projects = yield* Projects;
+export const mcpWith = (
+  membersOf: Parameters<typeof LouverMcp.layer>[0]["membersOf"]
+) =>
+  Layer.unwrap(
+    Effect.gen(function* () {
+      const projects = yield* Projects;
 
-    return LouverMcp.layer({
-      authenticate: (headers) =>
-        authenticate(headers).pipe(Effect.provideService(Projects, projects)),
-      membersOf: () =>
-        Effect.succeed([
-          { id: "ada", name: "Ada", role: "owner" },
-          { id: "bob", name: "Bob", role: "viewer" },
-        ]),
-      resourceMetadataUrl: "https://louver.example/metadata",
-    });
-  })
+      return LouverMcp.layer({
+        membersOf,
+        authenticate: (headers) =>
+          authenticate(headers).pipe(Effect.provideService(Projects, projects)),
+        resourceMetadataUrl: "https://louver.example/metadata",
+      });
+    })
+  );
+
+export const Mcp = mcpWith(() =>
+  Effect.succeed([
+    { id: "ada", name: "Ada", role: "owner" },
+    { id: "bob", name: "Bob", role: "viewer" },
+  ])
 );
 
 const named = (key: string) => ({

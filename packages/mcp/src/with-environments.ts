@@ -34,8 +34,6 @@ export const withEnvironmentsIn =
           { concurrency: "unbounded" }
         )
       ),
-      Effect.mapBoth({
-        onFailure: refuse(project),
-        onSuccess: (found) => ({ ...item, environments: found }),
-      })
+      Effect.map((found) => ({ ...item, environments: found })),
+      Effect.catch(refuse(project))
     );
