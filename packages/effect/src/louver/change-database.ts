@@ -10,10 +10,10 @@ import * as Predicate from "effect/Predicate";
 import * as Random from "effect/Random";
 import * as Semaphore from "effect/Semaphore";
 
-import type { Database } from "#effect/database.ts";
+import type { Database } from "#effect/database/database-options.ts";
 import type { RulesWouldBeLost } from "#effect/errors.ts";
 import { DatabaseFailed } from "#effect/errors.ts";
-import type { ChangeFailure } from "#effect/types.ts";
+import type { ChangeFailure } from "#effect/types/editor.ts";
 
 import { askDatabase, inLayer } from "./ask-database.ts";
 import { describeFailure } from "./describe-failure.ts";

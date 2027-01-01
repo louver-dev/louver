@@ -1,6 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
+import type { Editor } from "@louver/effect";
 import { Forbidden, InvalidChange } from "@louver/effect/errors";
-import type { Editor } from "@louver/effect/types";
 import * as Effect from "effect/Effect";
 import * as Record from "effect/Record";
 import * as Redacted from "effect/Redacted";

@@ -4,50 +4,20 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
-import * as ChildProcess from "effect/process/ChildProcess";
-import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Str from "effect/String";
 import { build } from "vite-plus";
 
-import { repositoryRoot } from "#test/setup/fixture-project.ts";
+import { packPackages } from "#test/setup/packed-packages.ts";
 
 const fileNames = /^\/\/ .*$/gmu;
 
-const packPackages = Effect.gen(function* () {
-  const path = yield* Path.Path;
-  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  const files = yield* FileSystem.FileSystem;
-  const root = yield* repositoryRoot;
-  const packed = yield* files.makeTempDirectoryScoped();
-
-  for (const name of ["js", "react"]) {
-    yield* spawner.string(
-      ChildProcess.make(
-        path.join(root, "node_modules/.bin/vp"),
-        [
-          "pack",
-          "--filter",
-          `packages/${name}`,
-          "--no-dts",
-          "--out-dir",
-          path.join(packed, name),
-        ],
-        { cwd: root }
-      )
-    );
-
-    yield* files.copyFile(
-      path.join(root, "packages", name, "package.json"),
-      path.join(packed, name, "package.json")
-    );
-  }
-
-  return packed;
-});
-
 const kilobytesOf = Effect.fnUntraced(function* (code: string) {
   const path = yield* Path.Path;
-  const packed = yield* packPackages;
+  const files = yield* FileSystem.FileSystem;
+  const packed = yield* files.makeTempDirectoryScoped();
+
+  yield* packPackages(packed, ["js", "react"], ["--no-dts"]);
+
   const page = path.join(packed, "page.js");
 
   const built = yield* Effect.promise(() =>
@@ -71,23 +41,23 @@ const kilobytesOf = Effect.fnUntraced(function* (code: string) {
         alias: [
           {
             find: /^@louver\/(?<name>js|react)$/u,
-            replacement: path.join(packed, "$1/index.js"),
+            replacement: path.join(packed, "$1/dist/index.js"),
           },
           {
             find: "@louver/js/store",
-            replacement: path.join(packed, "js/public-store.js"),
+            replacement: path.join(packed, "js/dist/public-store.js"),
           },
         ],
       },
     })
   );
 
-  const files = Arr.flatMap(Arr.ensure(built), (result) =>
+  const output = Arr.flatMap(Arr.ensure(built), (result) =>
     "output" in result ? result.output : []
   );
 
   const compressed = new Blob(
-    Arr.map(files, (file) =>
+    Arr.map(output, (file) =>
       file.type === "chunk" ? Str.replaceAll(file.code, fileNames, "") : ""
     )
   )

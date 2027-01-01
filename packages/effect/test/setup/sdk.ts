@@ -1,4 +1,4 @@
-import type { Editor } from "@louver/effect/types";
+import type { Editor } from "@louver/effect";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 

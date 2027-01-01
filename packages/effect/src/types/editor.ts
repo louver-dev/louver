@@ -6,10 +6,10 @@ import type {
   WhereFor,
 } from "@louver/core/description/description";
 import type { SavedFlag, SavedSdkKey, SavedSegment } from "@louver/core/saved";
+import type { VisibleFlags } from "@louver/core/saved/visible-flags";
 import type * as Effect from "effect/Effect";
 import type * as Redacted from "effect/Redacted";
 
-import type { VisibleFlags } from "#effect/database.ts";
 import type {
   DamagedFlags,
   DatabaseFailed,

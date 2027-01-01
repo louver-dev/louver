@@ -1,8 +1,9 @@
 import { takePerson } from "@louver/core/change/step";
+import type { Person } from "@louver/core/change/step";
 import * as Effect from "effect/Effect";
 import * as Latch from "effect/Latch";
 
-import type { DatabaseOptions, Person } from "#effect/database.ts";
+import type { DatabaseOptions } from "#effect/database/database-options.ts";
 
 import { changeDatabase } from "./change-database.ts";
 import { editorOf } from "./editor.ts";

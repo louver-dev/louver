@@ -12,7 +12,7 @@ import * as Exit from "effect/Exit";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-import type { Database } from "#effect/database.ts";
+import type { Database } from "#effect/database/database-options.ts";
 import { DatabaseFailed } from "#effect/errors.ts";
 
 import { askDatabase } from "./ask-database.ts";
