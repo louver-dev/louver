@@ -9,6 +9,12 @@ interface Guest {
   readonly plan?: "free" | "pro";
 }
 
+interface Account {
+  readonly key: string;
+  readonly plan: string;
+  readonly groups?: readonly string[];
+}
+
 interface Visitor {
   readonly account?: Readonly<Record<"key", string>>;
 }
@@ -102,6 +108,46 @@ const wrongWithoutUsers = () => {
   ];
 };
 
+const getContext = () => ({ user: { key: "ada" } });
+
+const wrongWithoutDescription = (
+  { forClient, get }: Louver,
+  {
+    context,
+    visitor,
+  }: {
+    readonly context:
+      | { readonly user: Account }
+      | { readonly user: Account; readonly team: { readonly size: number } };
+    readonly visitor:
+      | { readonly key: string }
+      | { readonly key: string; readonly since: Date };
+  }
+) => {
+  const since = { key: "ada", since: new Date() };
+
+  return [
+    // @ts-expect-error This is a date and not a text, a number or a boolean.
+    get(checkout, { user: since }),
+    // @ts-expect-error This is a date and not a text, a number or a boolean.
+    forClient({ user: since }),
+    // @ts-expect-error Some visitors have a date.
+    get(checkout, { user: visitor }),
+    // @ts-expect-error Some teams have no key.
+    get(checkout, context),
+    // @ts-expect-error The key of the user is missing.
+    get(checkout, { user: { plan: "pro" } }),
+    // @ts-expect-error The key is a number and not a text.
+    get(checkout, { user: { key: 7 } }),
+    // @ts-expect-error This is a text and not a context.
+    get(checkout, "ada"),
+    // @ts-expect-error This is a list and not a context.
+    get(checkout, [{ key: "ada" }]),
+    // @ts-expect-error This is a function, because its parentheses are missing.
+    get(checkout, getContext),
+  ];
+};
+
 const wrongDescriptions = () => [
   // @ts-expect-error There is no such type of an attribute.
   createLouver({ database, user: { seats: "integer" } }),
@@ -188,16 +234,30 @@ describe("a description of the users", () => {
     ]);
   });
 
+  it("is not needed for an `interface` of the app", async () => {
+    const account: Account = { key: "ada", plan: "pro" };
+    const louver = createLouver(createMemory());
+
+    await louver.as(editor).turnOn(checkout, { where: { plan: "pro" } });
+
+    const contexts = [{ user: account }, { team: account }].map(
+      async (context) => await louver.get(checkout, context)
+    );
+
+    await expect(Promise.all(contexts)).resolves.toStrictEqual([true, false]);
+  });
+
   it("lets TypeScript report a wrong attribute, value and kind", () => {
     const mistakes = [
       wrongUsers,
       wrongGroups,
       wrongTeams,
       wrongWithoutUsers,
+      wrongWithoutDescription,
       wrongDescriptions,
     ];
 
-    expect(mistakes).toHaveLength(5);
+    expect(mistakes).toHaveLength(6);
   });
 
   it("is not needed", async () => {
