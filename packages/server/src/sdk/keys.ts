@@ -159,9 +159,8 @@ export class SdkKeys extends Context.Service<
           name,
           ...environment
         }) {
-          const { lastCharacters, secret, secretHash } = yield* secrets.create(
-            `louver_${kind}_`
-          );
+          const { lastCharacters, secret, secretHash } =
+            yield* secrets.create(kind);
 
           return yield* writeProject(
             environment.projectId,

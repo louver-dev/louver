@@ -1,3 +1,4 @@
+import { withoutSecrets } from "@louver/contracts/secret";
 import { SearchField } from "@louver/ui/search-field";
 import * as Str from "effect/String";
 import * as Command from "effect/ui/Command";
@@ -9,19 +10,34 @@ import * as Router from "effect/ui/Router";
 import { AppRoute } from "#dashboard/routes.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
 
-/** For `state.run(...)` after an update of `ListSearch`: writes the text into the address of the page at `route`. After the button cleared the text, it moves the focus to `input`, because the button goes away. */
+/** For `state.run(...)` after an update of a search: writes the text into the address of the page at `route`, without the secrets of Louver in it. After the button cleared the text, it moves the focus to `input`, because the button goes away. */
 export const typeSearch = (
   route: ReturnType<
-    typeof AppRoute.Segments | typeof AppRoute.Settings | typeof AppRoute.Users
+    | typeof AppRoute.Flags
+    | typeof AppRoute.Segment
+    | typeof AppRoute.Segments
+    | typeof AppRoute.Settings
+    | typeof AppRoute.Users
   >,
-  query: string,
+  typed: string,
   input: Renderer.Ref<HTMLInputElement>
-) => [
-  Router.patchSearch(AppRoute, route, { query }).pipe(Command.asNoop),
-  ...(Str.isEmpty(query)
-    ? [HtmlCommand.Focus.make({ ref: input }).pipe(Command.asNoop)]
-    : []),
-];
+) => {
+  const query = withoutSecrets(typed);
+  const isCleared = Str.isEmpty(query);
+
+  const write = AppRoute.guards.Segment(route)
+    ? Router.patchSearch(AppRoute, route, {
+        flags: isCleared ? undefined : query,
+      })
+    : Router.patchSearch(AppRoute, route, { query });
+
+  return [
+    write.pipe(Command.asNoop),
+    ...(isCleared
+      ? [HtmlCommand.Focus.make({ ref: input }).pipe(Command.asNoop)]
+      : []),
+  ];
+};
 
 /** The search of a list, whose text is in the address. Its button to clear the text also sends `onUpdate`, with an empty text: move the focus to `ref` then, because the button goes away. */
 export const ListSearch = <M>(

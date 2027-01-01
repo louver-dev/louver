@@ -23,6 +23,7 @@
     "./invalid-input": "./src/invalid-input.ts",
     "./key": "./src/key.ts",
     "./server-address": "./src/server-address.ts",
+    "./secret": "./src/text/secret.ts",
     "./new-text": "./src/text/new-text.ts",
     "./text": "./src/text/text.ts",
     "./test-arbitraries": "./test/setup/arbitraries.ts",

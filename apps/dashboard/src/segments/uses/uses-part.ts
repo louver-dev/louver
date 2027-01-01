@@ -13,7 +13,10 @@ import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { TellRetry } from "#dashboard/api/tell-retry.ts";
-import { ListSearch } from "#dashboard/components/filters/list-search.ts";
+import {
+  ListSearch,
+  typeSearch,
+} from "#dashboard/components/filters/list-search.ts";
 import { MoreRow } from "#dashboard/components/form/more-row.ts";
 import { loadAgain } from "#dashboard/components/page-state/load.ts";
 import { firstRows, moreRows } from "#dashboard/projects/queries/paged/rows.ts";
@@ -211,21 +214,8 @@ export const UsesPart = Html.component({
 
       return next.evolve({ firstNew: rows, rows: moreRows(rows) });
     },
-    TypedSearch: (state, { typed }) => {
-      const isCleared = Str.isEmpty(typed);
-
-      const next = state.run(
-        Router.patchSearch(AppRoute, state.props.route, {
-          flags: isCleared ? undefined : typed,
-        }).pipe(Command.asNoop)
-      );
-
-      return isCleared
-        ? next.run(
-            HtmlCommand.Focus.make({ ref: SearchInput }).pipe(Command.asNoop)
-          )
-        : next;
-    },
+    TypedSearch: (state, { typed }) =>
+      state.run(...typeSearch(state.props.route, typed, SearchInput)),
   },
   view: (html, model) => {
     const { firstNew, hasSearched } = model;

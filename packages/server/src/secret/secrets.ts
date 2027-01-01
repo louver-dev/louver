@@ -1,3 +1,5 @@
+import { secretPrefixes } from "@louver/contracts/secret";
+import type { SecretKind } from "@louver/contracts/secret";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -14,8 +16,8 @@ const shownFrom = -4;
 export class Secrets extends Context.Service<
   Secrets,
   {
-    /** The secret starts with the prefix. */
-    readonly create: (prefix: string) => Effect.Effect<{
+    /** The secret starts with the prefix of its kind. */
+    readonly create: (kind: SecretKind) => Effect.Effect<{
       /** Shown to people so that they recognize the secret. */
       readonly lastCharacters: string;
       readonly secret: Redacted.Redacted;
@@ -34,9 +36,9 @@ export class Secrets extends Context.Service<
         digestHex(Digest.sha256, new TextEncoder().encode(secret));
 
       return {
-        create: Effect.fnUntraced(function* (prefix) {
+        create: Effect.fnUntraced(function* (kind) {
           const random = yield* randomBytes(randomLength);
-          const secret = `${prefix}${Base64Url.encode(random)}`;
+          const secret = `${secretPrefixes[kind]}${Base64Url.encode(random)}`;
 
           return {
             lastCharacters: Str.slice(secret, shownFrom),

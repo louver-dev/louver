@@ -147,6 +147,8 @@ layer(flagsPage, { buildPerTest: true })("the search of the list", (it) => {
 
       yield* app.expect(search).toHaveValue("");
 
+      yield* app.expect(search).toBeFocused();
+
       yield* app.expect(checkout).toExist();
     })
   );

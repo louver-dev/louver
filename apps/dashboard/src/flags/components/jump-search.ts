@@ -1,5 +1,6 @@
 import { isSearch } from "@louver/contracts/list/search";
 import { ProjectSchema } from "@louver/contracts/project/project";
+import { withoutSecrets } from "@louver/contracts/secret";
 import { SearchMenu } from "@louver/ui/search-menu";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
@@ -236,7 +237,7 @@ export const JumpSearch = Definition.make({
         : start();
     },
     TypedQuery: (state, { query }) =>
-      state.evolve({ isSubmitted: false, query }),
+      state.evolve({ isSubmitted: false, query: withoutSecrets(query) }),
   },
   view: (html, model) => {
     const { place, query } = model;

@@ -9,6 +9,7 @@ import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { typeSearch } from "#dashboard/components/filters/list-search.ts";
 import { searchShortcuts } from "#dashboard/components/page/search-shortcuts.ts";
 import { AnswerSchema } from "#dashboard/projects/queries/paged/loaded.ts";
 import { AppRoute, flagRoute } from "#dashboard/routes.ts";
@@ -87,12 +88,7 @@ export const FlagSearch = Definition.make({
     ClearedSearch: (state) =>
       state
         .evolve({ isSubmitted: false })
-        .run(
-          Router.patchSearch(AppRoute, state.props.route, { query: "" }).pipe(
-            Command.asNoop
-          )
-        )
-        .run(focusInput),
+        .run(...typeSearch(state.props.route, "", SearchInput)),
     LeftSearch: (state) => state.evolve({ isSubmitted: false }),
     PressedShortcut: (state) =>
       state
@@ -105,11 +101,7 @@ export const FlagSearch = Definition.make({
     TypedQuery: (state, { query }) =>
       state
         .evolve({ isSubmitted: false })
-        .run(
-          Router.patchSearch(AppRoute, state.props.route, { query }).pipe(
-            Command.asNoop
-          )
-        ),
+        .run(...typeSearch(state.props.route, query, SearchInput)),
   },
   view: (html) => {
     const { i18n } = html.reads;

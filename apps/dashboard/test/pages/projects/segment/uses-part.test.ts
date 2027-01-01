@@ -129,6 +129,8 @@ layer(browserAt(uses, inUseByMany), {
       yield* app.expect(link("Flag 1")).toExist();
 
       yield* app.expect(search).toBeFocused();
+
+      expect(router.location().url).toBe(uses);
     })
   );
 

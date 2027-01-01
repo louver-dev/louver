@@ -8,7 +8,10 @@ import * as Route from "effect/ui/Route";
 
 import { ListSearchSchema } from "#dashboard/domain/list-search.ts";
 import { LogSearchSchema } from "#dashboard/domain/log-search.ts";
-import { RevisionSchema, TextSchema } from "#dashboard/domain/search-fields.ts";
+import {
+  RevisionSchema,
+  SearchTextSchema,
+} from "#dashboard/domain/search-fields.ts";
 import { NoticeSchema } from "#dashboard/domain/session/notice.ts";
 
 const inProject = { params: { projectKey: EntityKeySchema } };
@@ -54,7 +57,7 @@ export const AppRoute = Route.union({
     params: { projectKey: EntityKeySchema, segmentKey: EntityKeySchema },
     search: {
       env: Schema.optionalKey(EntityKeySchema),
-      flags: Schema.optionalKey(TextSchema),
+      flags: Schema.optionalKey(SearchTextSchema),
       revision: Schema.optionalKey(RevisionSchema),
       view: Schema.optionalKey(Schema.Literals(["history", "uses"])),
     },
