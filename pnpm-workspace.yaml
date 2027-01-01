@@ -35,6 +35,7 @@ catalog:
   fast-check: 5.0.1
   happy-dom: 21.0.4
   miniflare: 5.20261217.1
+  testcontainers: 12.2.4
   vite-plus: 1.12.0
   vitest-spock: 0.21.0
 

@@ -9,12 +9,11 @@
 
 You write two effects: `load` returns the saved flags, and `save` stores them. They can use the services of your app, such as its SQL client. Louver opens no connection and creates no tables. One row is enough, in any database that can check a version and store in one step.
 
-This example uses Effect SQL. It needs `@louver/effect`, `effect`, `@effect/platform-node` and `@effect/sql-sqlite-node`.
+This example uses Effect SQL with SQLite. It needs `@louver/effect`, `effect`, `@effect/platform-node` and `@effect/sql-sqlite-node`. There are also examples for [PostgreSQL](#postgresql) and [MongoDB](#mongodb).
 
 ```ts
-// flags.ts
-import * as Flag from "@louver/effect/Flag";
-import * as Louver from "@louver/effect/Louver";
+// database.ts
+import type * as Louver from "@louver/effect/Louver";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
@@ -37,39 +36,67 @@ const save = Effect.fnUntraced(function* (next: Louver.SavedFlags) {
   const stored = yield* sql`
     insert into flags (id, version, saved) values (1, ${next.version}, ${saved})
     on conflict (id) do update set version = excluded.version, saved = excluded.saved
-    where version = excluded.version - 1
+    where flags.version = excluded.version - 1
     returning version`;
 
   return stored.length === 1;
 });
 
+export const database = { load, save };
+```
+
+`save` stores the flags only if nobody else was faster, and returns whether it did. On `false`, Louver loads the flags again and repeats the change. So several servers can change the flags at the same time. Without the line `where flags.version = …`, changes of other people get lost.
+
+Your app probably has a layer for its SQL client already. This one also creates the table:
+
+```ts
+// client.ts
+import * as SqliteClient from "@effect/sql-sqlite-node/SqliteClient";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as SqlClient from "effect/sql/SqlClient";
+
+const createTable = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+
+  yield* sql`create table if not exists flags (id integer primary key, version integer not null, saved text not null)`;
+});
+
+export const ClientLive = Layer.effectDiscard(createTable).pipe(
+  Layer.provideMerge(SqliteClient.layer({ filename: "app.db" }))
+);
+```
+
+Define your flags:
+
+```ts
+// flags.ts
+import * as Flag from "@louver/effect/Flag";
+import * as Louver from "@louver/effect/Louver";
+
+import { database } from "./database.ts";
+
 export const newCheckout = Flag.boolean("new-checkout");
 
 export class Flags extends Louver.Service<Flags>()("app/Flags") {
-  static readonly live = Flags.layer({ database: { load, save } });
+  static readonly live = Flags.layer({ database });
 }
 ```
-
-`save` stores the flags only if nobody else was faster, and returns whether it did. On `false`, Louver loads the flags again and repeats the change. Without the line `where version = …`, changes of other people get lost.
 
 Now read a flag and turn it on:
 
 ```ts
 // main.ts
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
-import * as SqliteClient from "@effect/sql-sqlite-node/SqliteClient";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as SqlClient from "effect/sql/SqlClient";
 
+import { ClientLive } from "./client.ts";
 import { Flags, newCheckout } from "./flags.ts";
 
 const program = Effect.gen(function* () {
-  const sql = yield* SqlClient.SqlClient;
   const flags = yield* Flags;
   const { as } = yield* Flags.Changes;
-
-  yield* sql`create table if not exists flags (id integer primary key, version integer not null, saved text not null)`;
 
   const user = { key: "4711", plan: "pro" };
 
@@ -82,9 +109,7 @@ const program = Effect.gen(function* () {
   yield* Effect.log(yield* flags.get(newCheckout, { user })); // true
 });
 
-const AppLive = Flags.live.pipe(
-  Layer.provideMerge(SqliteClient.layer({ filename: "app.db" }))
-);
+const AppLive = Flags.live.pipe(Layer.provide(ClientLive));
 
 NodeRuntime.runMain(program.pipe(Effect.provide(AppLive)));
 ```
@@ -98,6 +123,123 @@ NodeRuntime.runMain(program.pipe(Effect.provide(AppLive)));
 Read a flag before you start a transaction, not in it. If your database has only one connection, such as SQLite, `load` has to wait until the transaction ends. The first `get` of the app then returns the default value after 5 seconds.
 
 Provide the layer once for the whole app. If you have several environments, such as staging and production, make a service for each, with its own row or its own database.
+
+## Use another database
+
+### PostgreSQL
+
+This example uses `@effect/sql-pg`. Create the table once, for example in a migration:
+
+```sql
+create table flags (id integer primary key, version integer not null, saved text not null);
+```
+
+Only `client.ts` is different from the quick start:
+
+```ts
+// client.ts
+import * as PgClient from "@effect/sql-pg/PgClient";
+import * as Config from "effect/Config";
+
+export const ClientLive = PgClient.layerConfig({
+  url: Config.Redacted("DATABASE_URL"),
+});
+```
+
+Use the address of the main database, and not of a copy for reading. The database needs the isolation level `read committed`, which is the default.
+
+### MongoDB
+
+`client.ts` and `database.ts` are different from the quick start. This example uses [`mongodb`](https://www.mongodb.com/docs/drivers/node/current/), with a service for its client:
+
+```ts
+// client.ts
+import * as Config from "effect/Config";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Redacted from "effect/Redacted";
+import { MongoClient } from "mongodb";
+
+export class Client extends Context.Service<Client, MongoClient>()(
+  "app/Client"
+) {}
+
+export const ClientLive = Layer.effect(
+  Client,
+  Effect.acquireRelease(
+    Effect.map(
+      Config.Redacted("DATABASE_URL"),
+      (url) => new MongoClient(Redacted.value(url))
+    ),
+    (client) => Effect.promise(() => client.close())
+  )
+);
+```
+
+One document holds the flags:
+
+```ts
+// database.ts
+import type * as Louver from "@louver/effect/Louver";
+import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
+import { MongoServerError } from "mongodb";
+
+import { Client } from "./client.ts";
+
+const Json = Schema.fromJsonString(Schema.Unknown);
+
+const documents = Effect.map(Client, (client) =>
+  client
+    .db()
+    .collection<{ _id: number; version: number; saved: string }>("flags", {
+      readConcern: "majority",
+      readPreference: "primary",
+      writeConcern: { w: "majority" },
+    })
+);
+
+const load = Effect.gen(function* () {
+  const flags = yield* documents;
+  const document = yield* Effect.tryPromise(() => flags.findOne({ _id: 1 }));
+
+  return document && (yield* Schema.decodeEffect(Json)(document.saved));
+});
+
+const duplicateKey = 11_000;
+
+const isDuplicate = (error: unknown) =>
+  error instanceof MongoServerError && error.code === duplicateKey;
+
+const save = Effect.fnUntraced(function* (next: Louver.SavedFlags) {
+  const flags = yield* documents;
+  const saved = yield* Schema.encodeEffect(Json)(next);
+
+  return yield* Effect.tryPromise({
+    try: () =>
+      flags.updateOne(
+        { _id: 1, version: next.version - 1 },
+        { $set: { version: next.version, saved } },
+        { upsert: true }
+      ),
+    catch: (error) => error,
+  }).pipe(
+    Effect.as(true),
+    Effect.catchIf(isDuplicate, () => Effect.succeed(false))
+  );
+});
+
+export const database = { load, save };
+```
+
+If somebody else was faster, no document has the previous version. MongoDB then tries to add a second one with the same `_id`, and refuses it. Keep `saved` as a text, because MongoDB gives some characters in names a meaning of its own.
+
+The address in `DATABASE_URL` needs the name of the database, such as `mongodb://localhost:27017/app`. Without it, MongoDB uses the name `test`.
+
+With the options of the collection, a stored change stays when another MongoDB server takes over. They also apply if the address in `DATABASE_URL` says something else.
+
+While another server takes over, `load` can still read the flags from before for a few seconds. If you have a replica set, `readConcern: "linearizable"` prevents this, but each `load` takes a little longer. A single MongoDB server refuses that option.
 
 ## Name the user once
 
@@ -182,12 +324,12 @@ If you want a history, store the second argument of `save` in a table of your ow
 
    import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
    import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
-   import * as SqliteClient from "@effect/sql-sqlite-node/SqliteClient";
    import * as LouverHttp from "@louver/effect/LouverHttp";
    import * as HttpRouter from "effect/http/HttpRouter";
    import * as HttpServerResponse from "effect/http/HttpServerResponse";
    import * as Layer from "effect/Layer";
 
+   import { ClientLive } from "./client.ts";
    import { Flags } from "./flags.ts";
 
    const Routes = Layer.mergeAll(
@@ -197,7 +339,7 @@ If you want a history, store the second argument of `save` in a table of your ow
 
    const ServerLive = HttpRouter.serve(Routes).pipe(
      Layer.provide(Flags.live),
-     Layer.provide(SqliteClient.layer({ filename: "app.db" })),
+     Layer.provide(ClientLive),
      Layer.provide(NodeHttpServer.layer(createServer, { port: 3000 }))
    );
 

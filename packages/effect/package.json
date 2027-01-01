@@ -45,12 +45,17 @@
   },
   "devDependencies": {
     "@effect/platform-node": "catalog:",
+    "@effect/sql-pg": "4.2.3",
     "@effect/sql-sqlite-node": "catalog:",
     "@effect/vitest": "catalog:",
     "@louver/core": "workspace:*",
     "@louver/js": "workspace:*",
+    "@types/pg": "8.23.1",
     "drizzle-orm": "catalog:",
     "effect": "catalog:",
+    "mongodb": "8.0.0",
+    "pg": "8.23.1",
+    "testcontainers": "catalog:",
     "vite-plus": "catalog:"
   },
   "peerDependencies": {
