@@ -7,7 +7,7 @@ import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 
 import { readShare } from "#dashboard/domain/share.ts";
-import type { Split } from "#dashboard/flag-config/shares.ts";
+import { isSameSplit, served } from "#dashboard/flag-config/shares.ts";
 import { isKind } from "#dashboard/flag-config/targets/targets.ts";
 
 const SplitSchema = Schema.Array(
@@ -68,14 +68,9 @@ export const gapOfServe = (serve: EditableServe) =>
     serve.type === "variant" ? undefined : gapOfRollout(serve)
   );
 
-const served = (split: Split) => Arr.filter(split, ({ weight }) => weight > 0);
-
-const isSameSplit = (left: Split, right: Split) =>
-  Equal.equals(served(left), served(right));
-
 /**
- * What to save, or nothing while it is unfinished. After a person typed a share, a variant with
- * 0 % leaves the distribution, and one with 100 % of all users is served without a distribution.
+ * What to save, or nothing while it is unfinished. A variant with 0 % is not in it. If a person typed
+ * 100 % of all users for a variant, it is served without a distribution.
  */
 export const finishServe = (serve: EditableServe) => {
   if (serve.type === "variant") {
@@ -88,22 +83,20 @@ export const finishServe = (serve: EditableServe) => {
 
   const { kind, split, type, typed } = serve;
 
-  const from = Option.filter(typed, (share) => isSameSplit(share.from, split));
-
-  const saved = from.pipe(
-    Option.map((share) => share.from),
-    Option.getOrElse(() => (Option.isSome(typed) ? served(split) : split))
+  const isNew = Option.exists(
+    typed,
+    (share) => !isSameSplit(share.from, split)
   );
 
   const winner = Arr.findFirst(
-    kind === "user" && Option.isSome(typed) && Option.isNone(from) ? saved : [],
+    kind === "user" && isNew ? split : [],
     ({ weight }) => weight === wholeWeight
   );
 
   return Option.some<Serve>(
     Option.isSome(winner)
       ? { type: "variant", variant: winner.value.variant }
-      : { kind, type, split: saved }
+      : { kind, type, split: served(split) }
   );
 };
 

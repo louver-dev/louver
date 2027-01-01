@@ -264,51 +264,78 @@ test.describe("the drafts of a user", () => {
   });
 });
 
+const shareOf = (page: Tab, variant: string) =>
+  page.getByRole("textbox", { name: `Share of ${variant} in percent` });
+
+const saveSlowly = async (
+  page: Pick<Page, "getByRole" | "goto" | "keyboard" | "route">
+) => {
+  const answer = Promise.withResolvers<undefined>();
+  const isSaving = Promise.withResolvers<undefined>();
+
+  await page.route(calls, async (route) => {
+    if (Str.includes("flags.saveConfig")(callOf(route))) {
+      isSaving.resolve(undefined);
+
+      await answer.promise;
+    }
+
+    await route.continue();
+  });
+
+  await page.goto("/projects/kiosk/flags/search-ranking?env=production");
+
+  await shareOf(page, "hybrid").fill("20");
+
+  await review(page).click();
+
+  await page
+    .getByRole("button", { exact: true, name: "Save in Production" })
+    .click();
+
+  await isSaving.promise;
+
+  await page.keyboard.press("Escape");
+
+  return () => {
+    answer.resolve(undefined);
+  };
+};
+
 test.describe("a save that takes long", () => {
   test("a share that goes up while the server still saves takes nothing from its saved users", async ({
     page,
     shop: _shop,
   }) => {
-    const answer = Promise.withResolvers<undefined>();
-    const isSaving = Promise.withResolvers<undefined>();
+    const finishSave = await saveSlowly(page);
 
-    const shareOf = (variant: string) =>
-      page.getByRole("textbox", { name: `Share of ${variant} in percent` });
+    await shareOf(page, "hybrid").fill("20.1");
 
-    await page.route(calls, async (route) => {
-      if (Str.includes("flags.saveConfig")(callOf(route))) {
-        isSaving.resolve(undefined);
+    await expect(shareOf(page, "semantic")).toHaveValue("30.8");
 
-        await answer.promise;
-      }
+    finishSave();
 
-      await route.continue();
-    });
+    await expect(shareOf(page, "semantic")).toHaveValue("31");
 
-    await page.goto("/projects/kiosk/flags/search-ranking?env=production");
+    await expect(shareOf(page, "hybrid")).toHaveValue("20.1");
 
-    await shareOf("hybrid").fill("20");
+    await expect(shareOf(page, "classic")).toHaveValue("48.9");
+  });
 
-    await review(page).click();
+  test("a person who just typed a decimal point can type on when the save is over", async ({
+    page,
+    shop: _shop,
+  }) => {
+    const finishSave = await saveSlowly(page);
 
-    await page
-      .getByRole("button", { exact: true, name: "Save in Production" })
-      .click();
+    await shareOf(page, "hybrid").fill("20.");
 
-    await isSaving.promise;
+    finishSave();
 
-    await page.keyboard.press("Escape");
+    await expect(page.getByText("Saved in Production")).toBeVisible();
 
-    await shareOf("hybrid").fill("20.1");
+    await page.keyboard.press("5");
 
-    await expect(shareOf("semantic")).toHaveValue("30.8");
-
-    answer.resolve(undefined);
-
-    await expect(shareOf("semantic")).toHaveValue("31");
-
-    await expect(shareOf("hybrid")).toHaveValue("20.1");
-
-    await expect(shareOf("classic")).toHaveValue("48.9");
+    await expect(shareOf(page, "hybrid")).toHaveValue("20.5");
   });
 });

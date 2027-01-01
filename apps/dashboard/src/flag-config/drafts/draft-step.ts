@@ -272,6 +272,7 @@ export const startSave = (entry: DraftEntry) =>
       return Option.some({
         entry: {
           ...entry,
+          draft: Option.some({ ...draft, field: Option.none() }),
           outcome: Option.none(),
           running: Option.some({
             before,

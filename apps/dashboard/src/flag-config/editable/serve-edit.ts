@@ -5,10 +5,14 @@ import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 
 import { readShare } from "#dashboard/domain/share.ts";
-import { weightsOf, withWeight } from "#dashboard/flag-config/shares.ts";
+import {
+  isSameSplit,
+  weightsOf,
+  withWeight,
+} from "#dashboard/flag-config/shares.ts";
 import type { Split } from "#dashboard/flag-config/shares.ts";
 
-import { isSameServe } from "./serve.ts";
+import { finishServe, isSameServe } from "./serve.ts";
 import type { EditableServe } from "./serve.ts";
 
 const halves = 2;
@@ -69,7 +73,14 @@ export const typeShare = (
 
   const from = typed.pipe(
     Option.filter((known) => known.variant === variant),
-    Option.match({ onNone: () => split, onSome: (known) => known.from }),
+    Option.match({
+      onNone: () => split,
+      onSome: (known) =>
+        weightsOf(
+          { kind: "user", split: known.from, type: "rollout" },
+          variants
+        ),
+    }),
     Arr.filter(
       ({ variant: id, weight }) => weight > 0 || Arr.contains(variants, id)
     )
@@ -91,33 +102,57 @@ const weightIn = (split: Split, variant: string) =>
     Option.match({ onNone: () => 0, onSome: ({ weight }) => weight })
   );
 
+const leadsTo = (
+  from: Split,
+  { saved, variant }: { readonly saved: Split; readonly variant: string }
+) => {
+  const weight = weightIn(saved, variant);
+
+  return (
+    Arr.every(saved, (part) => part.weight < wholeWeight) &&
+    isSameSplit(withWeight(from, { variant, weight }), saved)
+  );
+};
+
 /**
  * What a person types, after the server saved a share that they typed in the same field before. The
  * others follow from `saved` from now on, so that nobody loses a variant whose share goes up from
- * there. Nothing changes if the saved shares come from somewhere else, for example because the person
- * typed another share since. Nothing changes after 0 % either, because nobody has the variant then, or
- * after 100 %, because then the others have no shares to follow from.
+ * there. The text in the field stays. Nothing changes if the saved shares come from somewhere else, for
+ * example because the person typed another share since. Nothing changes either if a variant had 100 %
+ * and has less now, because then the others have no saved shares to follow from. If the person
+ * typed 100 % of all users and it is saved, the variant stands alone again.
  */
 export const typeAfterSave = (serve: EditableServe, saved: Serve) => {
-  if (serve.type === "variant" || saved.type === "variant") {
+  if (serve.type === "variant") {
     return serve;
   }
 
   const { split, typed } = serve;
-  const from = saved.split;
+
+  const isSaved = Option.exists(finishServe(serve), (finished) =>
+    isSameServe(finished, saved)
+  );
+
+  if (saved.type === "variant") {
+    const isWhole = Option.exists(
+      typed,
+      ({ variant }) => variant === saved.variant
+    );
+
+    return isSaved && isWhole ? saved : serve;
+  }
+
+  const from = Arr.map(split, ({ variant }) => ({
+    variant,
+    weight: weightIn(saved.split, variant),
+  }));
 
   return typed.pipe(
-    Option.filter((share) => {
-      const { variant } = share;
-      const weight = weightIn(from, variant);
-      const sent = withWeight(share.from, { variant, weight });
-
-      return (
-        weight > 0 &&
-        weight < wholeWeight &&
-        isSameServe({ ...saved, split: sent }, saved)
-      );
-    }),
+    Option.filter(
+      (share) =>
+        isSaved ||
+        leadsTo(share.from, { saved: saved.split, variant: share.variant })
+    ),
     Option.match({
       onNone: () => serve,
       onSome: (share) => {

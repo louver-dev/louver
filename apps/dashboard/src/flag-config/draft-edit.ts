@@ -97,7 +97,10 @@ const typedAfterSave = (
     ),
   }) satisfies EditableConfig;
 
-/** Goes on with a draft after the server saved an earlier state of it as `result`. */
+/**
+ * Goes on with a draft after the server saved an earlier state of it as `result`. The text in the field
+ * where the person types stays as it is, also if it means the same as the saved one.
+ */
 export const keepAfterSave = (
   draft: Draft,
   result: typeof CurrentConfigSchema.Type
@@ -114,7 +117,9 @@ export const keepAfterSave = (
     past: [],
   } satisfies Draft;
 
-  return changesIn(next).isChanged ? next : draftOf(result);
+  return changesIn(next).isChanged || Option.isSome(draft.field)
+    ? next
+    : draftOf(result);
 };
 
 const putOnTopOf = Fn.memoize((draft: Draft) =>
