@@ -1,229 +1,185 @@
 # @louver/effect
 
-Feature flags for [Effect](https://effect.website) apps. Louver runs inside your app and keeps the flags in SQLite. You do not need a separate server.
+[Louver](../../README.md) flags for [Effect](https://effect.website) apps. Your app keeps the flags in its own database. You do not need a separate server. Without Effect, use [`@louver/js`](../js/README.md).
+
+This package does not answer requests of browsers yet, and it cannot read the flags of a Louver server. For both, use `createLouver` of [`@louver/js`](../js/README.md).
 
 > [!WARNING]
 > Louver is in development and not on npm yet. An update can break your app, so use fixed versions.
 
 ## Quick start
 
-This example needs `@louver/effect`, `effect`, `@effect/platform-node`, and `@effect/sql-sqlite-node`.
+You write two effects: `load` returns the saved flags, and `save` stores them. They can use the services of your app, such as its SQL client. Louver opens no connection and creates no tables. One row is enough, in any database that can check a version and store in one step.
+
+This example uses Effect SQL. It needs `@louver/effect`, `effect`, `@effect/platform-node` and `@effect/sql-sqlite-node`.
+
+```ts
+// flags.ts
+import { Flag, Louver } from "@louver/effect";
+import type { SavedFlags } from "@louver/effect/database";
+import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
+import * as SqlClient from "effect/sql/SqlClient";
+
+const Json = Schema.fromJsonString(Schema.Unknown);
+const Rows = Schema.Array(Schema.Struct({ saved: Json }));
+
+const load = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  const rows = yield* sql`select saved from flags where id = 1`;
+  const [row] = yield* Schema.decodeUnknownEffect(Rows)(rows);
+
+  return row?.saved;
+});
+
+const save = Effect.fnUntraced(function* (next: SavedFlags) {
+  const sql = yield* SqlClient.SqlClient;
+  const saved = yield* Schema.encodeEffect(Json)(next);
+
+  const stored = yield* sql`
+    insert into flags (id, version, saved) values (1, ${next.version}, ${saved})
+    on conflict (id) do update set version = excluded.version, saved = excluded.saved
+    where version = excluded.version - 1
+    returning version`;
+
+  return stored.length === 1;
+});
+
+export const newCheckout = Flag.boolean("new-checkout");
+
+export class Flags extends Louver.Service<Flags>()("app/Flags") {
+  static readonly live = Flags.layer({ database: { load, save } });
+}
+```
+
+`save` stores the flags only if nobody else was faster, and returns whether it did. On `false`, Louver loads the flags again and repeats the change. Without the line `where version = …`, changes of other people get lost.
+
+Now read a flag and turn it on:
 
 ```ts
 // main.ts
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
-import { Flag, Flags } from "@louver/effect";
-import * as Louver from "@louver/effect/sqlite/node";
+import * as SqliteClient from "@effect/sql-sqlite-node/SqliteClient";
 import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as SqlClient from "effect/sql/SqlClient";
 
-const newCheckout = Flag.boolean("new-checkout");
+import { Flags, newCheckout } from "./flags.ts";
 
 const program = Effect.gen(function* () {
-  const isNew = yield* Flags.get(newCheckout);
+  const sql = yield* SqlClient.SqlClient;
+  const flags = yield* Flags;
+  const { as } = yield* Flags.Changes;
 
-  yield* Effect.log(isNew ? "new checkout" : "old checkout");
-}).pipe(Flags.withContext({ user: { key: "ada" } }));
+  yield* sql`create table if not exists flags (id integer primary key, version integer not null, saved text not null)`;
 
-NodeRuntime.runMain(
-  program.pipe(Effect.provide(Louver.layer({ file: "louver.db" })))
+  const user = { key: "ada", plan: "pro" };
+
+  yield* Effect.log(yield* flags.get(newCheckout, { user })); // false, because nobody turned it on yet
+
+  yield* as({ id: "17", role: "editor" }).turnOn(newCheckout, {
+    users: ["ada"],
+  });
+
+  yield* Effect.log(yield* flags.get(newCheckout, { user })); // true
+});
+
+const AppLive = Flags.live.pipe(
+  Layer.provideMerge(SqliteClient.layer({ filename: "app.db" }))
 );
+
+NodeRuntime.runMain(program.pipe(Effect.provide(AppLive)));
 ```
 
-The first start creates the file and the tables. A flag is `false` until you turn it on.
+`key` is an id of the user that never changes. Louver uses it for `users` and `percent`. You can add any other attributes, such as `plan`.
 
-## Turn a flag on
+`get` never fails. If `load` fails, you get the last value, or the default value of the flag, and the log has a warning. `get` answers from memory, and loads the flags again in the background if they are older than 5 seconds. It only waits for the first flags, for at most 5 seconds, and after a pause of more than a minute, for at most one second.
 
-```ts
-// turn-on.ts
-import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
-import { Flag } from "@louver/effect";
-import { Management } from "@louver/effect/management";
-import * as Louver from "@louver/effect/sqlite/node";
-import * as Effect from "effect/Effect";
+Read a flag before you start a transaction, not in it. If your database has only one connection, such as SQLite, `load` has to wait until the transaction ends. The first `get` of the app then returns the default value after 5 seconds.
 
-const newCheckout = Flag.boolean("new-checkout");
+Provide the layer once for the whole app. If you have several environments, such as staging and production, make a service for each, with its own row or its own database.
 
-NodeRuntime.runMain(
-  Management.turnOn(newCheckout, { percent: 10, users: ["ada"] }).pipe(
-    Effect.provide(Louver.layer({ file: "louver.db" }))
-  )
-);
-```
+## Change flags
 
-Now 10 percent of the users get `true`, and `ada` always gets `true`. If the flag does not exist, `turnOn` creates it.
+`Flags.Changes` is a service of its own, so the type of each effect shows if it can change flags. `as` takes the id of a person and the role. Your app checks who it is. A `viewer` can only use `read`. An `editor` also changes flags and segments. An `admin` can do everything.
 
-| Call | Who gets `true` |
+| Effect | What it does |
 | --- | --- |
-| `Management.turnOn(flag)` | Everyone |
-| `Management.turnOn(flag, { percent: 10 })` | 10 percent of the users |
-| `Management.turnOn(flag, { users: ["ada"] })` | Only `ada` |
-| `Management.turnOn(flag, { percent: 10, users: ["ada"] })` | `ada` and 10 percent of the users |
-| `Management.turnOn(flag, { users: [] })` | Nobody |
-| `Management.turnOff(flag)` | Nobody |
+| `turnOn(flag, options)` | Turns a flag on for everyone, or for the users in `options` |
+| `turnOff(flag)` | Turns it off for everyone |
+| `serve(flag, value, options)` | Like `turnOn`, for [flags with other values](#use-flags-with-other-values) |
+| `changeFlag(flag, edit)` | Changes the name, the tags, the values, the rules, and whether browsers can read the flag |
+| `deleteFlag(flag)` | Deletes a flag. Your app gets the default value again |
+| `changeSegment(key, edit)`, `deleteSegment(key)` | Change a group that the rules of several flags can use |
+| `createSdkKey(key)`, `deleteSdkKey(id)` | Manage the keys for browsers and other services. Only for an `admin` |
+| `deleteUser(key)` | Removes the key of a user from the flags and segments. Only for an `admin`. It works [as in `@louver/js`](../js/README.md#delete-a-user) |
+| `read` | Returns all flags, for a page of your app that shows them |
 
-A percentage below 100 needs a user with a key. Without one, the flag is `false`. `Management.turnOn(flag)` and 100 percent also cover a user without a key. If you raise the percentage, the users in it keep `true`. With an empty list of `users` and no percentage, nobody gets `true`. An option that is `undefined`, for example from a missing setting, is an error.
+When one of these effects ends without an error, your database has the change.
 
-Each call replaces the last one, so pass `users` again if you still need them. If somebody set rules or exceptions for the flag in another way, for example with `saveConfig`, `turnOn` fails with `RulesWouldBeLost` and changes nothing. Change the flag with `saveConfig`, or pass `replace: true` to delete them.
-
-Running apps get a change without a restart. A change from another process arrives after about a second. To react to a change, use `Flags.changes(flag)`. This stream emits the current value and then each new value.
-
-## Use it in a web server
-
-Set the user once per request with `Flags.withContext`. Provide the Louver layer once for the whole server.
+Each `turnOn`, or `serve` with the same value, replaces the one before it:
 
 ```ts
-// server.ts
-import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
-import { Flag, Flags } from "@louver/effect";
-import * as Louver from "@louver/effect/sqlite/node";
-import * as Effect from "effect/Effect";
-import * as HttpRouter from "effect/http/HttpRouter";
-import * as HttpServerRequest from "effect/http/HttpServerRequest";
-import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import * as Layer from "effect/Layer";
+const program = Effect.gen(function* () {
+  const { as } = yield* Flags.Changes;
+  const editor = as({ id: "17", role: "editor" });
 
-import { NodeServer } from "./node-server.ts";
-
-const newCheckout = Flag.boolean("new-checkout");
-
-const checkout = HttpRouter.add(
-  "GET",
-  "/checkout",
-  Effect.gen(function* () {
-    const { headers } = yield* HttpServerRequest.HttpServerRequest;
-
-    const isNew = yield* Flags.get(newCheckout).pipe(
-      Flags.withContext({ user: { key: headers["x-user"] ?? "guest" } })
-    );
-
-    return HttpServerResponse.text(isNew ? "new checkout" : "old checkout");
-  })
-);
-
-const Server = HttpRouter.serve(Layer.merge(checkout, Louver.routes)).pipe(
-  Layer.provide(Louver.layer({ file: "louver.db" })),
-  Layer.provide(NodeServer)
-);
-
-NodeRuntime.runMain(Layer.launch(Server));
+  yield* editor.turnOn(newCheckout); // everyone
+  yield* editor.turnOn(newCheckout, { percent: 20 }); // 20 percent of all users
+  yield* editor.turnOn(newCheckout, { where: { plan: ["pro", "team"] } }); // users with one of these plans
+  yield* editor.turnOn(newCheckout, { users: ["ada", "grace"] }); // only these two
+});
 ```
 
-`NodeServer` is the HTTP server of your Effect app. To create one, use `NodeHttpServer.layer`, as in this [example from Effect](https://github.com/Effect-TS/effect/blob/effect@4.2.3/ai-docs/src/01_effect/06_running/20_layer-launch.ts). The next examples expect port 3000.
+If you raise `percent` and keep the other options, the users who have the flag keep it.
 
-`Louver.routes` sends flags to browsers and to other services. If only this app reads flags, leave it out.
+Do not change a flag inside a transaction of your app either. If the transaction is undone, Louver does not know that.
 
-## Read flags in a browser
+If you want a history, store the second argument of `save` in a table of your own: `save(next, change)`. It has the id of the person, the time, and what changed. Write it in the same transaction as the flags, and only if `save` returns `true`.
 
-1. Allow browsers to read the flag: `Management.allowBrowsers(newCheckout)`.
-2. Create a key: `Management.createSdkKey("client")`. To run this call and print the key, use `create-key.ts` from the [next section](#read-flags-in-another-service), but with `"client"`. A `client` key is public.
-3. Pass the key to [`@louver/react`](../react/README.md) or [`@louver/js`](../js/README.md).
+## Handle errors
 
-Browsers get only the values of these flags for one user. They never get the percentages or the names of other users.
+The compiler shows which errors a change can have. They are in `@louver/effect/errors`:
 
-## Read flags in another service
-
-Create a key in the app that serves `Louver.routes`, and save it:
-
-```ts
-// create-key.ts
-import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
-import { Management } from "@louver/effect/management";
-import * as Louver from "@louver/effect/sqlite/node";
-import * as Console from "effect/Console";
-import * as Effect from "effect/Effect";
-import * as Redacted from "effect/Redacted";
-
-NodeRuntime.runMain(
-  Management.createSdkKey("server", "Mail service").pipe(
-    Effect.flatMap((key) => Console.log(Redacted.value(key))),
-    Effect.provide(Louver.layer({ file: "louver.db" }))
-  )
-);
-```
-
-In the other service, use `Flags.layerRemote` in place of `Louver.layer`:
+| Error | Reason |
+| --- | --- |
+| `Forbidden` | The role is too low |
+| `InvalidChange` | The change does not fit. `problems` says where |
+| `RulesWouldBeLost` | `turnOn` or `serve` would delete rules from `changeFlag`, or users and rules that get another value. Pass `replace: true` to delete them |
+| `NeverSaved` | `save` returned `false` again and again |
+| `DamagedFlags` | `load` returned JSON that is not what Louver saved |
+| `DatabaseFailed` | `load` or `save` failed, did not answer for 30 seconds, or returned something that it must not return. `message` says what happened. If one of them failed, `cause` is its error |
 
 ```ts
-// mail-service.ts
-import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
-import { Flag, Flags } from "@louver/effect";
-import * as Config from "effect/Config";
-import * as Effect from "effect/Effect";
-import * as Stream from "effect/Stream";
-
-const newCheckout = Flag.boolean("new-checkout");
-
-const program = Flags.changes(newCheckout).pipe(
-  Stream.runForEach((isOn) => Effect.log(`new checkout: ${isOn}`)),
-  Flags.withContext({ user: { key: "ada" } })
-);
-
-NodeRuntime.runMain(
-  program.pipe(
-    Effect.provide(
-      Flags.layerRemote({
-        sdkKey: Config.Redacted("LOUVER_KEY"),
-        url: "http://localhost:3000",
-      })
+const turnOn = editor
+  .turnOn(newCheckout)
+  .pipe(
+    Effect.catchTag("Forbidden", ({ needs }) =>
+      Effect.logWarning(`You need the role ${needs}`)
     )
-  )
-);
+  );
 ```
 
-`Flags.get` does not send a request, so you can call it as often as you want. If the connection is lost, the flags keep their last values.
+## Describe your users
 
-The flags and segments of one environment can have up to about 32 MiB. If they are larger, the service cannot load them when it connects. The flags then keep their last values, or their default values after a start, and the log says what to do.
-
-## Test your code
-
-`Flags.layerTest` returns fixed values. All other flags have their default value.
+Add a description to the service. TypeScript then reports a wrong attribute or value that you write in `get` and `where`:
 
 ```ts
-// checkout.test.ts
-import { assert, it } from "@effect/vitest";
-import { Flag, Flags } from "@louver/effect";
-import * as Effect from "effect/Effect";
-
-const newCheckout = Flag.boolean("new-checkout");
-
-it.effect("shows the new checkout", () =>
-  Effect.gen(function* () {
-    assert.isTrue(yield* Flags.get(newCheckout));
-  }).pipe(Effect.provide(Flags.layerTest([[newCheckout, true]])))
-);
+export class Flags extends Louver.Service<Flags>()("app/Flags", {
+  user: { plan: ["free", "pro"], country: "text", seats: "number" },
+}) {}
 ```
 
-## Choose a database
+```ts
+flags.get(newCheckout, { user: { key: "ada", plan: "pr0" } });
+// TypeScript reports "pr0", because no user has this plan.
+```
 
-| Import | Database | Also install | Setting |
-| --- | --- | --- | --- |
-| `@louver/effect/sqlite/node` | SQLite in Node | `@effect/sql-sqlite-node` | `file` |
-| `@louver/effect/sqlite/bun` | SQLite in Bun | `@effect/sql-sqlite-bun` | `file` |
-| `@louver/effect/sqlite/durable-object` | Cloudflare Durable Object | `@effect/sql-sqlite-do` | `storage` |
-
-If your app already has one of these SQL clients, use `Louver.layerFromClient()`. All tables of Louver start with `louver_`.
-
-If you keep your own tables in the same Durable Object, change them with an Effect SQL client too. When a change in Louver fails, a direct call of `storage.sql.exec` that ran in between can be undone.
-
-If more than one process serves your app, all of them must use the same file on the same machine. Processes with a file each have separate flags.
-
-An app gets its own changes immediately, and those of another app or process after about a second. It can take up to 30 seconds if your own SQLite client sets `disableWAL: true`, or if two apps use the same client or the same Durable Object.
-
-`Louver.layer` also takes these settings:
-
-| Setting | Default | Meaning |
-| --- | --- | --- |
-| `project` | `"default"` | The project whose flags the app uses |
-| `environment` | `"production"` | Separates environments, such as `staging` |
-| `audit` | `false` | Records each change in the table `louver_audit_log` |
-| `waitAtMost` | `"5 seconds"` | The time that a start waits for the flags |
+If your app also has teams or devices, write `contexts: { user: { … }, team: { … } }` instead of `user`.
 
 ## Use flags with other values
 
 ```ts
-import { Flag } from "@louver/effect";
-import * as Schema from "effect/Schema";
-
 const greeting = Flag.string("greeting", { default: "Hello" });
 const pageSize = Flag.number("page-size", { default: 20 });
 
@@ -232,252 +188,43 @@ const theme = Flag.oneOf("theme", {
   default: "light",
   values: ["light", "dark"],
 });
+```
 
-// { readonly text: string }
-const banner = Flag.make("banner", {
-  default: { text: "" },
-  schema: Schema.Struct({ text: Schema.String }),
+For other types, pass a schema to `Flag.make`. It must decode synchronously and without services:
+
+```ts
+const limits = Flag.make("limits", {
+  default: { seats: 5 },
+  schema: Schema.Struct({ seats: Schema.Int }),
 });
 ```
 
-If a stored value does not match, the flag has its default value. The schema must decode synchronously.
+If a value does not match, you get the default value.
 
-`turnOn` works only for boolean flags. For other flags, use the `flags` service of `Management`. A flag has variants, which are its possible values:
+## Show the correct values immediately
+
+Your server can send the values with the page:
+
+1. Let browsers read the flag. Do this once: `editor.changeFlag(newCheckout, (flag) => ({ ...flag, clientSide: true }))`.
+2. On the server, put the result of `yield* flags.forClient({ user })` into the page. It has only the flags with `clientSide: true`.
+3. In the browser, pass it as `initial` to `createClient` of [`@louver/js`](../js/README.md#read-flags-in-a-browser), or to [`@louver/react`](../react/README.md).
+
+## Test your app
+
+`layerTest` gives flags fixed values, without a database. All other flags have their default value:
 
 ```ts
-// dark-theme.ts
-import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
-import { Management } from "@louver/effect/management";
-import * as Louver from "@louver/effect/sqlite/node";
-import { Description, Key, Name } from "@louver/effect/text";
-import * as Effect from "effect/Effect";
+const canPayFaster = Effect.gen(function* () {
+  const { get } = yield* Flags;
 
-const program = Effect.gen(function* () {
-  const { environmentByKey, flags } = yield* Management;
-
-  const environment = yield* environmentByKey({
-    environment: "production",
-    project: "default",
-  });
-
-  const { id: flagId } = yield* flags.create({
-    clientSide: true,
-    defaultVariants: { off: "light", on: "dark" },
-    description: Description.make("The colors of the website"),
-    key: Key.make("theme"),
-    maintainerId: null,
-    name: Name.make("Theme"),
-    projectId: environment.projectId,
-    tags: ["website"],
-    variants: [
-      { id: "light", value: "light" },
-      { id: "dark", value: "dark" },
-    ],
-  });
-
-  const ref = { ...environment, flagId };
-  const { config, revision } = yield* flags.getConfig(ref);
-
-  yield* flags.saveConfig({
-    ...ref,
-    config: { ...config, on: true },
-    expectedRevision: revision,
-  });
+  return yield* get(newCheckout, { user: { key: "ada" } });
 });
 
-NodeRuntime.runMain(
-  program.pipe(Effect.provide(Louver.layer({ file: "louver.db" })))
-);
+canPayFaster.pipe(Effect.provide(Flags.layerTest([[newCheckout, true]]))); // true
 ```
 
-If someone saved another configuration after `getConfig`, `saveConfig` fails with `RevisionConflict` and saves nothing.
+`layerTest` does not have `Flags.Changes`. To test code that changes flags, use `layer` with a `load` and a `save` that keep the flags in a variable.
 
-## Use one group of users in many flags
+## Cloudflare Workers
 
-A segment is a group of users, such as beta testers. You define it once, and the rules of many flags can use it.
-
-```ts
-// beta-testers.ts
-import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
-import { Management } from "@louver/effect/management";
-import * as Louver from "@louver/effect/sqlite/node";
-import { Description, Key, Name } from "@louver/effect/text";
-import * as Effect from "effect/Effect";
-
-const program = Effect.gen(function* () {
-  const { environmentByKey, segments } = yield* Management;
-
-  const environment = yield* environmentByKey({
-    environment: "production",
-    project: "default",
-  });
-
-  const { id: segmentId } = yield* segments.create({
-    description: Description.make("They try new features first"),
-    key: Key.make("beta-testers"),
-    name: Name.make("Beta testers"),
-    projectId: environment.projectId,
-  });
-
-  yield* segments.saveConfig({
-    ...environment,
-    config: {
-      excluded: [],
-      included: [{ keys: ["ada", "bob"], kind: "user" }],
-      rules: [],
-    },
-    expectedRevision: 0,
-    segmentId,
-  });
-});
-
-NodeRuntime.runMain(
-  program.pipe(Effect.provide(Louver.layer({ file: "louver.db" })))
-);
-```
-
-To use it, add a rule to the `config` of a flag:
-
-```ts
-const betaRule = {
-  conditions: [{ negate: false, segment: "beta-testers", type: "segment" }],
-  id: "beta",
-  serve: { type: "variant", variant: "dark" },
-} as const;
-```
-
-If you change the segment, all flags that use it change too. Each environment has its own members. If a flag still uses a segment, `segments.delete` fails with `SegmentInUse`.
-
-## Find out why a user gets a value
-
-```ts
-const explain = Effect.gen(function* () {
-  const { flags } = yield* Management;
-
-  const { reason, value } = yield* flags.evaluate({
-    ...ref,
-    context: { user: { key: "ada" } },
-  });
-
-  yield* Effect.log(value, reason);
-});
-```
-
-`ref` has the ids `projectId`, `environmentId`, and `flagId`, as in `dark-theme.ts`. `reason.type` is one of these:
-
-| Reason | Meaning |
-| --- | --- |
-| `off` | The flag is off |
-| `target` | The flag names this user |
-| `rule` | A rule matches. `reason.rule` is its id |
-| `fallthrough` | No target and no rule decides |
-| `missingContext` | The percentage for everyone else needs a key that the context does not have |
-
-If the percentage of a rule needs a key that the context does not have, Louver skips the rule.
-
-## Create a project
-
-`Louver.layer` creates one project with one environment. To create another project, pass its `environments` too. Louver creates all of them or nothing:
-
-```ts
-// create-blog.ts
-import { Management } from "@louver/effect/management";
-import { Key, Name } from "@louver/effect/text";
-import * as Effect from "effect/Effect";
-
-export const createBlog = Effect.gen(function* () {
-  const { projects } = yield* Management;
-
-  return yield* projects.create({
-    environments: [
-      { key: Key.make("staging"), name: Name.make("Staging") },
-      { key: Key.make("production"), name: Name.make("Production") },
-    ],
-    key: Key.make("blog"),
-    name: Name.make("Blog"),
-  });
-});
-```
-
-If two environments have the same key or the same name, the call fails with `InvalidProject`. If another project has the key, it fails with `KeyTaken`. If you create or rename an environment later and another one has the name, the call fails with `NameTaken`. Louver ignores case and spaces around the name when it compares names.
-
-## Limit who can change flags
-
-`Management` allows every call by default. If users of your app can change flags, add `actAs` with the id of the user and their role in each project:
-
-```ts
-// turn-on-as.ts
-import type { FlagDefinition } from "@louver/effect";
-import type { ProjectId } from "@louver/effect/id";
-import { Management, actAs } from "@louver/effect/management";
-
-export const turnOnAs = (
-  flag: FlagDefinition<boolean>,
-  userId: string,
-  projectId: typeof ProjectId.Type
-) =>
-  Management.turnOn(flag).pipe(
-    actAs({ id: userId, roles: new Map([[projectId, "editor"]]) })
-  );
-```
-
-- A `viewer` reads.
-- An `editor` also changes flags and segments.
-- An `admin` can do everything in the project.
-
-If the role is too low, the call fails with `Forbidden`. If the user has no role in the project, it fails with `ProjectNotFound`. The history of a flag shows the id of the user.
-
-To decode ids, keys, and names from a request, use the schemas from `@louver/effect/id` and `@louver/effect/text`.
-
-## Read old configurations
-
-`flags.history(ref)` returns the saved configurations of a flag in one environment, the newest first. `segments.history` does the same for a segment.
-
-One call returns at most 20 configurations, and fewer if they are large. To get older ones, pass the lowest `revision` that you have as `before`. A short list is not the end: you have the whole history when you have revision 1. If nobody has saved a configuration, the list is empty.
-
-## Find out who changed what
-
-Set `audit: true` in `Louver.layer`. Louver then records each change, and you can read the changes of a project:
-
-```ts
-const lastChanges = Effect.gen(function* () {
-  const { auditLog } = yield* Management;
-
-  return yield* auditLog.ofProject({ projectId });
-});
-```
-
-You get the last 50 changes, the newest first. To get older changes, pass the `id` of the last one as `before`.
-
-To select changes, add filters. A change must match every filter, and one value of a filter is enough:
-
-```ts
-const changesOfAda = Effect.gen(function* () {
-  const { auditLog } = yield* Management;
-
-  return yield* auditLog.ofProject({
-    actorIds: ["ada"],
-    projectId,
-    subjects: ["flag", "segment"],
-  });
-});
-```
-
-| Filter | Selects |
-| --- | --- |
-| `actorIds` | Changes by these users |
-| `environmentIds` | Changes in these environments |
-| `flagIds` | Changes of these flags and their configurations, also after somebody deleted them |
-| `subjects` | Changes of a `project`, `environment`, `member`, `sdkKey`, `flag`, `segment`, `user`, `signIn`, `accessToken`, or `assistant` |
-
-A list can have up to 30 values. For the next page, pass the same filters again.
-
-Each change has a time, the `actorId` from `actAs`, and an `event`. For example, the event `flagConfig.saved` has the id of the environment, and the id and the `key` of the flag. You can still show the `key` after somebody deleted the flag. `actorName` is always `null`, because the names of your users stay in your app.
-
-`auditLog.ofInstallation({})` returns the changes of all projects. If the user does not have the role `"everything"`, it fails with `Forbidden`.
-
-## Run it in production
-
-- Each visible browser tab keeps one connection to `Louver.routes` open. Over HTTP/1.1, a browser allows six connections to one address. Serve the routes over HTTP/2.
-- Stop the app before you restore a backup.
-- Louver turns on `PRAGMA foreign_keys` for its SQLite connection. If your app deletes rows that other rows still use, do not share your client with Louver.
+Workers end all work after the answer, also a load of the flags. Provide the layer to each request there, not once for the whole Worker. Each request then loads the flags when it reads the first one.

@@ -215,7 +215,7 @@ Do not use this on Cloudflare Workers, because they end the connection after the
 
 ## Read flags in a browser
 
-You need an SDK key of the kind `client`, and the address of a Louver server, or of an app that [serves browsers](#serve-browsers-and-other-services). An Effect app serves them with [`Louver.routes`](../effect/README.md#read-flags-in-a-browser). This key is public. Never pass a key of the kind `server` to `createClient`, because it is secret.
+You need an SDK key of the kind `client`, and the address of a Louver server, or of an app that [serves browsers](#serve-browsers-and-other-services). This key is public. Never pass a key of the kind `server` to `createClient`, because it is secret.
 
 ```ts
 // browser.ts
@@ -239,7 +239,7 @@ client.subscribe(newCheckout, (isOn) => {
 
 Do not import the file with `createLouver` in the browser, because it opens the database. If both sides need a flag, define it in a file of its own.
 
-If you always get `false`, make sure that the flag is on for this user, and that browsers can read it. In the dashboard of a Louver server, edit the flag and check "Also for browsers and mobile apps". If your own app serves the flags, set `clientSide: true` with `changeFlag`. In an Effect app, call `Management.allowBrowsers` once.
+If you always get `false`, make sure that the flag is on for this user, and that browsers can read it. In the dashboard of a Louver server, edit the flag and check "Also for browsers and mobile apps". If your own app serves the flags, set `clientSide: true` with `changeFlag`.
 
 | Call | What it does |
 | --- | --- |
@@ -270,7 +270,7 @@ For other types, pass a [Standard Schema](https://standardschema.dev), for examp
 
 Your server can send the values with the page:
 
-1. On the server, put the result of `await louver.forClient({ user })` into the page. It has only the flags with `clientSide: true`. With `@louver/effect`, use `Flags.forClient`.
+1. On the server, put the result of `await louver.forClient({ user })` into the page. It has only the flags with `clientSide: true`. With [`@louver/effect`](../effect/README.md#show-the-correct-values-immediately), use `forClient` of your service.
 2. In the browser, pass it to `createClient` as `initial`.
 
 ## Good to know

@@ -1,6 +1,6 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
-import { layerFromFile } from "@louver/db/node";
+import { layerFromFile } from "@louver/db/test-node";
 import { newFile } from "@louver/db/test-sqlite";
 import { Flags } from "@louver/server/flags";
 import * as Effect from "effect/Effect";

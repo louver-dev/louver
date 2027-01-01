@@ -9,13 +9,14 @@ Feature flags that you run yourself. Turn a feature on for a few users, then for
 const newCheckout = Flag.boolean("new-checkout");
 
 const program = Effect.gen(function* () {
+  const flags = yield* Flags;
+  const { as } = yield* Flags.Changes;
+
   // Turn it on for 10 percent of the users
-  yield* Management.turnOn(newCheckout, { percent: 10 });
+  yield* as({ id: "17", role: "editor" }).turnOn(newCheckout, { percent: 10 });
 
   // Read it for one user
-  const isNew = yield* Flags.get(newCheckout).pipe(
-    Flags.withContext({ user: { key: "ada" } })
-  );
+  const isNew = yield* flags.get(newCheckout, { user: { key: "ada" } });
 });
 ```
 
@@ -23,7 +24,7 @@ const program = Effect.gen(function* () {
 
 | You want to | Read |
 | --- | --- |
-| Add flags to an [Effect](https://effect.website) app, without another server | [`@louver/effect`](packages/effect/README.md) |
+| Keep flags in the database of an [Effect](https://effect.website) app, without another server | [`@louver/effect`](packages/effect/README.md) |
 | Run one Louver server with a [dashboard](infra/README.md#what-the-dashboard-can-do) for all your apps, with Docker or on Cloudflare | [Louver server](infra/README.md) |
 | Read flags in React | [`@louver/react`](packages/react/README.md) |
 | Keep flags in the database of a JavaScript or TypeScript app without Effect, or read flags there | [`@louver/js`](packages/js/README.md) |

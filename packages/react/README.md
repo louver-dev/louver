@@ -4,7 +4,7 @@ Read [Louver](../../README.md) flags in React 19. Louver is not on npm yet.
 
 ## Quick start
 
-You need an SDK key of the kind `client`, and the address of a Louver server, or of an app that serves browsers [with `@louver/js`](../js/README.md#serve-browsers-and-other-services) or [with `@louver/effect`](../effect/README.md#read-flags-in-a-browser). This key is public.
+You need an SDK key of the kind `client`, and the address of a Louver server, or of an app that [serves browsers](../js/README.md#serve-browsers-and-other-services). This key is public.
 
 ```tsx
 // app.tsx
@@ -28,7 +28,7 @@ export const App = () => (
 
 When a flag changes, the component renders again. When `context` changes, for example after a login, the provider loads the flags of the new user.
 
-If you always get `false`, make sure that browsers can read the flag. In the dashboard of a Louver server, edit the flag and check "Also for browsers and mobile apps". If your own app serves the flags, set `clientSide: true` with `changeFlag`. In an Effect app, call `Management.allowBrowsers` once.
+If you always get `false`, make sure that browsers can read the flag. In the dashboard of a Louver server, edit the flag and check "Also for browsers and mobile apps". If your own app serves the flags, set `clientSide: true` with `changeFlag`.
 
 `Flag` also has `string`, `number`, `oneOf`, and `make`. See [Use flags with other values](../js/README.md#use-flags-with-other-values).
 
@@ -48,7 +48,7 @@ Pass the same flag object that your component reads. All other flags have their 
 
 Without more setup, the server and the first render in the browser use the default values. To render the correct values immediately:
 
-1. On the server, get the values with `await louver.forClient({ user })` from [`@louver/js`](../js/README.md), or with `Flags.forClient` from [`@louver/effect`](../effect/README.md).
+1. On the server, get the values with `await louver.forClient({ user })` from [`@louver/js`](../js/README.md), or with `forClient` of the service from [`@louver/effect`](../effect/README.md#show-the-correct-values-immediately).
 2. Pass them to `FlagsProvider` as `initial`, on the server and in the browser. Both must get the same values, because different values break hydration.
 
 ## Good to know

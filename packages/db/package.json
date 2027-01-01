@@ -10,22 +10,19 @@
     "#test/*": "./test/*"
   },
   "exports": {
-    "./bun": "./src/bun.ts",
     "./change-signal": "./src/change-signal.ts",
     "./database": "./src/database.ts",
     "./durable-object": "./src/durable-object.ts",
     "./louver-database": "./src/louver-database.ts",
-    "./node": "./src/node.ts",
     "./sqlite-columns": "./src/schema/sqlite/columns.ts",
     "./test-durable-object": "./test/setup/in-durable-object.ts",
+    "./test-node": "./test/setup/node.ts",
     "./test-overtake": "./test/setup/overtake.ts",
     "./test-sqlite": "./test/setup/sqlite-file.ts",
     "./test-workerd": "./test/setup/workerd.ts"
   },
   "dependencies": {
-    "@effect/sql-sqlite-bun": "4.2.3",
     "@effect/sql-sqlite-do": "catalog:",
-    "@effect/sql-sqlite-node": "4.2.3",
     "@louver/contracts": "workspace:*",
     "@louver/core": "workspace:*",
     "drizzle-orm": "catalog:",
@@ -33,16 +30,10 @@
   },
   "devDependencies": {
     "@effect/platform-node": "catalog:",
+    "@effect/sql-sqlite-node": "catalog:",
     "@effect/vitest": "catalog:",
     "drizzle-kit": "1.0.0-rc.6",
     "miniflare": "catalog:",
     "vite-plus": "catalog:"
-  },
-  "devEngines": {
-    "runtime": {
-      "name": "bun",
-      "version": "1.5.0",
-      "onFail": "download"
-    }
   }
 }
