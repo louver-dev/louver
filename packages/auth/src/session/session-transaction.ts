@@ -18,7 +18,7 @@ import { sessionCheck } from "#auth/session-check.ts";
 import { OuterCall, inOpenTransaction, noTransaction } from "./outer-call.ts";
 import { callBetterAuth } from "./request-context.ts";
 
-const savesForSession = (path: string) =>
+const savesTogether = (path: string) =>
   path === "/change-password" || Str.startsWith("/two-factor/")(path);
 
 const sessionEnded = () =>
@@ -27,24 +27,33 @@ const sessionEnded = () =>
   });
 
 /**
- * Puts everything that one request of a signed-in browser saves into one transaction. Better Auth
- * reads the session and checks the password first, and saves with several writes later. `begin`
- * prepares the transaction, and the first write opens it with the check that the session still
- * exists. So nobody waits while Better Auth checks the password, and a request whose session ended
- * saves nothing. `end` runs the last effect of the request as a part of the transaction, and then
- * saves everything, or nothing if Better Auth refused the request or the effect failed. It must run
- * outside the transaction. If the call ends without it, for example after an error or during a
- * shutdown, nothing is saved.
+ * Puts everything that one request about the password or a second factor saves into one transaction.
+ * Better Auth reads the session and checks the password first, and saves with several writes later.
+ * `begin` prepares the transaction, and the first write opens it. So nobody waits while Better Auth
+ * checks the password.
+ *
+ * The transaction of a signed-in browser starts with the check that the session still exists, so a
+ * request whose session ended saves nothing. A browser without a session sends the code of a
+ * sign-in. The code uses up the started sign-in and stores the session, and a new password deletes
+ * both. Because that is one transaction, a new password comes before all of it or after all of it.
+ *
+ * `end` runs the last effect of the request as a part of the transaction, and then commits. It must
+ * run outside the transaction. It rolls back if the effect failed, or if Better Auth refused a
+ * signed-in browser. The count of wrong codes stays when Better Auth refuses a sign-in. If the call
+ * ends without `end`, for example after an error or during a shutdown, nothing is saved.
  */
 export const sessionTransactions = Effect.gen(function* () {
   const db = yield* Database;
   const requireSession = yield* sessionCheck;
 
-  const open = Effect.fnUntraced(function* (token: string, scope: Scope.Scope) {
+  const open = Effect.fnUntraced(function* (
+    check: Effect.Effect<void, Unauthorized>,
+    scope: Scope.Scope
+  ) {
     const opened = yield* Deferred.make<Context.Context<never>>();
     const isDone = yield* Deferred.make<undefined>();
 
-    const running = yield* requireSession(token).pipe(
+    const running = yield* check.pipe(
       Effect.mapError(sessionEnded),
       Effect.andThen(Effect.context()),
       Effect.tap((joined) => Deferred.succeed(opened, joined)),
@@ -67,21 +76,22 @@ export const sessionTransactions = Effect.gen(function* () {
   });
 
   const begin = Effect.fnUntraced(function* (request: GenericEndpointContext) {
-    const session = savesForSession(request.path)
-      ? yield* callBetterAuth(() => getSessionFromCtx(request))
-      : undefined;
-
-    if (Predicate.isNullish(session)) {
+    if (!savesTogether(request.path)) {
       return;
     }
+
+    const session = yield* callBetterAuth(() => getSessionFromCtx(request));
+    const isSignIn = Predicate.isNullish(session);
+
+    const check = isSignIn
+      ? Effect.void
+      : requireSession(session.session.token);
 
     const { scope, transaction } = yield* OuterCall;
 
     const isStarted = yield* Ref.make(false);
 
-    const opening = yield* open(session.session.token, scope).pipe(
-      Effect.cached
-    );
+    const opening = yield* open(check, scope).pipe(Effect.cached);
 
     const opened = Ref.get(isStarted).pipe(
       Effect.flatMap((hasStarted) =>
@@ -109,6 +119,7 @@ export const sessionTransactions = Effect.gen(function* () {
           onSome: ({ joined }) => joined,
         })
       ),
+      savesRefused: isSignIn,
     });
   });
 
@@ -126,7 +137,9 @@ export const sessionTransactions = Effect.gen(function* () {
 
     const ended = yield* Ref.getAndSet(transaction, noTransaction);
 
-    yield* ended.end(!isRefused && Exit.isSuccess(followed));
+    yield* ended.end(
+      Exit.isSuccess(followed) && (!isRefused || ended.savesRefused)
+    );
 
     return yield* followed;
   });

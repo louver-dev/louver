@@ -10,6 +10,7 @@ import { join, openBrowser, password } from "#test/setup/installation.ts";
 import { isSignedIn, joinWithAuthenticator } from "#test/setup/two-factor.ts";
 
 const ok = HttpStatus.fromLiteral("Ok");
+const unauthorized = HttpStatus.fromLiteral("Unauthorized");
 const tooMany = HttpStatus.fromLiteral("TooManyRequests");
 
 onSqlite(Services, (it) => {
@@ -43,6 +44,30 @@ onSqlite(Services, (it) => {
       const withRightCode = yield* isSignedIn(laptop);
 
       assert.strictEqual(withRightCode, compared.length < 10);
+    })
+  );
+
+  it.effect("the right code does not help after ten wrong ones", () =>
+    Effect.gen(function* () {
+      const { authenticator, user } = yield* joinWithAuthenticator;
+      const browsers = yield* Effect.replicateEffect(openBrowser(), 11);
+
+      const answers = yield* Effect.forEach(
+        browsers,
+        Effect.fnUntraced(function* ({ post, signIn }, index) {
+          yield* signIn(user.email);
+
+          return yield* post("/two-factor/verify-totp", {
+            code: index < 10 ? "000000" : yield* authenticator.code,
+          });
+        }),
+        { concurrency: 1 }
+      );
+
+      assert.deepStrictEqual(answers, [
+        ...Arr.replicate(unauthorized, 10),
+        tooMany,
+      ]);
     })
   );
 
