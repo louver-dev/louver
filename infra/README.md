@@ -128,6 +128,12 @@ If you do not want to repeat `DOMAIN`, write it into the file `infra/docker/.env
 
 Docker keeps the last five log files of Louver and of Caddy, with up to 100 MB each. To keep more or less, set `MAX_LOG_SIZE` to the size of one file, always with a unit: `20m` or `1g`.
 
+Caddy logs a request only if it fails, for example because Louver does not run. The line has the time, the status, the reason, and the method if Louver uses it, but nothing about the visitor: no IP address, no headers and no address of a page. A line without a reason means that Louver itself answered with an error, so look into the log of Louver. If a connection breaks in the middle of an answer, the line has no method and no status. To read the log, run this:
+
+```sh
+docker compose --project-name louver logs caddy
+```
+
 ### Use your own proxy
 
 If you already have a proxy with a certificate, start only Louver, and tell it the address that people use:
@@ -157,6 +163,8 @@ server {
 ```
 
 For an nginx before version 1.25.1, remove `http2 on;` and write `listen 443 ssl http2;`. Other proxies need HTTP/2 too: over HTTP/1.1, a browser opens only six connections to one address, and each visible page of the dashboard or of an app that reads flags keeps one open.
+
+By default, nginx logs every request with the IP address and with what a person searched for. To change that, set [`access_log`](https://nginx.org/en/docs/http/ngx_http_log_module.html) and [`error_log`](https://nginx.org/en/docs/ngx_core_module.html#error_log).
 
 ## Settings
 
