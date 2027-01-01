@@ -45,3 +45,25 @@ export type WhereFor<Described extends Descriptions | undefined> =
           }
       : Readonly<Record<string, never>>
     : Where;
+
+/**
+ * Describes the users of an app, or several kinds.
+ *
+ * @typeParam User - The attributes of a user.
+ * @typeParam Contexts - The attributes of each kind.
+ */
+export type DescribedContexts<User, Contexts> =
+  | {
+      /**
+       * The attributes of your users, for example `{ plan: ["free", "pro"], country: "text", seats: "number", isOwner: "boolean" }`. A list has all texts that an attribute can have. Leave out `key`, because every user has one.
+       *
+       * TypeScript then reports a wrong attribute or value that you write in `get`, `forClient` and `where`. It changes nothing while the app runs. If you keep it in a constant, add `as const`. A function that returns the context needs the type `Parameters<typeof louver.get>[1]`, or TypeScript finds no wrong attribute in it.
+       */
+      readonly user?: User;
+      readonly contexts?: never;
+    }
+  | {
+      /** Like `user`, for an app that also has teams or devices: `{ user: { plan: ["free", "pro"] }, team: { size: "number" } }`. Name every kind here. `where` only accepts the attributes of `user`. */
+      readonly contexts?: Contexts;
+      readonly user?: never;
+    };

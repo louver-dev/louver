@@ -23,16 +23,22 @@ const sendRest = async (
   await sendRest(reader, outgoing);
 };
 
-/** Serves the handler with Node.js, as an app does it. */
-export const serveHandler = async ({ handler }: Pick<Louver, "handler">) => {
+/** Serves the handler with Node.js, as an app does it. `onLeave` runs when a client ends its connection. */
+export const serveHandler = async (
+  { handler }: Pick<Louver, "handler">,
+  onLeave?: () => void
+) => {
   const answer = async (
     incoming: IncomingMessage,
     outgoing: ServerResponse
   ) => {
     const { body, headers, status } = await handler(
       new Request(`http://localhost${incoming.url}`, {
-        body: await text(incoming),
-        method: "POST",
+        headers: { authorization: incoming.headers.authorization ?? "" },
+        ...(incoming.method === "POST" && {
+          body: await text(incoming),
+          method: "POST",
+        }),
       })
     );
 
@@ -48,6 +54,8 @@ export const serveHandler = async ({ handler }: Pick<Louver, "handler">) => {
 
     outgoing.once("close", () => {
       void reader.cancel();
+
+      onLeave?.();
     });
 
     await sendRest(reader, outgoing);

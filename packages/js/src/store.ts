@@ -3,8 +3,8 @@ import type { ServedFlags, ServedUpdate } from "@louver/core/evaluation";
 import type { Json } from "@louver/core/json";
 import type { EvaluationContext } from "@louver/core/ruleset/context";
 
-import type { ConnectionOptions } from "./connection.ts";
-import { followFlags } from "./connection.ts";
+import type { ConnectionOptions } from "./follow-flags.ts";
+import { followFlags } from "./follow-flags.ts";
 
 const longestWait = 5000;
 
@@ -56,7 +56,7 @@ interface Observers {
  */
 export const warnAbout = (place: string) => (error: Error) => {
   // oxlint-disable-next-line no-console -- The default for apps without `onError`.
-  console.warn(`Louver could not load the flags from ${place}:`, error);
+  console.warn(`Louver has a problem with the flags from ${place}:`, error);
 };
 
 const makeValues = (initial: ServedFlags | undefined) => {

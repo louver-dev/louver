@@ -85,6 +85,23 @@ describe(createClient, () => {
     await expect(server.stream(1)).resolves.toBeDefined();
   });
 
+  it("waits longer each time while Louver sends something that it cannot read", async () => {
+    const { server } = await start();
+
+    server.startWith("data: {}\n\n");
+
+    server.answerWith(200);
+
+    const { cut } = await server.stream(0);
+
+    cut();
+
+    await passSeconds(60);
+
+    expect(server.contexts.length).toBeGreaterThan(5);
+    expect(server.contexts.length).toBeLessThan(13);
+  });
+
   it("reports a connection that Louver closes, and connects again", async () => {
     const { client, firstError, server } = await start();
 
@@ -121,7 +138,7 @@ describe(createClient, () => {
       write(`data: ${data}\n\n`);
 
       await expect(firstError).resolves.toMatchObject({
-        message: "Louver sent a response that does not contain flags",
+        message: "Louver answered without flags",
       });
 
       expect(client.get(color)).toBe("red");

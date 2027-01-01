@@ -6,7 +6,7 @@ Louver is not on npm yet.
 
 ## Quick start
 
-You need the address of an app that serves [`Louver.routes`](../effect/README.md#read-flags-in-a-browser) and an SDK key of the kind `client`, also in Node. This key is public. Never use a key of the kind `server` here, because it is secret.
+You need the address of an app that serves [`Louver.routes`](../effect/README.md#read-flags-in-a-browser) and an SDK key of the kind `client`, also in Node. This key is public. Never pass a key of the kind `server` to `createClient`, because it is secret.
 
 ```ts
 // browser.ts

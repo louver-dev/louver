@@ -12,26 +12,30 @@ describe(eventReader, () => {
       const readings = await Promise.all(
         Array.from(text, async (_, index) => {
           const size = index + 1;
+          const chunks = Math.ceil(text.length / size);
           const events: string[] = [];
+          let signsOfLife = 0;
 
-          const reader = eventReader((event) => {
-            events.push(event);
-          }).getWriter();
+          const reader = eventReader(
+            (event) => {
+              events.push(event);
+            },
+            () => {
+              signsOfLife += 1;
+            }
+          ).getWriter();
 
           await Promise.all(
-            Array.from(
-              { length: Math.ceil(text.length / size) },
-              async (_chunk, at) => {
-                await reader.write(text.slice(at * size, (at + 1) * size));
-              }
-            )
+            Array.from({ length: chunks }, async (_chunk, at) => {
+              await reader.write(text.slice(at * size, (at + 1) * size));
+            })
           );
 
-          return events.join(",");
+          return `${events.join(",")} ${signsOfLife - chunks}`;
         })
       );
 
-      expect(new Set(readings)).toStrictEqual(new Set(["one,two"]));
+      expect(new Set(readings)).toStrictEqual(new Set(["one,two 0"]));
     }
   );
 });

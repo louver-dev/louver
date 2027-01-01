@@ -6,6 +6,11 @@ import { inside, refuse } from "./check.ts";
 import { hasKeyForm, isList, isObject } from "./plain.ts";
 import { text } from "./values.ts";
 
+export const isFilledText = text(
+  "a text of at least 1 character",
+  (value) => value !== ""
+);
+
 export const isKey = text(
   "a key of 1 to 128 letters, digits, dots, underscores or hyphens that starts with a letter or digit",
   hasKeyForm
