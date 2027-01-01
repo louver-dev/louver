@@ -58,7 +58,8 @@
         "namespaceImportPackages": [
           "effect",
           "@effect/platform-node",
-          "@effect/sql-sqlite-do"
+          "@effect/sql-sqlite-do",
+          "@louver/effect"
         ]
       }
     ]

@@ -1,6 +1,6 @@
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
-import { Louver } from "@louver/effect";
-import { flagRoutes } from "@louver/effect/http";
+import * as Louver from "@louver/effect/Louver";
+import * as LouverHttp from "@louver/effect/LouverHttp";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as HttpClient from "effect/http/HttpClient";
@@ -22,7 +22,7 @@ export class Staging extends Louver.Service<Staging>()("test/Staging") {}
 
 const shopRoutes = Layer.merge(
   HttpRouter.add("GET", "/", HttpServerResponse.text("the shop")),
-  flagRoutes(Flags)
+  LouverHttp.flagRoutes(Flags)
 );
 
 /** A middleware that reads the body of each request. */

@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import type { Change } from "@louver/core/change/step";
+import type { ChangeRecord } from "@louver/core/change/step";
 import type { SavedFlags } from "@louver/core/saved";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
@@ -27,7 +27,7 @@ const slow = (
   delay: number
 ) => ({
   load: Effect.delay(load, `${delay} millis`),
-  save: (next: SavedFlags, change: Change) =>
+  save: (next: SavedFlags, change: ChangeRecord) =>
     Effect.delay(save(next, change), `${delay} millis`),
 });
 

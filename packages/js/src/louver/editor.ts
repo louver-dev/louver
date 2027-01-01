@@ -1,4 +1,7 @@
-import type { DeletedUser, Lookalike } from "@louver/core/change/delete-user";
+import type {
+  DeleteUserOptions,
+  Lookalike,
+} from "@louver/core/change/delete-user";
 import {
   deleteUser,
   lookalikes,
@@ -97,7 +100,7 @@ export interface Editor<
    */
   readonly deleteUser: (
     key: string,
-    options?: Partial<Omit<DeletedUser, "key">>
+    options?: DeleteUserOptions
   ) => Promise<readonly Lookalike[]>;
   /** Creates a key for `handler` and returns its secret. Only an admin can do it. Show the secret now, because nobody can read it later. A key of the kind `client` is public: it only reads the values of flags with `clientSide: true`. A key of the kind `server` reads all rules with the keys of users in them, so keep it secret. */
   readonly createSdkKey: (

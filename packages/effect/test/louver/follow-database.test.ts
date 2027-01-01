@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { DatabaseFailed } from "@louver/effect/errors";
+import * as LouverError from "@louver/effect/LouverError";
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
@@ -343,7 +343,9 @@ describe("a problem with the database", () => {
 
       loadWith(
         Effect.die(
-          new DatabaseFailed({ message: "No row for ada@example.com" })
+          new LouverError.DatabaseFailed({
+            message: "No row for ada@example.com",
+          })
         )
       );
 

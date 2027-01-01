@@ -57,7 +57,7 @@ export type DescribedContexts<User, Contexts> =
       /**
        * The attributes of your users, for example `{ plan: ["free", "pro"], country: "text", seats: "number", isOwner: "boolean" }`. A list has all texts that an attribute can have. Leave out `key`, because every user has one.
        *
-       * TypeScript then reports a wrong attribute or value that you write in `get`, `forClient` and `where`. It changes nothing while the app runs. If you keep it in a constant, add `as const`. A function that returns the context needs the type `Parameters<typeof louver.get>[1]`, or TypeScript finds no wrong attribute in it.
+       * TypeScript then reports a wrong attribute or value that you write in `get`, `forClient` and `where`. It changes nothing while the app runs. If you keep it in a constant, add `as const`. A function that returns the context needs a type, or TypeScript finds no wrong attribute in it: `Parameters<typeof louver.get>[1]`, and in `@louver/effect` `Parameters<typeof Flags.Service.get>[1]`.
        */
       readonly user?: User;
       readonly contexts?: never;

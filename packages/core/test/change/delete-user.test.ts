@@ -5,7 +5,10 @@ import {
   readDeletedUser,
 } from "@louver/core/change/delete-user";
 import { changeSegment } from "@louver/core/change/segment-steps";
-import type { AttributeCondition, Test } from "@louver/core/ruleset/condition";
+import type {
+  AttributeCondition,
+  AttributeTest,
+} from "@louver/core/ruleset/condition";
 import { nothingSaved } from "@louver/core/saved";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -15,7 +18,7 @@ const ada = { attributes: [], key: "4711", kind: "user" };
 
 const about = (
   attribute: string,
-  test: Test,
+  test: AttributeTest,
   part: Partial<AttributeCondition> = {}
 ) =>
   ({
@@ -30,7 +33,7 @@ const about = (
 const not = { negate: true };
 
 const isOneOf = (...values: readonly (number | string)[]) =>
-  ({ operator: "in", values }) satisfies Test;
+  ({ operator: "in", values }) satisfies AttributeTest;
 
 const rule = (id: string, ...conditions: readonly AttributeCondition[]) =>
   ({ conditions, id, serve: { type: "variant", variant: "off" } }) as const;

@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Louver } from "@louver/effect";
+import * as Louver from "@louver/effect/Louver";
 import * as Effect from "effect/Effect";
 
 import { Flags, checkout, createMemory, editor } from "#test/setup/app.ts";

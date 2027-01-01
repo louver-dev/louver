@@ -10,9 +10,9 @@ import { ForbiddenError } from "./forbidden-error.ts";
 import { InvalidChangeError } from "./invalid-change-error.ts";
 import type { Texts } from "./limits.ts";
 import { findLongTexts } from "./limits.ts";
-import type { Change, GivenPerson, Person, Step } from "./step.ts";
+import type { ChangeRecord, GivenPerson, Person, Step } from "./step.ts";
 
-type Changed = Change["changed"];
+type Changed = ChangeRecord["changed"];
 
 const rank = { admin: 2, editor: 1, viewer: 0 };
 
@@ -169,7 +169,7 @@ export const apply = (
   return changed.length === 0
     ? undefined
     : {
-        change: { at, changed, by: person.id } satisfies Change,
+        change: { at, changed, by: person.id } satisfies ChangeRecord,
         next: nextOf(saved, edited, changed),
       };
 };

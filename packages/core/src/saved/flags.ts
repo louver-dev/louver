@@ -3,7 +3,7 @@ import type { Flag } from "#core/ruleset/flag.ts";
 import type { Ruleset } from "#core/ruleset/ruleset.ts";
 import type { Segment } from "#core/ruleset/segment.ts";
 
-/** A flag with everything that people see and change. `Flag` is what an SDK needs. */
+/** A flag with everything that people see and change. */
 export interface SavedFlag extends Flag {
   readonly name: string;
   readonly description: string;
@@ -12,11 +12,13 @@ export interface SavedFlag extends Flag {
   readonly maintainer: string;
 }
 
+/** A segment with everything that people see and change. */
 export interface SavedSegment extends Segment {
   readonly name: string;
   readonly description: string;
 }
 
+/** An SDK key, without its secret. */
 export interface SavedSdkKey {
   /** A `server` key reads all rules. A `client` key reads only the values of flags with `clientSide: true`. */
   readonly kind: "client" | "server";

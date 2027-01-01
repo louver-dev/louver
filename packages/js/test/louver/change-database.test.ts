@@ -1,6 +1,6 @@
 import type { SavedFlags } from "@louver/core/saved";
 import { createLouver } from "@louver/js";
-import type { Database } from "@louver/js";
+import type { FlagDatabase } from "@louver/js";
 import { NeverSavedError } from "@louver/js/errors";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -170,7 +170,7 @@ describe("a change", () => {
     const { database } = createMemory(savedColor("red"));
     const stopped = Promise.withResolvers<boolean>().promise;
 
-    const store: Database = {
+    const store: FlagDatabase = {
       load: database.load,
       save: async () => await stopped,
     };

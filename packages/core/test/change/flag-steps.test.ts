@@ -4,7 +4,7 @@ import {
   withValue,
 } from "@louver/core/change/flag-steps";
 import { changeSegment } from "@louver/core/change/segment-steps";
-import { simpleFlags } from "@louver/core/definition";
+import * as Flag from "@louver/core/simple-flags";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
@@ -36,7 +36,7 @@ describe(changeFlag, () => {
   it.each([true, false])(
     "gives everyone the default value %s until somebody turns a new flag off",
     (value) => {
-      const beta = simpleFlags.boolean("beta", { default: value });
+      const beta = Flag.boolean("beta", { default: value });
       const ada = { key: "ada" };
 
       const tagged = savedAfter(

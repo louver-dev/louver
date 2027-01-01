@@ -1,13 +1,6 @@
 import { assert, describe, expectTypeOf, it } from "@effect/vitest";
-import { Flag } from "@louver/effect";
-import type {
-  DamagedFlags,
-  DatabaseFailed,
-  Forbidden,
-  InvalidChange,
-  NeverSaved,
-  RulesWouldBeLost,
-} from "@louver/effect/errors";
+import * as Flag from "@louver/effect/Flag";
+import type * as LouverError from "@louver/effect/LouverError";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -133,14 +126,14 @@ describe("the service of an app", () => {
     type Changes = ReturnType<(typeof Flags.Changes)["Service"]["as"]>;
 
     type Common =
-      | DamagedFlags
-      | DatabaseFailed
-      | Forbidden
-      | InvalidChange
-      | NeverSaved;
+      | LouverError.DamagedFlags
+      | LouverError.DatabaseFailed
+      | LouverError.Forbidden
+      | LouverError.InvalidChange
+      | LouverError.NeverSaved;
 
     expectTypeOf<Effect.Error<ReturnType<Changes["turnOn"]>>>().toEqualTypeOf<
-      Common | RulesWouldBeLost
+      Common | LouverError.RulesWouldBeLost
     >();
 
     expectTypeOf<
@@ -148,7 +141,7 @@ describe("the service of an app", () => {
     >().toEqualTypeOf<Common>();
 
     expectTypeOf<Effect.Error<Changes["read"]>>().toEqualTypeOf<
-      DamagedFlags | DatabaseFailed
+      LouverError.DamagedFlags | LouverError.DatabaseFailed
     >();
 
     expectTypeOf<Layer.Services<typeof sql>>().toEqualTypeOf<

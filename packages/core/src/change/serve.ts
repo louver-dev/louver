@@ -1,5 +1,5 @@
 import { isList, isObject } from "#core/check/plain.ts";
-import type { FlagDefinition } from "#core/definition.ts";
+import type { FlagDefinition } from "#core/definition/definition.ts";
 import { isSame } from "#core/is-same.ts";
 import type { AttributeCondition, Condition } from "#core/ruleset/condition.ts";
 import type { Scalar } from "#core/ruleset/context.ts";
@@ -29,7 +29,7 @@ export interface ServeOptions<Group = Where> {
   readonly percent?: number;
   /** The keys of users who always get the value. */
   readonly users?: readonly string[];
-  /** Also deletes rules that only `changeFlag` can make, and rules and exceptions for another value. Without it, the call fails with a `RulesWouldBeLostError`. Exceptions for the same value always go, because `users` says who has one. */
+  /** Also deletes rules that only `changeFlag` can make, and rules and exceptions for another value. Without it, the call fails with `RulesWouldBeLost`, in `@louver/js` a `RulesWouldBeLostError`. Exceptions for the same value always go, because `users` says who has one. */
   readonly replace?: boolean;
 }
 

@@ -1,7 +1,7 @@
 import type { Problem } from "#core/check/check.ts";
 import { isJson } from "#core/check/json.ts";
 import { isList, isObject } from "#core/check/plain.ts";
-import type { FlagDefinition } from "#core/definition.ts";
+import type { FlagDefinition } from "#core/definition/definition.ts";
 import type { Json } from "#core/json.ts";
 import { mapValues } from "#core/map-values.ts";
 

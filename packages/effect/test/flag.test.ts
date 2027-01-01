@@ -1,6 +1,6 @@
 import { assert, describe, expectTypeOf, it } from "@effect/vitest";
 import type { FlagDefinition } from "@louver/core/definition";
-import { Flag } from "@louver/effect";
+import * as Flag from "@louver/effect/Flag";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 

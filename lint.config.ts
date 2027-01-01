@@ -18,7 +18,7 @@ import {
   enableAll,
   enableSecurity,
   inEffectCode,
-  publicDocs,
+  publicPackageOverrides,
 } from "./lint-presets.config.ts";
 import {
   browserTestOverrides,
@@ -113,14 +113,7 @@ export const lint: NonNullable<UserConfig["lint"]> = {
         "Playwright runs async functions": ["effecttsgo/async-function"],
       }),
     },
-    {
-      files: ["packages/{effect,js,react}/src/**"],
-      plugins: ["effecttsgo"],
-      rules: {
-        "effecttsgo/api-stability-leak": "error",
-        ...publicDocs,
-      },
-    },
+    ...publicPackageOverrides,
     {
       files: withoutEffect,
       rules: restrictedImports(
@@ -161,14 +154,6 @@ export const lint: NonNullable<UserConfig["lint"]> = {
       rules: disable({
         "Only execCommand inserts a text that undo takes out again": [
           "typescript/no-deprecated",
-        ],
-      }),
-    },
-    {
-      files: ["packages/{effect,js}/src/index.ts"],
-      rules: disable({
-        "Apps import every type from the package itself": [
-          "landmines/max-exports-per-module",
         ],
       }),
     },

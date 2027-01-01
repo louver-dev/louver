@@ -1,5 +1,6 @@
 import type { AttributeCondition } from "./condition.ts";
 
+/** The keys of some users, or of another kind. */
 export interface KeyList {
   /** The kind in the context, such as `user`. */
   readonly kind: string;

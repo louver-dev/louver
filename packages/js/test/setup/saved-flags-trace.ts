@@ -1,4 +1,4 @@
-import type { Change } from "@louver/core/change/step";
+import type { ChangeRecord } from "@louver/core/change/step";
 import type { SavedFlags } from "@louver/core/saved";
 import { createLouver } from "@louver/js";
 import { createTrace } from "vitest-spock";
@@ -27,7 +27,7 @@ export const recordServers = async (servers: readonly string[]) => {
 
           return await loaded;
         },
-        save: async (next: SavedFlags, change: Change) => {
+        save: async (next: SavedFlags, change: ChangeRecord) => {
           const before = observe().version;
           const isStored = database.save(next, change);
           const after = observe();

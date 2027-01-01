@@ -1,4 +1,4 @@
-import { Louver } from "@louver/effect";
+import * as Louver from "@louver/effect/Louver";
 
 /** The flags of an app that also has teams. */
 export class Teams extends Louver.Service<Teams>()("test/Teams", {

@@ -1,5 +1,5 @@
 import { ConditionSchema } from "@louver/contracts/ruleset/condition";
-import type { Condition, Test } from "@louver/core/ruleset/condition";
+import type { AttributeTest, Condition } from "@louver/core/ruleset/condition";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
@@ -61,7 +61,7 @@ export type ConditionGap =
 
 const isCondition = Schema.is(ConditionSchema);
 
-const writtenIn = (test: Test) =>
+const writtenIn = (test: AttributeTest) =>
   Match.value(test).pipe(
     Match.discriminators("operator")({
       exists: () => "",

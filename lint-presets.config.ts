@@ -123,8 +123,7 @@ export const inEffectCode = disable({
   ],
 });
 
-/** The rules for the documentation of the packages for other people. */
-export const publicDocs: Rules = {
+const publicDocs: Rules = {
   ...enableAll(selectJsPlugins(["jsdoc-js", "tsdoc"]).overrides),
   ...Record.fromIterableWith(
     [
@@ -174,3 +173,30 @@ export const publicDocs: Rules = {
   "jsdoc-js/tag-lines": ["error", "never", { startLines: 1 }],
   "jsdoc/check-tag-names": ["error", { definedTags: ["stability"] }],
 };
+
+/** The rules of the packages for other people. */
+export const publicPackageOverrides: NonNullable<
+  NonNullable<UserConfig["lint"]>["overrides"]
+> = [
+  {
+    files: ["packages/{effect,js,react}/src/**"],
+    plugins: ["effecttsgo"],
+    rules: { "effecttsgo/api-stability-leak": "error", ...publicDocs },
+  },
+  {
+    files: ["packages/{effect/src/louver,js/src/index,react/src/index}.ts"],
+    rules: disable({
+      "Apps import every type from the package itself": [
+        "landmines/max-exports-per-module",
+      ],
+    }),
+  },
+  {
+    files: ["packages/effect/src/index.ts"],
+    rules: disable({
+      "Like effect itself, the main entry only names the modules": [
+        "oxc/no-barrel-file",
+      ],
+    }),
+  },
+];

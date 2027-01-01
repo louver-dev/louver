@@ -1,5 +1,7 @@
+/** A single value of an attribute. */
 export type Scalar = boolean | number | string;
 
+/** The value of an attribute: one value, or a list. */
 export type AttributeValue = Scalar | readonly Scalar[];
 
 export interface ContextEntry {

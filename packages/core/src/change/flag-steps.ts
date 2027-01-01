@@ -1,6 +1,6 @@
 import { inside } from "#core/check/check.ts";
 import { hasKeyForm } from "#core/check/plain.ts";
-import type { FlagDefinition } from "#core/definition.ts";
+import type { FlagDefinition } from "#core/definition/definition.ts";
 import { isSame } from "#core/is-same.ts";
 import type { Json } from "#core/json.ts";
 import { own } from "#core/own.ts";

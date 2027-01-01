@@ -1,5 +1,5 @@
 import { createLouver } from "@louver/js";
-import type { Database } from "@louver/js";
+import type { FlagDatabase } from "@louver/js";
 import {
   ForbiddenError,
   InvalidChangeError,
@@ -26,7 +26,7 @@ export const forJs = ({
   ({
     load: () => Effect.runPromise(load),
     save: (next, change) => Effect.runPromise(save(next, change)),
-  }) satisfies Database;
+  }) satisfies FlagDatabase;
 
 /** An app with `@louver/js`, to compare it. `call` returns the result or the error. */
 export const createJsApp = ({

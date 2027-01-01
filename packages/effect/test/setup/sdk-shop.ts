@@ -1,4 +1,4 @@
-import type { Editor } from "@louver/effect";
+import type * as Louver from "@louver/effect/Louver";
 import * as Effect from "effect/Effect";
 import * as Record from "effect/Record";
 
@@ -37,7 +37,7 @@ export type Shop = Effect.Success<typeof openShop>;
 export const deleteKeys = Effect.fnUntraced(function* ({
   deleteSdkKey,
   read,
-}: Pick<Editor, "deleteSdkKey" | "read">) {
+}: Pick<Louver.Editor, "deleteSdkKey" | "read">) {
   const { sdkKeys } = yield* read;
 
   yield* Effect.forEach(
