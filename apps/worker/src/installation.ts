@@ -10,6 +10,7 @@ import { Compression } from "#worker/http/compression.ts";
 import { Health } from "#worker/http/health.ts";
 import { McpRoutes } from "#worker/http/mcp.ts";
 import { RequestLog } from "#worker/http/request-log.ts";
+import { ReadWholeBody } from "#worker/http/unread-body.ts";
 import { RpcRoutes } from "#worker/rpc/routes.ts";
 
 import { Env } from "./env.ts";
@@ -31,4 +32,8 @@ export const Installation = Layer.mergeAll(
   RpcRoutes,
   Dashboard,
   sdkApiLayer
-).pipe(Layer.provide(RequestLog), Layer.provide(HttpServer.layerServices));
+).pipe(
+  Layer.provide(ReadWholeBody),
+  Layer.provide(RequestLog),
+  Layer.provide(HttpServer.layerServices)
+);
