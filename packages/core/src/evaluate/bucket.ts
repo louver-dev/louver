@@ -1,4 +1,4 @@
-const bucketCount = 100_000;
+import { wholeWeight } from "#core/ruleset/serve.ts";
 
 const encoder = new TextEncoder();
 const mostBytesPerCharacter = 3;
@@ -42,4 +42,4 @@ const murmur3 = (text: string) => {
 };
 
 export const bucketOf = (salt: string, contextKey: string) =>
-  Math.floor((murmur3(`${salt}:${contextKey}`) / 2 ** 32) * bucketCount);
+  Math.floor((murmur3(`${salt}:${contextKey}`) / 2 ** 32) * wholeWeight);

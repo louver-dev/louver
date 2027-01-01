@@ -1,4 +1,4 @@
-/** The weight of all users. */
+/** The weight of all users. The weights of a rollout add up to this, so a percent has three decimals. */
 export const wholeWeight = 100_000;
 
 /** What to serve: one variant, or a part of the users for each variant. */

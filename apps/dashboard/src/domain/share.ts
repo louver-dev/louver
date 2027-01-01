@@ -1,4 +1,4 @@
-import { wholeWeight } from "@louver/contracts/ruleset/serve";
+import { wholeWeight } from "@louver/core/ruleset/serve";
 import * as Num from "effect/Number";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";

@@ -1,4 +1,4 @@
-import { wholeWeight } from "@louver/contracts/ruleset/serve";
+import { wholeWeight } from "@louver/core/ruleset/serve";
 import type { Serve } from "@louver/core/ruleset/serve";
 import * as Arr from "effect/Array";
 import * as Equal from "effect/Equal";

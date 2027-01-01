@@ -1,6 +1,6 @@
 import { isOnAndOff } from "@louver/contracts/flag/variants";
 import type { WithVariants } from "@louver/contracts/flag/variants";
-import { wholeWeight } from "@louver/contracts/ruleset/serve";
+import { wholeWeight } from "@louver/core/ruleset/serve";
 import type { Serve } from "@louver/core/ruleset/serve";
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";

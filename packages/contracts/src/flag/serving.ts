@@ -1,3 +1,4 @@
+import { wholeWeight } from "@louver/core/ruleset/serve";
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
 import * as Match from "effect/Match";
@@ -6,7 +7,6 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
 import type { EnvironmentId } from "#contracts/id.ts";
-import { wholeWeight } from "#contracts/ruleset/serve.ts";
 
 import type { FlagOverviewSchema } from "./overview.ts";
 import { tonedVariants } from "./variants.ts";

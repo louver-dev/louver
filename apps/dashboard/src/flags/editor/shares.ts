@@ -1,5 +1,5 @@
 import { tonedVariants } from "@louver/contracts/flag/variants";
-import { wholeWeight } from "@louver/contracts/ruleset/serve";
+import { wholeWeight } from "@louver/core/ruleset/serve";
 import { ErrorText } from "@louver/ui/error-text";
 import { PercentInput } from "@louver/ui/percent-input";
 import { ShareSign } from "@louver/ui/share-bar";
