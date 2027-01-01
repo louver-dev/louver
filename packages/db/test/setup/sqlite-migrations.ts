@@ -100,6 +100,14 @@ const cases = {
     "Migration 3_broken failed"
   ),
 
+  "a failing migration without a rebuilt table changes nothing either": undoes(
+    {
+      "2_name": "ALTER TABLE louver_parents ADD name text",
+      "3_broken": "DROP TABLE missing",
+    },
+    "Migration 3_broken failed"
+  ),
+
   "a migration that loses a parent is undone": undoes(
     {
       "2_lossy":

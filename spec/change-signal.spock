@@ -1,11 +1,14 @@
-// A process keeps the ruleset of an environment current. Each write announces itself, but
-// the database only tells listeners that are connected at that moment. The process
-// therefore reads again after each announcement and after each new connection. It reads
-// the rules only if the database has other rules than the process. A restored backup
-// counts its versions from an older one, so the same number can stand for other rules.
-// Therefore each write also gives the rules a new id.
+// A process keeps the ruleset of an environment current while somebody uses it. Each write
+// announces itself, but only to processes that listen at that moment. The process therefore
+// reads again after each announcement and each time it starts to listen. It listens while it
+// has a connection to Postgres, or on SQLite while somebody uses the rules. On SQLite, a write
+// of another process announces nothing: the process looks for it once a second if the file is
+// in WAL mode, and otherwise every 30 seconds. The model takes that for an announcement that
+// arrives late. The process reads the rules only if the database has other rules than the
+// process. A restored backup counts its versions from an older one, so the same number can
+// stand for other rules. Therefore each write also gives the rules a new id.
 const ANNOUNCES_ON_COMMIT: Bool;
-const READS_ON_CONNECT: Bool;
+const READS_AT_START: Bool;
 const COMPARES_IDS: Bool;
 const LAST: Nat;
 
@@ -21,7 +24,7 @@ struct State {
     served: Nat,
     served_rules: Nat,
     writing: Bool,
-    connected: Bool,
+    listening: Bool,
     on_the_way: Bool,
     outdated: Bool,
 }
@@ -37,7 +40,7 @@ impl State {
             served: 0,
             served_rules: 0,
             writing: false,
-            connected: false,
+            listening: false,
             on_the_way: false,
             outdated: true,
         }
@@ -48,7 +51,7 @@ impl State {
         Self {
             ..self,
             writing: true,
-            on_the_way: self.on_the_way || (!ANNOUNCES_ON_COMMIT && self.connected),
+            on_the_way: self.on_the_way || (!ANNOUNCES_ON_COMMIT && self.listening),
         }
     }
 
@@ -60,7 +63,7 @@ impl State {
             rules: self.writes + 1,
             writes: self.writes + 1,
             writing: false,
-            on_the_way: self.on_the_way || (ANNOUNCES_ON_COMMIT && self.connected),
+            on_the_way: self.on_the_way || (ANNOUNCES_ON_COMMIT && self.listening),
         }
     }
 
@@ -80,10 +83,10 @@ impl State {
         }
     }
 
-    // Nobody announces a backup. The process looks again after 30 seconds, like after a
-    // new connection.
+    // Nobody announces a backup. The process looks again after 30 seconds, like at the
+    // start.
     action restore(self) -> State {
-        require !self.writing && !self.connected;
+        require !self.writing && !self.listening;
         Self {
             ..self,
             version: self.backup_version,
@@ -91,20 +94,20 @@ impl State {
         }
     }
 
-    action connect(self) -> State {
-        require !self.connected;
+    action listen(self) -> State {
+        require !self.listening;
         Self {
             ..self,
-            connected: true,
-            outdated: self.outdated || READS_ON_CONNECT,
+            listening: true,
+            outdated: self.outdated || READS_AT_START,
         }
     }
 
-    action disconnect(self) -> State {
-        require self.connected;
+    action stop_listening(self) -> State {
+        require self.listening;
         Self {
             ..self,
-            connected: false,
+            listening: false,
             on_the_way: false,
         }
     }
@@ -139,15 +142,15 @@ impl State {
             self.rollback(),
             self.back_up(),
             self.restore(),
-            self.connect(),
-            self.disconnect(),
+            self.listen(),
+            self.stop_listening(),
             self.receive(),
             self.read(),
         }
     }
 
     fn serves_the_last_version(self) -> Bool {
-        self.connected
+        self.listening
         && !self.on_the_way
         && !self.outdated
         ==> self.served == self.version && self.served_rules == self.rules
@@ -157,7 +160,7 @@ impl State {
 // Proved for any number of versions. `signal` also rules out deadlocks.
 model any_number {
     const ANNOUNCES_ON_COMMIT = true;
-    const READS_ON_CONNECT = true;
+    const READS_AT_START = true;
     const COMPARES_IDS = true;
     init = State::init;
     next = State::next;
@@ -172,7 +175,7 @@ model signal {
     hidden = [
         State::write,
         State::back_up,
-        State::connect,
+        State::listen,
         State::receive,
     ];
 }
@@ -183,9 +186,9 @@ model announced_early {
     expect = invariant(State::serves_the_last_version);
 }
 
-model no_read_on_connect {
+model no_read_at_start {
     ..signal;
-    const READS_ON_CONNECT = false;
+    const READS_AT_START = false;
     expect = invariant(State::serves_the_last_version);
 }
 

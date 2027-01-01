@@ -1,24 +1,19 @@
 import { assert } from "@effect/vitest";
 import type { Segment } from "@louver/core/ruleset/segment";
-import { Database } from "@louver/db/database";
 import { Actor } from "@louver/server/actor";
 import { Flags } from "@louver/server/flags";
 import { Segments } from "@louver/server/segments";
-import { eq } from "drizzle-orm";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 
-import { onEachDatabase, onPostgres } from "#test/setup/databases.ts";
-import { readWhileWriting } from "#test/setup/read-while-writing.ts";
+import { readChangingTesters } from "#test/setup/changing-shop.ts";
+import { onEachDatabase } from "#test/setup/databases.ts";
 import {
   Services,
   createTesters,
   named,
-  serveFirst,
-  serving,
   servingSegment,
   testers,
-  withMembers,
 } from "#test/setup/shop.ts";
 
 const config = {
@@ -129,61 +124,18 @@ onEachDatabase(Services, (it) => {
       assert.isAtLeast(Number(lastChange?.createdAt), Number(startedAt));
     })
   );
-});
 
-onPostgres(Services, (it) => {
   it.effect("the members and the uses are always from the same state", () =>
-    Effect.gen(function* () {
-      const segments = yield* Segments;
-      const db = yield* Database;
-      const { flagRevisions, segmentRevisions } = db.tables;
-
-      const { inProduction, projectId, segmentInProduction } =
-        yield* createTesters;
-
-      const { environmentId } = inProduction;
-
-      yield* serveFirst(inProduction, "on");
-
-      yield* segments.saveConfig({
-        ...segmentInProduction,
-        config: withMembers(),
-        expectedRevision: 0,
-      });
-
-      const read = Effect.gen(function* () {
+    readChangingTesters((_, { projectId }) =>
+      Effect.gen(function* () {
+        const segments = yield* Segments;
         const [segment] = yield* segments.overview(projectId);
 
         assert.strictEqual(
           segment?.environments[0]?.included,
           segment?.uses.length
         );
-      });
-
-      yield* readWhileWriting(
-        read,
-        Effect.fnUntraced(function* (count) {
-          const isUsed = count % 2 === 0;
-
-          const ofSegment = yield* db
-            .update(segmentRevisions)
-            .set({
-              config: isUsed ? withMembers("ada") : withMembers(),
-            })
-            .where(eq(segmentRevisions.environmentId, environmentId))
-            .returning();
-
-          const ofFlag = yield* db
-            .update(flagRevisions)
-            .set({
-              config: isUsed ? servingSegment("testers") : serving("on"),
-            })
-            .where(eq(flagRevisions.environmentId, environmentId))
-            .returning();
-
-          assert.deepStrictEqual([ofSegment.length, ofFlag.length], [1, 1]);
-        })
-      );
-    })
+      })
+    )
   );
 });

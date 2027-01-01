@@ -26,6 +26,15 @@ const listen = Effect.gen(function* () {
   return signals;
 });
 
+const hearsChange = (signals: Queue.Queue<undefined>) =>
+  Queue.take(signals).pipe(
+    Effect.timeoutOrElse({
+      duration: "3 seconds",
+      orElse: () => Effect.die("The listener heard nothing"),
+    }),
+    TestClock.withLive
+  );
+
 const hearsNothingForAMinute = Effect.fnUntraced(function* (
   signals: Queue.Queue<undefined>
 ) {
@@ -46,25 +55,29 @@ const onFileOf =
       Effect.orDie
     );
 
-/** Opens the file with two connections. A listener on one of them hears what the other one saves. */
+/** Opens the file with two connections. A listener on one of them hears what the other one saves, also a minute later. */
 export const hearsOtherConnections = <E, R>(
   start: Layer.Layer<ChangeSignal | LouverDatabase, E, R>
 ) =>
   Effect.gen(function* () {
     const signals = yield* listen;
+    const saveElsewhere = Effect.provide(createFlag, start, { local: true });
 
-    yield* createFlag.pipe(
-      Effect.provide(start, { local: true }),
-      Effect.replicateEffect(3)
-    );
+    yield* Effect.replicateEffect(saveElsewhere, 3);
 
     yield* TestClock.adjust("1 second");
 
-    yield* Queue.take(signals);
+    yield* hearsChange(signals);
 
     yield* createFlag;
 
     yield* hearsNothingForAMinute(signals);
+
+    yield* saveElsewhere;
+
+    yield* TestClock.adjust("1 second");
+
+    yield* hearsChange(signals);
   }).pipe(onFileOf(start));
 
 /** Opens a file that is not in WAL mode with two connections. A check there could block the app, so a listener on one of them hears nothing from the other one. */

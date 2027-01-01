@@ -20,6 +20,7 @@
     "./postgres-columns": "./src/schema/postgres/columns.ts",
     "./sqlite-columns": "./src/schema/sqlite/columns.ts",
     "./test-durable-object": "./test/setup/in-durable-object.ts",
+    "./test-overtake": "./test/setup/overtake.ts",
     "./test-postgres": "./test/setup/postgres-database.ts",
     "./test-sqlite": "./test/setup/sqlite-file.ts",
     "./test-tables": "./test/setup/tables.ts",

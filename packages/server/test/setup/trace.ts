@@ -4,6 +4,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Order from "effect/Order";
 import * as Record from "effect/Record";
+import * as Scheduler from "effect/Scheduler";
 import * as Schema from "effect/Schema";
 import * as Tracer from "effect/Tracer";
 import { createTrace } from "vitest-spock";
@@ -18,6 +19,9 @@ const successFirst = Order.mapInput(
   Order.Boolean,
   ({ outcome }: Step) => outcome !== "Success"
 );
+
+/** Lets all fibers take turns after each step, so that requests at the same time overlap. Without it, a fiber runs until it has to wait, and a query on SQLite answers at once. */
+export const shortTurns = Layer.succeed(Scheduler.MaxOpsBeforeYield, 1);
 
 /** Keeps each transaction open for 50 ms, so that concurrent transactions overlap. */
 export const holdTransactionsOpen = Layer.succeed(Audit, {

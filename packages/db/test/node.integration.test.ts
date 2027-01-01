@@ -55,6 +55,20 @@ withLayer(EmbeddedDatabase, { excludeTestServices: true })("Node", (it) => {
     })
   );
 
+  it.effect("creates only tables that start with the name of Louver", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+
+      const prefixes = yield* sql`
+          SELECT DISTINCT substr(name, 1, 7)
+          FROM sqlite_schema
+          WHERE type = 'table'
+        `.values;
+
+      assert.deepStrictEqual(prefixes, [["louver_"]]);
+    })
+  );
+
   it.effect("transactions of the host keep their foreign keys meanwhile", () =>
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;

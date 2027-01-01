@@ -12,7 +12,7 @@ import * as Effect from "effect/Effect";
 import * as Str from "effect/String";
 
 import { readChangingShop } from "#test/setup/changing-shop.ts";
-import { onEachDatabase, onPostgres } from "#test/setup/databases.ts";
+import { onEachDatabase } from "#test/setup/databases.ts";
 import {
   Services,
   checkout,
@@ -237,9 +237,7 @@ onEachDatabase(Services, (it) => {
       assert.deepStrictEqual(tags, ["team shop", "colors", "payment"]);
     })
   );
-});
 
-onPostgres(Services, (it) => {
   it.effect("a flag and its environments are always from the same state", () =>
     readChangingShop((flags, projectId) =>
       flags.page({ projectId }).pipe(

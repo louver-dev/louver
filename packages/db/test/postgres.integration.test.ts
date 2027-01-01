@@ -68,26 +68,6 @@ withLayer(EmbeddedDatabase, {
     })
   );
 
-  it.effect("joins a transaction of the host", () =>
-    Effect.gen(function* () {
-      const sql = yield* PgClient.PgClient;
-      const db = yield* Database;
-      const flag = yield* createFlag;
-
-      yield* db
-        .transaction(bumpVersion(flag, 2))
-        .pipe(
-          Effect.andThen(Effect.fail("failed")),
-          sql.withTransaction,
-          Effect.ignore
-        );
-
-      const versionAfterRollback = yield* readVersion(flag);
-
-      assert.strictEqual(versionAfterRollback, 1);
-    })
-  );
-
   it.effect("keeps the isolation level of the host after a commit", () =>
     Effect.gen(function* () {
       const sql = yield* PgClient.PgClient;

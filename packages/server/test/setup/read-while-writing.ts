@@ -5,8 +5,9 @@ import * as Num from "effect/Number";
 import * as Ref from "effect/Ref";
 
 import { createTesters, serveFirst, withMembers } from "./shop.ts";
+import { shortTurns } from "./trace.ts";
 
-/** Reads again and again while somebody else changes the rows without a pause. Each write is one transaction and gets the next number. */
+/** Reads again and again while somebody else changes the rows without a pause. Each write is one transaction and gets the next number. First the writes come between two reads, and then also between two queries of a read. */
 export const readWhileWriting = Effect.fnUntraced(function* <A, E, R, B, F, S>(
   read: Effect.Effect<A, E, R>,
   write: (count: number) => Effect.Effect<B, F, S>
@@ -17,15 +18,18 @@ export const readWhileWriting = Effect.fnUntraced(function* <A, E, R, B, F, S>(
   const writeNext = count.pipe(
     Ref.getAndUpdate(Num.increment),
     Effect.flatMap(write),
-    db.transaction
+    db.transaction,
+    Effect.uninterruptible
   );
 
   yield* writeNext;
 
-  yield* Effect.raceFirst(
-    Effect.forever(writeNext),
-    Effect.repeat(read, { times: 20 })
-  );
+  const readOften = (times: number) =>
+    Effect.raceFirst(Effect.forever(writeNext), Effect.repeat(read, { times }));
+
+  yield* readOften(20);
+
+  yield* readOften(5).pipe(Effect.provide(shortTurns));
 });
 
 /** Testers with the first configurations in production: the segment has the member "ada", and the flag does not use it. */

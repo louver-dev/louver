@@ -73,9 +73,10 @@ onPostgres(Services, (it) => {
       const third = yield* read;
 
       const trace = createTrace({ served: 0, version: 0 })
+        .step("read", { served: 0 })
         .step("commit", { version: 1 })
         .step("read", { served: second })
-        .step("disconnect", {})
+        .step("stop_listening", {})
         .step("commit", { version: 2 })
         .step("read", { served: third });
 
@@ -83,7 +84,7 @@ onPostgres(Services, (it) => {
         expect(trace).toConformTo("spec/change-signal.spock", {
           maxStutters: 0,
           model: "signal",
-          requireActions: ["commit", "disconnect", "read"],
+          requireActions: ["commit", "stop_listening", "read"],
           requireFields: ["served", "version"],
         })
       );

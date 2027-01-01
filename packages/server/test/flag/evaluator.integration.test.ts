@@ -21,6 +21,7 @@ import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
+import { readChangingTesters } from "#test/setup/changing-shop.ts";
 import { onEachDatabase, onPostgres, onSqlite } from "#test/setup/databases.ts";
 import {
   Services,
@@ -219,6 +220,18 @@ onEachDatabase(Services, (it) => {
         missing,
       ]);
     })
+  );
+
+  it.effect("the flag and its segments are always from the same state", () =>
+    readChangingTesters((flags, ref) =>
+      flags.evaluate({ ...ref, context: { user: { key: "ada" } } }).pipe(
+        Effect.tap(({ variant }) =>
+          Effect.sync(() => {
+            assert.strictEqual(variant, "beta");
+          })
+        )
+      )
+    )
   );
 });
 
