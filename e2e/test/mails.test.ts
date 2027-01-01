@@ -332,6 +332,8 @@ test.describe("a save of the name and the logos", () => {
   }) => {
     const { light } = await openMails(page);
 
+    await expect(light.choose).toBeVisible();
+
     const { call } = await holdCall(page, "mails.settings");
 
     await light.pick(drawing);
