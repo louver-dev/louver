@@ -161,6 +161,7 @@ const makeOperations = Effect.gen(function* () {
     "members.add": Effect.flatMap(newUser, (userId) =>
       members.add({ role: "viewer", projectId, userId })
     ),
+    "members.roleOf": members.roleOf(member),
     "members.remove": members.remove(member),
     "members.set": members.set({ ...member, role: "admin" }),
     "projects.create": projects.create(named(newKey)),
@@ -244,6 +245,7 @@ const expected = {
   "flags.update of what it serves": allowedFrom("editor"),
   "members.add": allowedFrom("admin"),
   "members.list": allowedFrom("viewer"),
+  "members.roleOf": allowedFrom("viewer"),
   "members.remove": allowedFrom("admin"),
   "members.set": allowedFrom("admin"),
   "projects.create": onlyOwner,

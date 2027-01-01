@@ -9,10 +9,7 @@ import { FlagSummary } from "#dashboard/flags/flag-view/flag-summary.ts";
 import { Visits } from "#dashboard/flags/visits.ts";
 import { canDelete, canEdit } from "#dashboard/projects/can-edit.ts";
 import { nameOf } from "#dashboard/projects/name-of.ts";
-import {
-  ListMembers,
-  roleArgs,
-} from "#dashboard/projects/queries/project/list-members.ts";
+import { GetOwnRole } from "#dashboard/projects/queries/project/get-own-role.ts";
 import { EditSegment } from "#dashboard/segments/details/edit-segment.ts";
 import {
   segmentIn,
@@ -35,9 +32,9 @@ export const SegmentView = Html.component({
   name: "SegmentView",
   props: SegmentPropsSchema,
   queries: {
-    members: {
-      args: ({ props }) => roleArgs(props.user, props.segment.projectId),
-      query: ListMembers,
+    role: {
+      args: ({ props }) => ({ projectId: props.segment.projectId }),
+      query: GetOwnRole,
     },
   },
   reads: { drafts: Drafts, i18n: Texts, visits: Visits },
@@ -55,10 +52,10 @@ export const SegmentView = Html.component({
     const state = Option.getOrUndefined(segmentIn(segment, environment.id));
 
     return SubPage(html, {
-      actions: canEdit(user, html.queries.members)
+      actions: canEdit(user, html.queries.role)
         ? [
             EditSegment(html, { key: segment.id, props: { segment } }),
-            canDelete(environments, user, html.queries.members) &&
+            canDelete(environments, user, html.queries.role) &&
               html.slots.deletion,
           ]
         : undefined,

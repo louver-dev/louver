@@ -13,7 +13,7 @@ import { searchInEnvironment } from "#dashboard/flags/history/linked-revision.ts
 import { Visits, listHref } from "#dashboard/flags/visits.ts";
 import { canDelete, canEdit } from "#dashboard/projects/can-edit.ts";
 import { nameOf } from "#dashboard/projects/name-of.ts";
-import { ListMembers } from "#dashboard/projects/queries/project/list-members.ts";
+import { GetOwnRole } from "#dashboard/projects/queries/project/get-own-role.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
@@ -38,9 +38,9 @@ export const FlagView = Html.component({
   name: "FlagView",
   props: FlagViewPropsSchema,
   queries: {
-    members: {
+    role: {
       args: ({ props }) => ({ projectId: props.flag.projectId }),
-      query: ListMembers,
+      query: GetOwnRole,
     },
   },
   reads: { drafts: Drafts, i18n: Texts, visits: Visits },
@@ -70,13 +70,13 @@ export const FlagView = Html.component({
     }));
 
     return SubPage(html, {
-      actions: canEdit(user, html.queries.members)
+      actions: canEdit(user, html.queries.role)
         ? [
             EditDetails(html, {
               key: flag.id,
               props: { environments, flag, people },
             }),
-            canDelete(environments, user, html.queries.members) &&
+            canDelete(environments, user, html.queries.role) &&
               html.slots.deletion,
           ]
         : undefined,

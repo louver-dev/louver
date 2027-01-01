@@ -3,6 +3,7 @@ import type { Forbidden } from "@louver/contracts/project/access";
 import type {
   MemberRefSchema,
   MemberSchema,
+  RoleOfUserSchema,
 } from "@louver/contracts/project/member";
 import {
   AlreadyMember,
@@ -50,6 +51,10 @@ export class Members extends Context.Service<
     readonly remove: (
       member: typeof MemberRefSchema.Type
     ) => Effect.Effect<void, Forbidden | MemberNotFound | ProjectNotFound>;
+    /** The role that a user got in a project. It is missing if the caller is an owner and the user is no member. */
+    readonly roleOf: (
+      member: typeof MemberRefSchema.Type
+    ) => Effect.Effect<typeof RoleOfUserSchema.Type, ProjectNotFound>;
     /** Removes a user from all projects. */
     readonly removeUser: (userId: UserId) => Effect.Effect<void>;
     readonly rolesOf: (userId: UserId) => Effect.Effect<ProjectRoles>;
@@ -155,6 +160,18 @@ export class Members extends Context.Service<
             .where(eq(members.userId, userId))
             .pipe(Effect.orDie, Effect.asVoid)
         ),
+
+        roleOf: Effect.fn("Members.roleOf")(function* (member) {
+          yield* requireVisible(member.projectId);
+
+          const [known] = yield* db
+            .select({ role: members.role })
+            .from(members)
+            .where(isMember(member))
+            .pipe(Effect.orDie);
+
+          return { ...known, userId: member.userId };
+        }),
 
         rolesOf: (userId) =>
           db

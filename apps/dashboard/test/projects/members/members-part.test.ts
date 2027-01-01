@@ -268,6 +268,29 @@ layer(forAdmin, { buildPerTest: true })("an admin", (it) => {
     })
   );
 
+  it.effect("has their own new role at once, and the old one if it fails", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const mood = yield* ServerMood;
+
+      yield* app.change(roleOfJonas, "viewer");
+
+      yield* Ref.set(mood, "fading");
+
+      yield* app.click(button("Change my role"));
+
+      yield* app.expect(button("Add member")).toBeAbsent();
+
+      yield* TestClock.adjust("11 seconds");
+
+      yield* app.expect(button("Add member")).toExist();
+
+      yield* app.click(button("Cancel"));
+
+      yield* app.expect(roleOfJonas).toHaveValue("admin");
+    })
+  );
+
   it.effect("gets to the start page after they left the project", () =>
     Effect.gen(function* () {
       const app = yield* openApp;

@@ -4,6 +4,7 @@ import * as Str from "effect/String";
 import * as Command from "effect/ui/Command";
 
 import { loadAgain } from "#dashboard/components/page-state/load.ts";
+import { GetOwnRole } from "#dashboard/projects/queries/project/get-own-role.ts";
 import { ListEnvironments } from "#dashboard/projects/queries/project/list-environments.ts";
 import { ListMembers } from "#dashboard/projects/queries/project/list-members.ts";
 import { ListProjects } from "#dashboard/projects/queries/project/list-projects.ts";
@@ -47,6 +48,7 @@ export const answer = <A, P, S>(options: {
 /** What a change of the settings makes stale, for the `invalidates` of its command: the settings, and who may change them. */
 export const staleSettings = () => [
   GetCurrentUser,
+  GetOwnRole,
   ListEnvironments,
   ListMembers,
   ListProjects,

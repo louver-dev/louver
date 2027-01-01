@@ -15,6 +15,12 @@ export const MemberSchema = Schema.Struct({
   role: ProjectRoleSchema,
 });
 
+/** The `role` that a user has in a project. Without one, they are no member, and see the project only because they are an owner. */
+export const RoleOfUserSchema = Schema.Struct({
+  role: Schema.optionalKey(ProjectRoleSchema),
+  userId: UserIdSchema,
+});
+
 export class MemberNotFound extends Schema.TaggedError<
   MemberNotFound,
   { readonly brand: unique symbol }
