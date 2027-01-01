@@ -1,14 +1,16 @@
 // A mail waits in the database until a mail server took it, or until it cannot arrive any
-// more. One alarm wakes Louver when the first mail is due. Whoever changes the mails reads
-// the first due time and then sets the alarm. Louver can stop at any moment, and people can
-// add and revoke links while it sends.
+// more. One alarm wakes Louver when the first mail is due, and once a day to clean up. Whoever
+// changes the mails reads the first due time and then asks for that time. Louver can stop at any
+// moment, and people can add and revoke links while it sends.
 type Mail;
 
 type Planner;
 
 const PLANS_IN_TURN: Bool;
 const PLANS_AT_START: Bool;
+const SHARES_ALARM: Bool;
 const PAUSE: Nat;
+const DAY: Nat;
 const LAST: Nat;
 
 type Pause = 1..=PAUSE;
@@ -26,14 +28,30 @@ type Answer =
     | RefusedForGood
     | TryLater
 
+struct Times {
+    mails: Option<Nat>,
+    clean_up: Option<Nat>,
+}
+
+impl Stage {
+    fn waits(self) -> Bool {
+        self == Waiting || self == Refused
+    }
+}
+
 struct State {
     now: Nat,
     stages: Map<Mail, Stage>,
     due: Map<Mail, Nat>,
+    // It outlives a stop, and the times that Louver asked for do not.
     alarm: Option<Nat>,
+    times: Times,
+    next_clean_up: Nat,
     running: Bool,
     // The alarm went off, and Louver sends one due mail after another.
     awake: Bool,
+    // After the mails, Louver begins to clean up if it is time. It deletes beside everything else.
+    tidying: Bool,
     sending: Option<Mail>,
     // Who has to read the first due time, and who read it and has not set the alarm yet.
     asked: Map<Planner, Bool>,
@@ -46,9 +64,12 @@ impl State {
             now: 0,
             stages: {mail -> New for mail: Mail},
             due: {mail -> 0 for mail: Mail},
-            alarm: None,
+            alarm: Some(0),
+            times: Times { mails: None, clean_up: Some(0) },
+            next_clean_up: 0,
             running: true,
             awake: false,
+            tidying: false,
             sending: None,
             asked: {planner -> false for planner: Planner},
             found: {planner -> None for planner: Planner},
@@ -66,7 +87,7 @@ impl State {
     }
 
     action revoke(self, mail: Mail) -> State {
-        require self.running && self.waits(mail);
+        require self.running && self.stages[mail].waits();
         Self {
             ..self,
             stages: self.stages.update(mail, Over),
@@ -100,17 +121,28 @@ impl State {
         require self.found[planner] != None;
         Self {
             ..self,
-            alarm: self.found[planner],
+            alarm:
+                if SHARES_ALARM {
+                    earliest(self.found[planner], self.times.clean_up)
+                } else {
+                    self.found[planner]
+                },
+            times:
+                Times {
+                    ..self.times,
+                    mails: self.found[planner],
+                },
             found: self.found.update(planner, None),
         }
     }
 
     action wake(self) -> State {
-        require self.running && !self.awake;
+        require self.running && !self.awake && !self.tidying;
         require is_by(self.alarm, self.now);
         Self {
             ..self,
             alarm: None,
+            times: no_times(),
             awake: true,
         }
     }
@@ -150,7 +182,24 @@ impl State {
         Self {
             ..self,
             awake: false,
+            tidying: true,
             asked: self.asked.update(planner, true),
+        }
+    }
+
+    action clean_up(self) -> State {
+        require self.tidying;
+        let next = if self.next_clean_up <= self.now { self.now + DAY } else { self.next_clean_up };
+        Self {
+            ..self,
+            alarm: if SHARES_ALARM { earliest(self.times.mails, Some(next)) } else { Some(next) },
+            times:
+                Times {
+                    ..self.times,
+                    clean_up: Some(next),
+                },
+            next_clean_up: next,
+            tidying: false,
         }
     }
 
@@ -160,6 +209,8 @@ impl State {
             ..self,
             running: false,
             awake: false,
+            tidying: false,
+            times: no_times(),
             sending: None,
             asked: {planner -> false for planner: Planner},
             found: {planner -> None for planner: Planner},
@@ -171,15 +222,29 @@ impl State {
         require !self.running;
         Self {
             ..self,
-            stages: if corrected { self.stages_with_other_settings() } else { self.stages },
+            stages:
+                if corrected {
+                    {
+                        mail -> if self.stages[mail].waits() {
+                            Waiting
+                        } else {
+                            self.stages[mail]
+                        } for mail: Mail
+                    }
+                } else {
+                    self.stages
+                },
             due: if corrected { {mail -> self.now for mail: Mail} } else { self.due },
             running: true,
+            alarm: Some(self.next_clean_up),
+            times: Times { mails: None, clean_up: Some(self.next_clean_up) },
             asked: self.asked.update(planner, PLANS_AT_START),
         }
     }
 
     // Only a mail server can take longer than a minute.
     action pass_time(self) -> State {
+        require !self.tidying;
         require !self.awake || self.sending != None;
         require all planner: Planner {
             self.is_idle(planner)
@@ -188,14 +253,6 @@ impl State {
             ..self,
             now: self.now + 1,
         }
-    }
-
-    fn waits(self, mail: Mail) -> Bool {
-        self.stages[mail] == Waiting || self.stages[mail] == Refused
-    }
-
-    fn stages_with_other_settings(self) -> Map<Mail, Stage> {
-        {mail -> if self.waits(mail) { Waiting } else { self.stages[mail] } for mail: Mail}
     }
 
     fn is_idle(self, planner: Planner) -> Bool {
@@ -216,6 +273,7 @@ impl State {
         any {
             self.stop(),
             self.wake(),
+            self.clean_up(),
             self.pass_time(),
             any planner: Planner {
                 any corrected: Bool { self.start(planner, corrected), },
@@ -246,6 +304,15 @@ impl State {
         }
     }
 
+    fn cleans_up_in_time(self) -> Bool {
+        self.running && !self.awake && !self.tidying ==> is_by(self.alarm, self.next_clean_up)
+    }
+
+    fn cleans_up_once_a_day(self, after: State) -> Bool {
+        after.next_clean_up == self.next_clean_up
+        || (self.next_clean_up <= self.now && after.next_clean_up == self.now + DAY)
+    }
+
     fn finished_mails_stay_finished(self, after: State) -> Bool {
         all mail: Mail {
             self.stages[mail] == Over
@@ -266,7 +333,7 @@ impl State {
         && !self.somebody_will_read()
         ==> all mail: Mail {
             self.stages[mail] == Waiting
-            ==> is_by(self.alarm, self.due[mail])
+            ==> is_by(self.times.mails, self.due[mail])
             || exists planner: Planner {
                 is_by(self.found[planner], self.due[mail])
             }
@@ -292,9 +359,19 @@ impl State {
         }
     }
 
+    fn shares_the_alarm(self) -> Bool {
+        (self.running ==> self.alarm == earliest(self.times.mails, self.times.clean_up))
+        && (
+            self.running && !self.awake && !self.tidying
+            ==> self.times.clean_up == Some(self.next_clean_up)
+        )
+    }
+
     fn rests_while_stopped(self) -> Bool {
         !self.running
         ==> !self.awake
+        && !self.tidying
+        && self.times.mails == None
         && all planner: Planner {
             self.is_idle(planner)
         }
@@ -312,22 +389,42 @@ fn is_by(time: Option<Nat>, limit: Nat) -> Bool {
     }
 }
 
+fn no_times() -> Times {
+    Times { mails: None, clean_up: None }
+}
+
+fn earliest(one: Option<Nat>, other: Option<Nat>) -> Option<Nat> {
+    match one {
+        None => other,
+        Some(time) => if is_by(other, time) { other } else { one },
+    }
+}
+
 // Proved for any number of mails and any time.
 model any_number {
     const PLANS_IN_TURN = true;
     const PLANS_AT_START = true;
+    const SHARES_ALARM = true;
     init = State::init;
     next = State::next;
     deadlock = false;
-    invariants = [State::wakes_in_time];
+    invariants = [
+        State::wakes_in_time,
+        State::cleans_up_in_time,
+    ];
     inductive = [
         State::wakes_in_time,
+        State::cleans_up_in_time,
+        State::shares_the_alarm,
         State::alarm_comes_in_time,
         State::found_times_are_early_enough,
         State::one_sets_the_alarm,
         State::rests_while_stopped,
     ];
-    step_properties = [State::finished_mails_stay_finished];
+    step_properties = [
+        State::finished_mails_stay_finished,
+        State::cleans_up_once_a_day,
+    ];
 }
 
 model in_turn {
@@ -335,6 +432,7 @@ model in_turn {
     type Mail = {ada, bob};
     type Planner = {people, louver};
     const PAUSE = 4;
+    const DAY = 1440;
     const LAST = 5;
     hidden = [
         State::find,
@@ -362,4 +460,16 @@ model sleeps_after_the_start {
     const PLANS_AT_START = false;
     inductive = [];
     expect = invariant(State::wakes_in_time);
+}
+
+model on_the_next_day {
+    ..in_turn;
+    const DAY = 2;
+}
+
+model alarms_replace_each_other {
+    ..on_the_next_day;
+    const SHARES_ALARM = false;
+    inductive = [];
+    expect = invariant(State::cleans_up_in_time);
 }

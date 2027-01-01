@@ -7,6 +7,7 @@ import { holdCode } from "#test/setup/late-code.ts";
 import {
   callOf,
   calls,
+  enterPassword,
   escapeQuestion,
   shopTest as test,
 } from "#test/setup/shop.ts";
@@ -159,6 +160,32 @@ test.describe("the drafts of a user", () => {
     await expect(next.getByRole("heading", { name: "Sign in" })).toBeVisible();
 
     await expect.poll(kept).toHaveLength(0);
+  });
+
+  test("a draft is still there after the server deleted the session", async ({
+    installation: { address },
+    page,
+    playwright,
+    shop: _shop,
+  }) => {
+    await makeDraft(page);
+
+    const sameSession = await playwright.request.newContext({
+      extraHTTPHeaders: { origin: address },
+      storageState: await page.context().storageState(),
+    });
+
+    await sameSession.post(`${address}/louver/auth/sign-out`, { data: {} });
+
+    await page.reload();
+
+    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+
+    await enterPassword(page);
+
+    await expect(page).toHaveURL(flag);
+
+    await expect(shareOfOn(page)).toHaveValue("50");
   });
 
   test("a person thinks again about signing out", async ({

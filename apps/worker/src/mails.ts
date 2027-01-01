@@ -1,3 +1,4 @@
+import { Alarm } from "@louver/auth/alarm";
 import { Mails } from "@louver/auth/mails";
 import * as Cloudflare from "@louver/mail/cloudflare";
 import * as Smtp from "@louver/mail/smtp";
@@ -50,21 +51,18 @@ const mailerFor = Effect.fnUntraced(function* (bindings: Bindings) {
     : Option.none();
 });
 
-/** Sends mails over the mail server of the settings, or over the `EMAIL` binding on Cloudflare. The alarm of the Durable Object wakes it. */
-export const mailsLayer = (
-  storage: Pick<DurableObjectStorage, "setAlarm">,
-  bindings: Bindings
-) => {
-  const wakeAt = (time: Date) => Effect.promise(() => storage.setAlarm(time));
-
-  return Effect.gen(function* () {
+/** Sends mails over the mail server of the settings, or over the `EMAIL` binding on Cloudflare. */
+export const mailsLayer = (bindings: Bindings) =>
+  Effect.gen(function* () {
     const { APP_URL: baseUrl } = yield* Env;
+    const { wakeAt } = yield* Alarm;
     const mailer = yield* Effect.orDie(mailerFor(bindings));
 
     return Option.match(mailer, {
       onNone: () => Mails.off,
       onSome: (sending) =>
-        Mails.layer({ baseUrl, wakeAt }).pipe(Layer.provide(sending)),
+        Mails.layer({ baseUrl, wakeAt: wakeAt("mails") }).pipe(
+          Layer.provide(sending)
+        ),
     });
   }).pipe(Layer.unwrap);
-};

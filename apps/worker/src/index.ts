@@ -1,4 +1,4 @@
-import { Mails } from "@louver/auth/mails";
+import { doWhatIsDue } from "@louver/auth/alarm";
 import { DurableObject } from "cloudflare:workers";
 import type * as Cause from "effect/Cause";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -19,8 +19,6 @@ const cannotStart = "Louver cannot start";
 
 const stopped =
   "Louver stopped before it could answer. The lines around this one say why. If they say SQLITE_FULL, the disk is full: make room, and try again";
-
-const sendMails = Effect.flatMap(Mails, ({ sendDue }) => sendDue);
 
 const startApp = ({ storage }: DurableObjectState, bindings: Bindings) => {
   const logging = logLayer(bindings);
@@ -46,7 +44,7 @@ const startApp = ({ storage }: DurableObjectState, bindings: Bindings) => {
     ManagedRuntime.make(layer, { memoMap })
   );
 
-  return { handler, ready, sendMails: () => runPromise(sendMails) };
+  return { handler, ready, wake: () => runPromise(doWhatIsDue) };
 };
 
 /** The Durable Object that holds the data of an installation and answers all requests. */
@@ -66,7 +64,7 @@ export class Louver extends DurableObject<Bindings> {
   }
 
   override alarm() {
-    return Option.getOrThrow(this.#app).sendMails();
+    return Option.getOrThrow(this.#app).wake();
   }
 
   override fetch(request: Request) {

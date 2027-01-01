@@ -7,8 +7,8 @@ import * as Effect from "effect/Effect";
 import { AuthTables } from "#auth/auth-tables.ts";
 import { withoutTokens } from "#auth/user/without-tokens.ts";
 
-/** Deletes expired tokens, connections that got no tokens within an hour, and the assistants that nobody connected within a day. Louver only logs a failure, so sign-ins continue. */
-export const cleanUp = Effect.gen(function* () {
+/** Deletes expired tokens, connections that got no tokens within an hour, and the assistants that nobody connected within a day. */
+export const deleteOldConnections = Effect.gen(function* () {
   const db = yield* Database;
 
   const {
@@ -68,4 +68,9 @@ export const cleanUp = Effect.gen(function* () {
     ],
     { concurrency: 1, discard: true }
   );
-}).pipe(Effect.withSpan("cleanUp"), Effect.ignoreCause({ log: "Warn" }));
+}).pipe(Effect.withSpan("deleteOldConnections"));
+
+/** Like `deleteOldConnections`, but Louver only logs a failure, so sign-ins continue. */
+export const cleanUp = Effect.ignoreCause(deleteOldConnections, {
+  log: "Warn",
+});

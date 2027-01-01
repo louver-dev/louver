@@ -10,10 +10,12 @@
     "#test/*": "./test/*"
   },
   "exports": {
+    "./alarm": "./src/alarm.ts",
     "./audit": "./src/user/audit.ts",
     "./auth-secret": "./src/auth-secret.ts",
     "./auth": "./src/session/auth.ts",
     "./authentication": "./src/user/authentication.ts",
+    "./daily-clean-up": "./src/daily-clean-up.ts",
     "./mails": "./src/mails/mails.ts",
     "./max-token-lifetime": "./src/user/max-token-lifetime.ts",
     "./password-turns": "./src/user/password-turns.ts",
