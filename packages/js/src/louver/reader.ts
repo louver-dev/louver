@@ -5,6 +5,7 @@ import type { Descriptions } from "@louver/core/description/description";
 import { evaluateClientSide, valueFor } from "@louver/core/evaluate";
 import type { ServedFlags } from "@louver/core/evaluation";
 import type { WrittenContext } from "@louver/core/ruleset/context";
+import { copyContext } from "@louver/core/ruleset/copy-context";
 import type { Ruleset } from "@louver/core/ruleset/ruleset";
 
 /**
@@ -27,23 +28,38 @@ export interface FlagReader<Described extends Descriptions | undefined> {
 /**
  * Reads flags from rules that change.
  *
- * @returns The functions to read flags. Each waits for `ready` first.
+ * @param source - `ready` returns an `arrival` only if a call has to wait for the rules.
+ * @returns The functions to read flags. They read the context at the call, also if they have to wait.
  */
 export const readerOf = ({
   ready,
   ruleset,
 }: {
-  readonly ready: () => Promise<void>;
+  readonly ready: () => { readonly arrival?: Promise<boolean> };
   readonly ruleset: () => Ruleset;
-}) => ({
-  forClient: async (context?: WrittenContext) => {
-    await ready();
+}) => {
+  const read = async <Result>(
+    context: WrittenContext | undefined,
+    evaluate: (rules: Ruleset, user: WrittenContext) => Result
+  ) => {
+    const user = context ?? {};
+    const { arrival } = ready();
 
-    return evaluateClientSide(ruleset(), context ?? {});
-  },
-  get: async <Value>(flag: FlagDefinition<Value>, context?: WrittenContext) => {
-    await ready();
+    if (arrival === undefined) {
+      return evaluate(ruleset(), user);
+    }
 
-    return valueFor(ruleset(), flag, context ?? {});
-  },
-});
+    const userNow = copyContext(user);
+
+    await arrival;
+
+    return evaluate(ruleset(), userNow);
+  };
+
+  return {
+    forClient: async (context?: WrittenContext) =>
+      await read(context, evaluateClientSide),
+    get: async <Value>(flag: FlagDefinition<Value>, context?: WrittenContext) =>
+      await read(context, (rules, user) => valueFor(rules, flag, user)),
+  };
+};

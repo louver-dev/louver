@@ -6,7 +6,11 @@ import type {
   Test,
   TextOperator,
 } from "#core/ruleset/condition.ts";
-import type { Scalar, WrittenContext } from "#core/ruleset/context.ts";
+import type {
+  Scalar,
+  WrittenContext,
+  WrittenEntry,
+} from "#core/ruleset/context.ts";
 import type { Ruleset } from "#core/ruleset/ruleset.ts";
 import type { KeyList, Segment } from "#core/ruleset/segment.ts";
 import { isNumber, isText } from "#core/scalar.ts";
@@ -49,11 +53,14 @@ const passes = (test: ValueTest, element: Scalar) => {
     : undefined;
 };
 
+const attributeOf = (entry: WrittenEntry | undefined, attribute: string) =>
+  attribute === "key" ? entry?.key : own(entry ?? {}, attribute);
+
 const matchesAttribute = (
   { attribute, kind, negate, test }: AttributeCondition,
   context: WrittenContext
 ) => {
-  const value = own(own(context, kind) ?? {}, attribute);
+  const value = attributeOf(own(context, kind), attribute);
 
   if (test.operator === "exists") {
     return (value !== undefined) !== negate;

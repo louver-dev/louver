@@ -62,7 +62,7 @@ const keepAliveWith =
 /**
  * Keeps the newest flags from the database of an app.
  *
- * @returns `ready` loads the flags if they are old. It waits for them only if there are none yet, or if nobody asked for a long time. `refresh` loads them in any case, even if another load has just started, and tells if it has the newest flags now. `keepFresh` does this for the connections: it starts a load if the flags are old, at most one per second, and returns the milliseconds until the next one. `loadSaved` only returns them. The rest is from `keepNewest`.
+ * @returns `ready` loads the flags if they are old. It returns an `arrival` to wait for only if there are none yet, or if nobody asked for a long time. `refresh` loads them in any case, even if another load has just started, and tells if it has the newest flags now. `keepFresh` does this for the connections: it starts a load if the flags are old, at most one per second, and returns the milliseconds until the next one. `loadSaved` only returns them. The rest is from `keepNewest`.
  *
  * Requests share a load. On Cloudflare Workers, it ends with the request that started it, and the promise rejects for the others. The first one that notices this starts the load again, and the others wait for that one. A request that does not wait looks for this only a second after the load started. Otherwise each short request would start a load that the platform stops again.
  */
@@ -198,34 +198,36 @@ export const followDatabase = <Loaded>({
       return pauseOfConnections;
     },
     loadSaved,
-    ready: async () => {
+    ready: () => {
       const age = timeSince(checkedAt);
 
       if (age < refreshAfter) {
-        return;
+        return {};
       }
 
       const isLate = isLoading() && loading.isLate;
       const canAnswer = isLate || age < refreshAfter + longPause;
 
       if (canAnswer && timeSince(loading.startedAt) < shortestPause) {
-        return;
+        return {};
       }
 
       const attempt = current();
       const loaded = waitFor(attempt);
 
       if (canAnswer) {
-        return;
+        return {};
       }
 
       const isFirst = checkedAt === Number.NEGATIVE_INFINITY;
 
-      await within(isFirst ? firstWait : waitAfterPause, loaded, () => {
-        attempt.isLate = true;
+      return {
+        arrival: within(isFirst ? firstWait : waitAfterPause, loaded, () => {
+          attempt.isLate = true;
 
-        return false;
-      });
+          return false;
+        }),
+      };
     },
 
     refresh: async () => {

@@ -35,11 +35,13 @@ const followServer = ({
   const request = rulesRequest({ sdkKey, url });
   const loaded = Promise.withResolvers<boolean>();
   let ruleset: Ruleset = rulesetOf(nothingSaved);
-  let isClosed = false;
+  let isReady = false;
   let stop: (() => void) | undefined;
   let firstFlags: Promise<boolean> | undefined;
 
   const finish = () => {
+    isReady = true;
+
     loaded.resolve(true);
   };
 
@@ -64,20 +66,26 @@ const followServer = ({
 
   return {
     close: () => {
-      isClosed = true;
-
       stop?.();
 
       finish();
     },
-    ready: async () => {
-      if (!isClosed && stop === undefined) {
+    ready: () => {
+      if (isReady) {
+        return {};
+      }
+
+      if (stop === undefined) {
         connect();
       }
 
-      firstFlags ??= within(firstWait, loaded.promise, () => false);
+      firstFlags ??= within(firstWait, loaded.promise, () => {
+        finish();
 
-      await firstFlags;
+        return true;
+      });
+
+      return { arrival: firstFlags };
     },
     ruleset: () => ruleset,
   };
