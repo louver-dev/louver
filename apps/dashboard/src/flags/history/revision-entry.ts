@@ -10,6 +10,8 @@ import { FocusLinked } from "#dashboard/components/page/focus-next.ts";
 import { changesBetween } from "#dashboard/flag-config/config-changes.ts";
 import { changeWords } from "#dashboard/flags/change-words.ts";
 import type { ChangeWordsOptions } from "#dashboard/flags/change-words.ts";
+import { savedBy } from "#dashboard/flags/queries/list-revisions.ts";
+import { nameOf } from "#dashboard/projects/name-of.ts";
 
 import { ChangeList } from "./change-list.ts";
 
@@ -23,7 +25,6 @@ export interface RevisionEntryOptions<M> extends ChangeWordsOptions {
   readonly isLinked: boolean;
   /** Puts this configuration into the draft. Without it there is no button. */
   readonly onRestore: M | undefined;
-  readonly personOf: (userId: string | null) => string;
   readonly revision: typeof FlagRevisionSchema.Type;
   readonly titleRef: Renderer.Ref<HTMLHeadingElement> | undefined;
 }
@@ -43,10 +44,11 @@ export const RevisionEntry = <M>(
   options: RevisionEntryOptions<M>
 ) => {
   const { before, href, i18n, isCurrent, isLinked } = options;
-  const { onRestore, personOf, revision } = options;
+  const { onRestore, revision } = options;
 
   const { actorId, config, createdAt, revision: number } = revision;
   const changes = changesBetween(before, config);
+  const personOf = nameOf(savedBy([revision]), i18n);
 
   const title = headingOf(html, options);
 

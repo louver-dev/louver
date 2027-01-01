@@ -66,10 +66,6 @@ export const Late = {
     "SettingsPage",
     () => import("#dashboard/pages/projects/settings.ts")
   ),
-  UnseenMessage: lateComponent(
-    "UnseenMessage",
-    () => import("#dashboard/workspace/unseen-message.ts")
-  ),
   UsersPage: lateComponent(
     "UsersPage",
     () => import("#dashboard/pages/users.ts")
@@ -112,11 +108,11 @@ export const loadPage = Effect.fnUntraced(function* (
   }
 });
 
-/** Loads the message about a secret and the code of the other pages in the background, one after the other, once the first page works. So they open at once. */
+/** Loads the code of the other pages in the background, one after the other, once the first page works. So they open at once. */
 export const loadOtherPages = Subscription.make(
   "LoadOtherPages",
   Effect.forEach(
-    Arr.dedupe([Late.UnseenMessage, ...Arr.flatten(Rec.values(partsOf))]),
+    Arr.dedupe(Arr.flatten(Rec.values(partsOf))),
     ({ preload }) => Effect.promise(preload),
     { concurrency: 1, discard: true }
   ).pipe(Stream.fromEffectDrain)

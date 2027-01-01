@@ -32,6 +32,8 @@ export interface Installation {
   /** Creates the first user, `owner` of the worker, and the project of the shop Kiosk with its flags. `moreFlags` makes it bigger. */
   readonly addShop: (moreFlags?: number) => Promise<void>;
   readonly address: string;
+  /** Waits for the line of the log with this text. */
+  readonly logLineWith: (text: string) => Promise<string>;
   /** The code from the log that creates the first user. */
   readonly setupCode: string;
 }
@@ -104,12 +106,16 @@ export const test = base.extend<{
           Effect.provide(FetchHttpClient.layer)
         );
 
+      const lineWith = (text: string) =>
+        Queue.take(app.logs).pipe(Effect.repeat({ until: Str.includes(text) }));
+
       yield* Effect.promise(async () => {
         await use({
           address,
           addShop: async (moreFlags) => {
             await run(addShop(moreFlags));
           },
+          logLineWith: (text) => run(lineWith(text)),
           setupCode: Redacted.value(setupCode),
         });
       });

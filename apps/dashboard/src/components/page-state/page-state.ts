@@ -12,6 +12,7 @@ import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as Subscription from "effect/ui/Subscription";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { TellRetry } from "#dashboard/api/tell-retry.ts";
 import { Notice } from "#dashboard/components/notice.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
@@ -231,7 +232,7 @@ export const PageState = Definition.make({
       state
         .evolve({ hasPressed: true, phase: "straightening", wait: "short" })
         .emit(PageStateEvents.Retried())
-        .run(Straighten.make()),
+        .run(TellRetry.make(), Straighten.make()),
     ProlongedWait: (state, { wait }) => state.evolve({ wait }),
   },
   view: (html, model) => {

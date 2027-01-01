@@ -48,7 +48,7 @@ export const Drawer = <
             .children(
               drawer
                 .popup(html.div)
-                .attr("aria-label", options.label)
+                .attrs({ "aria-label": options.label, "data-drawer": "" })
                 .class(
                   "flex h-dvh w-[min(18.75rem,100vw-3.5rem)] translate-x-(--drawer-swipe-movement-x) flex-col rounded-r-2xl bg-rail outline-none",
                   "transition-transform duration-260 ease-drawer data-ending-style:-translate-x-full data-ending-style:duration-180 data-starting-style:-translate-x-full motion-reduce:transition-none"

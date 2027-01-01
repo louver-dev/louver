@@ -150,6 +150,7 @@ export const en = {
   unavailable: {
     busy: "Too many attempts. Wait a moment, then try again.",
     connection: "Louver does not answer. Check your connection.",
+    errorId: "Whoever runs Louver finds the error in the log with this ID:",
     failedAgain: "The attempt at {{time}} did not work either.",
     late: "This takes longer than usual.",
     loading: "Loading",

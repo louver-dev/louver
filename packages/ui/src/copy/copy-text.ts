@@ -31,10 +31,14 @@ export const CopyText = Html.component({
   restore: false,
 }).make({
   init: () => ({ isRepeat: false, outcome: "none" }),
+  onPropsChange: ({ value }, previous) =>
+    value === previous.value ? undefined : CopyingMessage.ExpiredConfirmation(),
   subscriptions: ({ model }) => expiry(model),
   update: {
-    CompletedCopy: (state, { outcome }) =>
-      state.evolve({ isRepeat: Bool.not, outcome }),
+    CompletedCopy: (state, { outcome, text }) =>
+      Redacted.value(text) === state.props.value
+        ? state.evolve({ isRepeat: Bool.not, outcome })
+        : state.model,
     ExpiredConfirmation: (state) => state.evolve({ outcome: "none" }),
     PressedCopy: (state) =>
       state.run(Copy.make({ text: Redacted.make(state.props.value) })),

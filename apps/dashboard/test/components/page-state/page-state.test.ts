@@ -16,7 +16,11 @@ import { heading } from "#test/setup/pages/by-name.ts";
 const problem = heading("This page cannot load");
 const flags = heading("Flags");
 const retry = HtmlLocator.role("button", { name: "Try again" });
-const message = HtmlLocator.role("status");
+
+const message = HtmlLocator.role("status").pipe(
+  Locator.inside(HtmlLocator.role("main"))
+);
+
 const late = Locator.text("This takes longer than usual.");
 
 const busy = Locator.attr("aria-busy", "true");

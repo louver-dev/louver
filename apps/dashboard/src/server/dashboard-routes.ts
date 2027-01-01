@@ -23,7 +23,7 @@ import { clientFiles } from "./client-files.ts";
 import { ownClient } from "./own-client.ts";
 import { preferencesAt } from "./preferences.ts";
 import { redirectOf, withoutKeys } from "./redirect.ts";
-import { pagesOf } from "./render-page.ts";
+import { FailedRequest, pagesOf } from "./render-page.ts";
 import { securityHeaders } from "./security-headers.ts";
 
 interface Pages extends Effect.Success<ReturnType<typeof pagesOf>> {
@@ -145,7 +145,7 @@ export const dashboardRoutes = (({ appUrl, basePath }) =>
 
       yield* router.add("GET", `${basePath}/*`, (request) =>
         LouverClient.layer.pipe(
-          Layer.provideMerge(ownClient(router, request)),
+          Layer.provideMerge([ownClient(router, request), FailedRequest.layer]),
           Layer.build,
           Effect.flatMap((clients) =>
             Effect.provideContext(answerPage(pages), clients)

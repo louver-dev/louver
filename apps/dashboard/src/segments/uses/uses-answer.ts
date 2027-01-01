@@ -7,6 +7,7 @@ import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { TellRetry } from "#dashboard/api/tell-retry.ts";
 import { loadAgain } from "#dashboard/components/page-state/load.ts";
 import {
   KeptCurrent,
@@ -103,7 +104,8 @@ export const UsesAnswer = Html.component({
             "segments/RetryUses",
             FindUses.entry(state.props.question),
             WatchVersion
-          ).make()
+          ).make(),
+          TellRetry.make()
         ),
   },
   view: (html, { hasFailed, hasPressed }) => {

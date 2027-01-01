@@ -12,6 +12,7 @@ import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { TellRetry } from "#dashboard/api/tell-retry.ts";
 import { MoreRow } from "#dashboard/components/form/more-row.ts";
 import {
   loadAgain,
@@ -21,11 +22,7 @@ import { PageState } from "#dashboard/components/page-state/page-state.ts";
 import { VersionPropsSchema } from "#dashboard/flag-config/drafts/owner.ts";
 import { startConfig } from "#dashboard/flag-config/start-config.ts";
 import { revisionNames } from "#dashboard/flags/history/revision-names.ts";
-import {
-  ListRevisions,
-  savedBy,
-} from "#dashboard/flags/queries/list-revisions.ts";
-import { nameOf } from "#dashboard/projects/name-of.ts";
+import { ListRevisions } from "#dashboard/flags/queries/list-revisions.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
 import { HistoryRoute, historyHref } from "./linked-revision.ts";
@@ -142,6 +139,7 @@ export const historyOf = (options: {
                 Option.getOrUndefined
               ),
           })
+          .run(TellRetry.make())
           .loadMore("revisions")
           .run(HtmlCommand.focus(MoreButton, () => Component.noop)),
       PressedRestore: (state, { config }) =>
@@ -210,7 +208,6 @@ export const historyOf = (options: {
                     canEdit && version.revision !== current.revision
                       ? Message.PressedRestore({ config: version.config })
                       : undefined,
-                  personOf: nameOf(savedBy([version]), i18n),
                   revision: version,
                   titleRef:
                     version.revision === firstOlder ? FirstOlder : undefined,

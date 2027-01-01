@@ -1,4 +1,3 @@
-import { Button } from "@louver/ui/button";
 import { Panel } from "@louver/ui/panel";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
@@ -10,6 +9,7 @@ import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import type * as Renderer from "effect/ui/Renderer";
 import type * as View from "effect/ui/View";
 
+import { RetryButton } from "#dashboard/components/page-state/retry-button.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
 
 const loadedList = <A, E>(result: AsyncResult.AsyncResult<readonly A[], E>) =>
@@ -39,6 +39,7 @@ const failure = <M>(
   html: Html.H<M>,
   options: {
     readonly i18n: Translator;
+    readonly id: string;
     readonly isLoading: boolean;
     readonly onRetry: M;
   }
@@ -49,10 +50,11 @@ const failure = <M>(
       html.p
         .attr("role", "alert")
         .children(options.i18n.text("form.unavailable")),
-      Button(html, {
-        busy: options.isLoading,
-        onPress: options.onRetry,
-      }).children(options.i18n.text("unavailable.retry"))
+      RetryButton(html, {
+        key: options.id,
+        onEmit: { Retried: () => options.onRetry },
+        props: { isBusy: options.isLoading },
+      })
     );
 
 /**

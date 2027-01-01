@@ -11,6 +11,7 @@ import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { TellRetry } from "#dashboard/api/tell-retry.ts";
 import { loadAgain } from "#dashboard/components/page-state/load.ts";
 import { PageState } from "#dashboard/components/page-state/page-state.ts";
 import { FocusIfLost } from "#dashboard/components/page/focus-next.ts";
@@ -245,6 +246,7 @@ export const EntryList = Definition.make({
             Option.map(({ id }) => id)
           ),
         })
+        .run(TellRetry.make())
         .loadMore("entries")
         .run(HtmlCommand.focus(MoreButton, () => Component.noop)),
     PressedNewer: (state) => {

@@ -6,13 +6,13 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import * as Command from "effect/ui/Command";
-import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import type * as Query from "effect/ui/Query";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { TellRetry } from "#dashboard/api/tell-retry.ts";
 import { ListSearch } from "#dashboard/components/filters/list-search.ts";
 import { MoreRow } from "#dashboard/components/form/more-row.ts";
 import { loadAgain } from "#dashboard/components/page-state/load.ts";
@@ -186,7 +186,7 @@ export const UsesPart = Html.component({
       return isOnMore && isComplete
         ? next
             .evolve({ isOnMore: false })
-            .run(HtmlCommand.focus(FirstNew, () => Component.noop))
+            .run(HtmlCommand.Focus.make({ ref: FirstNew }).pipe(Command.asNoop))
         : next;
     },
     BlurredMore: (state) => state.evolve({ isOnMore: false }),
@@ -194,7 +194,7 @@ export const UsesPart = Html.component({
     FocusedMore: (state) => state.evolve({ isOnMore: true }),
     PressedMore: (state) => {
       const next = state.run(
-        HtmlCommand.focus(MoreButton, () => Component.noop)
+        HtmlCommand.Focus.make({ ref: MoreButton }).pipe(Command.asNoop)
       );
 
       if (askingForMore(state) !== undefined) {
@@ -202,7 +202,8 @@ export const UsesPart = Html.component({
           loadAgain(
             "segments/RetryMoreUses",
             FindUses.entry(questionOf(state))
-          ).make()
+          ).make(),
+          TellRetry.make()
         );
       }
 

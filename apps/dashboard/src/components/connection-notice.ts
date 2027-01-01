@@ -21,7 +21,7 @@ export const ConnectionNotice = <M>(
       options.isLost &&
         html.p
           .class(
-            "rounded-lg bg-primary px-3.5 transition-opacity delay-1000 duration-200 starting:opacity-0 py-2 text-pretty text-on-primary shadow-lg"
+            "rounded-lg [anchor-name:--connection-notice] bg-primary px-3.5 transition-opacity delay-1000 duration-200 starting:opacity-0 py-2 text-pretty text-on-primary shadow-lg"
           )
           .children(options.text ?? options.i18n.text("connection.lost"))
     );

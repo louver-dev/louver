@@ -5,6 +5,7 @@ import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import type * as Query from "effect/ui/Query";
 
+import { TellRetry } from "#dashboard/api/tell-retry.ts";
 import {
   ProblemSchema,
   loadAgain,
@@ -85,6 +86,6 @@ export const reasonFor = (
     : i18n.text("unavailable.loading");
 };
 
-/** The commands that load everything again, if the search has a problem. */
+/** The commands that load everything again when the person opens the search, if it has a problem. */
 export const retryAfterProblem = (loaded: JumpData) =>
-  isProblem(jumpStatus(loaded)) ? [RetrySearch.make()] : [];
+  isProblem(jumpStatus(loaded)) ? [RetrySearch.make(), TellRetry.make()] : [];

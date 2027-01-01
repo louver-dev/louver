@@ -33,6 +33,7 @@ import { PreferencesSchema, Texts } from "#dashboard/texts/i18n.ts";
 import { loadPage } from "#dashboard/workspace/page/late-pages.ts";
 
 import { OpenAddress } from "./open-address.ts";
+import { UnseenNotice } from "./unseen-notice.ts";
 
 const ConsentPage = lateComponent(
   "ConsentPage",
@@ -181,7 +182,8 @@ const Pages = Html.component({
               ? route.search.notice
               : undefined,
           },
-        })
+        }),
+      UnseenNotice(html, { props: { route } })
     );
   },
 });

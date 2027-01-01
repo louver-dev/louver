@@ -11,7 +11,7 @@ import * as Scope from "effect/Scope";
 import * as Struct from "effect/Struct";
 
 /**
- * Calls the other routes of the router without a connection, as the visitor who sent the request, and with the id of this request.
+ * Calls the other routes of the router without a connection, as the visitor who sent the request. The calls and their answers have the id of this request.
  * An answer that is a stream stays open as long as the layer.
  */
 export const ownClient = (
@@ -19,6 +19,7 @@ export const ownClient = (
   visitor: HttpServerRequest.HttpServerRequest
 ) => {
   const headers = Struct.pick(visitor.headers, ["cookie", "x-request-id"]);
+  const requestId = Struct.pick(visitor.headers, ["x-request-id"]);
 
   const answer = (request: HttpClientRequest.HttpClientRequest) =>
     Fn.flow(
@@ -29,7 +30,10 @@ export const ownClient = (
             reason: new HttpClientError.TransportError({ cause, request }),
           }),
         onSuccess: (response) =>
-          HttpServerResponse.toClientResponse(response, { request }),
+          HttpServerResponse.toClientResponse(
+            HttpServerResponse.setHeaders(response, requestId),
+            { request }
+          ),
       })
     )();
 

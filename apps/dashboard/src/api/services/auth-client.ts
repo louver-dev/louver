@@ -4,7 +4,6 @@ import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
 import * as Headers from "effect/http/Headers";
 import * as HttpBody from "effect/http/HttpBody";
-import * as HttpClient from "effect/http/HttpClient";
 import type * as HttpClientError from "effect/http/HttpClientError";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
@@ -17,6 +16,8 @@ import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 
 import { answerLimit } from "#dashboard/api/answer-limit.ts";
+import { asChange } from "#dashboard/api/server-error-news.ts";
+import { reportingClient } from "#dashboard/api/server-errors.ts";
 import { Refusal, SessionNews } from "#dashboard/api/session-news.ts";
 import { ShownUser, headersFor } from "#dashboard/api/shown-user.ts";
 import { Rejected } from "#dashboard/domain/session/rejected.ts";
@@ -138,7 +139,7 @@ export class AuthClient extends Context.Service<
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
-      const client = yield* HttpClient.HttpClient;
+      const client = yield* reportingClient;
       const { report } = yield* SessionNews;
       const shownUser = yield* ShownUser;
 
@@ -177,7 +178,7 @@ export class AuthClient extends Context.Service<
           call(
             HttpClientRequest.post(path, { body: HttpBody.jsonUnsafe(body) }),
             success
-          ),
+          ).pipe(asChange),
       };
     })
   );

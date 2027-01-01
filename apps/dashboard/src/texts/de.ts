@@ -157,6 +157,7 @@ export const de: Translation<typeof en> = {
   unavailable: {
     busy: "Zu viele Versuche. Warte kurz und versuch es dann noch einmal.",
     connection: "Louver antwortet nicht. Prüf deine Verbindung.",
+    errorId: "Wer Louver betreibt, findet den Fehler mit dieser ID im Log:",
     failedAgain: "Auch der Versuch um {{time}} hat nicht geklappt.",
     late: "Das dauert länger als sonst.",
     loading: "Wird geladen",

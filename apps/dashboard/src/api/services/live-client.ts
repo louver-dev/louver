@@ -10,6 +10,7 @@ import * as UiRpc from "effect/ui/UiRpc";
 import { LimitSilence } from "#dashboard/api/answer-limit.ts";
 import { FollowSession } from "#dashboard/api/follow-session.ts";
 import { followVersion } from "#dashboard/api/follow-version.ts";
+import { ServerErrorNews } from "#dashboard/api/server-error-news.ts";
 import { ReadServerErrors, serverAt } from "#dashboard/api/server-errors.ts";
 
 const make = Effect.gen(function* () {
@@ -21,7 +22,9 @@ const make = Effect.gen(function* () {
   };
 });
 
-/** Follows the versions of projects at `/louver/live`, over one connection for each project. */
+const Unreported = Layer.sync(ServerErrorNews, ServerErrorNews.defaultValue);
+
+/** Follows the versions of projects at `/louver/live`, over one connection for each project. It does not report a server error, because the connection starts again by itself. */
 export class LiveClient extends Context.Service<
   LiveClient,
   Effect.Success<typeof make>
@@ -31,6 +34,7 @@ export class LiveClient extends Context.Service<
     Layer.provide(FollowSession),
     Layer.provide(serverAt("/louver/live")),
     Layer.provide(LimitSilence),
-    Layer.provide(RpcSerialization.layerNdjson)
+    Layer.provide(RpcSerialization.layerNdjson),
+    Layer.provide(Unreported)
   );
 }

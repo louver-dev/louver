@@ -11,7 +11,10 @@ const unspoken = "\u00A0";
 
 /** What happens to a control that copies a text. */
 export const CopyingMessage = UiSchema.TaggedEnum({
-  CompletedCopy: { outcome: Schema.Literals(["copied", "failed"]) },
+  CompletedCopy: {
+    outcome: Schema.Literals(["copied", "failed"]),
+    text: Schema.Redacted(Schema.String),
+  },
   ExpiredConfirmation: {},
   PressedCopy: {},
 });
@@ -53,8 +56,10 @@ export const Copy = Command.make(
       try: () => navigator.clipboard.writeText(Redacted.value(text)),
     }).pipe(
       Effect.match({
-        onFailure: () => CopyingMessage.CompletedCopy({ outcome: "failed" }),
-        onSuccess: () => CopyingMessage.CompletedCopy({ outcome: "copied" }),
+        onFailure: () =>
+          CopyingMessage.CompletedCopy({ text, outcome: "failed" }),
+        onSuccess: () =>
+          CopyingMessage.CompletedCopy({ text, outcome: "copied" }),
       })
     )
 );

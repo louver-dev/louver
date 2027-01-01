@@ -16,7 +16,7 @@ import {
 import { kiosk, lena } from "#test/setup/kiosk.ts";
 import { setupCode } from "#test/setup/louver.ts";
 import { callback, signedQuery } from "#test/setup/louver/consent.ts";
-import { ServerMood } from "#test/setup/louver/server-mood.ts";
+import { ServerMood, brokenRequestId } from "#test/setup/louver/server-mood.ts";
 import { assistant, passphrase } from "#test/setup/louver/session.ts";
 import { button, heading } from "#test/setup/pages/by-name.ts";
 import { signInAs } from "#test/setup/pages/sign-in.ts";
@@ -283,6 +283,26 @@ layer(installation, { buildPerTest: true })("a new installation", (it) => {
       yield* app.click(button("Create account"));
 
       yield* app.expect(heading("Flags")).toExist();
+    })
+  );
+
+  it.effect("shows the ID of each error that stops the first user", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const mood = yield* ServerMood;
+      const copy = button(`Copy: ${brokenRequestId}`);
+
+      yield* Ref.set(mood, "broken");
+
+      yield* createAccount(app, setupCode);
+
+      yield* app.click(button("Close the message"));
+
+      yield* app.expect(copy).toBeAbsent();
+
+      yield* app.click(button("Create account"));
+
+      yield* app.expect(copy).toExist();
     })
   );
 

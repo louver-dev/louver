@@ -6,6 +6,7 @@ import type * as Schema from "effect/Schema";
 import type * as Command from "effect/ui/Command";
 import type * as UiRpc from "effect/ui/UiRpc";
 
+import { asChange } from "#dashboard/api/server-error-news.ts";
 import { LouverClient } from "#dashboard/api/services/louver-client.ts";
 
 import { TabEvents } from "./tab-events.ts";
@@ -75,6 +76,7 @@ export const changeLayer = <
 
         return (args: Args) =>
           run(args).pipe(
+            isRead ? Fn.identity : asChange,
             Effect.tapErrorTag("Unauthorized", () => Effect.interrupt),
             Effect.tap(sayDone(args, true)),
             Effect.catch(

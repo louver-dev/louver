@@ -8,6 +8,8 @@ import * as Stream from "effect/Stream";
 import * as Subscription from "effect/ui/Subscription";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { ServerErrorSchema } from "#dashboard/api/server-error-news.ts";
+
 /**
  * What a change did, also when the person had left its page by then.
  *
@@ -37,6 +39,9 @@ export const MissedSchema = Schema.Union([
   TabEvent.cases.Unsaved,
   TabEvent.cases.Unseen,
 ]);
+
+/** What a message in the corner of the window can say. */
+export const NewsSchema = Schema.Union([MissedSchema, ServerErrorSchema]);
 
 /** Brings what a change did to the parts of the tab that stay when a page closes. Without `tabEvents`, nobody hears it. */
 export const TabEvents = Context.Reference<{

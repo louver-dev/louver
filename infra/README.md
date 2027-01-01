@@ -218,7 +218,7 @@ Louver writes a line of JSON for each request, except for health checks that suc
 
 ### Find an error
 
-Each answer of Louver has an ID in the header `x-request-id`. All lines about that request have the same ID:
+Each answer of Louver has an ID in the header `x-request-id`. All lines about that request have the same ID. After an unexpected error on the server, the dashboard shows this ID, and a person can copy it and send it to you. Then go on with step 3. If a proxy in front of Louver answers with an error and sends an `x-request-id` of its own, the dashboard may show that ID. Then search the log of the proxy. In all other cases, for example after a refused save, find the ID yourself:
 
 1. Open the developer tools of your browser, pick "Network", and repeat what failed.
 2. Pick the request that failed, and copy `x-request-id` from its response headers. A save goes to `/louver/rpc`, and it has the status 200 even if Louver refused it.

@@ -47,6 +47,9 @@ export type Mood =
   | "taken"
   | "well";
 
+/** The ID of every request to a `broken` server. */
+export const brokenRequestId = "01a2d1c9-3cb4-770d-b81c-2524713784b0";
+
 /** How the server feels: `barred` when it refuses the project only on the live connection, `well`, `late` by ten seconds, `behind` when it saves or deletes something at once and answers ten seconds later, `broken` with an error for every call, `busy` with too many attempts for every call about a session, `closed` when it refuses every call for the project and every other call gets lost, `deaf` with an error only for the live connection, `down` when a proxy answers every call with an error, `faceless` with an error only when a page asks who is signed in, `fading` when a call gets lost after ten seconds, `failing` like `mute`, and `gone` after that, `flagless` with an error only when a page loads its flags, `forgetful` when it does not know the session any more until the next sign-in, `full` when every call sends more than it takes, `hesitant` when only the answer about one project by its key takes ten seconds, `keyless` with an error only for that question, `lagging` when it reads a part of the projects at once and answers ten seconds later, `listless` with an error only when a page asks for all projects together, `mumbling` like `mute`, but the answer gets lost after ten seconds, `mute` when it does what the next call says and the answer gets lost, `nameless` with an error only when a page asks for the segments in rules, `placeless` with an error only when a page loads the environments, `pondering` when only the flags that use a segment take ten seconds, `roleless` with an error only when a page asks for the own role in a project, `silent` when it never answers, `speechless` like `mute`, and `flagless` after that, `strange` with answers for one section of a page and for a save that make no sense, `taken` when Jonas has signed in from another tab, or `gone`. */
 export const ServerMood = Context.Reference<Ref.Ref<Mood>>(
   "@louver/dashboard/test/setup/server-mood/ServerMood",
@@ -214,7 +217,9 @@ const answers = {
     Effect.succeed(
       HttpClientResponse.fromWeb(
         request,
-        new Response('{"_tag":"Defect","defect":"The database is gone"}\n')
+        new Response('{"_tag":"Defect","defect":"The database is gone"}\n', {
+          headers: { "x-request-id": brokenRequestId },
+        })
       )
     ),
   busy: ({ request, response }) =>
