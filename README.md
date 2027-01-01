@@ -28,6 +28,7 @@ const program = Effect.gen(function* () {
 | Run one Louver server with a [dashboard](infra/README.md#what-the-dashboard-can-do) for all your apps, with Docker or on Cloudflare | [Louver server](infra/README.md) |
 | Read flags in React | [`@louver/react`](packages/react/README.md) |
 | Keep flags in the database of a JavaScript or TypeScript app without Effect, or read flags there | [`@louver/js`](packages/js/README.md) |
+| Write an SDK for another language | [The protocol for SDKs](docs/sdk-protocol/README.md) |
 
 Your apps get a change within seconds, without a restart. If Louver is not available, they keep the last values.
 

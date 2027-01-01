@@ -404,7 +404,7 @@ export class Flags extends Louver.Service<Flags>()("app/Flags") {
 
 The layer starts without an answer of the server. Until it answers, the first `get` takes up to 5 seconds, and you get the default values.
 
-The layer keeps one connection open. If the connection is lost, the flags keep their last values, the log has a warning, and Louver connects again. If the server rejects the key, the log says why, and Louver does not try again. Keep the key secret, because it can read all rules with the keys of users in them.
+The layer keeps one connection open. If the connection is lost, the flags keep their last values, the log has a warning, and Louver connects again. If the same error comes back at each new attempt, the log has it only once, until new flags arrive. If the server rejects the key, the log says why, and Louver does not try again. Keep the key secret, because it can read all rules with the keys of users in them.
 
 ## Handle errors
 

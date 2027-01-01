@@ -40,14 +40,14 @@ const app = Layer.mergeAll(
   ),
   HttpRouter.add(
     "GET",
-    "/louver/sdk/rulesets",
+    "/louver/sdk/v1/rulesets",
     HttpServerResponse.stream(Stream.encodeText(Stream.make(flags)), {
       contentType: "text/event-stream",
     })
   ),
   HttpRouter.add(
     "GET",
-    "/louver/sdk/flags",
+    "/louver/sdk/v1/flags",
     HttpServerResponse.stream(Stream.empty, {
       contentType: "text/event-stream",
     })
@@ -136,9 +136,9 @@ describe("compression", () => {
   );
 
   it.effect.each([
-    { accepted: "br, gzip", encoding: "gzip", path: "/louver/sdk/rulesets" },
-    { accepted: "br", encoding: null, path: "/louver/sdk/rulesets" },
-    { accepted: "br, gzip", encoding: null, path: "/louver/sdk/flags" },
+    { accepted: "br, gzip", encoding: "gzip", path: "/louver/sdk/v1/rulesets" },
+    { accepted: "br", encoding: null, path: "/louver/sdk/v1/rulesets" },
+    { accepted: "br, gzip", encoding: null, path: "/louver/sdk/v1/flags" },
   ])("answers $accepted for $path with $encoding", (example) =>
     Effect.gen(function* () {
       const { headers } = yield* get(example.path, {
@@ -151,7 +151,7 @@ describe("compression", () => {
 
   it.effect("sends the rules for servers as a complete gzip file", () =>
     Effect.gen(function* () {
-      const { bytes } = yield* get("/louver/sdk/rulesets", everything);
+      const { bytes } = yield* get("/louver/sdk/v1/rulesets", everything);
 
       const rules = yield* Effect.promise(() => promisify(gunzip)(bytes));
 

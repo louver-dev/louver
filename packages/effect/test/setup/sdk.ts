@@ -2,7 +2,7 @@ import type * as Louver from "@louver/effect/Louver";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 
-const url = "https://shop.example.com/api/louver/sdk";
+const url = "https://shop.example.com/api/louver/sdk/v1";
 
 /** The user of each browser here. */
 export const user = { key: "ada" };

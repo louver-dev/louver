@@ -358,7 +358,7 @@ If you always get `false`, make sure that the flag is on for this user, and that
 | `await client.identify(context)` | Loads the flags of another user, for example after a login |
 | `client.close()` | Closes the connection |
 
-Until the first flags arrive, you get the values of `initial`, or the default values. If the connection is lost, you keep the last values, and the console shows a warning. The client connects again by itself, usually within a second after the browser is online again. It stops only when Louver rejects the SDK key or the context. To handle the error yourself, pass `onError`.
+Until the first flags arrive, you get the values of `initial`, or the default values. If the connection is lost, you keep the last values, and the console shows a warning. The client connects again by itself, usually within a second after the browser is online again. It stops only when Louver rejects the SDK key or the context. To handle the error yourself, pass `onError`. If the same error comes back at each new attempt, Louver calls `onError` only once, until new flags arrive.
 
 ## Use flags with other values
 

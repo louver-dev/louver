@@ -173,7 +173,7 @@ describe("the handler", () => {
       askForFlags(louver, client),
       askForFlags(louver, server),
       louver.handler(
-        new Request("https://shop.example.com/louver/sdk/flags", {
+        new Request("https://shop.example.com/louver/sdk/v1/flags", {
           method: "OPTIONS",
         })
       ),

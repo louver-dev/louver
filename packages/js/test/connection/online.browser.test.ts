@@ -54,7 +54,7 @@ const startOffline = async (clients = 1) => {
 
   onTestFinished(server.stop);
 
-  await server.answerWith(503);
+  await server.answerWith(503, 1);
 
   const client = startClient(server.url, { onError });
 
@@ -309,7 +309,7 @@ describe(createClient, () => {
 
     await expect.poll(() => client.get(color)).toBe("red");
 
-    await server.answerWith(503);
+    await server.answerWith(503, 1);
 
     const failed = failure();
 

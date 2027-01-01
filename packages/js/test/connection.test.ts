@@ -212,6 +212,84 @@ describe(createClient, () => {
     expect(server.contexts).toHaveLength(1);
   });
 
+  it("keeps its flags while nothing answers at the address, says it once, and connects later", async () => {
+    const errors: string[] = [];
+
+    const { client, server } = await start({
+      onError: ({ message }) => {
+        errors.push(message);
+      },
+    });
+
+    const first = await server.stream(0);
+
+    first.send(serving("red"));
+
+    await client.ready;
+
+    server.answerWith(404);
+
+    first.end();
+
+    await passSeconds(60);
+
+    const colorWithoutServer = client.get(color);
+
+    server.answerWith(200);
+
+    await passSeconds(31);
+
+    const second = await server.stream(1);
+
+    second.send(serving("blue"));
+
+    await expect.poll(() => client.get(color)).toBe("blue");
+
+    expect(colorWithoutServer).toBe("red");
+
+    expect(errors).toStrictEqual([
+      "Louver closed the connection",
+      "Louver is not at this `url`, or it is too old",
+    ]);
+  });
+
+  it("reports the same error again only after new flags", async () => {
+    const errors: string[] = [];
+
+    const { client, server } = await start({
+      onError: ({ message }) => {
+        errors.push(message);
+      },
+    });
+
+    const first = await server.stream(0);
+
+    first.end();
+
+    await passSeconds(2);
+
+    const second = await server.stream(1);
+
+    second.end();
+
+    await passSeconds(3);
+
+    const third = await server.stream(2);
+
+    third.send(serving("red"));
+
+    await client.ready;
+
+    const withoutFlags = [...errors];
+
+    third.end();
+
+    await passSeconds(1);
+
+    expect(withoutFlags).toStrictEqual(["Louver closed the connection"]);
+    expect(errors).toHaveLength(2);
+  });
+
   it("does not connect again after it was closed", async () => {
     const { client, firstError, server } = await start({}, 503);
 

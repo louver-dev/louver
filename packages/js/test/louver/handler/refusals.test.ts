@@ -131,7 +131,7 @@ describe("a request that fails", () => {
     const { louver } = await openShop();
 
     const { status } = await louver.handler(
-      new Request("https://shop.example.com/louver/sdk/flags", brokenBody())
+      new Request("https://shop.example.com/louver/sdk/v1/flags", brokenBody())
     );
 
     expect(status).toBe(408);
@@ -146,7 +146,7 @@ describe("a request that fails", () => {
 
     const answer = await louver.handler(
       new Request(
-        "https://shop.example.com/louver/sdk/flags",
+        "https://shop.example.com/louver/sdk/v1/flags",
         longestBody(client, { user: { key: "jürgen" } })
       )
     );
@@ -160,7 +160,7 @@ describe("a request that fails", () => {
     const { init, sent } = endlessBody();
 
     const { status } = await louver.handler(
-      new Request("https://shop.example.com/louver/sdk/flags", init)
+      new Request("https://shop.example.com/louver/sdk/v1/flags", init)
     );
 
     expect(status).toBe(413);
@@ -199,7 +199,7 @@ describe("a request that fails", () => {
       const { louver } = await openShop();
 
       const answer = await louver.handler(
-        new Request(`https://shop.example.com/louver/sdk/${path}`, init)
+        new Request(`https://shop.example.com/louver/sdk/v1/${path}`, init)
       );
 
       expect(answer.status).toBe(status);

@@ -85,7 +85,7 @@ export const fetchValues = Effect.fnUntraced(function* (
   prefix = ""
 ) {
   const { status, stream } = yield* HttpClientRequest.post(
-    `${prefix}/louver/sdk/flags`
+    `${prefix}/louver/sdk/v1/flags`
   ).pipe(
     HttpClientRequest.bodyText(`{"context":{},"sdkKey":"${sdkKey}"}`),
     http.execute

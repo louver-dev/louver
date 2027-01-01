@@ -5,6 +5,7 @@ import {
   ServerKeyRequired,
 } from "@louver/contracts/sdk/secret";
 import { ServedUpdateSchema } from "@louver/contracts/sdk/served-flags";
+import { sdkPath } from "@louver/core/sdk/address";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint";
 import * as HttpApiGroup from "effect/http-api/HttpApiGroup";
@@ -26,10 +27,14 @@ export class SdkKeyAuth extends HttpApiMiddleware.Service<
   security: { bearer: HttpApiSecurity.bearer },
 }) {}
 
+/** The address of the rules for servers. */
+export const pathOfRulesets = `${sdkPath}/rulesets`;
+
 /** A quiet stream sends a comment after this time. */
 export const keepAlive = "15 seconds";
 
-const FlagsRequest = Schema.Struct({
+/** What a browser sends to get the values of one user. */
+export const FlagsRequestSchema = Schema.Struct({
   context: EvaluationContextSchema,
   sdkKey: Schema.RedactedFromValue(Schema.String),
 });
@@ -47,7 +52,7 @@ export const SdkApi = HttpApi.make("louver-sdk").add(
       }).middleware(SdkKeyAuth),
       HttpApiEndpoint.post("flags", "/flags", {
         error: rejected,
-        payload: Schema.fromJsonString(FlagsRequest).pipe(
+        payload: Schema.fromJsonString(FlagsRequestSchema).pipe(
           HttpApiSchema.asText()
         ),
         success: HttpApiSchema.StreamSse({
@@ -56,5 +61,5 @@ export const SdkApi = HttpApi.make("louver-sdk").add(
         }),
       })
     )
-    .prefix("/louver/sdk")
+    .prefix(sdkPath)
 );

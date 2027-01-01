@@ -75,7 +75,7 @@ export const watchFlag = Effect.fnUntraced(function* (project: string) {
     Stream.map(({ config }) => config.on)
   );
 
-  const sdk = HttpClientRequest.get(`${address}/louver/sdk/rulesets`).pipe(
+  const sdk = HttpClientRequest.get(`${address}/louver/sdk/v1/rulesets`).pipe(
     HttpClientRequest.bearerToken(secret),
     HttpClient.execute,
     HttpClientResponse.stream,

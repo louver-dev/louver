@@ -55,7 +55,7 @@ export const askForFlags = async (
   context: EvaluationContext = {}
 ) =>
   await handler(
-    new Request(`${url}/louver/sdk/flags`, {
+    new Request(`${url}/louver/sdk/v1/flags`, {
       body: JSON.stringify({ context, sdkKey }),
       method: "POST",
     })
@@ -67,7 +67,7 @@ export const askForRules = async (
   sdkKey: string
 ) =>
   await handler(
-    new Request(`${url}/louver/sdk/rulesets`, {
+    new Request(`${url}/louver/sdk/v1/rulesets`, {
       headers: { authorization: `Bearer ${sdkKey}` },
     })
   );

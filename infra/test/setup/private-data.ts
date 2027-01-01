@@ -175,13 +175,13 @@ const useSdks = Effect.fnUntraced(function* ({
     Effect.fnUntraced(function* (sdkKey) {
       const body = yield* encodeFlagsRequest({ context, sdkKey });
 
-      yield* HttpClientRequest.post(`${address}/louver/sdk/flags`).pipe(
+      yield* HttpClientRequest.post(`${address}/louver/sdk/v1/flags`).pipe(
         HttpClientRequest.bodyText(body),
         firstEventOf
       );
 
       yield* HttpClientRequest.get(
-        `${address}/louver/sdk/rulesets?search=${typed}`
+        `${address}/louver/sdk/v1/rulesets?search=${typed}`
       ).pipe(HttpClientRequest.bearerToken(sdkKey), firstEventOf);
     }),
     { concurrency: 1 }

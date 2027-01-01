@@ -54,7 +54,7 @@ export interface FlagLayers<Self, Described extends Descriptions | undefined> {
   readonly Changes: Context.Service<Changes<Self>, FlagChanges<Described>>;
   /** Says where the flags are. With `url` and `sdkKey`, they come from a Louver server, and nobody can change them here. With `database`, your app keeps them. */
   readonly layer: {
-    /** Reads the flags of a Louver server over one connection, as long as the layer lives. Changes arrive at once. Use it in a process that keeps running, and not on Cloudflare Workers, because they end a connection after the answer. The layer does not wait for the server. Until the server answers, the first `get` takes up to 5 seconds, and you get the default values. If the connection is lost, the flags keep their last values. The log says why the server rejects the key, or why it does not answer. If it stays silent, this takes 45 seconds. */
+    /** Reads the flags of a Louver server over one connection, as long as the layer lives. Changes arrive at once. Use it in a process that keeps running, and not on Cloudflare Workers, because they end a connection after the answer. The layer does not wait for the server. Until the server answers, the first `get` takes up to 5 seconds, and you get the default values. If the connection is lost, the flags keep their last values. The log says why the server rejects the key, or why it does not answer. It has the same error only once, until new flags arrive. If it stays silent, this takes 45 seconds. */
     (options: ServerOptions): Layer.Layer<Self, Config.ConfigError>;
     /** Reads and changes the flags in the database of your app. The layer needs the services that `load` and `save` use. */
     <LoadError, LoadServices, SaveError, SaveServices>(

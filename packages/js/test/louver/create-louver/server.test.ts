@@ -143,7 +143,7 @@ describe("the flags of a server", () => {
 
     await remote.forClient();
 
-    expect(paths).toStrictEqual(["/api/louver/sdk/rulesets"]);
+    expect(paths).toStrictEqual(["/api/louver/sdk/v1/rulesets"]);
   });
 
   it("keep their last values after `close`", async () => {
