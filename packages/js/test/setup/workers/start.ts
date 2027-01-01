@@ -2,7 +2,7 @@ import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { build } from "vite-plus";
 import { onTestFinished } from "vite-plus/test";
 
-/** Starts an app in the runtime of Cloudflare Workers. `entry` is a file that exports `worker`. Returns a function that sends a request with this query and reads the answer. */
+/** Starts an app in the runtime of Cloudflare Workers. `entry` is a file that exports `worker`. Returns a function that sends a request, as `POST` if it has a body. */
 export const startWorker = async (entry: Readonly<URL>) => {
   const built = await build({
     build: {
@@ -40,9 +40,9 @@ export const startWorker = async (entry: Readonly<URL>) => {
     await miniflare.dispose();
   });
 
-  return async (query: string) => {
-    const answer = await miniflare.dispatchFetch(`https://shop/?${query}`);
-
-    return await answer.text();
-  };
+  return async (path: string, body?: string) =>
+    await miniflare.dispatchFetch(
+      `https://shop.example.com/${path}`,
+      body === undefined ? {} : { body, method: "POST" }
+    );
 };

@@ -170,6 +170,25 @@ describe("an error of the database", () => {
     ]);
   });
 
+  it("does not repeat the load, also if nobody can read the error", async () => {
+    const { proxy, revoke } = Proxy.revocable(new Error("connection lost"), {});
+    let loads = 0;
+
+    revoke();
+
+    const load = async () => {
+      loads += 1;
+
+      return await Promise.reject(proxy);
+    };
+
+    const louver = createLouver({ database: { load, save } });
+
+    await expect(louver.get(color)).resolves.toBe("grey");
+
+    expect(loads).toBe(1);
+  });
+
   it("is a warning in the console without `onError`, and if `onError` fails", async () => {
     const warn = vi.spyOn(console, "warn");
     const lost = new Error("connection lost");

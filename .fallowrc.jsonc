@@ -60,7 +60,7 @@
           "exports": ["Louver"],
         },
         {
-          "pattern": "packages/js/test/setup/workers/shop.ts",
+          "pattern": "packages/js/test/setup/workers/{page,shop,visits}.ts",
           "exports": ["worker"],
         },
         // The worker sees them through the declarations in `types`.
