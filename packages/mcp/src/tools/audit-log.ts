@@ -226,13 +226,13 @@ const handlers = toolkit.toLayer(
             }),
           },
           { concurrency: "unbounded" }
-        ).pipe(Effect.mapError(refuse(projectKey)));
+        ).pipe(Effect.catch(refuse(projectKey)));
 
         const old = Arr.some(records, ({ event }) => needsKey(event))
           ? yield* Effect.all(
               [flags.list(projectId), segments.list(projectId)],
               { concurrency: "unbounded" }
-            ).pipe(Effect.mapError(refuse(projectKey)))
+            ).pipe(Effect.catch(refuse(projectKey)))
           : [];
 
         const keys = Record.fromIterableWith(

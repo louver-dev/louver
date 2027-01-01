@@ -12,6 +12,7 @@ import { Segments } from "@louver/server/segments";
 import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
 import * as Layer from "effect/Layer";
+import { set } from "evlog/effect";
 
 /** Serves the MCP server at `/louver/mcp`. An assistant sends an access token, or signs in with OAuth. It has the roles of its user, within the limits that the user chose. */
 export const McpRoutes = Layer.unwrap(
@@ -29,6 +30,7 @@ export const McpRoutes = Layer.unwrap(
       ),
       authenticate: (headers) =>
         authenticate(headers).pipe(
+          Effect.tap(({ user: { id, name } }) => set({ user: { id, name } })),
           Effect.map(({ roles, user }) => ({ id: user.id, roles })),
           Effect.option
         ),

@@ -65,7 +65,7 @@ export const configVersionsIn = <
 
       const revisions = yield* calls
         .history({ ...ref, before })
-        .pipe(Effect.mapError(refuse(project)));
+        .pipe(Effect.catch(refuse(project)));
 
       return { revisions };
     }),
@@ -81,7 +81,7 @@ export const configVersionsIn = <
         Effect.flatMap(({ revision }) =>
           save(ref, { config, expectedRevision: revision })
         ),
-        Effect.mapError(refuse(project))
+        Effect.catch(refuse(project))
       );
 
       return { version };

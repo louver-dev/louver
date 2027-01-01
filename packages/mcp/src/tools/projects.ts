@@ -107,7 +107,7 @@ const handlers = toolkit.toLayer(
             key,
             name,
           })
-          .pipe(Effect.mapError(refuse(key)));
+          .pipe(Effect.catch(refuse(key)));
       }),
 
       create_environment: Effect.fnUntraced(function* ({
@@ -119,7 +119,7 @@ const handlers = toolkit.toLayer(
 
         return yield* environments
           .create({ key, name, projectId })
-          .pipe(Effect.mapError(refuse(projectKey)));
+          .pipe(Effect.catch(refuse(projectKey)));
       }),
     });
   })

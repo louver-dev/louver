@@ -10,7 +10,8 @@ import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Option from "effect/Option";
-import * as Schema from "effect/Schema";
+
+import { logCall } from "./call-log.ts";
 
 export interface Caller {
   /** The id of the user. It appears in the audit log and in the history of a flag. */
@@ -52,20 +53,12 @@ export const requireCaller = (
   ).layer;
 };
 
-const isRefused = Schema.is(Schema.Struct({ isError: Schema.Literal(true) }));
-
-/** Runs each tool with the id and the roles of the user who sent the request, and logs its name and its outcome. */
+/** Runs each tool with the id and the roles of the user who sent the request, and logs it. */
 export const asCaller = McpServer.middleware((tool, { target }) =>
   Effect.flatMap(CurrentCaller, ({ id, roles }) =>
     tool.pipe(
       Effect.provideService(Actor, id),
       Effect.provideService(Access, { roles })
     )
-  ).pipe(
-    Effect.tap((result) =>
-      Effect.logInfo(
-        `The assistant called ${target}: ${isRefused(result) ? "refused" : "success"}`
-      )
-    )
-  )
+  ).pipe(logCall(target))
 ).layer;

@@ -19,14 +19,13 @@ import * as Tool from "effect/ai/Tool";
 import * as Toolkit from "effect/ai/Toolkit";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as Fn from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
 import { configVersionsIn } from "#mcp/config-versions.ts";
 import { findByKey } from "#mcp/find-by-key.ts";
-import { Refused, refuse } from "#mcp/refused.ts";
+import { Refused, refuse, refuseBecause } from "#mcp/refused.ts";
 import { Version } from "#mcp/versions.ts";
 import { withEnvironmentsIn } from "#mcp/with-environments.ts";
 
@@ -147,12 +146,12 @@ const handlers = toolkit.toLayer(
 
     const refuseUsed = Effect.fnUntraced(function* (
       ref: { readonly project: string; readonly projectId: ProjectId },
-      { total, uses }: SegmentInUse
+      { _tag, total, uses }: SegmentInUse
     ) {
       const [ofEnvironments, ofFlags] = yield* Effect.all(
         [environments.list(ref.projectId), flags.list(ref.projectId)],
         { concurrency: "unbounded" }
-      ).pipe(Effect.mapError(refuse(ref.project)));
+      ).pipe(Effect.catch(refuse(ref.project)));
 
       const keys = new Map<string, string>(
         Arr.map([...ofEnvironments, ...ofFlags], ({ id, key }) => [id, key])
@@ -167,9 +166,10 @@ const handlers = toolkit.toLayer(
       const left = total - uses.length;
       const others = left > 0 ? `, and ${left} more` : "";
 
-      return yield* new Refused({
-        message: `Flags still use the segment, so nothing was deleted: ${Arr.join(places, ", ")}${others}. Remove it from their rules with save_flag_config first, then call this tool again.`,
-      });
+      return yield* refuseBecause(
+        _tag,
+        `Flags still use the segment, so nothing was deleted: ${Arr.join(places, ", ")}${others}. Remove it from their rules with save_flag_config first, then call this tool again.`
+      );
     });
 
     return toolkit.of({
@@ -178,7 +178,7 @@ const handlers = toolkit.toLayer(
 
         const all = yield* segments
           .list(id)
-          .pipe(Effect.mapError(refuse(keys.project)));
+          .pipe(Effect.catch(refuse(keys.project)));
 
         return { segments: all };
       }),
@@ -201,7 +201,7 @@ const handlers = toolkit.toLayer(
 
         return yield* segments
           .create({ description, key, name, projectId })
-          .pipe(Effect.mapError(refuse(projectKey)));
+          .pipe(Effect.catch(refuse(projectKey)));
       }),
 
       update_segment: Effect.fnUntraced(function* (input) {
@@ -214,7 +214,7 @@ const handlers = toolkit.toLayer(
             projectId: current.projectId,
             segmentId: current.id,
           })
-          .pipe(Effect.mapError(refuse(input.project)));
+          .pipe(Effect.catch(refuse(input.project)));
       }),
 
       save_segment: replace,
@@ -224,16 +224,13 @@ const handlers = toolkit.toLayer(
       delete_segment: Effect.fnUntraced(function* (keys) {
         const { id: segmentId, projectId } = yield* findSegment(keys);
 
-        yield* segments
-          .delete({ projectId, segmentId })
-          .pipe(
-            Effect.catchTag(
-              "SegmentInUse",
-              (error) =>
-                refuseUsed({ project: keys.project, projectId }, error),
-              Fn.flow(refuse(keys.project), Effect.fail)
-            )
-          );
+        yield* segments.delete({ projectId, segmentId }).pipe(
+          Effect.catchTag(
+            "SegmentInUse",
+            (error) => refuseUsed({ project: keys.project, projectId }, error),
+            (error) => refuse(keys.project)(error)
+          )
+        );
 
         return { deleted: true as const };
       }),

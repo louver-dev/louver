@@ -13,6 +13,7 @@ import * as RpcServer from "effect/rpc/RpcServer";
 import * as Struct from "effect/Struct";
 import { EvlogLogger, set, withLogger } from "evlog/effect";
 
+import { idsIn } from "./ids-in.ts";
 import { trackInRequest } from "./request-calls.ts";
 
 const outcomeOf = (exit: Exit.Exit<unknown, unknown>) => {
@@ -76,7 +77,8 @@ const logOnItsOwn = Effect.fnUntraced(function* (
     Effect.map(
       Option.match({
         onNone: () => ({}),
-        onSome: (entry) => Struct.pick(entry.getContext(), ["requestId"]),
+        onSome: (entry) =>
+          Struct.pick(entry.getContext(), ["requestId", "user"]),
       })
     )
   );
@@ -84,11 +86,12 @@ const logOnItsOwn = Effect.fnUntraced(function* (
   yield* withLogger(name, { fields })(message);
 });
 
-/** Adds the name, the outcome, and the duration of each call to the log entry of the request. If a stream crashes after its first elements, it gets a log entry of its own, with the same `requestId`. */
+/** Adds each call to the log entry of the request: its name, outcome and duration, and the ids of what it is about. If a stream crashes after its first elements, it gets a log entry of its own, with the same `requestId` and user. */
 export const LogRpcLayer = Layer.succeed(
   LogRpc,
   Effect.fnUntraced(
-    function* (handler, { rpc }) {
+    function* (handler, { payload, rpc }) {
+      const ids = idsIn(payload);
       const startedAt = yield* Clock.monotonicTimeNanos;
       const isLogged = yield* Ref.make(false);
 
@@ -103,7 +106,9 @@ export const LogRpcLayer = Layer.succeed(
         const elapsed = Duration.nanos(endedAt - startedAt);
         const durationMs = Math.round(Duration.toMillis(elapsed));
 
-        yield* set({ rpcs: [{ ...outcome, durationMs, name: rpc._tag }] });
+        yield* set({
+          rpcs: [{ ...ids, ...outcome, durationMs, name: rpc._tag }],
+        });
 
         return true;
       });

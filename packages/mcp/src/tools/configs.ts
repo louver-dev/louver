@@ -133,7 +133,7 @@ const handlers = toolkit.toLayer(
                   expectedRevision: current.revision,
                 })
           ),
-          Effect.mapError(refuse(keys.project))
+          Effect.catch(refuse(keys.project))
         );
 
         return { on, version };
@@ -148,7 +148,7 @@ const handlers = toolkit.toLayer(
 
         return yield* flags
           .evaluate({ ...ref, context })
-          .pipe(Effect.mapError(refuse(keys.project)));
+          .pipe(Effect.catch(refuse(keys.project)));
       }),
     });
   })

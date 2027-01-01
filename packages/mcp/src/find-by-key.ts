@@ -5,18 +5,25 @@ import { Projects } from "@louver/server/projects";
 import { Segments } from "@louver/server/segments";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 
-import type { ServerError } from "./refused.ts";
-import { Refused, refuse, unknownKey } from "./refused.ts";
+import { note } from "./call-log.ts";
+import type { Refused, ServerError } from "./refused.ts";
+import { refuse, refuseUnknown } from "./refused.ts";
 
 const findKey = <Item extends { readonly key: string }>(
   items: readonly Item[],
   key: string,
-  message: string
+  refusal: ReturnType<typeof refuseUnknown>
 ) =>
   Arr.findFirst(items, (item) => item.key === key).pipe(
-    Effect.fromOption(() => new Refused({ message }))
+    Option.match({ onNone: () => refusal, onSome: Effect.succeed })
   );
+
+const noteOf = {
+  flag: (flagId: string) => note({ flagId }),
+  segment: (segmentId: string) => note({ segmentId }),
+};
 
 /** Finds the projects, environments, flags and segments that belong to the keys of an assistant. It has one function for each kind. */
 export const findByKey = Effect.gen(function* () {
@@ -28,21 +35,40 @@ export const findByKey = Effect.gen(function* () {
   const findProject = Effect.fnUntraced(function* (project: string) {
     const all = yield* projects.list;
 
-    return yield* findKey(all, project, unknownKey.project(project));
+    const found = yield* findKey(
+      all,
+      project,
+      refuseUnknown("project", project)
+    );
+
+    yield* note({ projectId: found.id });
+
+    return found;
   });
 
   const findInProject = Effect.fnUntraced(function* <
-    Item extends { readonly key: string },
+    Item extends { readonly id: string; readonly key: string },
     E extends ServerError,
   >(
     project: string,
     list: (projectId: ProjectId) => Effect.Effect<readonly Item[], E>,
-    find: { readonly key: string; readonly message: string }
+    find: {
+      readonly key: string;
+      readonly kind: keyof typeof noteOf;
+    }
   ) {
     const { id } = yield* findProject(project);
-    const all = yield* list(id).pipe(Effect.mapError(refuse(project)));
+    const all = yield* list(id).pipe(Effect.catch(refuse(project)));
 
-    return yield* findKey(all, find.key, find.message);
+    const found = yield* findKey(
+      all,
+      find.key,
+      refuseUnknown(find.kind, project)
+    );
+
+    yield* noteOf[find.kind](found.id);
+
+    return found;
   });
 
   const findFlag = (keys: {
@@ -51,7 +77,7 @@ export const findByKey = Effect.gen(function* () {
   }) =>
     findInProject(keys.project, flags.list, {
       key: keys.flag,
-      message: unknownKey.flag(keys.project),
+      kind: "flag",
     });
 
   const findSegment = (keys: {
@@ -60,7 +86,7 @@ export const findByKey = Effect.gen(function* () {
   }) =>
     findInProject(keys.project, segments.list, {
       key: keys.segment,
-      message: unknownKey.segment(keys.project),
+      kind: "segment",
     });
 
   const findEnvironment = Effect.fnUntraced(function* (
@@ -69,12 +95,12 @@ export const findByKey = Effect.gen(function* () {
   ) {
     const all = yield* environments
       .list(projectId)
-      .pipe(Effect.mapError(refuse(keys.project)));
+      .pipe(Effect.catch(refuse(keys.project)));
 
     return yield* findKey(
       all,
       keys.environment,
-      unknownKey.environment(keys.project)
+      refuseUnknown("environment", keys.project)
     );
   });
 
@@ -89,6 +115,8 @@ export const findByKey = Effect.gen(function* () {
     const found = yield* find;
     const { projectId } = found;
     const { id: environmentId } = yield* findEnvironment(projectId, keys);
+
+    yield* note({ environmentId });
 
     return { ...refOf(found), environmentId, projectId };
   });

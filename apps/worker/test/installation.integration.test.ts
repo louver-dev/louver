@@ -118,7 +118,7 @@ it.layer(Layer.merge(NodeHttpClient.layerUndici, NodeServices.layer))(
           },
         ]);
 
-        for (const content of [owner.email, owner.name, "shop"]) {
+        for (const content of [owner.email, "shop"]) {
           assert.notInclude(Arr.join(lines, "\n"), content);
         }
       })

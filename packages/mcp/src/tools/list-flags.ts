@@ -161,7 +161,7 @@ const handlers = toolkit.toLayer(
 
         const found = yield* flags
           .page({ ...page, projectId })
-          .pipe(Effect.mapError(refuse(projectKey)));
+          .pipe(Effect.catch(refuse(projectKey)));
 
         const isSearch = Arr.isArrayNonEmpty(wordsOf(page.search ?? ""));
 

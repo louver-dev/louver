@@ -16,8 +16,11 @@ import type {
 } from "@louver/contracts/project/project";
 import type { SegmentNotFound } from "@louver/contracts/segment/segment";
 import * as Arr from "effect/Array";
+import * as Effect from "effect/Effect";
 import * as Match from "effect/Match";
 import * as Schema from "effect/Schema";
+
+import { note } from "./call-log.ts";
 
 /** Tells the assistant why a tool did nothing and what to do next. */
 export class Refused extends Schema.TaggedError<
@@ -39,8 +42,7 @@ export type ServerError =
   | RevisionConflict
   | SegmentNotFound;
 
-/** Explains that a key belongs to nothing that the assistant can see. Each function takes the key of the project. */
-export const unknownKey = {
+const unknownKey = {
   environment: (project: string) =>
     `The project "${project}" has no environment with this key. Call list_projects to see its environments.`,
   flag: (project: string) =>
@@ -50,6 +52,13 @@ export const unknownKey = {
   segment: (project: string) =>
     `The project "${project}" has no segment with this key. Call list_segments to see its segments.`,
 };
+
+const notFound = {
+  environment: "EnvironmentNotFound",
+  flag: "FlagNotFound",
+  project: "ProjectNotFound",
+  segment: "SegmentNotFound",
+} as const;
 
 const invalid = ({ issues }: InvalidConfig | InvalidFlag | InvalidProject) =>
   Arr.join(
@@ -95,10 +104,30 @@ const explain = (project: string) =>
   );
 
 /**
+ * Refuses a call, and logs why.
+ *
+ * @param failure - The name of the failure, for the log.
+ * @param message - What the assistant reads. It is not in the log, because it can contain what the assistant sent.
+ * @returns An effect that fails with `Refused`.
+ */
+export const refuseBecause = (failure: string, message: string) =>
+  note({ failure }).pipe(Effect.andThen(new Refused({ message })));
+
+/**
+ * Refuses a call with a key that belongs to nothing that the assistant can see.
+ *
+ * @param kind - What the key should belong to.
+ * @param project - The key of the project that the assistant used.
+ * @returns An effect that fails with `Refused`.
+ */
+export const refuseUnknown = (kind: keyof typeof unknownKey, project: string) =>
+  refuseBecause(notFound[kind], unknownKey[kind](project));
+
+/**
  * Explains an error of the server to an assistant that only knows keys.
  *
  * @param project - The key of the project that the assistant used.
- * @returns A function that turns the error into a `Refused`.
+ * @returns A function that takes the error, and fails with `Refused`.
  */
 export const refuse = (project: string) => (error: ServerError) =>
-  new Refused({ message: explain(project)(error) });
+  refuseBecause(error._tag, explain(project)(error));
