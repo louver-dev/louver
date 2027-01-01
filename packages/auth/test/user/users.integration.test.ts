@@ -14,12 +14,20 @@ import {
 import * as Arr from "effect/Array";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
+import * as Predicate from "effect/Predicate";
 import * as Str from "effect/String";
 
 import { Owner, invite, join, newUser } from "#test/setup/installation.ts";
 import { InstallationWithOwner } from "#test/setup/node.ts";
+import { memberIdsIn } from "#test/setup/team.ts";
 
 const shop = { key: EntityKeySchema.make("shop") };
+
+const usersFrom = (rpc: Owner["Service"]["rpc"]) =>
+  Effect.map(
+    rpc("users.page", { language: "en", query: "", rows: 6400 }),
+    (answer) => (Predicate.isTagged(answer, "Page") ? answer.rows : [])
+  );
 
 onEachDatabase(InstallationWithOwner, (it) => {
   it.effect("a user without a role sees no project, a member sees one", () =>
@@ -57,7 +65,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
 
       yield* askOwner("users.remove", { userId: user.id });
 
-      const membersLeft = yield* askOwner("members.list", { projectId });
+      const membersLeft = yield* memberIdsIn(projectId);
 
       assert.deepStrictEqual(membersLeft, []);
     })
@@ -133,7 +141,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
 
   it.effect("only an owner changes others, and everybody the own name", () =>
     Effect.gen(function* () {
-      const { user: owner } = yield* Owner;
+      const { rpc: askOwner, user: owner } = yield* Owner;
       const { createLink, rpc, user } = yield* join();
       const { id: userId } = user;
       const somebody = yield* newUser;
@@ -152,7 +160,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
 
       const renamed = yield* rpc("users.rename", { name: somebody.name });
       const current = yield* rpc("users.current", undefined);
-      const listed = yield* rpc("users.list", undefined);
+      const listed = yield* usersFrom(askOwner);
       const ids = Arr.map(listed, ({ id }) => id);
 
       assert.deepStrictEqual(outcomes, [
@@ -282,7 +290,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
           { concurrency: 1 }
         );
 
-      const whoCanSignIn = rpc("users.list", undefined).pipe(
+      const whoCanSignIn = usersFrom(rpc).pipe(
         Effect.map(Arr.filter(({ canSignIn }) => canSignIn)),
         Effect.map(Arr.map(({ id }) => id))
       );
@@ -308,7 +316,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
         rpc("users.remove", { userId: owner.id })
       );
 
-      assert.deepStrictEqual(afterPassword, [owner.id, invited.id]);
+      assert.sameMembers(afterPassword, [owner.id, invited.id]);
 
       assert.strictEqual(removal, "Success");
     })

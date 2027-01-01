@@ -1,8 +1,11 @@
 import { SameSchema } from "@louver/contracts/list/answer";
 import type { SearchQuestionSchema } from "@louver/contracts/list/question";
 import { UserPageSchema } from "@louver/contracts/list/users/answer";
+import { MemberPageSchema } from "@louver/contracts/list/users/members";
+import type { MembersQuestionSchema } from "@louver/contracts/list/users/members";
 import {
   canBeFound,
+  membersFor,
   peopleFor,
   userRowOf,
   usersFor,
@@ -14,8 +17,8 @@ import {
 import type { PeopleQuestionSchema } from "@louver/contracts/list/users/people";
 import { Forbidden } from "@louver/contracts/project/access";
 import type { MemberSchema } from "@louver/contracts/project/member";
+import { ProjectNotFound } from "@louver/contracts/project/project";
 import type { ProjectSchema } from "@louver/contracts/project/project";
-import type { ListedUserSchema } from "@louver/contracts/user/listed-user";
 import { CurrentUser } from "@louver/rpc/current-user";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -32,7 +35,7 @@ export interface Asked {
 /** The users, and which of them are members of a project. */
 export interface Team {
   readonly start: Pick<PeopleStart, "outsider">;
-  readonly everybody: Effect.Effect<readonly (typeof ListedUserSchema.Type)[]>;
+  readonly everybody: Effect.Effect<Parameters<typeof usersFor>[0]>;
   readonly members: Effect.Effect<readonly (typeof MemberSchema.Type)[]>;
 }
 
@@ -98,6 +101,53 @@ export const userListHandlers = <E, R>(
       ({ id }) => Arr.contains(ids, id)
     );
   }),
+  "users.ofProject": Effect.fnUntraced(function* ({
+    known,
+    projectId,
+    ...question
+  }: typeof MembersQuestionSchema.Type & Asked) {
+    const { id, owner } = yield* CurrentUser;
+    const everybody = yield* options.everybody;
+    const members = yield* options.members;
+
+    const team = Arr.flatMap(members, (member) =>
+      member.projectId === projectId
+        ? [{ id: member.userId, role: member.role }]
+        : []
+    );
+
+    const roles = new Map(Arr.map(team, (one) => [one.id, one.role]));
+    const ownRole = owner ? "admin" : roles.get(id);
+
+    if (ownRole === undefined) {
+      return yield* new ProjectNotFound({ projectId });
+    }
+
+    const people = Arr.filter(
+      Arr.map(everybody, (person) => ({
+        ...person,
+        role: roles.get(person.id) ?? null,
+      })),
+      (person) => person.owner || person.role !== null
+    );
+
+    const gone = Arr.filter(team, (one) =>
+      Arr.every(everybody, (person) => person.id !== one.id)
+    );
+
+    const found = membersFor(people, gone, question);
+
+    const shown =
+      ownRole === "admin"
+        ? { ...found, isEverybodyHere: people.length === everybody.length }
+        : found;
+
+    const digest = String(Hash.hash(shown));
+
+    return digest === known
+      ? SameSchema.make({})
+      : MemberPageSchema.make({ ...shown, digest });
+  }),
   "users.page": Effect.fnUntraced(function* ({
     known,
     ...question
@@ -112,13 +162,7 @@ export const userListHandlers = <E, R>(
     const members = yield* options.members;
     const projects = yield* options.projects;
 
-    const { people, ...about } = usersFor(
-      Arr.map(everybody, (person) => ({
-        ...person,
-        twoFactorEnabled: person.twoFactorEnabled === true,
-      })),
-      question
-    );
+    const { people, ...about } = usersFor(everybody, question);
 
     const roles = Arr.flatMap(projects, ({ id, name }) =>
       Arr.map(

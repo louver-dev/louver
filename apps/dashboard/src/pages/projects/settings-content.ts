@@ -64,7 +64,7 @@ export const SettingsContent = <M>(
       guarded(
         MembersPart(html, {
           key: view,
-          props: { canManage, project, user: options.user },
+          props: { canManage, project, route, user: options.user },
         })
       ),
     project: () =>

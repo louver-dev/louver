@@ -1,6 +1,5 @@
 import type { EntityKey } from "@louver/contracts/key";
 import type { SegmentRowSchema } from "@louver/contracts/segment/list/answer";
-import { Button } from "@louver/ui/button";
 import { Table } from "@louver/ui/table";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
@@ -9,6 +8,7 @@ import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import type * as View from "effect/ui/View";
 
+import { NoHits } from "#dashboard/components/filters/searched-rows.ts";
 import { Page } from "#dashboard/components/page.ts";
 import { Empty } from "#dashboard/components/placeholder/empty.ts";
 import { MoreRows } from "#dashboard/projects/components/more-rows.ts";
@@ -93,12 +93,9 @@ export const NoSegmentFound = <M>(
   const { i18n, onClear, query } = options;
   const { text } = segmentsTexts(i18n);
 
-  return Empty(html, {
-    action: [
-      Button(html, { onPress: onClear }).children(
-        i18n.text("flags.searchClear")
-      ),
-    ],
+  return NoHits(html, {
+    i18n,
+    onClear,
     lead: text("list.noHits", { query }),
     title: text("list.noHitsTitle"),
   });

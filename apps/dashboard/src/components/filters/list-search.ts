@@ -11,7 +11,9 @@ import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /** For `state.run(...)` after an update of `ListSearch`: writes the text into the address of the page at `route`. After the button cleared the text, it moves the focus to `input`, because the button goes away. */
 export const typeSearch = (
-  route: ReturnType<typeof AppRoute.Segments | typeof AppRoute.Users>,
+  route: ReturnType<
+    typeof AppRoute.Segments | typeof AppRoute.Settings | typeof AppRoute.Users
+  >,
   query: string,
   input: Renderer.Ref<HTMLInputElement>
 ) => [

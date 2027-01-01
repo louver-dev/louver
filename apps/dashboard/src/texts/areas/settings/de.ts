@@ -63,6 +63,8 @@ export const settingsTextsDe: Translation<typeof settingsTextsEn> = {
     added: "„{{name}}“ ist jetzt Mitglied.",
     already: "„{{name}}“ ist schon Mitglied, mit der Rolle „{{role}}“.",
     adminHint: "Ändert auch diese Einstellungen.",
+    countOf_one: "{{shown}} von {{count}} Mitglied",
+    countOf_other: "{{shown}} von {{count}} Mitgliedern",
     editorHint: "Ändert Flags und Segmente.",
     everybody: "Alle, die sich anmelden können, sind schon dabei.",
     gone: "„{{name}}“ ist kein Mitglied mehr.",
@@ -71,6 +73,11 @@ export const settingsTextsDe: Translation<typeof settingsTextsEn> = {
     lowerText:
       "Du kannst diese Einstellungen dann nicht mehr ändern. Nur andere Admins oder ein Owner können dir die Rolle zurückgeben.",
     lowerTitle: "Deine eigene Rolle auf „{{role}}“ ändern?",
+    more: "Mehr Mitglieder zeigen",
+    mostShown:
+      "Die Liste endet nach {{rows}} Mitgliedern. Die übrigen findest du mit der Suche.",
+    noHits: "„{{query}}“ steht in keinem Namen und in keiner E-Mail.",
+    noHitsTitle: "Kein Mitglied gefunden",
     notAdded: "„{{name}}“ wurde nicht hinzugefügt. {{problem}}",
     owner: "Owner, darf alles",
     person: "Person",
@@ -83,6 +90,7 @@ export const settingsTextsDe: Translation<typeof settingsTextsEn> = {
     removedPersonNote: "Dieses Konto gibt es nicht mehr",
     role: "Rolle",
     roleOf: "Rolle von {{name}}",
+    search: "Mitglieder suchen",
     submit: "Mitglied hinzufügen",
     title: "Mitglieder",
     toUsers: "Zu den Nutzern",

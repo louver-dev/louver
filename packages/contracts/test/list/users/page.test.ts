@@ -1,5 +1,9 @@
 import { describe, expect, it } from "@effect/vitest";
-import { userRowOf, usersFor } from "@louver/contracts/list/users/page";
+import {
+  membersFor,
+  userRowOf,
+  usersFor,
+} from "@louver/contracts/list/users/page";
 import { ProjectRoleSchema } from "@louver/contracts/project/access";
 import { NameSchema } from "@louver/contracts/text";
 import { EmailSchema, UserIdSchema } from "@louver/contracts/user/user";
@@ -149,6 +153,79 @@ describe(usersFor, () => {
       "mia-9@example.com",
     ]);
   });
+});
+
+const MemberDraftSchema = Schema.Struct({
+  ...DraftSchema.fields,
+  isGone: Schema.Boolean,
+  role: Schema.NullOr(ProjectRoleSchema),
+});
+
+describe(membersFor, () => {
+  it.effect.prop(
+    "has the owners and members that fit, the best hits first, then the owners before the members, and removed accounts at the end",
+    {
+      drafts: Schema.Array(MemberDraftSchema).check(Schema.isMaxLength(12)),
+      query: Schema.Literals(["", " anna  zimmer ", "mia 9", "ozturk zoe"]),
+      rows: Schema.Int.check(Schema.isBetween({ maximum: 13, minimum: 1 })),
+    },
+    ({ drafts, query, rows }) =>
+      Effect.sync(() => {
+        const all = Arr.map(drafts, ({ isGone, role, ...draft }, index) => ({
+          isGone,
+          role,
+          ...personOf(draft, index),
+        }));
+
+        const here = Arr.filter(all, ({ isGone }) => !isGone);
+
+        const gone = Arr.flatMap(all, ({ id, isGone, role }) =>
+          isGone && role !== null ? [{ id, role }] : []
+        );
+
+        const fitting = Arr.sort(
+          Arr.filter(here, (person) => isHit(query, person)),
+          Order.combineAll([
+            Order.mapInput(Order.Number, (person: (typeof here)[number]) =>
+              rankFor(query, person)
+            ),
+            Order.mapInput(
+              Order.flip(Order.Boolean),
+              ({ owner }: Person) => owner
+            ),
+            Order.make<Person>((one, other) =>
+              Num.sign(compare(one.name, other.name))
+            ),
+            Order.mapInput(Order.String, ({ id }: Person) => id),
+          ])
+        );
+
+        const expected = [
+          ...Arr.map(fitting, ({ email, id, name, owner, role }) => ({
+            id,
+            role: owner ? Option.none() : Option.fromNullOr(role),
+            user: Option.some({ email, name }),
+          })),
+          ...Arr.map(query === "" ? gone : [], ({ id, role }) => ({
+            id,
+            role: Option.some(role),
+            user: Option.none(),
+          })),
+        ];
+
+        expect(
+          membersFor(Arr.reverse(here), Arr.reverse(gone), {
+            language: "de",
+            query,
+            rows,
+          })
+        ).toStrictEqual({
+          count: expected.length,
+          rows: Arr.take(expected, rows),
+          total: here.length + gone.length,
+        });
+      })
+  );
 });
 
 const RoleSchema = Schema.Struct({

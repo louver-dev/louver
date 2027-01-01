@@ -73,6 +73,11 @@ const Title = <M>(
   return linkRef === undefined ? link : link.ref(linkRef);
 };
 
+const nameCell = <M>(
+  html: Html.H<M>,
+  ref: Renderer.Ref<HTMLTableCellElement> | undefined
+) => (ref === undefined ? html.th : html.th.ref(ref).attr("tabindex", "-1"));
+
 /**
  * A short table about things that have a name, such as tokens. Below 672 px of its own width, each
  * row becomes a card and each cell gets the name of its column.
@@ -99,6 +104,8 @@ export const Table = <M, R = never>(
       readonly key: string;
       /** A way to the link of the title, for a command that moves the focus there. */
       readonly linkRef?: Renderer.Ref<HTMLAnchorElement> | undefined;
+      /** A way to the cell with the title, for a command that moves the focus to a row without a link. */
+      readonly nameRef?: Renderer.Ref<HTMLTableCellElement> | undefined;
       /** A line below the title. */
       readonly note: string;
       /** A mark after the title, such as "Draft". */
@@ -148,7 +155,7 @@ export const Table = <M, R = never>(
                   "group @max-2xl:grid @max-2xl:grid-cols-[minmax(0,1fr)_auto] @max-2xl:gap-x-3 @max-2xl:gap-y-0.5 @max-2xl:border-b @max-2xl:border-line @max-2xl:py-3 @max-2xl:pr-2 @max-2xl:pl-4 @max-2xl:last:border-b-0"
                 )
                 .children(
-                  html.th
+                  nameCell(html, row.nameRef)
                     .attr("scope", "row")
                     .class(cn(cellLook, "wrap-anywhere"))
                     .children(

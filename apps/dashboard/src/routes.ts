@@ -71,6 +71,7 @@ export const AppRoute = Route.union({
     ...inProject,
     search: {
       env: Schema.optionalKey(EntityKeySchema),
+      query: ListSearchSchema.fields.query,
       view: Schema.optionalKey(
         Schema.Literals(["members", "project", "sdk-keys"])
       ),

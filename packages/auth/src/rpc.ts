@@ -12,6 +12,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
 import { Auth } from "#auth/session/auth.ts";
+import { ProjectPeople } from "#auth/user-list/project-people.ts";
 import { UserList } from "#auth/user-list/user-list.ts";
 import { AccessTokens } from "#auth/user/access-tokens.ts";
 import { Assistants } from "#auth/user/assistants.ts";
@@ -63,6 +64,7 @@ const management = UserRpcs.toLayer(
   Effect.gen(function* () {
     const accessTokens = yield* AccessTokens;
     const assistants = yield* Assistants;
+    const projectPeople = yield* ProjectPeople;
     const twoFactor = yield* TwoFactor;
     const userList = yield* UserList;
     const users = yield* Users;
@@ -94,8 +96,8 @@ const management = UserRpcs.toLayer(
       "users.createPasswordLink": users.createPasswordLink,
       "users.current": () => CurrentUser,
       "users.find": userList.find,
-      "users.list": () => users.list,
       "users.names": userList.names,
+      "users.ofProject": projectPeople.page,
       "users.page": userList.page,
       "users.rename": ({ name }) =>
         Effect.flatMap(CurrentUser, ({ id }) => users.rename(id, name)),
@@ -110,6 +112,7 @@ export const UserHandlers = Layer.mergeAll(setup, mails, management).pipe(
   Layer.provide([
     AccessTokens.layer,
     Assistants.layer,
+    ProjectPeople.layer,
     TwoFactor.layer,
     UserList.layer,
     Users.layer,

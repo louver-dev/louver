@@ -167,7 +167,6 @@ export const startPeople = Effect.fnUntraced(function* (
         Effect.map((created) => ({ isMailed: sendsMails, link: created }))
       ),
     "users.current": () => CurrentUser,
-    "users.list": () => listed,
     "users.remove": Effect.fnUntraced(function* (payload) {
       yield* asOwner;
 
@@ -210,7 +209,7 @@ export const startPeople = Effect.fnUntraced(function* (
     }),
   } satisfies Omit<
     HandlersOf<"users">,
-    "users.find" | "users.names" | "users.page"
+    "users.find" | "users.names" | "users.ofProject" | "users.page"
   >;
 
   const setTwoFactor = (twoFactorEnabled: boolean) =>

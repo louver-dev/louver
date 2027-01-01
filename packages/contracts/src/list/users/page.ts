@@ -6,29 +6,32 @@ import * as Struct from "effect/Struct";
 
 import { itemSearch } from "#contracts/list/item-search.ts";
 import { nameOrder } from "#contracts/list/name-order.ts";
-import type { SearchQuestionSchema } from "#contracts/list/question.ts";
+import type { FirstRows } from "#contracts/list/question.ts";
 import { plain } from "#contracts/list/search.ts";
 import { ProjectRoleSchema } from "#contracts/project/access.ts";
+import type { ProjectRole } from "#contracts/project/access.ts";
+import type { UserId } from "#contracts/user/user.ts";
 
 import type { RoleInProjectSchema, UserRowSchema } from "./answer.ts";
+import type { MemberRow } from "./members.ts";
 import { PeoplePurposeSchema } from "./people.ts";
 import type { PeopleQuestionSchema } from "./people.ts";
 
 /** A user in the list, before anybody knows their roles. */
 export type Person = Omit<typeof UserRowSchema.Type, "moreRoles" | "roles">;
 
-type Named = Pick<Person, "id" | "name">;
+interface Named {
+  readonly id: string;
+  readonly name: string;
+}
 
-/** A search for the first `rows` of a list. */
-export type FirstRows = typeof SearchQuestionSchema.Type & {
-  readonly rows: number;
-};
+const nameAndEmail = Fn.memoize(
+  ({ email, name }: Named & { readonly email: string }) => {
+    const names = [plain(name), plain(email)];
 
-const textsOf = Fn.memoize(({ email, name }: Named & Pick<Person, "email">) => {
-  const names = [plain(name), plain(email)];
-
-  return { all: names, names };
-});
+    return { all: names, names };
+  }
+);
 
 const nameOnly = Fn.memoize(({ name }: Named) => {
   const names = [plain(name)];
@@ -47,13 +50,19 @@ const orders = { de: orderIn("de"), en: orderIn("en") };
 const firstOf = <Someone extends Named>(
   people: readonly Someone[],
   { language, query, rows }: FirstRows,
-  texts: Parameters<typeof itemSearch<Someone>>[1]
+  {
+    placeOf = Fn.constant(0),
+    textsOf,
+  }: {
+    readonly placeOf?: (person: Someone) => number;
+    readonly textsOf: Parameters<typeof itemSearch<Someone>>[1];
+  }
 ) => {
-  const { bestFirst, fits } = itemSearch(query, texts);
+  const { bestFirst, fits } = itemSearch(query, textsOf);
 
   const found = Arr.sort(
     Arr.filter(people, (person) => fits(person)),
-    orders[language]
+    Order.combine(Order.mapInput(Order.Number, placeOf), orders[language])
   );
 
   return {
@@ -75,7 +84,7 @@ export const usersFor = (everybody: readonly Person[], question: FirstRows) => {
   );
 
   return {
-    ...firstOf(everybody, question, textsOf),
+    ...firstOf(everybody, question, { textsOf: nameAndEmail }),
     lastOwner: Arr.head(owners).pipe(
       Option.filter(() => owners.length === 1),
       Option.map(Struct.pick(["id", "name"]))
@@ -106,7 +115,7 @@ export const peopleFor = (
   const { people, ...about } = firstOf(
     Arr.filter(everybody, canBeFound(purpose, inProject)),
     question,
-    isNew ? textsOf : nameOnly
+    { textsOf: isNew ? nameAndEmail : nameOnly }
   );
 
   return {
@@ -114,6 +123,51 @@ export const peopleFor = (
     rows: Arr.map(people, ({ email, id, name }) =>
       isNew ? { email, id, name } : { id, name }
     ),
+  };
+};
+
+const places = { gone: 2, member: 1, owner: 0 } as const;
+
+/**
+ * The first `rows` of the people who can open a project and fit a search in their names and emails.
+ * The owners come first, then the members, and at the end the members who are `gone`, because their
+ * account does not exist any more.
+ */
+export const membersFor = (
+  people: readonly (Pick<Person, "email" | "id" | "name" | "owner"> & {
+    readonly role: ProjectRole | null;
+  })[],
+  gone: readonly { readonly id: UserId; readonly role: ProjectRole }[],
+  question: FirstRows
+) => {
+  const { people: found, ...about } = firstOf(
+    [
+      ...Arr.map(people, ({ email, id, name, owner, role }) => ({
+        email,
+        id,
+        name,
+        place: owner ? places.owner : places.member,
+        row: {
+          id,
+          role: owner ? Option.none() : Option.fromNullOr(role),
+          user: Option.some({ email, name }),
+        },
+      })),
+      ...Arr.map(gone, ({ id, role }) => ({
+        id,
+        email: "",
+        name: "",
+        place: places.gone,
+        row: { id, role: Option.some(role), user: Option.none() },
+      })),
+    ],
+    question,
+    { placeOf: ({ place }) => place, textsOf: nameAndEmail }
+  );
+
+  return {
+    ...about,
+    rows: Arr.map(found, ({ row }) => row satisfies MemberRow),
   };
 };
 

@@ -1,13 +1,17 @@
 import { assert } from "@effect/vitest";
 import { SameSchema } from "@louver/contracts/list/answer";
+import { UserIdSchema } from "@louver/contracts/user/user";
+import { Database } from "@louver/db/database";
 import { onEachDatabase } from "@louver/server/test-databases";
 import { named, newId, outcomeOf } from "@louver/server/test-shop";
 import * as Arr from "effect/Array";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import * as Struct from "effect/Struct";
 
+import { AuthTables } from "#auth/auth-tables.ts";
 import { Owner, invite, join, newUser } from "#test/setup/installation.ts";
 import { InstallationWithOwner } from "#test/setup/node.ts";
 
@@ -77,37 +81,45 @@ onEachDatabase(InstallationWithOwner, (it) => {
 
   it.effect("a long page has the roles of everybody on it", () =>
     Effect.gen(function* () {
-      const { rpc } = yield* Owner;
+      const db = yield* Database;
+      const { users } = yield* AuthTables;
       const { id: projectId, name: project } = yield* createProject;
 
-      const members = yield* Effect.forEach(
-        Arr.range(1, 101),
-        Effect.fnUntraced(function* () {
-          const one = yield* newUser;
+      const now = yield* DateTime.nowAsDate;
 
-          const { user } = yield* rpc("users.create", {
-            ...one,
-            language: "en",
-            owner: false,
-          });
+      const people = yield* newUser.pipe(
+        Effect.map((one) => ({
+          ...one,
+          createdAt: now,
+          emailVerified: false,
+          id: UserIdSchema.make(one.email),
+          owner: false,
+          updatedAt: now,
+        })),
+        Effect.replicateEffect(101)
+      );
 
-          const userId = user.id;
+      yield* db.insert(users).values(people);
 
-          yield* rpc("members.add", { projectId, userId, role: "viewer" });
-
-          return userId;
-        }),
-        { concurrency: 10 }
+      yield* db.insert(db.tables.members).values(
+        Arr.map(people, ({ id: userId }) => ({
+          projectId,
+          userId,
+          role: "viewer" as const,
+        }))
       );
 
       const { rows } = yield* pageOf({ rows: 6400 });
-      const added = Arr.filter(rows, ({ id }) => Arr.contains(members, id));
+
+      const added = Arr.filter(rows, ({ id }) =>
+        Arr.some(people, (person) => person.id === id)
+      );
 
       assert.deepStrictEqual(
         Arr.map(added, ({ roles }) => roles),
-        Arr.map(members, () => [{ project, role: "viewer" as const }])
+        Arr.map(people, () => [{ project, role: "viewer" as const }])
       );
-    })
+    }).pipe(Effect.provide(AuthTables.layer))
   );
 
   it.effect("a page stays the same until something on it changes", () =>

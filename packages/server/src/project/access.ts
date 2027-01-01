@@ -18,7 +18,10 @@ export const currentRoles = Effect.flatMap(Access, ({ roles }) => roles);
 
 const { literals: rolesByRank } = ProjectRoleSchema;
 
-const roleIn = Effect.fnUntraced(function* (projectId: ProjectId) {
+/** Gives the role of the caller in the project, which is `admin` for an owner. Fails with `ProjectNotFound` if they have none. */
+export const requireVisible = Effect.fnUntraced(function* (
+  projectId: ProjectId
+) {
   const roles = yield* currentRoles;
 
   if (roles === "everything") {
@@ -28,15 +31,11 @@ const roleIn = Effect.fnUntraced(function* (projectId: ProjectId) {
   return roles.get(projectId) ?? (yield* new ProjectNotFound({ projectId }));
 });
 
-/** Fails with `ProjectNotFound` if the caller has no role in the project. */
-export const requireVisible = (projectId: ProjectId) =>
-  Effect.asVoid(roleIn(projectId));
-
 export const requireRole = Effect.fnUntraced(function* (
   projectId: ProjectId,
   needs: ProjectRole
 ) {
-  const role = yield* roleIn(projectId);
+  const role = yield* requireVisible(projectId);
 
   return yield* rolesByRank.indexOf(role) < rolesByRank.indexOf(needs)
     ? new Forbidden({ needs })

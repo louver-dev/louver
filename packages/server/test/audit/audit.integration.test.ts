@@ -217,7 +217,7 @@ onEachDatabase(Services, (it) => {
           environments: environments.list(projectId),
           flags: flags.list(projectId),
           history: flags.history(inProduction),
-          members: members.list(projectId),
+          members: members.rolesOf(userId),
           projects: projects.list,
           sdkKeys: sdkKeys.list(environment),
           segment: segments.getConfig({ ...environment, segmentId }),

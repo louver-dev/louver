@@ -48,11 +48,6 @@ export const projects = RpcGroup.make(
 ).prefix("projects.");
 
 export const members = RpcGroup.make(
-  Rpc.make("list", {
-    error: ProjectNotFound,
-    payload: projectRef,
-    success: Schema.Array(MemberSchema),
-  }),
   Rpc.make("ownRole", {
     error: ProjectNotFound,
     payload: projectRef,

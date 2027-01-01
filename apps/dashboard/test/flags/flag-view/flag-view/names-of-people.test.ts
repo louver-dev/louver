@@ -157,7 +157,7 @@ layer(browserAt(`${flagPage}?view=history`, byLena))(
 
 const askedForPeople = Effect.flatMap(ServerCalls, Ref.get).pipe(
   Effect.map(
-    Arr.filter((call) => Arr.contains(["users.find", "users.list"], call))
+    Arr.filter((call) => Arr.contains(["users.find", "users.ofProject"], call))
   )
 );
 

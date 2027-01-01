@@ -29,9 +29,7 @@ const members = Arr.map([jonas, ...crowd], ({ id }) =>
 
 const peopleCalls = Effect.flatMap(ServerCalls, Ref.get).pipe(
   Effect.map(
-    Arr.filter((call) =>
-      Arr.contains(["users.find", "users.list", "users.names"], call)
-    )
+    Arr.filter((call) => Arr.contains(["users.find", "users.names"], call))
   )
 );
 
