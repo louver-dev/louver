@@ -6,7 +6,7 @@ import type { Translator } from "#dashboard/texts/i18n.ts";
 
 const codeFor = {
   client: 'createClient({ context, sdkKey: "louver_client_…", url })',
-  server: 'Flags.layerRemote({ sdkKey: Config.Redacted("LOUVER_KEY"), url })',
+  server: 'createLouver({ sdkKey: process.env.LOUVER_KEY ?? "", url })',
 };
 
 /** Shows how an app uses a new key, in one line of code. */
