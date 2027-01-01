@@ -4,7 +4,7 @@ import * as Str from "effect/String";
 
 import { EnvironmentIdSchema, ProjectIdSchema } from "#contracts/id.ts";
 import { EntityKeySchema } from "#contracts/key.ts";
-import { NameSchema } from "#contracts/text.ts";
+import { NameSchema } from "#contracts/text/text.ts";
 
 export const EnvironmentRefSchema = Schema.Struct({
   environmentId: EnvironmentIdSchema,

@@ -13,6 +13,7 @@
     "./audit/*": "./src/audit/*.ts",
     "./flag/*": "./src/flag/*.ts",
     "./list/*": "./src/list/*.ts",
+    "./mail/*": "./src/mail/*.ts",
     "./project/*": "./src/project/*.ts",
     "./ruleset/*": "./src/ruleset/*.ts",
     "./sdk/*": "./src/sdk/*.ts",
@@ -22,9 +23,10 @@
     "./invalid-input": "./src/invalid-input.ts",
     "./key": "./src/key.ts",
     "./server-address": "./src/server-address.ts",
-    "./new-text": "./src/new-text.ts",
-    "./text": "./src/text.ts",
+    "./new-text": "./src/text/new-text.ts",
+    "./text": "./src/text/text.ts",
     "./test-arbitraries": "./test/setup/arbitraries.ts",
+    "./test-logo": "./test/setup/logo.ts",
     "./test-overview": "./test/setup/overview.ts"
   },
   "dependencies": {

@@ -32,9 +32,13 @@ const encoder = new TextEncoder();
 export const serverFailed = (
   { host, port }: SmtpServer,
   what: string,
-  isFinal = false
+  {
+    answer,
+    isFinal = false,
+  }: Partial<Pick<MailFailed, "answer" | "isFinal">> = {}
 ) =>
   new MailFailed({
+    answer,
     isFinal,
     reason: `The mail server ${host}:${port} ${what}`,
   });

@@ -85,6 +85,7 @@ export const de: Translation<typeof en> = {
     flags: "Flags",
     home: "Louver, alle Flags",
     label: "Bereiche",
+    mails: "Mails",
     menu: "Menü",
     newProject: "Neues Projekt",
     project: "Projekt {{name}}",

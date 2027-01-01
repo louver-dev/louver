@@ -21,7 +21,7 @@ describe("a full filter", () => {
 });
 
 describe("the filter for the kind of change", () => {
-  it("offers sign-ins only in the log of the installation", () => {
+  it("offers sign-ins and mails only in the log of the installation", () => {
     const inProject = subjectsAt(
       AppRoute.AuditLog({
         params: { projectKey: kiosk.key },
@@ -35,8 +35,12 @@ describe("the filter for the kind of change", () => {
 
     expect(inInstallation).toContain("Sign-ins");
 
+    expect(inInstallation).toContain("Mails");
+
     expect(inProject).toContain("Flags");
 
     expect(inProject).not.toContain("Sign-ins");
+
+    expect(inProject).not.toContain("Mails");
   });
 });

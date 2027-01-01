@@ -3,7 +3,7 @@ import * as Struct from "effect/Struct";
 
 import { EnvironmentIdSchema, SdkKeyIdSchema } from "#contracts/id.ts";
 import { EnvironmentRefSchema } from "#contracts/project/environment.ts";
-import { NameSchema } from "#contracts/text.ts";
+import { NameSchema } from "#contracts/text/text.ts";
 
 const SdkKeyKindSchema = Schema.Literals(["server", "client"]);
 

@@ -8,7 +8,7 @@ import {
 } from "#contracts/id.ts";
 import { EntityKeySchema, KeySchema } from "#contracts/key.ts";
 import { VariantsSchema } from "#contracts/ruleset/flag.ts";
-import { DescriptionSchema, NameSchema } from "#contracts/text.ts";
+import { DescriptionSchema, NameSchema } from "#contracts/text/text.ts";
 
 import { MaintainerIdSchema } from "./maintainer.ts";
 import { TagsSchema } from "./tags.ts";

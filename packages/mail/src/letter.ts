@@ -7,7 +7,6 @@ import * as HtmlHead from "effect/ui/html/HtmlHead";
 import * as HtmlServer from "effect/ui/html/HtmlServer";
 
 import { colors, font } from "./look.ts";
-import { senderName } from "./mailer.ts";
 
 const LetterSchema = Schema.Struct({
   button: Schema.Struct({ href: Schema.String, label: Schema.String }),
@@ -18,18 +17,57 @@ const LetterSchema = Schema.Struct({
   title: Schema.String,
 });
 
+const PictureSchema = Schema.Struct({
+  height: Schema.Natural,
+  png: Schema.String,
+  width: Schema.Natural,
+});
+
+const BrandSchema = Schema.Struct({
+  logos: Schema.optional(
+    Schema.Struct({
+      dark: Schema.optional(PictureSchema),
+      light: PictureSchema,
+    })
+  ),
+  name: Schema.String,
+});
+
+/** Who sends a mail. The `png` of a logo is in Base64, and its size is in pixels. The `light` logo shows on every screen, unless there is another one for `dark` screens. */
+export type Brand = typeof BrandSchema.Type;
+
 /** What a mail says. The `note` stands below the button in smaller letters. */
 export type Letter = typeof LetterSchema.Type;
 
-const onDarkScreens = `
+const screens = `
 :root { color-scheme: light dark; supported-color-schemes: light dark; }
+.dark { mso-hide: all; }
 @media (prefers-color-scheme: dark) {
   table { background-color: ${colors.page.dark} !important; }
   td td { background-color: ${colors.panel.dark} !important; border-color: ${colors.line.dark} !important; }
   h1, p, th { color: ${colors.ink.dark} !important; }
   small { color: ${colors.soft.dark} !important; }
   a { background-color: ${colors.button.dark} !important; color: ${colors.onButton.dark} !important; }
+  .light { display: none !important; }
+  .dark { display: block !important; }
 }`;
+
+const pixelsPerPoint = 2;
+
+const logosOf = ({ logos }: Brand) => {
+  if (logos === undefined) {
+    return [];
+  }
+
+  const { dark, light } = logos;
+
+  return dark === undefined
+    ? [{ ...light, id: "logo", theme: "every" }]
+    : [
+        { ...light, id: "logo", theme: "light" },
+        { ...dark, id: "logo-dark", theme: "dark" },
+      ];
+};
 
 const text = {
   color: colors.ink.light,
@@ -37,23 +75,24 @@ const text = {
   fontSize: "15px",
   lineHeight: "24px",
   margin: "0 0 20px",
+  wordBreak: "break-word",
 };
 
 const LetterPage = Html.component({
   message: Schema.Never,
   model: Schema.Struct({}),
   name: "Letter",
-  props: LetterSchema,
+  props: Schema.Struct({ ...LetterSchema.fields, brand: BrandSchema }),
 }).make({
   head: ({ props }) => [
     Head.title(props.subject),
     HtmlHead.lang(props.language),
-    HtmlHead.style(onDarkScreens),
+    HtmlHead.style(screens),
   ],
   init: () => ({}),
   update: (state) => state.model,
   view: (html) => {
-    const { button, note, paragraphs, title } = html.props;
+    const { brand, button, note, paragraphs, title } = html.props;
 
     const table = html.table.attrs({
       cellpadding: "0",
@@ -64,7 +103,24 @@ const LetterPage = Html.component({
 
     const sender = html.th
       .style({ ...text, fontWeight: "600", padding: "0 0 16px" })
-      .children(senderName);
+      .children(
+        ...Arr.map(logosOf(brand), ({ height, id, theme, width }) =>
+          html.img
+            .class(theme)
+            .attrs({
+              alt: "",
+              height: String(Math.ceil(height / pixelsPerPoint)),
+              src: `cid:${id}@louver`,
+              width: String(Math.ceil(width / pixelsPerPoint)),
+            })
+            .style({
+              border: "0",
+              display: theme === "dark" ? "none" : "block",
+              margin: "0 0 8px",
+            })
+        ),
+        brand.name
+      );
 
     const heading = html.h1
       .style({
@@ -89,6 +145,7 @@ const LetterPage = Html.component({
         lineHeight: "20px",
         padding: "10px 18px",
         textDecoration: "none",
+        wordBreak: "break-word",
       })
       .children(button.label);
 
@@ -150,11 +207,17 @@ const documentOf = ({
 <body style="margin: 0">${html}</body>
 </html>`;
 
-/** Writes the letter as HTML and as text. Both say the same. */
-export const writeLetter = (letter: Letter) =>
-  HtmlServer.renderToHtml(LetterPage, letter).pipe(
+/** Writes the letter as HTML and as text. Both say the same. The logos and the name of `brand` stand above it. */
+export const writeLetter = (letter: Letter, brand: Brand) =>
+  HtmlServer.renderToHtml(LetterPage, { ...letter, brand }).pipe(
     Effect.map((rendered) => ({
       html: documentOf(rendered),
+      pictures: Arr.map(logosOf(brand), ({ id, png }) => ({
+        id: `${id}@louver`,
+        fileName: `${id}.png`,
+        png,
+      })),
+      sender: brand.name,
       subject: letter.subject,
       text: Arr.join(
         [

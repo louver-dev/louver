@@ -1,6 +1,7 @@
 import { assert } from "@effect/vitest";
 import { AuthSecret } from "@louver/auth/auth-secret";
 import { Database } from "@louver/db/database";
+import { AppRpcs } from "@louver/rpc/app";
 import { onEachDatabase } from "@louver/server/test-databases";
 import { isDefect, outcomeOf } from "@louver/server/test-shop";
 import { eq } from "drizzle-orm";
@@ -13,7 +14,6 @@ import * as Redacted from "effect/Redacted";
 import { AuthTables } from "#auth/auth-tables.ts";
 import {
   Owner,
-  Rpcs,
   invite,
   join,
   openBrowser,
@@ -32,8 +32,9 @@ onEachDatabase(InstallationWithOwner, (it) => {
     Effect.gen(function* () {
       const { rpc } = yield* openBrowser();
 
-      const open = Array.from(Rpcs.requests.values(), ({ _tag, middlewares }) =>
-        middlewares.size === 0 ? [_tag] : []
+      const open = Array.from(
+        AppRpcs.requests.values(),
+        ({ _tag, middlewares }) => (middlewares.size === 0 ? [_tag] : [])
       ).flat();
 
       const outcomeForVisitor = yield* outcomeOf(

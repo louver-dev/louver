@@ -3,7 +3,7 @@ import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
 import { EnvironmentIdSchema, ProjectIdSchema } from "#contracts/id.ts";
-import { isStorable } from "#contracts/text.ts";
+import { isStorable } from "#contracts/text/text.ts";
 
 const longestQuery = 1000;
 

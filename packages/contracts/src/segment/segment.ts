@@ -6,7 +6,7 @@ import {
   ProjectIdSchema,
 } from "#contracts/id.ts";
 import { EntityKeySchema } from "#contracts/key.ts";
-import { DescriptionSchema, NameSchema } from "#contracts/text.ts";
+import { DescriptionSchema, NameSchema } from "#contracts/text/text.ts";
 
 import { SegmentIdSchema } from "./id.ts";
 

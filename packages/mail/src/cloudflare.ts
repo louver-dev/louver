@@ -1,12 +1,15 @@
 import type { SendEmail } from "@cloudflare/workers-types";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Base64 from "effect/encoding/Base64";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
+import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 
 import { MailFailed } from "./mail-failed.ts";
-import { Mailer, senderName } from "./mailer.ts";
+import { Mailer } from "./mailer.ts";
 import type { Mail } from "./mailer.ts";
 
 const decodeError = Schema.decodeUnknownOption(
@@ -26,7 +29,7 @@ export const layer = ({
 }) =>
   Layer.succeed(Mailer, {
     settings: Redacted.make(from),
-    send: Effect.fn("Mailer.send")((mail: Mail) =>
+    send: Effect.fn("Mailer.send")(({ pictures = [], sender, ...mail }: Mail) =>
       Effect.tryPromise({
         catch: (error) =>
           Option.match(decodeError(error), {
@@ -44,7 +47,14 @@ export const layer = ({
         try: () =>
           binding.send({
             ...mail,
-            from: { email: from, name: senderName },
+            attachments: Arr.map(pictures, ({ fileName, id, png }) => ({
+              contentId: id,
+              disposition: "inline" as const,
+              content: Result.getOrThrow(Base64.decode(png)),
+              filename: fileName,
+              type: "image/png",
+            })),
+            from: { email: from, name: sender },
             headers: { "Auto-Submitted": "auto-generated" },
           }),
       }).pipe(Effect.asVoid)

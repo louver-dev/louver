@@ -86,6 +86,13 @@ const accessPlaces = ({ i18n, isOwner, project, route }: PlacesOptions) => {
     label: i18n.text("navigation.users"),
   };
 
+  const mails: Place = {
+    href: AppRoute.Mails.href(),
+    icon: "mail",
+    isCurrent: AppRoute.guards.Mails(route),
+    label: i18n.text("navigation.mails"),
+  };
+
   const auditLog: Place = {
     href: AppRoute.InstallationLog.href(),
     icon: "log",
@@ -95,7 +102,7 @@ const accessPlaces = ({ i18n, isOwner, project, route }: PlacesOptions) => {
 
   return [
     assistants,
-    ...(isOwner ? [users] : []),
+    ...(isOwner ? [users, mails] : []),
     ...(isOwner && project === undefined ? [auditLog] : []),
   ];
 };

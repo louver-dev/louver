@@ -1,12 +1,17 @@
 import * as NodeHttpClient from "@effect/platform-node/NodeHttpClient";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
+import { LogoSchema } from "@louver/contracts/mail/brand";
+import { NewNameSchema } from "@louver/contracts/new-text";
+import { logoOf } from "@louver/contracts/test-logo";
 import { NameSchema } from "@louver/contracts/text";
 import { EmailSchema } from "@louver/contracts/user/user";
 import * as Effect from "effect/Effect";
+import * as Base64 from "effect/encoding/Base64";
 import * as FileSystem from "effect/FileSystem";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
 import * as Str from "effect/String";
 import { Log } from "miniflare";
@@ -24,6 +29,13 @@ const colleague = {
   language: "en" as const,
   name: NameSchema.make("Ada"),
   owner: false,
+};
+
+const logo = LogoSchema.make(logoOf(300, 100));
+
+const brand = {
+  logos: { light: Option.some(logo) },
+  name: NewNameSchema.make("Acme"),
 };
 
 const withSender = { ...settings, MAIL_FROM: "louver@example.com" };
@@ -81,6 +93,29 @@ it.layer(Layer.merge(NodeHttpClient.layerUndici, NodeServices.layer))(
         assert.include(sent, `To: ${colleague.email}`);
 
         assert.include(text, `${settings.APP_URL}/set-password#`);
+      })
+    );
+
+    test.effect("Cloudflare sends a test with the name and the logo", () =>
+      Effect.gen(function* () {
+        const files = yield* FileSystem.FileSystem;
+        const { app, mails } = yield* startWithCloudflare;
+        const { rpc } = yield* setUpOwner(app);
+
+        yield* rpc("mails.saveBrand", brand);
+
+        yield* rpc("mails.sendTest", { language: "en" });
+
+        const sent = yield* Queue.take(mails);
+
+        const [path = ""] =
+          /(?<=Attachment \(inline\): logo\.png -> )\S+/u.exec(sent) ?? [];
+
+        const attached = yield* files.readFile(path);
+
+        assert.include(sent, `From: "${brand.name}" <${withSender.MAIL_FROM}>`);
+
+        assert.strictEqual(Base64.encode(attached), logo);
       })
     );
 

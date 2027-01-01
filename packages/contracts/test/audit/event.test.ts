@@ -1,4 +1,5 @@
 import { assert, describe, expect, it } from "@effect/vitest";
+import type { AuditSubject } from "@louver/contracts/audit/event";
 import {
   AuditEventSchema,
   AuditRecordSchema,
@@ -8,6 +9,12 @@ import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 
 import { send } from "#test/setup/send.ts";
+
+const idFields = new Map<AuditSubject, string>([
+  ["mail", "_tag"],
+  ["member", "userId"],
+  ["signIn", "userId"],
+]);
 
 describe("an entry of the audit log", () => {
   it.effect.prop(
@@ -28,11 +35,7 @@ describe("an entry of the audit log", () => {
       Effect.sync(() => {
         const subject = subjectOf(event);
 
-        expect(event).toHaveProperty(
-          subject === "member" || subject === "signIn"
-            ? "userId"
-            : `${subject}Id`
-        );
+        expect(event).toHaveProperty(idFields.get(subject) ?? `${subject}Id`);
       })
   );
 });

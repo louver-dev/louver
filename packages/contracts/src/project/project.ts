@@ -5,8 +5,8 @@ import { ProjectIdSchema } from "#contracts/id.ts";
 import { findRepeats } from "#contracts/internal/repeats.ts";
 import { InvalidConfig } from "#contracts/invalid-input.ts";
 import { EntityKeySchema } from "#contracts/key.ts";
-import { NewNameSchema } from "#contracts/new-text.ts";
-import { NameSchema } from "#contracts/text.ts";
+import { NewNameSchema } from "#contracts/text/new-text.ts";
+import { NameSchema } from "#contracts/text/text.ts";
 
 import { comparableName } from "./environment.ts";
 
