@@ -1,4 +1,8 @@
-import { deleteUser, lookalikes } from "@louver/core/change/delete-user";
+import {
+  deleteUser,
+  lookalikes,
+  readDeletedUser,
+} from "@louver/core/change/delete-user";
 import {
   changeFlag,
   deleteFlag,
@@ -18,6 +22,7 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
+import * as Result from "effect/Result";
 
 import type {
   DamagedFlags,
@@ -85,12 +90,16 @@ export const editorOf = ({
     deleteFlag: (flag) => edit(() => deleteFlag(flag)),
     deleteSdkKey: (id) => edit(() => deleteSdkKey(id)),
     deleteSegment: (key) => edit(() => deleteSegment(key)),
-    deleteUser: (key, { attributes = [], kind = "user" } = {}) => {
-      const user = { attributes, key, kind };
+    deleteUser: (key, options) => {
+      const read = Result.try(() => readDeletedUser(key, options));
 
-      return changeWith(() => deleteUser(user)).pipe(
+      return attempt(() => Result.getOrThrow(read)).pipe(
+        Effect.flatMap((user) =>
+          change(deleteUser(user)).pipe(
+            Effect.map((saved) => lookalikes(saved, user))
+          )
+        ),
         Effect.catchTag("RulesWouldBeLost", Effect.die),
-        Effect.map((saved) => lookalikes(saved, user)),
         inTurn
       );
     },

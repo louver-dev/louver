@@ -28,4 +28,32 @@ describe(keepNewest, () => {
 
     expect(saved()).toStrictEqual(nothingSaved);
   });
+
+  it("has the newest flags after the second load, if a change ended during the first", () => {
+    const { confirm, saved, startLoad } = keepNewest(() => 0);
+    const finish = startLoad();
+
+    confirm(red);
+
+    const green = { ...savedAfter(serveColor("green")), version: 10 };
+
+    expect(finish(green)).toBe("again");
+
+    expect(finish(green)).toBe("newest");
+
+    expect(saved()).toStrictEqual(green);
+  });
+
+  it("accepts an older version when the clock went back, for example after a restore", () => {
+    const time = { now: 100_000 };
+    const { saved, startLoad } = keepNewest(() => time.now);
+
+    startLoad()(red);
+
+    time.now = 0;
+
+    expect(startLoad()(nothingSaved)).toBe("newest");
+
+    expect(saved()).toStrictEqual(nothingSaved);
+  });
 });
