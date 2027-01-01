@@ -2,7 +2,6 @@ import { expectedUserHeader } from "@louver/contracts/user/expected-user";
 import { Unauthorized } from "@louver/contracts/user/unauthorized";
 import { UserSchema } from "@louver/contracts/user/user";
 import { Secrets } from "@louver/server/secrets";
-import * as Arr from "effect/Array";
 import * as ByteSize from "effect/ByteSize";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -24,6 +23,7 @@ import type { AuthConfig } from "./better-auth.ts";
 import { basePath, betterAuthFor, clientIpHeader } from "./better-auth.ts";
 import { queryFor } from "./consent.ts";
 import { FollowUps } from "./follow-ups.ts";
+import { logAnswer } from "./log-answer.ts";
 import { resourceMetadataPath } from "./plugins/oauth.ts";
 import { callBetterAuth } from "./request-context.ts";
 
@@ -91,13 +91,13 @@ const isFromElsewhere = (
 
 const serverMetadataPath = `/.well-known/oauth-authorization-server${basePath}`;
 
-const pathsWithoutCookies = [
+const pathsWithoutCookies = new Set<string>([
   "/oauth2/introspect",
   "/oauth2/revoke",
   "/oauth2/token",
   resourceMetadataPath,
   serverMetadataPath,
-];
+]);
 
 const maxBodySize = ByteSize.fromInputUnsafe("64 KiB");
 const decodeUser = Schema.decodeUnknownEffect(UserSchema);
@@ -164,7 +164,7 @@ export class Auth extends Context.Service<
             function* (path) {
               const request = yield* HttpServerRequest.HttpServerRequest;
 
-              const hasCookies = !Arr.contains(pathsWithoutCookies, path);
+              const hasCookies = !pathsWithoutCookies.has(path);
 
               if (hasCookies && isFromElsewhere(request, config)) {
                 return HttpServerResponse.empty({
@@ -172,13 +172,18 @@ export class Auth extends Context.Service<
                 });
               }
 
-              if (hasCookies && expectedUserHeader in request.headers) {
-                yield* authenticate(request.headers);
-              }
+              const signedIn = yield* Effect.when(
+                authenticate(request.headers),
+                Effect.succeed(
+                  hasCookies && expectedUserHeader in request.headers
+                )
+              );
 
               const read = yield* readRequest(request, path);
 
               const response = yield* callBetterAuth(() => auth.handler(read));
+
+              yield* logAnswer(path, response, signedIn);
 
               if (path === "/sign-in/email" && response.ok) {
                 yield* endSession(request.headers);

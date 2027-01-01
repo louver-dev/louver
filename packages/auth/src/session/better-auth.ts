@@ -16,9 +16,9 @@ import * as Str from "effect/String";
 import { AuthSecret } from "#auth/auth-secret.ts";
 import type { AuthTables } from "#auth/auth-tables.ts";
 
-import { betterAuthDatabase } from "./adapter.ts";
 import { isCodeSignIn, requireNewCode } from "./code-sign-in.ts";
 import { consentPath, lacksLimits } from "./consent.ts";
+import { betterAuthDatabase } from "./database/adapter.ts";
 import { FollowUps, needsFollowUp } from "./follow-ups.ts";
 import { betterAuthPasswords } from "./passwords.ts";
 import { betterAuthPlugins } from "./plugins/plugins.ts";
@@ -44,6 +44,14 @@ const logLevels = {
   info: "Info",
   warn: "Warn",
 } as const;
+
+const reasonsOfRefusal = new Map<unknown, string>([
+  ["Invalid password", "Wrong password"],
+  [
+    "User not found",
+    "Nobody has this email, or the person has not set a password yet",
+  ],
+]);
 
 const withoutInput = Str.replace(
   /^(?<problem>Invalid \w+): .*$/su,
@@ -143,8 +151,18 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
       ),
     },
     logger: {
-      level: "error",
+      level: "warn",
       log: (level, message, ...details) => {
+        const reason = reasonsOfRefusal.get(message);
+
+        if (reason !== undefined) {
+          Effect.logWarning(reason).pipe(inRequest, run);
+        }
+
+        if (level === "warn") {
+          return;
+        }
+
         Effect.logWithLevel(logLevels[level])(
           Predicate.isString(message)
             ? withoutInput(message)

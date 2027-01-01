@@ -6,7 +6,7 @@ import { memoryAdapter } from "better-auth/adapters/memory";
 import * as Effect from "effect/Effect";
 
 import { AuthTables } from "#auth/auth-tables.ts";
-import { betterAuthDatabase } from "#auth/session/adapter.ts";
+import { betterAuthDatabase } from "#auth/session/database/adapter.ts";
 import {
   LimitsCaseSchema,
   UsersCaseSchema,

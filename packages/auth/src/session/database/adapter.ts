@@ -20,10 +20,13 @@ import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 
 import { AuthTables } from "#auth/auth-tables.ts";
+import type { OuterCall } from "#auth/session/outer-call.ts";
+import { inTransaction } from "#auth/session/outer-call.ts";
+import {
+  callBetterAuth,
+  requestRunner,
+} from "#auth/session/request-context.ts";
 
-import type { OuterCall } from "./outer-call.ts";
-import { inTransaction } from "./outer-call.ts";
-import { callBetterAuth, requestRunner } from "./request-context.ts";
 import { filterBy, findNamed, rowFor } from "./table-lookup.ts";
 
 type Query<
