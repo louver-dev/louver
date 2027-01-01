@@ -1,4 +1,4 @@
-/** The most characters of the name of a flag or a segment. */
+/** The most characters of the name of a flag, a segment or an SDK key. */
 export const maxNameLength = 100;
 
 /** The most characters of a description. */

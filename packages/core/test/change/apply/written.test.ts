@@ -7,7 +7,7 @@ import {
   deleteSegment,
 } from "@louver/core/change/segment-steps";
 import type { Step } from "@louver/core/change/step";
-import type { Json } from "@louver/core/ruleset/flag";
+import type { Json } from "@louver/core/json";
 import type { SavedFlags } from "@louver/core/saved";
 import { nothingSaved } from "@louver/core/saved";
 import { isSaved } from "@louver/core/saved/is-saved";

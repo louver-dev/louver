@@ -11,6 +11,7 @@ import type { Editor } from "./editor.ts";
 import { editorOf } from "./editor.ts";
 import type { Database } from "./follow-database.ts";
 import { followDatabase } from "./follow-database.ts";
+import { handlerOf } from "./handler.ts";
 
 const defaultRefreshSeconds = 5;
 
@@ -34,7 +35,7 @@ const reportTo =
 export interface LouverOptions<Loaded> {
   /** Where your app keeps the flags. */
   readonly database: Database<Loaded>;
-  /** After this time, the next `get` loads the flags again in the background. Defaults to 5. */
+  /** After this time, the next `get` loads the flags again in the background. While a client of `handler` is connected, Louver loads them each time after this time, for all clients together, but at most once per second. Defaults to 5. */
   readonly refreshSeconds?: number | undefined;
   /** Called when Louver cannot load the flags or keep a load alive: with the error of `load`, or with a `DamagedFlagsError` from `@louver/js/errors`. The flags keep their last values. It can be async. By default, Louver writes a warning to the console. */
   readonly onError?:
@@ -89,6 +90,19 @@ export interface Louver<
   readonly forClient: (context?: ContextFor<Described>) => Promise<ServedFlags>;
   /** Returns the changes that a person of your app can make. Your app checks who it is and which role it has. */
   readonly as: (person: Person) => Editor<Described>;
+  /**
+   * Answers browsers with `createClient`, and other services. They need an SDK key from `createSdkKey`. Give it every `GET`, `POST` and `OPTIONS` request to `/louver/sdk/`:
+   *
+   * - Next.js: `export const GET = louver.handler` in `app/louver/sdk/[...path]/route.ts`, and the same for `POST` and `OPTIONS`.
+   * - Hono: `app.all("/louver/sdk/*", ({ req }) => louver.handler(req.raw))`.
+   * - Cloudflare Workers, Deno and Bun: `return await louver.handler(request)` in `fetch`.
+   * - `createServer` of Node.js: use an adapter from `Request` to `Response`. It has to cancel the body when the client leaves.
+   *
+   * If your app has a path before that, such as `/api`, the `url` of the clients has it too.
+   *
+   * Each client keeps one connection open and gets changes at once, or after `refreshSeconds` if another process made them. It needs no cookie, and it accepts every origin. A request can have up to 64 KiB, with the context and the SDK key. Everybody can send requests to it, so limit them like other public addresses of your app.
+   */
+  readonly handler: (request: Request) => Promise<Response>;
   /** Loads the flags now. Call it when another process says that it changed them, if 5 seconds are too long. If that fails, `onError` gets the error, and the flags keep their last values. */
   readonly refresh: () => Promise<void>;
 }
@@ -141,7 +155,10 @@ export const createLouver = <
 
       return value;
     },
-    refresh,
+    handler: handlerOf(followed),
+    refresh: async () => {
+      await refresh();
+    },
   };
 
   return louver;

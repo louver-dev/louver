@@ -1,7 +1,7 @@
 import type { FlagDefinition } from "@louver/core/definition";
 import type { ServedFlags, ServedUpdate } from "@louver/core/evaluation";
+import type { Json } from "@louver/core/json";
 import type { EvaluationContext } from "@louver/core/ruleset/context";
-import type { Json } from "@louver/core/ruleset/flag";
 
 import type { ConnectionOptions } from "./connection.ts";
 import { followFlags } from "./connection.ts";

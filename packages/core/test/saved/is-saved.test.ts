@@ -1,5 +1,6 @@
+import type { Json } from "@louver/core/json";
 import type { Condition } from "@louver/core/ruleset/condition";
-import type { Json, Rule } from "@louver/core/ruleset/flag";
+import type { Rule } from "@louver/core/ruleset/flag";
 import type { Serve } from "@louver/core/ruleset/serve";
 import type { SavedFlag } from "@louver/core/saved";
 import { nothingSaved } from "@louver/core/saved";

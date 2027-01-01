@@ -1,6 +1,6 @@
 import { it } from "@fast-check/vitest";
 import { isSame } from "@louver/core/is-same";
-import type { Json } from "@louver/core/ruleset/flag";
+import type { Json } from "@louver/core/json";
 import { array, constantFrom, dictionary, letrec, oneof } from "fast-check";
 import { describe, expect } from "vite-plus/test";
 

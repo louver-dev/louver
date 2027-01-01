@@ -1,6 +1,6 @@
 import type { Problem } from "#core/check/check.ts";
 import { isJson } from "#core/check/json.ts";
-import type { Json } from "#core/ruleset/flag.ts";
+import type { Json } from "#core/json.ts";
 
 import { InvalidChangeError } from "./invalid-change-error.ts";
 

@@ -1,4 +1,5 @@
 import { apply } from "@louver/core/change/apply";
+import { InvalidChangeError } from "@louver/core/change/invalid-change-error";
 import type { Change, Person, Step } from "@louver/core/change/step";
 import { isSame } from "@louver/core/is-same";
 import type { SavedFlags } from "@louver/core/saved";
@@ -48,7 +49,7 @@ interface Attempt {
 /**
  * Changes the flags in the database of an app. One change of a process waits for the one before it.
  *
- * @returns Makes a change, and repeats it on newer flags while other processes are faster. It returns the flags after the change.
+ * @returns Makes a change, or the one that a function returns when it is its turn, and repeats it on newer flags while other processes are faster. It returns the flags after the change.
  */
 export const changeDatabase = <Loaded>({
   database,
@@ -82,8 +83,25 @@ export const changeDatabase = <Loaded>({
     return answer;
   };
 
+  const applyTo = (saved: SavedFlags, step: Step, person: Person) => {
+    try {
+      return { result: apply(saved, step, { at: new Date(), person }) };
+    } catch (error) {
+      if (error instanceof InvalidChangeError && isBehind(saved)) {
+        return { error };
+      }
+
+      throw error;
+    }
+  };
+
   const tryOnce = async (step: Step, person: Person, saved: SavedFlags) => {
-    const result = apply(saved, step, { at: new Date(), person });
+    const { error, result } = applyTo(saved, step, person);
+
+    if (error !== undefined) {
+      return { error };
+    }
+
     const wasBehind = isBehind(saved);
 
     if (result === undefined) {
@@ -108,7 +126,7 @@ export const changeDatabase = <Loaded>({
     person: Person,
     { highest, round, saved, triesAlone }: Attempt
   ): Promise<SavedFlags> => {
-    const { after, next } = await tryOnce(step, person, saved);
+    const { after, error, next } = await tryOnce(step, person, saved);
 
     if (after !== undefined) {
       return after;
@@ -129,7 +147,10 @@ export const changeDatabase = <Loaded>({
     };
 
     if (attempt.triesAlone === mostTries || attempt.round === mostRounds) {
-      throw next === undefined ? new Error(olderFlags) : new NeverSavedError();
+      throw (
+        error ??
+        (next === undefined ? new Error(olderFlags) : new NeverSavedError())
+      );
     }
 
     return await run(step, person, attempt);
@@ -158,7 +179,7 @@ export const changeDatabase = <Loaded>({
     await waitForTurn(earlier, call);
   };
 
-  return async (step: Step, person: Person) => {
+  return async (step: Step | (() => Promise<Step>), person: Person) => {
     const earlier = hasEnded(last);
 
     calls += 1;
@@ -168,9 +189,11 @@ export const changeDatabase = <Loaded>({
     const runNext = async () => {
       await waitForTurn(earlier, call);
 
+      const ready = "next" in step ? step : await step();
+
       const saved = await loadSaved();
 
-      return await run(step, person, {
+      return await run(ready, person, {
         saved,
         highest: saved.version,
         round: 0,
