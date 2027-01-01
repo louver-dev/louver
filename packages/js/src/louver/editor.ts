@@ -1,6 +1,7 @@
 import type { DeletedUser, Lookalike } from "@louver/core/change/delete-user";
 import { deleteUser, lookalikes } from "@louver/core/change/delete-user";
 import { changeFlag, deleteFlag } from "@louver/core/change/flag-steps";
+import { addSdkKey, deleteSdkKey } from "@louver/core/change/sdk-key-steps";
 import {
   changeSegment,
   deleteSegment,
@@ -17,6 +18,7 @@ import type {
 } from "@louver/core/saved";
 
 import type { Descriptions, WhereFor } from "./description.ts";
+import { newSdkKey } from "./sdk-key.ts";
 
 /** The saved flags, without the hashes of the SDK keys. */
 export interface VisibleFlags extends Omit<SavedFlags, "sdkKeys"> {
@@ -90,6 +92,12 @@ export interface Editor<
     key: string,
     options?: Partial<Omit<DeletedUser, "key">>
   ) => Promise<readonly Lookalike[]>;
+  /** Creates a key for `handler` and returns its secret. Only an admin can do it. Show the secret now, because nobody can read it later. A key of the kind `client` is public: it only reads the values of flags with `clientSide: true`. A key of the kind `server` reads all rules with the keys of users in them, so keep it secret. */
+  readonly createSdkKey: (
+    key: Pick<SavedSdkKey, "kind" | "name">
+  ) => Promise<string>;
+  /** Deletes an SDK key, and ends its connections. Other processes end theirs after `refreshSeconds`. Only an admin can do it. The ids are in `read`. Fails with an `InvalidChangeError` from `@louver/js/errors` if there is no key with this id. */
+  readonly deleteSdkKey: (id: string) => Promise<void>;
   /** Loads everything for a page of your app that shows the flags. Every role can read. */
   readonly read: () => Promise<VisibleFlags>;
 }
@@ -121,8 +129,18 @@ export const editorOf = (
     changeSegment: async (key, edit) => {
       await change(changeSegment(key, edit));
     },
+    createSdkKey: async (key) => {
+      const { id, saved, secret } = await newSdkKey(key);
+
+      await change(addSdkKey(id, saved));
+
+      return secret;
+    },
     deleteFlag: async (flag) => {
       await change(deleteFlag(flag));
+    },
+    deleteSdkKey: async (id) => {
+      await change(deleteSdkKey(id));
     },
     deleteSegment: async (key) => {
       await change(deleteSegment(key));

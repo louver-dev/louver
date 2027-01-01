@@ -1,5 +1,5 @@
+import type { Json } from "#core/json.ts";
 import type { Scalar } from "#core/ruleset/context.ts";
-import type { Json } from "#core/ruleset/flag.ts";
 
 import { isBoolean, isNumber, isText } from "./scalar.ts";
 

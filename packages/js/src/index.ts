@@ -8,4 +8,4 @@ export { createLouver } from "./louver/create-louver.ts";
 
 export { Flag } from "./flag.ts";
 
-export type { Json } from "@louver/core/ruleset/flag";
+export type { Json } from "@louver/core/json";

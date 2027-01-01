@@ -179,8 +179,12 @@ describe(createClient, () => {
     expect(server.contexts).toHaveLength(1);
   });
 
-  it("stops when Louver refuses the key", async () => {
-    const { client, firstError, server } = await start({}, 401);
+  it.each([
+    { status: 400, what: "the context" },
+    { status: 401, what: "the key" },
+    { status: 413, what: "a long context" },
+  ])("stops when Louver refuses $what", async ({ status }) => {
+    const { client, firstError, server } = await start({}, status);
 
     await client.ready;
 

@@ -1,48 +1,8 @@
 import { createLouver } from "@louver/js";
 
 import { color } from "./any-client.ts";
-import { passTime, savedColor } from "./database.ts";
+import { createClock, savedColor } from "./database.ts";
 import { createMemory, editor } from "./memory.ts";
-
-const createClock = () => {
-  const waiting = new Set<{
-    readonly end: number;
-    readonly resolve: (isOver: boolean) => void;
-  }>();
-
-  let now = 0;
-
-  const runUntil = async (isOver: () => boolean) => {
-    if (isOver()) {
-      return;
-    }
-
-    await passTime(1);
-
-    now += 1;
-
-    for (const wait of waiting) {
-      if (wait.end <= now) {
-        waiting.delete(wait);
-
-        wait.resolve(true);
-      }
-    }
-
-    await runUntil(isOver);
-  };
-
-  return {
-    runUntil,
-    wait: async (seconds: number) => {
-      const { promise, resolve } = Promise.withResolvers<boolean>();
-
-      waiting.add({ end: now + seconds, resolve });
-
-      await promise;
-    },
-  };
-};
 
 /** Makes these changes in one process, on fake time. `pause` is the time after the call before, and `saveTakes` the time of each `save`, both in seconds. `stored` has the index of each stored change, in the order of the database. `storable` has the ones that the database accepts, in the order of the calls. */
 export const makeChanges = async (
@@ -53,7 +13,7 @@ export const makeChanges = async (
   }[]
 ) => {
   const { changes, database } = createMemory(savedColor("red"));
-  const { runUntil, wait } = createClock();
+  const { runUntil, wait } = createClock(1);
 
   const louver = createLouver({
     database: {

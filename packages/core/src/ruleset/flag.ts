@@ -1,15 +1,8 @@
+import type { Json } from "#core/json.ts";
+
 import type { Condition } from "./condition.ts";
 import type { KeyList } from "./segment.ts";
 import type { Serve } from "./serve.ts";
-
-/** A value that JSON can represent. A variant of a flag has such a value. */
-export type Json =
-  | boolean
-  | number
-  | string
-  | null
-  | readonly Json[]
-  | { readonly [key: string]: Json };
 
 export interface Variant {
   readonly id: string;

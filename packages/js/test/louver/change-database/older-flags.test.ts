@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { color } from "#test/setup/any-client.ts";
 import { passTime, savedColor, useFakeTime } from "#test/setup/database.ts";
+import { admin } from "#test/setup/handler/shop.ts";
 import { createMemory, editor } from "#test/setup/memory.ts";
 
 const before = savedColor("red");
@@ -26,12 +27,12 @@ const startBlue = async () => {
   return {
     louver,
     main,
-    people,
     reads,
     writes,
     goBack: async () => {
       await people.changeFlag(color, () => before.flags.color);
     },
+    people: louver.as(admin),
   };
 };
 
@@ -92,6 +93,42 @@ describe("a change, if `load` returns older flags than before", () => {
     await expect(goBack()).rejects.toThrow("older flags than before");
 
     expect(main.saved()?.version).toBe(2);
+  });
+
+  it("deletes an SDK key that they do not have yet", async () => {
+    useFakeTime();
+
+    const { main, people, reads } = await startBlue();
+
+    await people.createSdkKey({ kind: "client", name: "Web" });
+
+    const { sdkKeys } = await people.read();
+
+    const [id] = Object.keys(sdkKeys);
+
+    reads.from = createMemory(before);
+
+    const change = people.deleteSdkKey(String(id));
+
+    await passTime(0.1);
+
+    reads.from = main;
+
+    await passTime(1);
+
+    await change;
+
+    expect(main.saved()?.sdkKeys).toStrictEqual({});
+  });
+
+  it("fails if it does not fit to them, and they stay older", async () => {
+    const { people, reads } = await startBlue();
+
+    reads.from = createMemory(before);
+
+    await expect(people.deleteSdkKey("unknown")).rejects.toThrow(
+      "has no SDK key with this id"
+    );
   });
 
   it("arrives at once after somebody restored an older state", async () => {

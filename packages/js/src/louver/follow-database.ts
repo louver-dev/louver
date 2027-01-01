@@ -1,9 +1,10 @@
 import type { Change } from "@louver/core/change/step";
 import { isSame } from "@louver/core/is-same";
 import type { SavedFlags } from "@louver/core/saved";
-import { nothingSaved, rulesetOf } from "@louver/core/saved";
+import { nothingSaved } from "@louver/core/saved";
 import { readSaved } from "@louver/core/saved/damaged-flags-error";
 
+import { keepNewest, timeSince } from "./newest-flags.ts";
 import { within } from "./within.ts";
 
 const firstWait = 5000;
@@ -11,8 +12,8 @@ const waitAfterPause = 1000;
 const longPause = 60_000;
 const longestLoad = 30_000;
 const timeToReport = 1000;
-const longestLag = 30_000;
 const second = 1000;
+const shortestPause = 1000;
 
 /**
  * The functions that an app writes for its own database.
@@ -30,10 +31,12 @@ interface Loading {
   done: Promise<void>;
   readonly startedAt: number;
   isLate: boolean;
+  hasWorked: boolean;
 }
 
 const noLoading: Loading = {
   done: Promise.resolve(),
+  hasWorked: false,
   isLate: false,
   startedAt: Number.NEGATIVE_INFINITY,
 };
@@ -46,12 +49,10 @@ const millisecondsIn = (seconds: number) => {
   throw new RangeError("`refreshSeconds` has to be a number of 0 or more");
 };
 
-const timeSince = (time: number) => Math.abs(Date.now() - time);
-
 /**
  * Keeps the newest flags from the database of an app.
  *
- * @returns `ready` loads the flags if they are old. It waits for them only if there are none yet, or if nobody asked for a long time. `refresh` loads them in any case, even if another load has just started. `loadSaved` only returns them. `isBehind` tells if flags are older than the ones from the last 30 seconds. `remember` keeps flags that are not behind, or that are certain.
+ * @returns `ready` loads the flags if they are old. It waits for them only if there are none yet, or if nobody asked for a long time. `refresh` loads them in any case, even if another load has just started, and tells if it has the newest flags now. `keepFresh` does this for the connections: it starts a load if the flags are old, at most one per second, and returns the milliseconds until the next one. `loadSaved` only returns them. The rest is from `keepNewest`.
  */
 export const followDatabase = <Loaded>({
   database,
@@ -65,10 +66,9 @@ export const followDatabase = <Loaded>({
   readonly waitUntil: ((work: Promise<void>) => void) | undefined;
 }) => {
   const refreshAfter = millisecondsIn(refreshSeconds);
-  let saved = nothingSaved;
-  let ruleset = rulesetOf(saved);
+  const pauseOfConnections = Math.max(refreshAfter, shortestPause);
+  const newest = keepNewest();
   let checkedAt = Number.NEGATIVE_INFINITY;
-  let changedAt = Number.NEGATIVE_INFINITY;
   let loading = noLoading;
 
   const loadSaved = async () => {
@@ -80,22 +80,9 @@ export const followDatabase = <Loaded>({
       return nothingSaved;
     }
 
-    return isSame<unknown>(loaded, saved)
-      ? saved
+    return isSame<unknown>(loaded, newest.saved())
+      ? newest.saved()
       : readSaved(JSON.stringify(loaded));
-  };
-
-  const isBehind = (next: SavedFlags) =>
-    next.version < saved.version && timeSince(changedAt) <= longestLag;
-
-  const remember = (next: SavedFlags, isCertain = false) => {
-    if (next !== saved && (isCertain || !isBehind(next))) {
-      saved = next;
-
-      ruleset = rulesetOf(next);
-
-      changedAt = Date.now();
-    }
   };
 
   const keepAlive = (work: Promise<void>) => {
@@ -106,12 +93,14 @@ export const followDatabase = <Loaded>({
     }
   };
 
-  const run = async (isCurrent: () => boolean) => {
+  const run = async (attempt: Readonly<Loading>) => {
+    const isCurrent = () => loading === attempt;
+
     try {
       const next = await loadSaved();
 
       if (isCurrent()) {
-        remember(next);
+        loading.hasWorked = newest.remember(next);
       }
     } catch (error) {
       if (isCurrent()) {
@@ -137,7 +126,7 @@ export const followDatabase = <Loaded>({
 
     loading = started;
 
-    started.done = run(() => loading === started);
+    started.done = run(started);
 
     keepAlive(started.done);
 
@@ -150,9 +139,19 @@ export const followDatabase = <Loaded>({
   const current = () => (isLoading() ? loading : start());
 
   return {
-    isBehind,
+    ...newest,
+    keepFresh: () => {
+      const rest = pauseOfConnections - timeSince(checkedAt);
+
+      if (rest > 0) {
+        return rest;
+      }
+
+      current();
+
+      return pauseOfConnections;
+    },
     loadSaved,
-    remember,
     ready: async () => {
       const age = timeSince(checkedAt);
 
@@ -178,9 +177,11 @@ export const followDatabase = <Loaded>({
         await loading.done;
       }
 
-      await current().done;
-    },
+      const attempt = current();
 
-    ruleset: () => ruleset,
+      await attempt.done;
+
+      return attempt.hasWorked;
+    },
   };
 };

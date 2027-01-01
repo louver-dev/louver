@@ -1,4 +1,4 @@
-import type { Json } from "#core/ruleset/flag.ts";
+import type { Json } from "#core/json.ts";
 
 export type Reason =
   | { readonly type: "off" }

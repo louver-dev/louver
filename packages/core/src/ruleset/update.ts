@@ -1,3 +1,6 @@
+import { isSame } from "#core/is-same.ts";
+import { own } from "#core/own.ts";
+
 import type { Ruleset } from "./ruleset.ts";
 
 /** The next version of a ruleset. With `removed`, `flags` and `segments` have only what is new or changed since the version before. Without it, they have everything. */
@@ -77,3 +80,22 @@ export const applyUpdate: (
         segments: merge(before.segments, segments, removed.segments),
         version,
       };
+
+const reuse = <Value>(
+  before: Readonly<Record<string, Value>>,
+  after: Readonly<Record<string, Value>>
+) =>
+  Object.fromEntries(
+    Object.entries(after).map(([key, value]) => {
+      const old = own(before, key);
+
+      return [key, old !== undefined && isSame(old, value) ? old : value];
+    })
+  );
+
+/** Takes each flag and segment that did not change from `before`, so that `updateBetween` finds only the others. */
+export const reuseUnchanged = (before: Ruleset, after: Ruleset) => ({
+  flags: reuse(before.flags, after.flags),
+  segments: reuse(before.segments, after.segments),
+  version: after.version,
+});

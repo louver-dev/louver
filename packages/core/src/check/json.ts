@@ -1,4 +1,4 @@
-import type { Json } from "#core/ruleset/flag.ts";
+import type { Json } from "#core/json.ts";
 import { isBoolean, isText } from "#core/scalar.ts";
 
 import type { Check } from "./check.ts";

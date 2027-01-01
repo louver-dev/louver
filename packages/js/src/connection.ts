@@ -5,6 +5,7 @@ import { eventReader } from "./event-stream.ts";
 
 const badRequest = 400;
 const unauthorized = 401;
+const tooLong = 413;
 const longestSilence = 45_000;
 const firstDelay = 500;
 const longestDelay = 30_000;
@@ -18,6 +19,7 @@ export class RefusedError extends Error {
 }
 
 const refusals = new Map([
+  [tooLong, "Louver rejected the context because it is too long"],
   [
     badRequest,
     'Louver rejected the context. Each kind needs a key, for example { user: { key: "u1" } }',

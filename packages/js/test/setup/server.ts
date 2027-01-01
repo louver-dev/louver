@@ -1,14 +1,10 @@
 import { once } from "node:events";
-import { createServer } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { AddressInfo } from "node:net";
 import { text } from "node:stream/consumers";
 
 import type { ServedUpdate } from "@louver/core/evaluation";
 
-const isPort = (
-  address: ReturnType<ReturnType<typeof createServer>["address"]>
-): address is AddressInfo => typeof address === "object" && address !== null;
+import { listen } from "./listen.ts";
 
 /** An HTTP server that sends flags like Louver. It refuses a request that a browser may only send after a preflight. It can also send errors or close connections. */
 export const startServer = async () => {
@@ -56,20 +52,14 @@ export const startServer = async () => {
     }
   };
 
-  const server = createServer((request, response) => {
+  const { stop, url } = await listen((request, response) => {
     void answer(request, response);
   });
 
-  await once(server.listen(0, "127.0.0.1"), "listening");
-
-  const address = server.address();
-
-  if (!isPort(address)) {
-    throw new Error("the server listens on no port");
-  }
-
   return {
     contexts,
+    stop,
+    url,
     answerWith: (next: number) => {
       status = next;
     },
@@ -103,13 +93,5 @@ export const startServer = async () => {
         },
       };
     },
-    stop: async () => {
-      server.closeAllConnections();
-
-      server.close();
-
-      await once(server, "close");
-    },
-    url: `http://127.0.0.1:${address.port}`,
   };
 };

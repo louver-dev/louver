@@ -8,6 +8,7 @@ import { isText } from "#core/scalar.ts";
 
 import { ForbiddenError } from "./forbidden-error.ts";
 import { InvalidChangeError } from "./invalid-change-error.ts";
+import type { Texts } from "./limits.ts";
 import { findLongTexts } from "./limits.ts";
 import type { Change, Person, Step } from "./step.ts";
 
@@ -93,14 +94,15 @@ const problemsOfChange = (
     ];
   }
 
-  const segment = what === "segment" ? own(after.segments, key) : undefined;
+  const entries = what === "segment" ? "segments" : "sdkKeys";
+  const entry = own<Texts>(after[entries], key);
 
-  return segment === undefined
+  return entry === undefined
     ? []
     : findLongTexts(
-        inside("segments", key),
-        segment,
-        own(before.segments, key)
+        inside(entries, key),
+        entry,
+        own<Texts>(before[entries], key)
       );
 };
 

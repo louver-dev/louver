@@ -1,4 +1,5 @@
 import { apply } from "@louver/core/change/apply";
+import { InvalidChangeError } from "@louver/core/change/invalid-change-error";
 import type { Change, Person, Step } from "@louver/core/change/step";
 import { isSame } from "@louver/core/is-same";
 import type { SavedFlags } from "@louver/core/saved";
@@ -82,8 +83,25 @@ export const changeDatabase = <Loaded>({
     return answer;
   };
 
+  const applyTo = (saved: SavedFlags, step: Step, person: Person) => {
+    try {
+      return { result: apply(saved, step, { at: new Date(), person }) };
+    } catch (error) {
+      if (error instanceof InvalidChangeError && isBehind(saved)) {
+        return { error };
+      }
+
+      throw error;
+    }
+  };
+
   const tryOnce = async (step: Step, person: Person, saved: SavedFlags) => {
-    const result = apply(saved, step, { at: new Date(), person });
+    const { error, result } = applyTo(saved, step, person);
+
+    if (error !== undefined) {
+      return { error };
+    }
+
     const wasBehind = isBehind(saved);
 
     if (result === undefined) {
@@ -108,7 +126,7 @@ export const changeDatabase = <Loaded>({
     person: Person,
     { highest, round, saved, triesAlone }: Attempt
   ): Promise<SavedFlags> => {
-    const { after, next } = await tryOnce(step, person, saved);
+    const { after, error, next } = await tryOnce(step, person, saved);
 
     if (after !== undefined) {
       return after;
@@ -129,7 +147,10 @@ export const changeDatabase = <Loaded>({
     };
 
     if (attempt.triesAlone === mostTries || attempt.round === mostRounds) {
-      throw next === undefined ? new Error(olderFlags) : new NeverSavedError();
+      throw (
+        error ??
+        (next === undefined ? new Error(olderFlags) : new NeverSavedError())
+      );
     }
 
     return await run(step, person, attempt);

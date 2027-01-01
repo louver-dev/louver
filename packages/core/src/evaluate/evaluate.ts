@@ -1,6 +1,6 @@
+import type { Json } from "#core/json.ts";
 import { own } from "#core/own.ts";
 import type { WrittenContext } from "#core/ruleset/context.ts";
-import type { Json } from "#core/ruleset/flag.ts";
 import type { Ruleset } from "#core/ruleset/ruleset.ts";
 
 import { changedFlags } from "./changed-flags.ts";
