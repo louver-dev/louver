@@ -1,3 +1,4 @@
+import { takePerson } from "@louver/core/change/step";
 import * as Effect from "effect/Effect";
 import * as Latch from "effect/Latch";
 
@@ -36,12 +37,15 @@ export const inDatabase = Effect.fnUntraced(function* <
 
   return {
     changes: {
-      as: (person: Person) =>
-        editorOf({
+      as: (person: Person) => {
+        const taken = takePerson(person);
+
+        return editorOf({
           inTurn,
-          change: (step) => change(person, step),
+          change: (step) => change(taken, step),
           loadSaved: followed.loadSaved,
-        }),
+        });
+      },
       refresh: Effect.asVoid(followed.refresh),
     },
     source: { ...followed, closed: closed.await },

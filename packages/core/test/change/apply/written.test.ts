@@ -44,13 +44,13 @@ const step = oneof(
     deleteFlag(color)
   ),
   tuple(constantFrom(checkout, color), value).map(([flag, added]) =>
-    changeFlag(flag, "salt", (before) => ({
+    changeFlag(flag, (before) => ({
       ...before,
       variants: [
         ...before.variants,
         { id: `v${before.variants.length}`, value: added },
       ],
-    }))
+    }))("salt")
   ),
   string().map((text) =>
     changeSegment("testers", (segment) => ({

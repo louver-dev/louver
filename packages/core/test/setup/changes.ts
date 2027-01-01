@@ -32,14 +32,14 @@ export const savedAfter = (...steps: readonly Step[]) => {
 };
 
 export const serveColor = (value: string, options: ServeOptions = {}) =>
-  serve(color, { options, value, salt: "color" });
+  serve(color, { options, value })("color");
 
 export const turnOn = (options: ServeOptions = {}) =>
-  serve(checkout, { options, salt: "checkout", value: true });
+  serve(checkout, { options, value: true })("checkout");
 
 /** Changes parts of the checkout flag as an app does it with `changeFlag`. */
 export const changeCheckout = (part: Partial<SavedFlag>) =>
-  changeFlag(checkout, "salt", (flag) => ({ ...flag, ...part }));
+  changeFlag(checkout, (flag) => ({ ...flag, ...part }))("salt");
 
 /** What the app gets for a user. */
 export const servedTo = <Value>(

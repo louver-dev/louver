@@ -9,7 +9,7 @@ import { wholeWeight } from "#core/ruleset/serve.ts";
 import type { SavedFlag } from "#core/saved/flags.ts";
 import { isBoolean, isNumber } from "#core/scalar.ts";
 
-import { assertJson } from "./assert-json.ts";
+import { assertJson, copyJson } from "./assert-json.ts";
 import { checkOptions, failAt } from "./check-options.ts";
 import { changeFlag, otherValue, withValue } from "./flag-steps.ts";
 import { RulesWouldBeLostError } from "./rules-would-be-lost-error.ts";
@@ -74,7 +74,7 @@ const conditionsOf: (group: Where, at: string) => Rule["conditions"] = (
   }
 
   return entries.map(([attribute, value]) => {
-    const values = isList(value) ? value : [value];
+    const values = isList(value) ? [...value] : [value];
 
     if (attribute === "key") {
       return failAt(at, "has the key of a user. Use `users` for single users");
@@ -88,14 +88,13 @@ const conditionsOf: (group: Where, at: string) => Rule["conditions"] = (
   });
 };
 
-const rulesFor = (groups: readonly Where[], serve: Serve): SavedFlag["rules"] =>
-  groups.length === 0
+const groupsOf = (where: NonNullable<ServeOptions["where"]>) => {
+  const groups = [where].flat();
+
+  return groups.length === 0
     ? failAt("where", "is an empty list, so it matches nobody")
-    : groups.map((group, index) => ({
-        conditions: conditionsOf(group, `where[${index}]`),
-        id: `where-${index + 1}`,
-        serve,
-      }));
+    : groups.map((group, index) => conditionsOf(group, `where[${index}]`));
+};
 
 const everyone = (variant: string) =>
   ({ type: "variant", variant }) satisfies Serve;
@@ -168,10 +167,11 @@ const hasOnlyServed = (
 };
 
 const servedValue = <Value>(flag: FlagDefinition<Value>, value: Value) => {
-  const raw: Value = value;
+  const given: Value = value;
 
-  assertJson(raw, "value");
+  assertJson(given, "value");
 
+  const raw = copyJson(given);
   const parsed = flag.parse(raw);
 
   return parsed !== undefined && isSame<unknown>(parsed, raw)
@@ -187,7 +187,7 @@ const valueForOthers = <Value>(flag: FlagDefinition<Value>, value: Value) => {
         "value",
         "is true, so everyone else gets false, but the flag does not accept false"
       )
-    : other;
+    : copyJson(other);
 };
 
 const readOptions = (given: ServeOptions) => {
@@ -206,49 +206,58 @@ const readOptions = (given: ServeOptions) => {
   const isOnlyForSome = options.users !== undefined && where === undefined;
   const { percent = isOnlyForSome ? 0 : wholePercent } = options;
 
-  return { replace, users, where, weight: weightOf(percent) };
+  return {
+    replace,
+    groups: where === undefined ? undefined : groupsOf(where),
+    keys: [...new Set(users)],
+    weight: weightOf(percent),
+  };
 };
 
 /**
  * Turns a flag on and serves a value. Everyone else gets the default value of the flag, or `false` if the value is `true`.
  *
  * @param flag - The flag in the code of the app.
- * @param served - The value, who gets it, and a random text for a new flag.
- * @returns The step.
+ * @param served - The value, and who gets it.
+ * @returns Makes the step, like `changeFlag`. It keeps what the app passed, so the app can change its own objects afterwards.
  */
 export const serve = <Value>(
   flag: FlagDefinition<Value>,
   {
     options,
-    salt,
     value,
   }: {
     readonly options: ServeOptions;
-    readonly salt: string;
     readonly value: Value;
   }
-) =>
-  changeFlag(flag, salt, (before) => {
-    const { replace, users, weight, where } = readOptions(options);
-    const toServe = servedValue(flag, value);
-    const off = withValue(before, valueForOthers(flag, value));
+) => {
+  const { groups, keys, replace, weight } = readOptions(options);
+  const toServe = servedValue(flag, value);
+  const toOthers = valueForOthers(flag, value);
+  const { key } = flag;
+
+  return changeFlag(flag, (before) => {
+    const off = withValue(before, toOthers);
     const on = withValue(off.flag, toServe);
 
     if (!replace && !hasOnlyServed(before, on.id)) {
-      throw new RulesWouldBeLostError(flag.key);
+      throw new RulesWouldBeLostError(key);
     }
 
     const served = shareOf(weight, on.id, off.id);
 
-    const keys = [...new Set(users)];
-
     return {
       ...on.flag,
-      fallthrough: where === undefined ? served : everyone(off.id),
+      fallthrough: groups === undefined ? served : everyone(off.id),
       offVariant: off.id,
       on: true,
-      rules: where === undefined ? [] : rulesFor([where].flat(), served),
+      rules: (groups ?? []).map((conditions, index) => ({
+        conditions,
+        id: `where-${index + 1}`,
+        serve: served,
+      })),
       targets:
         keys.length === 0 ? [] : [{ keys, kind: "user", variant: on.id }],
     };
   });
+};

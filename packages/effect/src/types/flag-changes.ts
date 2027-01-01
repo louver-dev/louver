@@ -11,7 +11,7 @@ import type { Editor } from "./editor.ts";
  * @typeParam Described - The attributes of each kind, if the app described them.
  */
 export interface FlagChanges<Described extends Descriptions | undefined> {
-  /** Returns the changes that a person of your app can make. Your app checks who it is and which role it has. */
+  /** Returns the changes that a person of your app can make. Your app checks who it is and which role it has. Louver reads the id and the role once, here. Call it again if the role changes. */
   readonly as: (person: Person) => Editor<Described>;
   /**
    * Answers browsers with `createClient`, and other services. They need an SDK key from `createSdkKey`. If your app has an `HttpRouter`, use `flagRoutes` from `@louver/effect/http` instead.

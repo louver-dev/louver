@@ -124,7 +124,7 @@ export const editorOf = (
 ) =>
   ({
     changeFlag: async (flag, edit) => {
-      await change(changeFlag(flag, newSalt(), edit));
+      await change(changeFlag(flag, edit)(newSalt()));
     },
     changeSegment: async (key, edit) => {
       await change(changeSegment(key, edit));
@@ -152,12 +152,12 @@ export const editorOf = (
     },
     read: async () => visibleFlags(await loadSaved()),
     serve: async (flag, value, options = {}) => {
-      await change(serve(flag, { options, value, salt: newSalt() }));
+      await change(serve(flag, { options, value })(newSalt()));
     },
     turnOff: async (flag) => {
-      await change(turnOff(flag, newSalt()));
+      await change(turnOff(flag)(newSalt()));
     },
     turnOn: async (flag, options = {}) => {
-      await change(serve(flag, { options, salt: newSalt(), value: true }));
+      await change(serve(flag, { options, value: true })(newSalt()));
     },
   }) satisfies Editor;

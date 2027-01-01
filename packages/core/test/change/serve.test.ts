@@ -1,7 +1,8 @@
-import { changeFlag } from "@louver/core/change/flag-steps";
+import { turnOff } from "@louver/core/change/flag-steps";
 import type { ServeOptions } from "@louver/core/change/serve";
 import { serve } from "@louver/core/change/serve";
 import { simpleFlags } from "@louver/core/definition";
+import type { Json } from "@louver/core/json";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -65,7 +66,7 @@ describe(serve, () => {
     const beta = simpleFlags.boolean("beta", { default: true });
 
     const step = (value: boolean) =>
-      serve(beta, { options: { users: ["ada"] }, salt: "beta", value });
+      serve(beta, { options: { users: ["ada"] }, value })("beta");
 
     const on = savedAfter(step(true));
     const off = savedAfter(step(false));
@@ -79,16 +80,11 @@ describe(serve, () => {
 
   it("gives everyone the value of the others when somebody turns the flag off", () => {
     const beta = simpleFlags.boolean("beta", { default: true });
-    const step = serve(beta, { options: {}, salt: "beta", value: false });
+    const step = serve(beta, { options: {}, value: false })("beta");
 
-    const turnOff = changeFlag(beta, "beta", (flag) => ({
-      ...flag,
-      on: false,
-    }));
+    const off = turnOff(beta)("beta");
 
-    expect(servedTo(savedAfter(step, turnOff), beta, { key: "ada" })).toBe(
-      true
-    );
+    expect(servedTo(savedAfter(step, off), beta, { key: "ada" })).toBe(true);
   });
 
   it("serves only to the group and the named users, after everyone had the value", () => {
@@ -181,6 +177,27 @@ describe(serve, () => {
     expect(reads).toStrictEqual(["percent"]);
   });
 
+  it("accepts a value and a default value that are a `Proxy`, such as the state of Vue", () => {
+    const limits = {
+      default: new Proxy({ most: 3 }, {}),
+      key: "limits",
+      parse: (value: Json) => value,
+    };
+
+    const saved = savedAfter(
+      serve(limits, {
+        options: { users: ["ada"] },
+        value: new Proxy({ most: 5 }, {}),
+      })("limits"),
+      turnOff(limits)("limits")
+    );
+
+    expect(saved.flags["limits"]?.variants).toStrictEqual([
+      { id: "value-1", value: { most: 3 } },
+      { id: "value-2", value: { most: 5 } },
+    ]);
+  });
+
   it("refuses a value that the app would not get", () => {
     const size = {
       ...color,
@@ -188,9 +205,7 @@ describe(serve, () => {
         .parse,
     };
 
-    const step = serve(size, { options: {}, salt: "size", value: "l" });
-
-    expect(() => savedAfter(step)).toThrow(
+    expect(() => serve(size, { options: {}, value: "l" })("size")).toThrow(
       "value is not a value that the flag accepts"
     );
   });
@@ -203,9 +218,8 @@ describe(serve, () => {
 
     const step = serve(mode, {
       options: { users: ["ada"] },
-      salt: "mode",
       value: true,
-    });
+    })("mode");
 
     const saved = savedAfter(step);
 
@@ -225,9 +239,7 @@ describe(serve, () => {
       values: [true],
     });
 
-    const step = serve(always, { options: {}, salt: "always", value: true });
-
-    expect(() => savedAfter(step)).toThrow(
+    expect(() => serve(always, { options: {}, value: true })("always")).toThrow(
       "value is true, so everyone else gets false, but the flag does not accept false"
     );
   });

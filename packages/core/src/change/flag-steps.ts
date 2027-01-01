@@ -8,7 +8,7 @@ import type { SavedFlag } from "#core/saved/flags.ts";
 import { maxNameLength } from "#core/saved/limits.ts";
 import { isBoolean, isNumber, isText } from "#core/scalar.ts";
 
-import { assertJson } from "./assert-json.ts";
+import { assertJson, takeDefault } from "./assert-json.ts";
 import { assertWhole } from "./assert-whole.ts";
 import type { Step } from "./step.ts";
 import { without } from "./without.ts";
@@ -69,8 +69,8 @@ export const otherValue = <Value>(
   return other;
 };
 
-const newFlag = (flag: FlagDefinition<unknown>, salt: string) => {
-  const value = otherValue(flag, flag.default);
+const newFlag = (key: string, defaultValue: Json, salt: string) => {
+  const value = defaultValue === true ? false : defaultValue;
   const id = newVariantId(value, []);
 
   const off = {
@@ -79,7 +79,7 @@ const newFlag = (flag: FlagDefinition<unknown>, salt: string) => {
     description: "",
     fallthrough: { type: "variant", variant: id },
     maintainer: "",
-    name: flag.key.slice(0, maxNameLength),
+    name: key.slice(0, maxNameLength),
     offVariant: id,
     on: false,
     rules: [],
@@ -88,7 +88,7 @@ const newFlag = (flag: FlagDefinition<unknown>, salt: string) => {
     variants: [{ id, value }],
   } satisfies SavedFlag;
 
-  if (flag.default !== true) {
+  if (defaultValue !== true) {
     return off;
   }
 
@@ -105,40 +105,44 @@ const newFlag = (flag: FlagDefinition<unknown>, salt: string) => {
  * Changes one flag, and creates it if it does not exist. A new flag gives everyone its default value.
  *
  * @param flag - The flag in the code of the app.
- * @param salt - A random text. Only a new flag uses it, to choose the users of a percentage.
  * @param edit - Returns the changed flag. It gets a copy.
- * @returns The step.
+ * @returns Makes the step. Pass it a random text. Only a new flag uses it, to choose the users of a percentage.
  */
 export const changeFlag = (
   flag: FlagDefinition<unknown>,
-  salt: string,
   edit: (flag: SavedFlag) => SavedFlag
-) =>
-  ({
-    needs: "editor",
-    next: (saved) => {
-      const before = own(saved.flags, flag.key) ?? newFlag(flag, salt);
+) => {
+  const taken = { key: flag.key, readDefault: takeDefault(flag) };
 
-      const edited = edit(structuredClone(before));
+  return (salt: string) =>
+    ({
+      needs: "editor",
+      next: (saved) => {
+        const before =
+          own(saved.flags, taken.key) ??
+          newFlag(taken.key, taken.readDefault(), salt);
 
-      assertWhole(edited, inside("flags", flag.key));
+        const edited = edit(structuredClone(before));
 
-      return { ...saved, flags: { ...saved.flags, [flag.key]: edited } };
-    },
-  }) satisfies Step;
+        assertWhole(edited, inside("flags", taken.key));
 
-/** Turns a flag off. Everyone gets its value for "off". The rules stay. */
-export const turnOff = (flag: FlagDefinition<unknown>, salt: string) =>
-  changeFlag(flag, salt, (before) => ({ ...before, on: false }));
+        return { ...saved, flags: { ...saved.flags, [taken.key]: edited } };
+      },
+    }) satisfies Step;
+};
+
+/** Turns a flag off. Everyone gets its value for "off". The rules stay. Like `changeFlag`, it returns a function that makes the step. */
+export const turnOff = (flag: FlagDefinition<unknown>) =>
+  changeFlag(flag, (before) => ({ ...before, on: false }));
 
 /** Deletes a flag. The app gets the default value again. */
 export const deleteFlag = (
   flag: string | Pick<FlagDefinition<unknown>, "key">
-) =>
-  ({
+) => {
+  const key = isText(flag) ? flag : flag.key;
+
+  return {
     needs: "editor",
-    next: (saved) => ({
-      ...saved,
-      flags: without(saved.flags, isText(flag) ? flag : flag.key),
-    }),
-  }) satisfies Step;
+    next: (saved) => ({ ...saved, flags: without(saved.flags, key) }),
+  } satisfies Step;
+};
