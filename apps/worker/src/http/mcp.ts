@@ -2,9 +2,13 @@ import { Auth } from "@louver/auth/auth";
 import { Authentication } from "@louver/auth/authentication";
 import { ProjectPeople } from "@louver/auth/project-people";
 import { Users } from "@louver/auth/users";
-import { Management } from "@louver/effect/management";
 import * as LouverMcp from "@louver/mcp";
+import { AuditLog } from "@louver/server/audit-log";
+import { Environments } from "@louver/server/environments";
+import { Flags } from "@louver/server/flags";
 import { RolesOf } from "@louver/server/maintainer";
+import { Projects } from "@louver/server/projects";
+import { Segments } from "@louver/server/segments";
 import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
 import * as Layer from "effect/Layer";
@@ -31,5 +35,13 @@ export const McpRoutes = Layer.unwrap(
     }).pipe(Layer.provide(Layer.succeed(RolesOf, rolesOf)));
   })
 ).pipe(
-  Layer.provide([Authentication.layer, Management.layer(), ProjectPeople.layer])
+  Layer.provide([
+    AuditLog.layer,
+    Authentication.layer,
+    Environments.layer,
+    Flags.layer,
+    ProjectPeople.layer,
+    Projects.layer,
+    Segments.layer,
+  ])
 );

@@ -5,7 +5,8 @@ import {
 } from "@louver/contracts/audit/event";
 import { ProjectIdSchema } from "@louver/contracts/id";
 import { UserIdSchema } from "@louver/contracts/user/user";
-import { Management } from "@louver/effect/management";
+import { AuditLog } from "@louver/server/audit-log";
+import { Environments } from "@louver/server/environments";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
@@ -14,7 +15,13 @@ import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
-import { App, Mcp, production, serve } from "#test/setup/app.ts";
+import {
+  App,
+  Mcp,
+  environmentIdOf,
+  production,
+  serve,
+} from "#test/setup/app.ts";
 import { connect } from "#test/setup/client.ts";
 
 const project = { project: "shop" };
@@ -173,20 +180,17 @@ const decodeRecords = Schema.decodeUnknownEffect(
 const appWithRecords = (
   change: (record: typeof AuditRecordSchema.Type) => object
 ) => {
-  const Changed = Management.pipe(
-    Effect.map((management) => ({
-      ...management,
-      auditLog: {
-        ...management.auditLog,
-        ofProject: Fn.flow(
-          management.auditLog.ofProject,
-          Effect.map((records) => Arr.map(records, (one) => change(one))),
-          Effect.flatMap((records) => decodeRecords(records)),
-          Effect.orDie
-        ),
-      },
+  const Changed = AuditLog.pipe(
+    Effect.map((auditLog) => ({
+      ...auditLog,
+      ofProject: Fn.flow(
+        auditLog.ofProject,
+        Effect.map((records) => Arr.map(records, (one) => change(one))),
+        Effect.flatMap((records) => decodeRecords(records)),
+        Effect.orDie
+      ),
     })),
-    Layer.effect(Management)
+    Layer.effect(AuditLog)
   );
 
   return Mcp.pipe(Layer.provide(Changed), serve);
@@ -217,28 +221,10 @@ const WithNames = appWithRecords((record) => ({
   }),
 }));
 
-const environmentIdOf = Effect.fnUntraced(function* (key: string) {
-  const { environments, projects } = yield* Management;
-
-  const [{ id: projectId }] = yield* Effect.filterOrFail(
-    projects.list,
-    Arr.isReadonlyArrayNonEmpty
-  );
-
-  const { id: environmentId } = yield* environments
-    .list(projectId)
-    .pipe(
-      Effect.map(Arr.findFirst((one) => one.key === key)),
-      Effect.flatMap(Effect.fromOption)
-    );
-
-  return { environmentId, projectId };
-});
-
 it.live("the assistant gets the key of an environment that is gone", () =>
   Effect.gen(function* () {
     const { entries } = yield* connectWithChanges;
-    const { environments } = yield* Management;
+    const environments = yield* Environments;
 
     const staging = yield* environmentIdOf("staging");
 
@@ -281,7 +267,7 @@ it.live(
     Effect.gen(function* () {
       const { entries } = yield* connectWithChanges;
       const admin = yield* connect("admin");
-      const { environments } = yield* Management;
+      const environments = yield* Environments;
 
       yield* admin.call("create_flag", { ...project, key: "dark-mode" });
 

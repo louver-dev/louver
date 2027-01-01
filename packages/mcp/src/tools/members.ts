@@ -1,6 +1,5 @@
 import type { ProjectId } from "@louver/contracts/id";
 import { UserIdSchema } from "@louver/contracts/user/user";
-import { Management } from "@louver/effect/management";
 import * as McpServer from "effect/ai/McpServer";
 import * as Tool from "effect/ai/Tool";
 import * as Toolkit from "effect/ai/Toolkit";
@@ -9,7 +8,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 
-import { findByKeyIn } from "#mcp/find-by-key.ts";
+import { findByKey } from "#mcp/find-by-key.ts";
 import { Refused } from "#mcp/refused.ts";
 
 import { project } from "./fields.ts";
@@ -55,8 +54,7 @@ export const memberTools = (membersOf: MembersOf) =>
     Layer.provide(
       toolkit.toLayer(
         Effect.gen(function* () {
-          const management = yield* Management;
-          const { findProject } = findByKeyIn(management);
+          const { findProject } = yield* findByKey;
 
           return toolkit.of({
             list_members: Effect.fnUntraced(function* ({ project: key }) {

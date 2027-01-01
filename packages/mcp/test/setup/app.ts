@@ -1,9 +1,17 @@
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
-import type { FlagDefinition } from "@louver/effect";
-import { Flags } from "@louver/effect";
-import { Management } from "@louver/effect/management";
-import * as Louver from "@louver/effect/sqlite/node";
+import { EntityKeySchema } from "@louver/contracts/key";
+import { NameSchema } from "@louver/contracts/text";
+import { evaluate } from "@louver/core/evaluate";
+import type { Json } from "@louver/core/json";
+import { layerFromFile } from "@louver/db/node";
 import * as LouverMcp from "@louver/mcp";
+import { databaseAudit } from "@louver/server/audit";
+import { AuditLog } from "@louver/server/audit-log";
+import { Environments } from "@louver/server/environments";
+import { Flags } from "@louver/server/flags";
+import { Projects } from "@louver/server/projects";
+import { Rulesets } from "@louver/server/rulesets";
+import { Segments } from "@louver/server/segments";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import type * as Headers from "effect/http/Headers";
@@ -16,7 +24,7 @@ import * as Stream from "effect/Stream";
 export const production = { environment: "production", project: "shop" };
 
 const usersOf = Effect.gen(function* () {
-  const { projects } = yield* Management;
+  const projects = yield* Projects;
   const all = yield* projects.list;
 
   const inEachProject = (role: "admin" | "editor" | "viewer") =>
@@ -45,13 +53,11 @@ const authenticate = Effect.fnUntraced(function* (headers: Headers.Headers) {
 
 export const Mcp = Layer.unwrap(
   Effect.gen(function* () {
-    const management = yield* Management;
+    const projects = yield* Projects;
 
     return LouverMcp.layer({
       authenticate: (headers) =>
-        authenticate(headers).pipe(
-          Effect.provideService(Management, management)
-        ),
+        authenticate(headers).pipe(Effect.provideService(Projects, projects)),
       membersOf: () =>
         Effect.succeed([
           { id: "ada", name: "Ada", role: "owner" },
@@ -62,31 +68,94 @@ export const Mcp = Layer.unwrap(
   })
 );
 
+const named = (key: string) => ({
+  key: EntityKeySchema.make(key),
+  name: NameSchema.make(key),
+});
+
+const shopId = Effect.gen(function* () {
+  const projects = yield* Projects;
+
+  const [{ id }] = yield* Effect.filterOrFail(
+    projects.list,
+    Arr.isReadonlyArrayNonEmpty
+  );
+
+  return id;
+});
+
+export const createProduction = Effect.gen(function* () {
+  const environments = yield* Environments;
+  const projectId = yield* shopId;
+
+  yield* environments.create({ ...named(production.environment), projectId });
+});
+
+const Shop = Layer.effectDiscard(
+  Effect.gen(function* () {
+    const projects = yield* Projects;
+
+    yield* projects.create(named(production.project));
+
+    yield* createProduction;
+  })
+);
+
+const Services = Shop.pipe(
+  Layer.provideMerge(
+    Layer.mergeAll(
+      AuditLog.layer,
+      Environments.layer,
+      Flags.layer,
+      Projects.layer,
+      Rulesets.layer,
+      Segments.layer
+    )
+  ),
+  Layer.provide(databaseAudit),
+  Layer.provide(layerFromFile(":memory:"))
+);
+
 export const serve = <E, R>(routes: Layer.Layer<never, E, R>) =>
   HttpRouter.serve(routes, {
     disableListenLog: true,
     disableLogger: true,
   }).pipe(
     Layer.provideMerge(NodeHttpServer.layerTest),
-    Layer.provideMerge(
-      Louver.layer({ ...production, audit: true, file: ":memory:" })
-    )
+    Layer.provideMerge(Services)
   );
 
 export const App = serve(Mcp);
 
-/** Waits until the app serves the value to the user. */
-export const awaitServed = Effect.fnUntraced(function* <Value>(
-  flag: FlagDefinition<Value>,
-  key: string,
-  expected: Value
-) {
-  const flags = yield* Flags;
+export const environmentIdOf = Effect.fnUntraced(function* (key: string) {
+  const environments = yield* Environments;
+  const projectId = yield* shopId;
 
-  yield* flags.changes(flag).pipe(
-    Stream.filter((value) => value === expected),
+  const { id: environmentId } = yield* environments
+    .list(projectId)
+    .pipe(
+      Effect.map(Arr.findFirst((one) => one.key === key)),
+      Effect.flatMap(Effect.fromOption)
+    );
+
+  return { environmentId, projectId };
+});
+
+/** Waits until production serves the value to the user. */
+export const awaitServed = Effect.fnUntraced(function* (
+  flag: string,
+  key: string,
+  expected: Json
+) {
+  const rulesets = yield* Rulesets;
+  const { environmentId } = yield* environmentIdOf(production.environment);
+
+  yield* rulesets.changes(environmentId).pipe(
+    Stream.map((ruleset) => evaluate(ruleset, flag, { user: { key } })),
+    Stream.filter(
+      (found) => found.type === "served" && found.value === expected
+    ),
     Stream.runHead,
-    Effect.timeout("10 seconds"),
-    Flags.withContext({ user: { key } })
+    Effect.timeout("10 seconds")
   );
 });

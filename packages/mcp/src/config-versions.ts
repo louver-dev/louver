@@ -2,14 +2,14 @@ import type { EnvironmentRefSchema } from "@louver/contracts/project/environment
 import * as Effect from "effect/Effect";
 import * as Hash from "effect/Hash";
 
-import type { ManagementError, Refused } from "./refused.ts";
+import type { Refused, ServerError } from "./refused.ts";
 import { refuse } from "./refused.ts";
 import { requireVersion } from "./versions.ts";
 
 /**
  * Reads and saves the configurations of flags or of segments. Each has a version: its place, its revision, and a hash of its content.
  *
- * @param calls - The calls of `Management` for flags or for segments.
+ * @param calls - The service of the server for flags or for segments.
  * @param options - `find` finds a configuration by the keys of its project, environment, and flag or segment. `idOf` returns the id of the flag or segment.
  * @returns `read` and `save` for a configuration that `find` returned. `history` and `replace` take the keys and find it first. `replace` saves nothing if the configuration has another version than `expectedVersion`.
  */
@@ -20,14 +20,14 @@ export const configVersionsIn = <
   Revision,
 >(
   calls: {
-    readonly getConfig: (ref: Ref) => Effect.Effect<Current, ManagementError>;
+    readonly getConfig: (ref: Ref) => Effect.Effect<Current, ServerError>;
     readonly history: (
       page: Ref & { readonly before: number }
-    ) => Effect.Effect<readonly Revision[], ManagementError>;
+    ) => Effect.Effect<readonly Revision[], ServerError>;
     readonly saveConfig: (
       input: Pick<Current, "config"> &
         Ref & { readonly expectedRevision: number }
-    ) => Effect.Effect<Current, ManagementError>;
+    ) => Effect.Effect<Current, ServerError>;
   },
   options: {
     readonly find: (keys: Keys) => Effect.Effect<Ref, Refused>;

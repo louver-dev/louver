@@ -3,9 +3,10 @@ import {
   FlagRevisionSchema,
 } from "@louver/contracts/flag/config";
 import { ServedVariantSchema } from "@louver/contracts/flag/evaluation";
+import { EntityKeySchema } from "@louver/contracts/key";
 import { EvaluationContextSchema } from "@louver/contracts/ruleset/context";
-import { Management } from "@louver/effect/management";
-import { Key } from "@louver/effect/text";
+import { Environments } from "@louver/server/environments";
+import { Flags } from "@louver/server/flags";
 import * as McpServer from "effect/ai/McpServer";
 import * as Tool from "effect/ai/Tool";
 import * as Toolkit from "effect/ai/Toolkit";
@@ -14,7 +15,7 @@ import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 
 import { configVersionsIn } from "#mcp/config-versions.ts";
-import { findByKeyIn } from "#mcp/find-by-key.ts";
+import { findByKey } from "#mcp/find-by-key.ts";
 import { Refused, refuse } from "#mcp/refused.ts";
 import { Version, versionOfFlag } from "#mcp/versions.ts";
 import { withEnvironmentsIn } from "#mcp/with-environments.ts";
@@ -36,7 +37,7 @@ const toolkit = Toolkit.make(
       environments: Schema.Array(
         Schema.Struct({
           config: CurrentConfigSchema.fields.config,
-          environment: Key,
+          environment: EntityKeySchema,
           version: Version,
         })
       ),
@@ -99,9 +100,9 @@ const toolkit = Toolkit.make(
 
 const handlers = toolkit.toLayer(
   Effect.gen(function* () {
-    const management = yield* Management;
-    const { environments, flags } = management;
-    const { findConfig, findFlag } = findByKeyIn(management);
+    const environments = yield* Environments;
+    const flags = yield* Flags;
+    const { findConfig, findFlag } = yield* findByKey;
     const withEnvironments = withEnvironmentsIn(environments);
 
     const { history, read, replace, save } = configVersionsIn(flags, {

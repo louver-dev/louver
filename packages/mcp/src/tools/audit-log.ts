@@ -8,11 +8,14 @@ import { AuditFilterSchema } from "@louver/contracts/audit/filter";
 import { EnvironmentIdSchema, FlagIdSchema } from "@louver/contracts/id";
 import type { ProjectId } from "@louver/contracts/id";
 import type { EntityKey } from "@louver/contracts/key";
+import { EntityKeySchema } from "@louver/contracts/key";
 import { MemberSchema } from "@louver/contracts/project/member";
 import { SdkKeySchema } from "@louver/contracts/sdk/key";
 import { SegmentIdSchema } from "@louver/contracts/segment/id";
-import { Management } from "@louver/effect/management";
-import { Key } from "@louver/effect/text";
+import { AuditLog } from "@louver/server/audit-log";
+import { Environments } from "@louver/server/environments";
+import { Flags } from "@louver/server/flags";
+import { Segments } from "@louver/server/segments";
 import * as McpServer from "effect/ai/McpServer";
 import * as Tool from "effect/ai/Tool";
 import * as Toolkit from "effect/ai/Toolkit";
@@ -23,7 +26,7 @@ import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
-import { findByKeyIn } from "#mcp/find-by-key.ts";
+import { findByKey } from "#mcp/find-by-key.ts";
 import { Refused, refuse } from "#mcp/refused.ts";
 
 import { environment, flag, project } from "./fields.ts";
@@ -39,7 +42,7 @@ const Entry = Schema.Struct({
     description:
       'What happened, for example "flag.updated", "flagConfig.saved" or "member.set".',
   }),
-  key: Schema.optionalKey(Key).annotateKey({
+  key: Schema.optionalKey(EntityKeySchema).annotateKey({
     description:
       "The key of the project, environment, flag or segment that changed. It can be deleted by now.",
   }),
@@ -50,7 +53,7 @@ const Entry = Schema.Struct({
   segmentId: Schema.optionalKey(SegmentIdSchema).annotateKey({
     description: "The same as flagId, for a segment.",
   }),
-  environment: Schema.optionalKey(Key).annotateKey({
+  environment: Schema.optionalKey(EntityKeySchema).annotateKey({
     description: "The key of the environment in which something changed.",
   }),
   environmentId: Schema.optionalKey(EnvironmentIdSchema).annotateKey({
@@ -179,9 +182,11 @@ const toolkit = Toolkit.make(
 
 const handlers = toolkit.toLayer(
   Effect.gen(function* () {
-    const management = yield* Management;
-    const { auditLog, environments, flags, segments } = management;
-    const { findEnvironment, findFlag, findProject } = findByKeyIn(management);
+    const auditLog = yield* AuditLog;
+    const environments = yield* Environments;
+    const flags = yield* Flags;
+    const segments = yield* Segments;
+    const { findEnvironment, findFlag, findProject } = yield* findByKey;
 
     return toolkit.of({
       audit_log: Effect.fnUntraced(function* ({

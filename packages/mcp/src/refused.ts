@@ -25,8 +25,8 @@ export class Refused extends Schema.TaggedError<
   { readonly brand: unique symbol }
 >()("Refused", { message: Schema.String }) {}
 
-/** An error that `Management` can return for a call of the assistant. */
-export type ManagementError =
+/** An error that the server can return for a call of the assistant. */
+export type ServerError =
   | EnvironmentNotFound
   | FlagNotFound
   | Forbidden
@@ -65,7 +65,7 @@ const invalid = ({ issues }: InvalidConfig | InvalidFlag | InvalidProject) =>
   );
 
 const explain = (project: string) =>
-  Match.type<ManagementError>().pipe(
+  Match.type<ServerError>().pipe(
     Match.tag("EnvironmentNotFound", () => unknownKey.environment(project)),
     Match.tag("FlagNotFound", () => unknownKey.flag(project)),
     Match.tag("Forbidden", ({ needs }) =>
@@ -95,10 +95,10 @@ const explain = (project: string) =>
   );
 
 /**
- * Explains an error of `Management` to an assistant that only knows keys.
+ * Explains an error of the server to an assistant that only knows keys.
  *
  * @param project - The key of the project that the assistant used.
  * @returns A function that turns the error into a `Refused`.
  */
-export const refuse = (project: string) => (error: ManagementError) =>
+export const refuse = (project: string) => (error: ServerError) =>
   new Refused({ message: explain(project)(error) });

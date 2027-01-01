@@ -1,5 +1,5 @@
 import { assert, it } from "@effect/vitest";
-import { Management } from "@louver/effect/management";
+import { Flags } from "@louver/server/flags";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -12,25 +12,22 @@ import { connect } from "#test/setup/client.ts";
 
 const dateAt = Fn.flow(DateTime.makeUnsafe, DateTime.toDateUtc);
 
-const FixedTimes = Management.pipe(
-  Effect.map((management) => ({
-    ...management,
-    flags: {
-      ...management.flags,
-      page: Fn.flow(
-        management.flags.page,
-        Effect.map((page) => ({
-          ...page,
-          flags: Arr.map(page.flags, (flag) => ({
-            ...flag,
-            configuredAt: flag.configuredAt && dateAt("2026-03-01T00:30:00Z"),
-            createdAt: dateAt("2026-01-31T23:30:00Z"),
-          })),
-        }))
-      ),
-    },
+const FixedTimes = Flags.pipe(
+  Effect.map((flags) => ({
+    ...flags,
+    page: Fn.flow(
+      flags.page,
+      Effect.map((page) => ({
+        ...page,
+        flags: Arr.map(page.flags, (flag) => ({
+          ...flag,
+          configuredAt: flag.configuredAt && dateAt("2026-03-01T00:30:00Z"),
+          createdAt: dateAt("2026-01-31T23:30:00Z"),
+        })),
+      }))
+    ),
   })),
-  Layer.effect(Management)
+  Layer.effect(Flags)
 );
 
 const WithFixedTimes = Mcp.pipe(Layer.provide(FixedTimes), serve);

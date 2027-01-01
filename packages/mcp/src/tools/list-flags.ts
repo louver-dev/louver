@@ -1,9 +1,9 @@
 import { ProjectFlagSchema } from "@louver/contracts/flag/flag";
+import { EntityKeySchema } from "@louver/contracts/key";
 import { ListQuestionSchema } from "@louver/contracts/list/question";
 import { wordsOf } from "@louver/contracts/list/search";
-import { UserId } from "@louver/effect/id";
-import { Management } from "@louver/effect/management";
-import { Key } from "@louver/effect/text";
+import { UserIdSchema } from "@louver/contracts/user/user";
+import { Flags } from "@louver/server/flags";
 import * as McpServer from "effect/ai/McpServer";
 import * as Tool from "effect/ai/Tool";
 import * as Toolkit from "effect/ai/Toolkit";
@@ -16,7 +16,7 @@ import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
 
-import { findByKeyIn } from "#mcp/find-by-key.ts";
+import { findByKey } from "#mcp/find-by-key.ts";
 import { Refused, refuse } from "#mcp/refused.ts";
 
 import { project } from "./fields.ts";
@@ -26,7 +26,7 @@ const maxTags = 50;
 
 const ListedFlag = Schema.Struct({
   ...Struct.pick(ProjectFlagSchema.fields, ["key", "name", "tags"]),
-  onIn: Schema.Array(Key).annotate({
+  onIn: Schema.Array(EntityKeySchema).annotate({
     description:
       "The keys of the environments in which the flag is on. It is off in all others.",
   }),
@@ -37,7 +37,7 @@ const ListedFlag = Schema.Struct({
     description:
       "The day on which somebody last turned the flag on or off, or changed its targets, rules or fallthrough, in an environment that still exists. Missing if nobody did.",
   }),
-  maintainerId: Schema.optionalKey(UserId).annotateKey({
+  maintainerId: Schema.optionalKey(UserIdSchema).annotateKey({
     description: "Missing if nobody looks after the flag.",
   }),
   clientSide: Schema.optionalKey(Schema.Literal(true)).annotateKey({
@@ -57,7 +57,7 @@ const FlagList = Schema.Struct({
     description:
       "What to do next, if these are not all flags or if the search found nothing.",
   }),
-  nextAfter: Schema.optionalKey(Key).annotateKey({
+  nextAfter: Schema.optionalKey(EntityKeySchema).annotateKey({
     description:
       "There are more pages. Pass this key as after to get the next one. On the last page, it is missing.",
   }),
@@ -74,7 +74,7 @@ const toolkit = Toolkit.make(
       "Finds flags of a project, sorted by key, at most 50 per call. Use it to find the key of a flag from words of its name or tags. If you know the key, call get_flag instead. As long as an answer has nextAfter, there are more flags: to answer a question about all flags, read every page. Each flag has the environments in which it is on (onIn), the day on which it was created (createdAt), and the day on which somebody last saved its configuration in an environment that still exists (configuredAt, missing if nobody did). Use these days to find flags that nobody changed for a long time. They are in UTC, and they do not show a new name, description, tags or variants: to check these for a flag that looks old, call audit_log with flag. Three more fields are only there if they are special: maintainerId if somebody looks after the flag, clientSide: true if browsers read it, and hasDescription: false if it has no description. To see the description, the variants or who gets which variant, call get_flag.",
     failure: Refused,
     parameters: Schema.Struct({
-      after: Schema.optionalKey(Key).annotateKey({
+      after: Schema.optionalKey(EntityKeySchema).annotateKey({
         description:
           "Returns only flags that come later in the list. Pass nextAfter from the last answer, with the same search.",
       }),
@@ -88,9 +88,7 @@ const toolkit = Toolkit.make(
   }).annotateMerge(reads)
 );
 
-type FlagPage = Effect.Success<
-  ReturnType<Management["Service"]["flags"]["page"]>
->;
+type FlagPage = Effect.Success<ReturnType<Flags["Service"]["page"]>>;
 
 const dayOf = Fn.flow(DateTime.fromDateUnsafe, DateTime.formatIsoDateUtc);
 
@@ -151,9 +149,8 @@ const noteOn = ({ flags, nextAfter, total }: FlagPage, isSearch: boolean) => {
 
 const handlers = toolkit.toLayer(
   Effect.gen(function* () {
-    const management = yield* Management;
-    const { flags } = management;
-    const { findProject } = findByKeyIn(management);
+    const flags = yield* Flags;
+    const { findProject } = yield* findByKey;
 
     return toolkit.of({
       list_flags: Effect.fnUntraced(function* ({

@@ -1,5 +1,6 @@
-import type { Roles } from "@louver/effect/management";
-import { actAs } from "@louver/effect/management";
+import type { ProjectRoles } from "@louver/server/access";
+import { Access } from "@louver/server/access";
+import { Actor } from "@louver/server/actor";
 import * as McpServer from "effect/ai/McpServer";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -15,7 +16,7 @@ export interface Caller {
   /** The id of the user. It appears in the audit log and in the history of a flag. */
   readonly id: string;
   /** The role of the user in each project, or `"everything"` for an owner. It runs for each check, so it sees new roles at once. */
-  readonly roles: Effect.Effect<Roles>;
+  readonly roles: Effect.Effect<"everything" | ProjectRoles>;
 }
 
 /** Finds the user who sent a request from its headers. */
@@ -55,7 +56,12 @@ const isRefused = Schema.is(Schema.Struct({ isError: Schema.Literal(true) }));
 
 /** Runs each tool with the id and the roles of the user who sent the request, and logs its name and its outcome. */
 export const asCaller = McpServer.middleware((tool, { target }) =>
-  Effect.flatMap(CurrentCaller, (caller) => actAs(caller)(tool)).pipe(
+  Effect.flatMap(CurrentCaller, ({ id, roles }) =>
+    tool.pipe(
+      Effect.provideService(Actor, id),
+      Effect.provideService(Access, { roles })
+    )
+  ).pipe(
     Effect.tap((result) =>
       Effect.logInfo(
         `The assistant called ${target}: ${isRefused(result) ? "refused" : "success"}`
