@@ -145,13 +145,17 @@ const membersOf = ({
 /**
  * Fills a new installation with its first user and the project of the shop Kiosk with its
  * environments, people, segments and flags. The flags show every state, and some of them have no
- * maintainer, no tag, or a long name. One segment is empty, and no flag uses it. For a big project,
- * `moreFlags` adds that many flags without a configuration. Their long names begin with "Part 1",
- * "Part 2" and so on, and every second one has the tag "Basket".
+ * maintainer, no tag, or a long name. One segment is empty, and no flag uses it.
+ *
+ * - `moreFlags` adds that many flags without a configuration. Their long names begin with "Part 1", "Part 2" and so on, and every second one has the tag "Basket".
+ * - `moreProjects` adds that many empty projects: "Branch 1", "Branch 2" and so on.
  */
 export const addExample = Effect.fnUntraced(function* (
   app: Parameters<typeof setUpOwner>[0],
-  moreFlags?: number
+  {
+    moreFlags = 0,
+    moreProjects = 0,
+  }: { readonly moreFlags?: number; readonly moreProjects?: number } = {}
 ) {
   const { rpc } = yield* setUpOwner(app);
   const { environments, flags, people, segments } = yield* decode(shop);
@@ -160,6 +164,16 @@ export const addExample = Effect.fnUntraced(function* (
     key: EntityKeySchema.make("kiosk"),
     name: NameSchema.make("Kiosk"),
   });
+
+  yield* Effect.forEach(
+    Array.from({ length: moreProjects }, (_, index) => index + 1),
+    (number) =>
+      rpc("projects.create", {
+        key: EntityKeySchema.make(`branch-${number}`),
+        name: NameSchema.make(`Branch ${number}`),
+      }),
+    { concurrency: 1, discard: true }
+  );
 
   const created = yield* Effect.forEach(
     environments,
@@ -213,7 +227,7 @@ export const addExample = Effect.fnUntraced(function* (
     { concurrency: 1 }
   );
 
-  const parts = Array.from({ length: moreFlags ?? 0 }, (_, index) => {
+  const parts = Array.from({ length: moreFlags }, (_, index) => {
     const part: (typeof flags)[number] = {
       description: DescriptionSchema.make(""),
       key: EntityKeySchema.make(`part-${index + 1}`),

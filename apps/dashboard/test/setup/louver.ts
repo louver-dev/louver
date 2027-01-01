@@ -53,7 +53,6 @@ export interface Start extends FlagsStart, PeopleStart, SettingsStart {
  */
 export const louverRoutes = (start: Start = {}) =>
   Effect.gen(function* () {
-    const access = yield* startAccess(start.access ?? {});
     const isSetUp = yield* Ref.make(start.isSetUp ?? true);
     const isSignedIn = yield* Ref.make(start.isSignedIn ?? false);
     const settings = yield* startSettings(start);
@@ -71,6 +70,8 @@ export const louverRoutes = (start: Start = {}) =>
 
     const projects = yield* startProjects(start.projects ?? [kiosk], settings);
 
+    const access = yield* startAccess(start.access ?? {}, projects.visible);
+
     const authenticated = Layer.succeed(Authenticated, (handler, { headers }) =>
       Effect.provideServiceEffect(
         handler,
@@ -86,7 +87,7 @@ export const louverRoutes = (start: Start = {}) =>
         start.log ?? logOf([]),
         Effect.gen(function* () {
           const names = yield* people.names;
-          const visible = yield* projects["projects.list"]();
+          const visible = yield* projects.visible;
 
           return {
             ...(yield* flags.existing),
@@ -97,13 +98,13 @@ export const louverRoutes = (start: Start = {}) =>
         })
       ),
       ...people.handlers,
-      ...projects,
+      ...projects.handlers,
       ...settings.handlers,
       ...userListHandlers({
         start,
         everybody: people.everybody,
         members: settings.members,
-        projects: projects["projects.list"](),
+        projects: projects.visible,
       }),
       "environments.create": Fn.flow(
         settings.handlers["environments.create"],

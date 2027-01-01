@@ -5,12 +5,10 @@ import * as Match from "effect/Match";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
 
-import {
-  changeAccess,
-  staleAccess,
-} from "#dashboard/assistants/change-access.ts";
+import { changeAccess } from "#dashboard/assistants/change-access.ts";
 import { Subject } from "#dashboard/assistants/subject.ts";
 import { changeLayer } from "#dashboard/session/change-layer.ts";
+import { staleAccess } from "#dashboard/session/queries/access.ts";
 
 import { RunLimitAssistant } from "./run-limit-assistant.ts";
 import { RunLimitToken } from "./run-limit-token.ts";

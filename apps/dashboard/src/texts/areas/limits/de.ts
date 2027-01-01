@@ -7,6 +7,9 @@ export const limitsTextsDe: Translation<typeof limitsTextsEn> = {
   access: "Zugriff",
   allProjects: "Alle Projekte",
   allProjectsHint: "Auch die, die später dazukommen.",
+  chosen_one: "Ein Projekt gewählt",
+  chosen_other: "{{count}} Projekte gewählt",
+  chosen_zero: "Kein Projekt gewählt",
   change: "Ändern, was {{name}} darf",
   full: "Lesen und ändern",
   fullHint: "Darf alles, was du darfst, auch löschen.",
@@ -18,7 +21,6 @@ export const limitsTextsDe: Translation<typeof limitsTextsEn> = {
   noProject: "Wähle mindestens ein Projekt.",
   projects: "Projekte",
   projectsFailed: "Deine Projekte konnten nicht geladen werden.",
-  projectsLoading: "Deine Projekte werden geladen.",
   projectCount_one: "ein Projekt",
   projectCount_other: "{{count}} Projekte",
   projectCount_zero: "kein Projekt",
@@ -26,4 +28,6 @@ export const limitsTextsDe: Translation<typeof limitsTextsEn> = {
   readOnlyHint: "Sieht, was du siehst, und ändert nichts.",
   save: "Speichern",
   someProjects: "einzelne Projekte",
+  tooEarly:
+    "Louver prüft noch, welche Projekte du siehst. Versuche es gleich noch einmal.",
 };

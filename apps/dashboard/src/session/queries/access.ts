@@ -15,3 +15,6 @@ export const accessLayer = Layer.mergeAll(
   ListAccessTokens.layer,
   ListAssistants.layer
 ).pipe(Layer.provide(LouverClient.layer));
+
+/** What to load again after a change of an assistant or a token, for example in the `invalidates` of its command. */
+export const staleAccess = () => [ListAccessTokens, ListAssistants];

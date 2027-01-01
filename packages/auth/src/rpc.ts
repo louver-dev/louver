@@ -7,6 +7,7 @@ import { Actor } from "@louver/server/actor";
 import { CallerSession } from "@louver/server/caller-session";
 import { RolesOf } from "@louver/server/maintainer";
 import { HoldUser } from "@louver/server/members";
+import { Projects } from "@louver/server/projects";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -15,6 +16,7 @@ import { Auth } from "#auth/session/auth.ts";
 import { ProjectPeople } from "#auth/user-list/project-people.ts";
 import { UserList } from "#auth/user-list/user-list.ts";
 import { AccessTokens } from "#auth/user/access-tokens.ts";
+import { reachAdder } from "#auth/user/add-reach.ts";
 import { Assistants } from "#auth/user/assistants.ts";
 import { MailSettings } from "#auth/user/mail-settings.ts";
 import { Setup } from "#auth/user/setup.ts";
@@ -68,6 +70,7 @@ const management = UserRpcs.toLayer(
     const twoFactor = yield* TwoFactor;
     const userList = yield* UserList;
     const users = yield* Users;
+    const addReach = yield* reachAdder;
 
     return {
       "accessTokens.create": (token) =>
@@ -81,7 +84,9 @@ const management = UserRpcs.toLayer(
           accessTokens.limit(id, accessTokenId, limits)
         ),
       "accessTokens.list": () =>
-        Effect.flatMap(CurrentUser, ({ id }) => accessTokens.list(id)),
+        Effect.flatMap(CurrentUser, ({ id }) =>
+          addReach(accessTokens.list(id))
+        ),
       "assistants.disconnect": ({ assistantId }) =>
         Effect.flatMap(CurrentUser, ({ id }) =>
           assistants.disconnect(id, assistantId)
@@ -91,7 +96,7 @@ const management = UserRpcs.toLayer(
           assistants.limit(id, assistantId, limits)
         ),
       "assistants.list": () =>
-        Effect.flatMap(CurrentUser, ({ id }) => assistants.list(id)),
+        Effect.flatMap(CurrentUser, ({ id }) => addReach(assistants.list(id))),
       "users.create": users.create,
       "users.createPasswordLink": users.createPasswordLink,
       "users.current": () => CurrentUser,
@@ -113,6 +118,7 @@ export const UserHandlers = Layer.mergeAll(setup, mails, management).pipe(
     AccessTokens.layer,
     Assistants.layer,
     ProjectPeople.layer,
+    Projects.layer,
     TwoFactor.layer,
     UserList.layer,
     Users.layer,

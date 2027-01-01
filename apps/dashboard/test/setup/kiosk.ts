@@ -72,7 +72,7 @@ export const bakery = ProjectSchema.make({
 export const arcadeOf = (number: number) =>
   ProjectSchema.make({
     id: ProjectIdSchema.make(
-      `019c0000-0000-7000-8000-0000000009${Str.padStart(String(number), 2, "0")}`
+      `019c0000-0000-7000-8000-00000009${Str.padStart(String(number), 4, "0")}`
     ),
     key: EntityKeySchema.make(`arcade-${number}`),
     name: NameSchema.make(`Arcade ${number}`),

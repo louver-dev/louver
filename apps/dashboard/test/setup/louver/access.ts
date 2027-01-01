@@ -1,3 +1,5 @@
+import { reachIn } from "@louver/contracts/list/access/reach";
+import type { ProjectSchema } from "@louver/contracts/project/project";
 import { NameSchema } from "@louver/contracts/text";
 import type { AccessLimits } from "@louver/contracts/user/access-limits";
 import { noLimits } from "@louver/contracts/user/access-limits";
@@ -12,6 +14,7 @@ import {
   AssistantSchema,
 } from "@louver/contracts/user/assistant";
 import { ExpiryTooLate } from "@louver/contracts/user/token-expiry";
+import type { CurrentUser } from "@louver/rpc/current-user";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -81,10 +84,34 @@ const limitOne =
       item.id === id ? Struct.assign(item, { limits }) : item
     );
 
-/** The assistants and the tokens of the user. `endAll` is what a new password does to them. */
-export const startAccess = Effect.fnUntraced(function* (start: AccessStart) {
+const withReach =
+  (projects: readonly (typeof ProjectSchema.Type)[]) =>
+  <Item extends { readonly limits: AccessLimits }>(item: Item) =>
+    Option.match(reachIn(projects)(item.limits), {
+      onNone: () => item,
+      onSome: (reach) => ({ ...item, reach }),
+    });
+
+/** The assistants and the tokens of the user, who sees these `projects`. `endAll` is what a new password does to them. */
+export const startAccess = Effect.fnUntraced(function* (
+  start: AccessStart,
+  projects: Effect.Effect<
+    readonly (typeof ProjectSchema.Type)[],
+    never,
+    CurrentUser
+  >
+) {
   const assistants = yield* Ref.make(start.assistants ?? []);
   const tokens = yield* Ref.make(start.tokens ?? []);
+
+  const listed = <Item extends { readonly limits: AccessLimits }>(
+    items: Ref.Ref<readonly Item[]>
+  ) =>
+    Effect.zipWith(Ref.get(items), projects, (all, visible) => {
+      const add = withReach(visible);
+
+      return Arr.map(all, (item) => add(item));
+    });
 
   const handlers = {
     "accessTokens.create": Effect.fnUntraced(function* ({
@@ -123,7 +150,7 @@ export const startAccess = Effect.fnUntraced(function* (start: AccessStart) {
     }),
     "accessTokens.limit": ({ accessTokenId, limits }) =>
       Ref.update(tokens, limitOne(accessTokenId, limits)),
-    "accessTokens.list": () => Ref.get(tokens),
+    "accessTokens.list": () => listed(tokens),
     "assistants.disconnect": Effect.fnUntraced(function* (ref) {
       const all = yield* Ref.get(assistants);
       const others = Arr.filter(all, ({ id }) => id !== ref.assistantId);
@@ -136,7 +163,7 @@ export const startAccess = Effect.fnUntraced(function* (start: AccessStart) {
     }),
     "assistants.limit": ({ assistantId: id, limits }) =>
       Ref.update(assistants, limitOne(id, limits)),
-    "assistants.list": () => Ref.get(assistants),
+    "assistants.list": () => listed(assistants),
   } satisfies HandlersOf<"accessTokens" | "assistants">;
 
   return {

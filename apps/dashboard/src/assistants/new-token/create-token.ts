@@ -10,15 +10,16 @@ import * as Schema from "effect/Schema";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 
+import {
+  chosenState,
+  limitsQueries,
+} from "#dashboard/assistants/limits/chosen-state.ts";
 import { LimitsFields } from "#dashboard/assistants/limits/limits-fields.ts";
 import { ShownOnce } from "#dashboard/components/copy/shown-once.ts";
 import { DialogButtons } from "#dashboard/components/form/dialog-buttons.ts";
 import { NameForm } from "#dashboard/components/form/name-form.ts";
 import { SecretSchema } from "#dashboard/domain/session/secret.ts";
-import {
-  LoadAllProjects,
-  allProjects,
-} from "#dashboard/projects/queries/projects/all-projects.ts";
+import { RefreshProjects } from "#dashboard/projects/queries/projects/find-projects.ts";
 import { SayUnsaved } from "#dashboard/session/take-back.ts";
 import { assistantsTexts } from "#dashboard/texts/areas/assistants/assistants-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
@@ -48,7 +49,15 @@ const Definition = Html.component({
     secret: Schema.Option(SecretSchema),
   }),
   name: "CreateToken",
-  queries: allProjects.queries,
+  queries: limitsQueries(
+    ({
+      form,
+      isOpen,
+    }: {
+      readonly form: TokenFormState;
+      readonly isOpen: boolean;
+    }) => Option.liftPredicate(form.limits, () => isOpen)
+  ),
   reads: { i18n: Texts },
   restore: false,
 });
@@ -85,14 +94,13 @@ const CreateTokenNoDeps = Definition.make({
         : state.set(start()).run(SayUnsaved.make()),
     PickedLifetime: (state, { lifetime }) =>
       state.evolve({ form: (form) => ({ ...form, lifetime }) }),
-    PressedRetry: (state) => state.run(LoadAllProjects.make()),
+    PressedRetry: (state) => state.run(RefreshProjects.make()),
     SubmittedForm: (state) => {
-      const form = TokenForm.submit(state.model.form);
+      const known = chosenState(state.model.form.limits, state.queries);
+      const form = TokenForm.submit(state.model.form, known);
       const next = state.evolve({ form: () => form, hasFailed: false });
 
-      const projects = allProjects.read(state.queries);
-
-      return Option.match(TokenForm.details(form, projects), {
+      return Option.match(TokenForm.details(form, known), {
         onNone: () => next,
         onSome: (details) =>
           next.evolve({ isSending: true }).run(SendNewToken.make(details)),
@@ -114,7 +122,7 @@ const CreateTokenNoDeps = Definition.make({
     const { isOpen, isSending } = model;
     const { i18n } = html.reads;
     const texts = assistantsTexts(i18n);
-    const projects = allProjects.read(html.queries);
+    const known = chosenState(form.limits, html.queries);
 
     const fields = () => [
       TextField(html, {
@@ -141,7 +149,8 @@ const CreateTokenNoDeps = Definition.make({
       }),
       LimitsFields(html, {
         i18n,
-        projects,
+        known,
+        answers: html.queries,
         form: form.limits,
         onChange: (change) => NewTokenMessage.ChangedLimits({ change }),
         onRetry: NewTokenMessage.PressedRetry(),
@@ -163,7 +172,7 @@ const CreateTokenNoDeps = Definition.make({
                 close,
                 i18n,
                 confirm: texts.text("createToken.submit"),
-                isBlocked: !projects.isCurrent,
+                isBlocked: known.isBlocked,
                 isBusy: isSending,
               }),
             ],

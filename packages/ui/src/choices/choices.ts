@@ -3,6 +3,9 @@ import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
 
 import { Icon } from "#ui/icon.ts";
+import { NearEnd } from "#ui/near-end.ts";
+
+import { AtTop } from "./at-top.ts";
 
 /** An option that a person can pick, alone or beside others. */
 export interface Choice<S> {
@@ -11,6 +14,8 @@ export interface Choice<S> {
   readonly isEmpty?: boolean | undefined;
   readonly isPicked: boolean;
   readonly label: string;
+  /** Stands behind the label, in soft. */
+  readonly note?: string | undefined;
   /** A small picture before the label. */
   readonly sign?: S | undefined;
   readonly value: string;
@@ -18,12 +23,16 @@ export interface Choice<S> {
 
 const Texts = <M, S extends View.Content<M>>(
   html: Html.H<M>,
-  { count, isEmpty, label, sign }: Choice<S>
+  { count, isEmpty, label, note, sign }: Choice<S>
 ) => [
   sign,
   html.span
     .class("min-w-0 wrap-anywhere", isEmpty === true && "text-soft")
-    .children(label),
+    .children(
+      label,
+      note !== undefined &&
+        html.span.class("text-sm text-soft").children(` ${note}`)
+    ),
   count !== undefined &&
     html.span
       .class("ms-auto font-normal text-soft tabular-nums")
@@ -75,33 +84,47 @@ export const Check = <M>(
       )
     );
 
-/** A list of options with a check mark each, one below the other. */
+/** A list of options with a check mark each, one below the other. A long list can load in parts: then `onMore` runs when the person comes near the end of the `items`. */
 export const CheckList = <M, S extends View.Content<M> = never>(
   html: Html.H<M>,
   options: {
     readonly items: readonly Choice<S>[];
+    /** Leave it out if there are no more. */
+    readonly onMore?: M | undefined;
     readonly onPick: (value: string) => M;
+    /** What the person looks for. The list goes to its top when it changes. */
+    readonly search?: string | undefined;
   }
-) =>
-  html.ul
+) => {
+  const { items, onMore, onPick, search } = options;
+
+  return html.div
     .class("max-h-[min(21rem,60dvh)] overflow-y-auto overscroll-contain")
     .children(
-      Arr.map(options.items, (item) =>
-        html.li.key(item.value).children(
-          html.label
-            .class(
-              "flex min-h-8 cursor-pointer items-center gap-2.25 rounded-sm px-2 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-ink hover:bg-press pointer-coarse:min-h-11"
+      search !== undefined && AtTop(html, `top ${search}`),
+      html.div.class("relative").children(
+        html.ul.children(
+          Arr.map(items, (item) =>
+            html.li.key(item.value).children(
+              html.label
+                .class(
+                  "flex min-h-8 cursor-pointer items-center gap-2.25 rounded-sm px-2 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-ink hover:bg-press pointer-coarse:min-h-11"
+                )
+                .children(
+                  CheckBox(html, {
+                    isPicked: item.isPicked,
+                    onPick: onPick(item.value),
+                  }),
+                  Texts(html, item)
+                )
             )
-            .children(
-              CheckBox(html, {
-                isPicked: item.isPicked,
-                onPick: options.onPick(item.value),
-              }),
-              Texts(html, item)
-            )
-        )
+          )
+        ),
+        onMore !== undefined &&
+          NearEnd(html, { key: `more ${items.length}`, onMore })
       )
     );
+};
 
 /**
  * A question with its options side by side. A person can pick several, or only one if you pass

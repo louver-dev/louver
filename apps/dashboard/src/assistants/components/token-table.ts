@@ -1,6 +1,7 @@
-import type { AccessTokenSchema } from "@louver/contracts/user/access-token";
+import type { TokenRowSchema } from "@louver/contracts/list/access/answer";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
+import * as Struct from "effect/Struct";
 import type * as Html from "effect/ui/html/Html";
 
 import { distinctNames } from "#dashboard/assistants/distinct-names.ts";
@@ -15,7 +16,7 @@ export const TokenTable = <M>(
   html: Html.H<M>,
   options: {
     readonly i18n: Translator;
-    readonly items: readonly (typeof AccessTokenSchema.Type)[];
+    readonly items: readonly (typeof TokenRowSchema.Type)[];
     readonly labelledBy: string;
     readonly now: Date;
     readonly onAsk: (subject: typeof Subject.Type) => M;
@@ -48,6 +49,7 @@ export const TokenTable = <M>(
     ],
     remove: texts.text("tokens.delete"),
     rows: Arr.map(named, ({ item, label }) => ({
+      ...Struct.pick(item, ["limits", "reach"]),
       cells: [
         { text: i18n.date(item.createdAt) },
         Option.match(item.expiresAt, {
@@ -55,7 +57,6 @@ export const TokenTable = <M>(
           onSome: expiry,
         }),
       ],
-      limits: item.limits,
       note: texts.text("tokens.lastCharacters", {
         characters: item.lastCharacters,
       }),

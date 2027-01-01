@@ -1,18 +1,16 @@
 import { cn } from "cn";
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
-import * as Component from "effect/ui/Component";
 import type * as Html from "effect/ui/html/Html";
-import * as HtmlMount from "effect/ui/html/HtmlMount";
 import type * as KitButton from "effect/ui/kit/Button";
 import * as KitCombobox from "effect/ui/kit/Combobox";
-import * as Mount from "effect/ui/Mount";
 
 import { BusyRing } from "#ui/choices/busy-ring.ts";
 import { FieldFrame, controlLook } from "#ui/fields/field-frame.ts";
 import type { ControlPart, FrameOptions } from "#ui/fields/field-frame.ts";
 import { SearchFrame } from "#ui/fields/search-field.ts";
 import { Icon } from "#ui/icon.ts";
+import { NearEnd } from "#ui/near-end.ts";
 
 import { earlyEnter } from "./early-enter.ts";
 import { KeepHeight } from "./keep-height.ts";
@@ -227,19 +225,10 @@ const PickMenu = <M>(
                           .class("outline-none")
                           .children(Arr.map(items, (item) => Item(item))),
                         onMore !== undefined &&
-                          html.div
-                            .key(`more ${items.length} ${search.value}`)
-                            .attr("aria-hidden", "true")
-                            .class(
-                              "pointer-events-none absolute bottom-0 h-64 max-h-full w-px"
-                            )
-                            .onMount(
-                              HtmlMount.OnScreen({}).pipe(
-                                Mount.map((isNear) =>
-                                  isNear ? onMore : Component.noop
-                                )
-                              )
-                            )
+                          NearEnd(html, {
+                            key: `more ${items.length} ${search.value}`,
+                            onMore,
+                          })
                       )
                     ),
                   combobox

@@ -47,7 +47,7 @@ layer(client)("a refused request", (it) => {
 
       assert.strictEqual(newsAfterQuestion, 0);
 
-      yield* Effect.exit(louver["projects.list"]());
+      yield* Effect.exit(louver["projects.page"]({ query: "", rows: 10 }));
 
       yield* TestClock.adjust("1 second");
 

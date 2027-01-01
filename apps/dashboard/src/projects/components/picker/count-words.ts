@@ -1,4 +1,14 @@
-import type { PickerWords } from "./found-rows.ts";
+/** What the list of a picker says about its rows. */
+export interface PickerWords {
+  readonly all: (count: number) => string;
+  readonly hits: (found: {
+    readonly count: number;
+    readonly shown: string;
+  }) => string;
+  readonly mostShown: (rows: string) => string;
+  readonly noHits: (query: string) => string;
+  readonly none: string;
+}
 
 const empty = { count: 0, rows: "", shown: "" };
 

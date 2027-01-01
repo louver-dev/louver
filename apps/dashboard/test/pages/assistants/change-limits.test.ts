@@ -164,50 +164,9 @@ layer(sameNames, { buildPerTest: true })(
   }
 );
 
-const limitedToken = Struct.assign(releaseToken, {
-  limits: { projects: [kiosk.id], readOnly: true } as const,
-});
-
-const manyProjects = browserAt("/assistants", {
-  ...withArcades(12),
-  access: { tokens: [limitedToken] },
-});
-
-layer(manyProjects, { buildPerTest: true })(
-  "a token for one project while the projects did not load",
-  (it) => {
-    it.effect("keeps its project, and the form waits for the choice", () =>
-      Effect.gen(function* () {
-        const mood = yield* ServerMood;
-
-        yield* Ref.set(mood, "listless");
-
-        const app = yield* openAssistants;
-        const change = "Change what Release script can do: Read only";
-
-        yield* app.click(button(`${change}, some projects`));
-
-        yield* app
-          .expect(inDialog(alert))
-          .toHaveText("Your projects did not load.");
-
-        yield* app.expect(save).toHaveAttribute("aria-disabled", "true");
-
-        yield* Ref.set(mood, "well");
-
-        yield* app.click(inDialog(button("Try again")));
-
-        yield* app.expect(field("Kiosk")).toBeChecked();
-
-        yield* app.click(save);
-
-        yield* app.expect(button(`${change}, Kiosk`)).toExist();
-      })
-    );
-  }
+const firstArcade = inDialog(
+  HtmlLocator.role("checkbox", { name: "Arcade 1 arcade-1" })
 );
-
-const firstArcade = inDialog(HtmlLocator.label("Arcade 1"));
 
 const twoProjects = browserAt("/assistants", {
   ...withArcades(12),
@@ -271,14 +230,12 @@ layer(twoProjects, { buildPerTest: true })(
         );
 
         yield* app.click(
-          button("Change what Release script can do: Read only, Arcade 1")
+          button("Change what Release script can do: Read only, 2 projects")
         );
 
         yield* app
           .expect(inDialog(alert))
           .toHaveText("Your projects did not load.");
-
-        yield* app.expect(firstArcade).toBeChecked();
 
         yield* app.expect(save).toHaveAttribute("aria-disabled", "true");
 

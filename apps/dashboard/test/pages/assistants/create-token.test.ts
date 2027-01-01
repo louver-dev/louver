@@ -4,7 +4,13 @@ import * as Ref from "effect/Ref";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { alert, browserAt, openAssistants } from "#test/setup/browser.ts";
+import { retryWhenWell, returnLater } from "#test/setup/away.ts";
+import {
+  alert,
+  browserAt,
+  openApp,
+  openAssistants,
+} from "#test/setup/browser.ts";
 import { newSecret } from "#test/setup/louver/access.ts";
 import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
@@ -177,11 +183,12 @@ layer(manyProjects, { buildPerTest: true })(
   (it) => {
     it.effect("is not sent before the person can choose them", () =>
       Effect.gen(function* () {
+        const app = yield* openForm;
         const mood = yield* ServerMood;
 
         yield* Ref.set(mood, "listless");
 
-        const app = yield* openForm;
+        yield* returnLater;
 
         yield* app.expect(alert).toHaveText("Your projects did not load.");
 
@@ -200,6 +207,24 @@ layer(manyProjects, { buildPerTest: true })(
         yield* app.click(create);
 
         yield* app.expect(secret).toHaveValue(newSecret);
+      })
+    );
+
+    it.effect("is not offered if the projects fail at the first visit", () =>
+      Effect.gen(function* () {
+        const mood = yield* ServerMood;
+
+        yield* Ref.set(mood, "listless");
+
+        const app = yield* openApp;
+
+        yield* app.expect(button("Create token")).toBeAbsent();
+
+        yield* retryWhenWell(app);
+
+        yield* app.click(button("Create token"));
+
+        yield* app.expect(allProjects).toBeChecked();
       })
     );
   }

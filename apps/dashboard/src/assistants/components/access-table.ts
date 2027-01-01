@@ -1,4 +1,4 @@
-import type { AccessLimitsSchema } from "@louver/contracts/user/access-limits";
+import type { TokenRowSchema } from "@louver/contracts/list/access/answer";
 import { Button } from "@louver/ui/button";
 import { Table } from "@louver/ui/table";
 import type { TableCell } from "@louver/ui/table";
@@ -19,16 +19,18 @@ export const AccessTable = <M>(
     readonly labelledBy: string;
     readonly onAsk: (subject: typeof Subject.Type) => M;
     readonly remove: string;
-    readonly rows: readonly {
+    readonly rows: readonly (Pick<
+      typeof TokenRowSchema.Type,
+      "limits" | "reach"
+    > & {
       readonly cells: readonly Extract<
         TableCell<M>,
         { readonly text: string }
       >[];
-      readonly limits: typeof AccessLimitsSchema.Type;
       readonly note: string;
       readonly subject: typeof Subject.Type;
       readonly title: string;
-    }[];
+    })[];
   }
 ) => {
   const { columns, i18n, labelledBy, onAsk, remove, rows } = options;
@@ -38,7 +40,7 @@ export const AccessTable = <M>(
     labelledBy,
     actionColumn: remove,
     columns: [titleColumn, limitsTexts(i18n).text("access"), ...cellColumns],
-    rows: Arr.map(rows, ({ cells, limits, note, subject, title }) => ({
+    rows: Arr.map(rows, ({ cells, note, subject, title, ...access }) => ({
       action: Button(html, {
         isDanger: true,
         onPress: onAsk(subject),
@@ -50,7 +52,7 @@ export const AccessTable = <M>(
         {
           content: ChangeLimits(html, {
             key: subject.id,
-            props: { limits, subject },
+            props: { ...access, subject },
           }),
         },
         ...cells,

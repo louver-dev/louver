@@ -1,50 +1,13 @@
 import { cn } from "cn";
-import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 import * as KitPopover from "effect/ui/kit/Popover";
 import type * as View from "effect/ui/View";
 
 import { IconButton, buttonLook } from "#ui/button.ts";
-import { CheckList } from "#ui/choices/choices.ts";
 import type { Choice } from "#ui/choices/choices.ts";
+import { FoundList } from "#ui/choices/found-list.ts";
 import { SearchField } from "#ui/fields/search-field.ts";
 import { Icon } from "#ui/icon.ts";
-
-const Found = <M, S extends View.Content<M>>(
-  html: Html.H<M>,
-  options: {
-    readonly items: readonly Choice<S>[];
-    readonly label: string;
-    readonly note?: string | undefined;
-    readonly onPick: (value: string) => M;
-    readonly search?: { readonly none: string } | undefined;
-  }
-) => {
-  const { items, label, note, onPick, search } = options;
-  const isEmpty = Arr.isReadonlyArrayEmpty(items);
-
-  return html.div
-    .attrs(
-      search === undefined
-        ? {}
-        : {
-            "aria-label": label,
-            role: "group",
-            tabindex: isEmpty ? "0" : "-1",
-          }
-    )
-    .class("rounded-sm")
-    .children(
-      !isEmpty && CheckList(html, { items, onPick }),
-      html.p
-        .attr("role", "status")
-        .class(
-          "text-soft not-empty:px-2 not-empty:pt-1.5 not-empty:pb-1",
-          !isEmpty && "text-sm"
-        )
-        .children(isEmpty ? search?.none : note)
-    );
-};
 
 /**
  * A button that opens the options of a filter. The caller stores `isOpen`.
@@ -144,7 +107,14 @@ export const FilterMenu = <M, S extends View.Content<M> = never>(
                       value: search.value,
                     })
                   ),
-                Found(html, options)
+                FoundList(html, {
+                  label,
+                  items: options.items,
+                  none: search?.none,
+                  note: options.note,
+                  onPick: options.onPick,
+                  search: search?.value,
+                })
               )
           )
         ),
