@@ -133,7 +133,7 @@ export class AccessTokens extends Context.Service<
           yield* checkExpiry(createdAt, expiresAt);
 
           const { lastCharacters, secret, secretHash } =
-            yield* secrets.create("louver_token_");
+            yield* secrets.create("token");
 
           const uuid = yield* uuidV7();
 

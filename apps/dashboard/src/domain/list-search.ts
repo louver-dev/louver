@@ -10,7 +10,7 @@ import * as Fn from "effect/Function";
 import * as Schema from "effect/Schema";
 import * as SchemaTransformation from "effect/SchemaTransformation";
 
-import { TextSchema } from "./search-fields.ts";
+import { PickedSchema, SearchTextSchema } from "./search-fields.ts";
 
 const filterOf = <Value extends string>(value: Schema.Codec<Value>) =>
   Schema.Array(value).pipe(
@@ -34,13 +34,15 @@ export const ListSearchSchema = Schema.Struct({
   group: Schema.Literals(["auto", "state"]).pipe(
     Schema.withDecodingDefaultKey(Effect.succeed("auto" as const))
   ),
-  maintainer: filterOf(TextSchema),
-  query: TextSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(""))),
+  maintainer: filterOf(PickedSchema),
+  query: SearchTextSchema.pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed(""))
+  ),
   sort: SortSchema.pipe(
     Schema.withDecodingDefaultKey(Effect.succeed("auto" as const))
   ),
   state: filterOf(FlagStateSchema),
-  tag: filterOf(TextSchema),
+  tag: filterOf(PickedSchema),
 });
 
 export type ListSearch = typeof ListSearchSchema.Type;
