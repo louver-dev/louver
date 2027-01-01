@@ -1,5 +1,7 @@
 import { assert } from "@effect/vitest";
 import { SegmentIdSchema } from "@louver/contracts/segment/id";
+import type { FlagConfig } from "@louver/core/ruleset/flag";
+import { Database } from "@louver/db/database";
 import { Access } from "@louver/server/access";
 import { Environments } from "@louver/server/environments";
 import { Flags } from "@louver/server/flags";
@@ -7,7 +9,9 @@ import { Segments } from "@louver/server/segments";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Num from "effect/Number";
 import * as Predicate from "effect/Predicate";
+import * as Ref from "effect/Ref";
 import * as Struct from "effect/Struct";
 
 import { SegmentUses } from "#server/flag/segment-uses.ts";
@@ -153,6 +157,54 @@ onSqlite(WithUses, (it) => {
           expectedRevision,
         })
       );
+    })
+  );
+
+  it.effect.each([
+    { place: 2, when: "after the segments are read" },
+    { place: 3, when: "right before the flags are read" },
+    { place: 4, when: "after the flags are read" },
+  ])("a save $when is in the answer", ({ place }) =>
+    Effect.gen(function* () {
+      const db = yield* Database;
+      const flags = yield* Flags;
+      const { inProduction, projectId, segment } = yield* createTesters;
+      const places = yield* Ref.make(0);
+
+      const save = (config: FlagConfig, expectedRevision: number) =>
+        flags
+          .saveConfig({ ...inProduction, config, expectedRevision })
+          .pipe(Effect.orDie);
+
+      const saveAtPlace = Ref.updateAndGet(places, Num.increment).pipe(
+        Effect.flatMap((current) =>
+          Effect.when(save(serving("on"), 1), Effect.succeed(current === place))
+        )
+      );
+
+      const Interrupted = Layer.succeed(Database, {
+        ...db,
+        snapshot: (queries) =>
+          saveAtPlace.pipe(
+            Effect.andThen(db.snapshot(queries)),
+            Effect.tap(saveAtPlace)
+          ),
+      });
+
+      yield* save(servingSegment(segment.key), 0);
+
+      const uses = yield* foundPlaces({
+        projectId,
+        onlyOn: false,
+        rows: 50,
+        segmentId: segment.id,
+      }).pipe(
+        Effect.provide(SegmentUses.layer.pipe(Layer.provide(Interrupted)), {
+          local: true,
+        })
+      );
+
+      assert.deepStrictEqual(uses.places, []);
     })
   );
 
