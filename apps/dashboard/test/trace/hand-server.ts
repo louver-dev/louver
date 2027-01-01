@@ -67,11 +67,15 @@ const flagsIn = (version: number) =>
     })
   );
 
-const isFor = ({ query, rows }: Question) => {
-  const parts = [`"query":"${query}"`, `"rows":${rows}`];
+const isFor = ({ environmentId, query, rows }: Question) => {
+  const parts = [`"${environmentId}"`, `"query":"${query}"`, `"rows":${rows}`];
 
   return (text: string) => Arr.every(parts, (part) => Str.includes(part)(text));
 };
+
+const isOtherLine = (request: HttpClientRequest.HttpClientRequest) =>
+  Str.includes("/live")(request.url) &&
+  !request.pipe(textOf, Str.includes(kiosk.id));
 
 /**
  * A server that answers nothing by itself, for a project with 51 flags named Alpha and one named
@@ -127,7 +131,7 @@ export const handServer = Effect.gen(function* () {
   const client = HttpClient.HttpClient.pipe(
     Effect.map(
       HttpClient.transform((response, request) =>
-        response.pipe(
+        (isOtherLine(request) ? Effect.never : response).pipe(
           Effect.map((answer) =>
             Object.defineProperty(answer, "stream", {
               configurable: true,

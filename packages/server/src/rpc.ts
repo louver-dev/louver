@@ -9,6 +9,7 @@ import { Flags } from "#server/flag/flags.ts";
 import { FlagLists } from "#server/flag/lists.ts";
 import { FlagLookup } from "#server/flag/lookup.ts";
 import { SegmentUses } from "#server/flag/segment-uses.ts";
+import { ProjectList } from "#server/project-list/project-list.ts";
 import { AuditLog } from "#server/project/audit-log.ts";
 import { Environments } from "#server/project/environments.ts";
 import { Members } from "#server/project/members.ts";
@@ -28,6 +29,7 @@ export const ManagementHandlers = ManagementRpcs.toLayer(
     const lookup = yield* FlagLookup;
     const members = yield* Members;
     const named = yield* namedRevisions;
+    const projectList = yield* ProjectList;
     const projects = yield* Projects;
     const sdkKeys = yield* SdkKeys;
     const segments = yield* Segments;
@@ -63,9 +65,11 @@ export const ManagementHandlers = ManagementRpcs.toLayer(
         ),
       "members.remove": members.remove,
       "members.set": members.set,
+      "projects.byKey": projects.byKey,
       "projects.create": projects.create,
       "projects.delete": ({ projectId }) => projects.delete(projectId),
       "projects.list": () => projects.list,
+      "projects.page": projectList.page,
       "projects.rename": projects.rename,
       "sdkKeys.create": sdkKeys.create,
       "sdkKeys.delete": sdkKeys.delete,
@@ -93,6 +97,7 @@ export const ManagementHandlers = ManagementRpcs.toLayer(
     FlagLookup.layer,
     Flags.layer,
     Members.layer,
+    ProjectList.layer,
     Projects.layer,
     SdkKeys.layer,
     SegmentLists.layer,

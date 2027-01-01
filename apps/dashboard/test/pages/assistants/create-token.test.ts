@@ -4,13 +4,15 @@ import * as Ref from "effect/Ref";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, openAssistants } from "#test/setup/browser.ts";
+import { alert, browserAt, openAssistants } from "#test/setup/browser.ts";
 import { newSecret } from "#test/setup/louver/access.ts";
 import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import { button } from "#test/setup/pages/by-name.ts";
+import { withArcades } from "#test/setup/pages/project-list.ts";
 
 const dialog = HtmlLocator.role("dialog");
+const allProjects = HtmlLocator.role("checkbox", { name: /^All projects/u });
 const create = Locator.inside(dialog, button("Create token"));
 const lifetime = HtmlLocator.label("Expires");
 const name = HtmlLocator.label("Name", { exact: false });
@@ -167,3 +169,38 @@ layer(limited, { buildPerTest: true })("a new token with a limit", (it) => {
     })
   );
 });
+
+const manyProjects = browserAt("/assistants", withArcades(12));
+
+layer(manyProjects, { buildPerTest: true })(
+  "a new token while the projects did not load",
+  (it) => {
+    it.effect("is not sent before the person can choose them", () =>
+      Effect.gen(function* () {
+        const mood = yield* ServerMood;
+
+        yield* Ref.set(mood, "listless");
+
+        const app = yield* openForm;
+
+        yield* app.expect(alert).toHaveText("Your projects did not load.");
+
+        yield* app.type(name, "Nightly report");
+
+        yield* app.submit(name);
+
+        yield* Ref.set(mood, "well");
+
+        yield* app.click(button("Try again"));
+
+        yield* app.expect(allProjects).toBeChecked();
+
+        yield* app.expect(secret).toBeAbsent();
+
+        yield* app.click(create);
+
+        yield* app.expect(secret).toHaveValue(newSecret);
+      })
+    );
+  }
+);

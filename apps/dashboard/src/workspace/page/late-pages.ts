@@ -46,6 +46,10 @@ export const Late = {
     "NewProjectPage",
     () => import("#dashboard/pages/new-project.ts")
   ),
+  ProjectPicker: lateComponent(
+    "ProjectPicker",
+    () => import("#dashboard/projects/components/picker/project-picker.ts")
+  ),
   ProfilePage: lateComponent(
     "ProfilePage",
     () => import("#dashboard/pages/profile.ts")

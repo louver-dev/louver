@@ -11,7 +11,6 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { Question } from "#dashboard/components/question.ts";
 import { PagedSection } from "#dashboard/projects/components/paged-section.ts";
-import { ListProjects } from "#dashboard/projects/queries/project/list-projects.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import { usersTexts } from "#dashboard/texts/areas/users/users-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
@@ -86,10 +85,7 @@ const Definition = Html.component({
     route: AppRoute.subset(["Users"]),
     user: UserSchema,
   }),
-  queries: {
-    ...pagedUsers.queries(() => Message.ArrivedUsers()),
-    projects: { args: () => ({}), query: ListProjects },
-  },
+  queries: pagedUsers.queries(() => Message.ArrivedUsers()),
   reads: { i18n: Texts },
   restore: (model) => ({
     ...pagedUsers.restore(model),
@@ -185,7 +181,7 @@ const UsersOverviewNoDeps = Definition.make({
     const { route, user } = html.props;
     const { i18n } = html.reads;
     const texts = usersTexts(i18n);
-    const { current, projects } = html.queries;
+    const { current } = html.queries;
     const shown = pagedUsers.read(html);
 
     const isOwn = ({ person }: typeof Change.Type) => person.id === user.id;
@@ -202,10 +198,9 @@ const UsersOverviewNoDeps = Definition.make({
             onNone: () => false,
             onSome: (somebody) =>
               NextStep(html, {
-                i18n,
-                projects,
-                invited: somebody,
-                onClose: Message.ClosedNextStep(),
+                key: "next-step",
+                onEmit: { Closed: () => Message.ClosedNextStep() },
+                props: { invited: somebody, page: AppRoute.print(route) },
               }),
           })
         ),

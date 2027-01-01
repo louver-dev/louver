@@ -1,5 +1,6 @@
 import type { ProjectSchema } from "@louver/contracts/project/project";
 import type { UserSchema } from "@louver/contracts/user/user";
+import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 
 import { HomePage } from "#dashboard/pages/home.ts";
@@ -19,6 +20,8 @@ export interface WorkspacePageOptions<M> {
   readonly onLoaded: M;
   readonly onSignOut: M;
   readonly project: typeof ProjectSchema.Type | undefined;
+  /** The first projects that the person can see. */
+  readonly projects: { readonly rows: readonly (typeof ProjectSchema.Type)[] };
   readonly route: typeof WorkspaceRoute.Type;
   readonly user: typeof UserSchema.Type;
 }
@@ -32,7 +35,7 @@ export const WorkspacePage = <M>(
   html: Html.H<M>,
   options: WorkspacePageOptions<M>
 ) => {
-  const { onLoaded, onSignOut, project, route, user } = options;
+  const { onLoaded, onSignOut, project, projects, route, user } = options;
   const key = AppRoute.printPath(route);
 
   const missing = NotFoundPage(html, { key, props: { size: "page" } });
@@ -44,7 +47,7 @@ export const WorkspacePage = <M>(
     return missing;
   }
 
-  const isFirst = project === undefined;
+  const isFirst = Arr.isReadonlyArrayEmpty(projects.rows);
 
   const newProject = () =>
     Late.NewProjectPage(html, { key, props: { isFirst } });

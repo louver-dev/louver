@@ -13,7 +13,7 @@ import { browserAt, comeBack, openApp } from "#test/setup/browser.ts";
 import { bakery } from "#test/setup/kiosk.ts";
 import { ServerCalls, ServerMood } from "#test/setup/louver/server-mood.ts";
 import type { Mood } from "#test/setup/louver/server-mood.ts";
-import { button, heading } from "#test/setup/pages/by-name.ts";
+import { button, heading, menuItem } from "#test/setup/pages/by-name.ts";
 import { asSomebodyElse } from "#test/setup/segment-config.ts";
 
 const bakeryFlags = "/projects/bakery/flags";
@@ -62,6 +62,20 @@ layer(browserAt("/audit-log", { isSignedIn: true }), { buildPerTest: true })(
       })
     );
 
+    it.effect("is in the menu too after its address", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* createBakery;
+
+        yield* leaveFor(bakeryFlags);
+
+        yield* app.click(button("Project Bakery"));
+
+        yield* app.expect(menuItem("Bakery")).toExist();
+      })
+    );
+
     it.effect("opens after another try when the server was gone", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
@@ -102,7 +116,7 @@ layer(browserAt("/profile", { isSignedIn: true }), { buildPerTest: true })(
       })
     );
 
-    it.effect("asks once for an unknown project, and then it is missing", () =>
+    it.effect("asks for an unknown project once on each return", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
         const before = yield* questions;
@@ -113,11 +127,61 @@ layer(browserAt("/profile", { isSignedIn: true }), { buildPerTest: true })(
 
         yield* TestClock.adjust("10 seconds");
 
-        yield* comeBack;
-
         const after = yield* questions;
 
-        expect(after - before).toBe(1);
+        yield* comeBack;
+
+        yield* TestHost.settle;
+
+        const returned = yield* questions;
+
+        expect([after - before, returned - after]).toStrictEqual([1, 1]);
+      })
+    );
+  }
+);
+
+layer(browserAt("/audit-log", { isSignedIn: true }), { buildPerTest: true })(
+  "a project that somebody creates after its address was missing",
+  (it) => {
+    it.effect.each(["/profile", "/projects/kiosk/flags"])(
+      "opens on the way back from %s",
+      (between) =>
+        Effect.gen(function* () {
+          const app = yield* openApp;
+
+          yield* leaveFor(bakeryFlags);
+
+          yield* app.expect(missingPage).toExist();
+
+          yield* leaveFor(between);
+
+          yield* createBakery;
+
+          yield* leaveFor(bakeryFlags);
+
+          yield* app.expect(button("Project Bakery")).toExist();
+        })
+    );
+  }
+);
+
+layer(browserAt("/projects/kiosk/flags", { isSignedIn: true }))(
+  "the flags when the server does not say who is signed in",
+  (it) => {
+    it.effect("offer another try instead of waiting for ever", () =>
+      Effect.gen(function* () {
+        yield* feel("faceless");
+
+        const app = yield* openApp;
+
+        yield* app.expect(heading("This page cannot load")).toExist();
+
+        yield* feel("well");
+
+        yield* app.click(button("Try again"));
+
+        yield* app.expect(heading("Flags")).toExist();
       })
     );
   }
@@ -126,7 +190,7 @@ layer(browserAt("/profile", { isSignedIn: true }), { buildPerTest: true })(
 layer(browserAt(bakeryFlags, { isSignedIn: true }))(
   "a browser that starts at a project that does not exist",
   (it) => {
-    it.effect("asks for the projects only once", () =>
+    it.effect("asks for the projects and for this one only once", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
 
@@ -134,7 +198,7 @@ layer(browserAt(bakeryFlags, { isSignedIn: true }))(
 
         const asked = yield* questions;
 
-        expect(asked).toBe(1);
+        expect(asked).toBe(2);
       })
     );
   }

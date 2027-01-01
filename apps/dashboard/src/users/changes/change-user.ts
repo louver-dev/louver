@@ -10,8 +10,8 @@ import { ListRevisions } from "#dashboard/flags/queries/list-revisions.ts";
 import { ListEntries } from "#dashboard/projects/audit-log/list-entries.ts";
 import { staleFlags } from "#dashboard/projects/queries/flags/list-flags.ts";
 import { GetOwnRole } from "#dashboard/projects/queries/project/get-own-role.ts";
-import { ListProjects } from "#dashboard/projects/queries/project/list-projects.ts";
 import { stalePeople } from "#dashboard/projects/queries/project/stale-people.ts";
+import { staleProjects } from "#dashboard/projects/queries/projects/stale-projects.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import { changeLayer } from "#dashboard/session/change-layer.ts";
 import { GetCurrentUser } from "#dashboard/session/queries/get-current-user.ts";
@@ -37,7 +37,7 @@ export class ChangeUser extends Command.Service<ChangeUser>()(
       ListRevisions,
       ...staleFlags(),
       ...stalePeople(),
-      ...(isOwn ? [GetCurrentUser, ListProjects] : []),
+      ...(isOwn ? [GetCurrentUser, ...staleProjects()] : []),
     ],
     success: Schema.Option(ChangeProblemSchema),
   }

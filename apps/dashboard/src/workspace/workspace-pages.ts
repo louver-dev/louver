@@ -1,12 +1,12 @@
 import { ProjectIdSchema } from "@louver/contracts/id";
 import { EntityKeySchema } from "@louver/contracts/key";
-import * as Arr from "effect/Array";
 import * as Num from "effect/Number";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
 import * as Html from "effect/ui/html/Html";
+import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { guardedPage } from "#dashboard/components/page-state/guarded-page.ts";
@@ -21,9 +21,8 @@ import {
   SigningOutMessage,
 } from "#dashboard/flag-config/drafts/signing-out.ts";
 import { Access } from "#dashboard/projects/access.ts";
-import { LeaveProject } from "#dashboard/projects/changes/leave-project.ts";
-import { ListProjects } from "#dashboard/projects/queries/project/list-projects.ts";
-import { WorkspaceRoute } from "#dashboard/routes.ts";
+import { staleProjects } from "#dashboard/projects/queries/projects/stale-projects.ts";
+import { AppRoute, WorkspaceRoute } from "#dashboard/routes.ts";
 import { GetCurrentUser } from "#dashboard/session/queries/get-current-user.ts";
 import { TabEvent, hearTab } from "#dashboard/session/tab-events.ts";
 import {
@@ -31,22 +30,19 @@ import {
   Late,
   loadOtherPages,
 } from "#dashboard/workspace/page/late-pages.ts";
-import {
-  accessTo,
-  canShow,
-  projectKeyOf,
-  projectOf,
-} from "#dashboard/workspace/page/project-in-view.ts";
+import { openProject } from "#dashboard/workspace/page/open-project.ts";
 import { WorkspacePage } from "#dashboard/workspace/page/workspace-page.ts";
 
 import { Shell } from "./shell.ts";
 
 const Message = UiSchema.TaggedEnum({
+  ArrivedProject: {},
   ArrivedProjects: {},
   CrashedPage: { key: Schema.String },
-  EnteredProject: { key: EntityKeySchema },
+  EnteredProject: { isNew: Schema.Boolean, key: EntityKeySchema },
   LeftProject: { id: ProjectIdSchema },
   LoadedFlags: {},
+  PickedProject: { route: WorkspaceRoute },
   PressedRetry: {},
   PressedSignOut: {},
 });
@@ -64,21 +60,16 @@ const onlyIf = <A, E>(
     : AsyncResult.initial<A, E>(true);
 };
 
-const isAnswered = <A, E>(result: AsyncResult.AsyncResult<A, E>) =>
-  AsyncResult.isSuccess(result) && !result.waiting;
-
-const waitsForAnswer = <A, E>(
-  result: AsyncResult.AsyncResult<A, E>,
-  asked: { readonly isBack: boolean; readonly isSeeking: boolean }
-) => asked.isSeeking && !(asked.isBack && isAnswered(result));
+const statusOf = (
+  loaded: ReturnType<typeof loadStatus>,
+  { waits }: { readonly waits: boolean }
+) => (loaded === "ready" && waits ? "loading" : loaded);
 
 const RetryWorkspace = loadAgain(
   "workspace/RetryWorkspace",
   GetCurrentUser,
-  ListProjects
+  ...staleProjects()
 );
-
-const SeekProject = loadAgain("workspace/SeekProject", ListProjects);
 
 const hearLeft = hearTab(
   TabEvent.isAnyOf(["HiddenProject", "LeftProject"]),
@@ -90,7 +81,7 @@ const hearLeft = hearTab(
  * nothing of the user. After the server refused the project, it shows nothing of that until the
  * server says that the person can see it. Then the page opens again, as after every way back: it can
  * show what the tab still knows while it loads that again. If the tab does not know the project of a new
- * address, it loads the projects once more before it says that there is none.
+ * address, it asks the server for it by its key before it says that there is none.
  */
 export const WorkspacePages = Html.component({
   message: Message,
@@ -98,84 +89,85 @@ export const WorkspacePages = Html.component({
     attempt: Schema.Natural,
     crashedKey: Schema.String,
     hasLoadedFlags: Schema.Boolean,
-    isBack: Schema.Boolean,
-    isSeeking: Schema.Boolean,
-    lastProjectKey: Schema.Option(EntityKeySchema),
+    ...openProject.model,
   }),
   name: "WorkspacePages",
   props: Schema.Struct({ isSignedIn: Schema.Boolean, route: WorkspaceRoute }),
   queries: {
-    projects: {
-      args: () => ({}),
-      onChange: (result) =>
-        isAnswered(result) ? Message.ArrivedProjects() : undefined,
-      query: ListProjects,
-    },
+    ...openProject.queries,
     user: {
       args: () => ({}),
       query: GetCurrentUser,
     },
   },
   reads: { access: Access, signingOut: SigningOut },
-  restore: (model) => ({ ...model, isBack: true }),
+  restore: (model, props) => ({
+    ...model,
+    ...openProject.restored(model, props),
+  }),
 }).make({
   init: ({ props }) => ({
     attempt: 0,
     crashedKey: "",
     hasLoadedFlags: false,
-    isBack: false,
-    isSeeking: false,
-    lastProjectKey: projectKeyOf(props.route),
+    ...openProject.init(props.route),
   }),
-  onPropsChange: (props, previous) => {
-    const next = projectKeyOf(props.route);
-
-    return Option.isSome(next) &&
-      next.value !== Option.getOrUndefined(projectKeyOf(previous.route))
-      ? Message.EnteredProject({ key: next.value })
-      : undefined;
-  },
-  subscriptions: () => [hearLeft, loadOtherPages],
+  onPropsChange: (props, previous) =>
+    openProject.entering(props, previous).pipe(
+      Option.map((entered) => Message.EnteredProject(entered)),
+      Option.getOrUndefined
+    ),
+  subscriptions: (page) => [
+    hearLeft,
+    loadOtherPages,
+    ...openProject.subscriptions(page, {
+      onFirst: () => Message.ArrivedProjects(),
+      onSingle: () => Message.ArrivedProject(),
+    }),
+  ],
   update: {
-    ArrivedProjects: (state) => {
-      const { projects } = state.queries;
+    ArrivedProject: (state) => {
+      const { load, model, news } = openProject.heardSingle(state);
 
-      return AsyncResult.isSuccess(projects)
-        ? state.evolve({ isSeeking: false }).send(
-            Access,
-            AccessNews.ArrivedProjects({
-              at: projects.timestamp,
-              projectIds: Arr.map(projects.value, ({ id }) => id),
-            })
-          )
-        : state.model;
-    },
-    CrashedPage: (state, { key }) => state.evolve({ crashedKey: key }),
-    EnteredProject: (state, { key }) => {
-      const isSeeking = state.queries.projects.pipe(
-        AsyncResult.value,
-        Option.exists(
-          (known) => !Arr.some(known, (project) => project.key === key)
-        )
-      );
-
-      const entered = state.evolve({
-        isSeeking,
-        isBack: false,
-        lastProjectKey: Option.some(key),
+      const heard = Option.match(news, {
+        onNone: () => state.evolve(model),
+        onSome: (access) => state.evolve(model).send(Access, access),
       });
 
-      return isSeeking ? entered.run(SeekProject.make()) : entered;
+      return Option.match(load, {
+        onNone: () => heard,
+        onSome: (command) => heard.run(command),
+      });
+    },
+    ArrivedProjects: (state) => {
+      const { model, news } = openProject.heardFirst(state);
+
+      return Option.match(news, {
+        onNone: () => state.evolve(model),
+        onSome: (heard) => state.evolve(model).send(Access, heard),
+      });
+    },
+    CrashedPage: (state, { key }) => state.evolve({ crashedKey: key }),
+    EnteredProject: (state, entered) => {
+      const { load, model } = openProject.entered(state, entered);
+
+      return Option.match(load, {
+        onNone: () => state.evolve(model),
+        onSome: (command) => state.evolve(model).run(command),
+      });
     },
     LeftProject: (state, { id }) => {
-      const known = AsyncResult.value(state.queries.projects);
-      const projects = Option.getOrElse(known, () => []);
+      const { leave, model } = openProject.left(state, id);
 
-      return canShow(projects, state.props.route, id)
-        ? state.model
-        : state.run(LeaveProject.make().pipe(Command.asNoop));
+      return Option.match(leave, {
+        onNone: () => state.evolve(model),
+        onSome: (command) =>
+          state.evolve(model).run(command.pipe(Command.asNoop)),
+      });
     },
     LoadedFlags: (state) => state.evolve({ hasLoadedFlags: true }),
+    PickedProject: (state, { route }) =>
+      state.run(Router.push(AppRoute, route).pipe(Command.asNoop)),
     PressedRetry: (state) =>
       state
         .evolve({ attempt: Num.increment })
@@ -185,38 +177,30 @@ export const WorkspacePages = Html.component({
       state.send(SigningOut, SigningOutMessage.PressedSignOut()),
   },
   view: (html, model) => {
-    const { attempt, crashedKey, hasLoadedFlags, lastProjectKey } = model;
-
+    const { attempt, crashedKey, hasLoadedFlags } = model;
     const { isSignedIn, route } = html.props;
     const { projects } = html.queries;
-
     const user = onlyIf(isSignedIn, html.queries.user);
-
-    const data = Option.all({
-      projects: AsyncResult.value(projects),
-      user: AsyncResult.value(user),
-    }).pipe(
-      Option.map((loaded) => ({
-        ...loaded,
-        project: projectOf(loaded.projects, { lastKey: lastProjectKey, route }),
-      }))
-    );
-
-    const project = Option.getOrUndefined(data)?.project;
 
     const {
       isShut,
       isStopped,
       linked,
       pageVisit,
+      pending,
+      project,
       searched,
       searchVisit,
       waitsForFlags,
-    } = accessTo(project, {
-      access: html.reads.access,
-      isSeeking: waitsForAnswer(projects, model),
-      route,
-    });
+    } = openProject.read(
+      { model, props: html.props, queries: html.queries },
+      html.reads.access
+    );
+
+    const data = Option.all({
+      projects: AsyncResult.value(projects),
+      user: AsyncResult.value(user),
+    }).pipe(Option.map((loaded) => ({ ...loaded, project })));
 
     const page = data.pipe(
       Option.filter(() => !isShut),
@@ -231,15 +215,15 @@ export const WorkspacePages = Html.component({
       Option.getOrUndefined
     );
 
-    const loading =
-      !hasLoadedFlags && waitsForFlags
-        ? "loading"
-        : loadStatus(onlyIf(!isShut, projects), user);
+    const status = statusOf(loadStatus(isShut ? pending : projects, user), {
+      waits: waitsForFlags && !hasLoadedFlags,
+    });
 
     const key = `${page?.key}#${attempt}${pageVisit}`;
     const hasCrashed = key === crashedKey;
 
     return Shell(html, {
+      onEmit: { PickedProject: (picked) => Message.PickedProject(picked) },
       props: { ...Option.getOrUndefined(data), route },
       slots: {
         page: [
@@ -255,7 +239,7 @@ export const WorkspacePages = Html.component({
             onEmit: { Retried: () => Message.PressedRetry() },
             props: {
               size: "page",
-              status: hasCrashed || isStopped ? "unknown" : loading,
+              status: hasCrashed || isStopped ? "unknown" : status,
             },
             slots: {
               page:

@@ -43,6 +43,7 @@ export const usersTextsEn = {
     open: "Invite user",
     ownerHint:
       "can change everything in all projects, and can invite and remove users",
+    projectFor: "Project for {{name}}",
     submit: "Create link",
   },
   link: {

@@ -11,7 +11,7 @@ import { LimitsFields } from "#dashboard/assistants/limits/limits-fields.ts";
 import type {
   LimitsChange,
   LimitsFormState,
-  Projects,
+  LoadedProjects,
 } from "#dashboard/assistants/limits/limits-form.ts";
 import type { ApplicantSchema } from "#dashboard/assistants/services/consent.ts";
 import { PageHeading } from "#dashboard/components/page/page-heading.ts";
@@ -49,12 +49,13 @@ export const Applicant = <M>(
     readonly form: LimitsFormState;
     readonly i18n: Translator;
     readonly onChange: (change: typeof LimitsChange.Type) => M;
-    readonly projects: Projects;
+    readonly onRetry: M;
+    readonly projects: LoadedProjects;
     readonly request: AccessRequest;
     readonly user: typeof UserSchema.Type;
   }
 ) => {
-  const { applicant, form, i18n, onChange, projects, request, user } = options;
+  const { applicant, form, i18n, onChange, onRetry, request, user } = options;
   const texts = consentTexts(i18n);
   const isLasting = Str.includes("offline_access")(request.scope ?? "");
 
@@ -88,9 +89,15 @@ export const Applicant = <M>(
         )
       ),
     html.p.class("mt-2.5 text-sm text-soft").children(texts.text("unverified")),
-    html.div
-      .class("mt-6")
-      .children(LimitsFields(html, { form, i18n, onChange, projects })),
+    html.div.class("mt-6").children(
+      LimitsFields(html, {
+        form,
+        i18n,
+        onChange,
+        onRetry,
+        projects: options.projects,
+      })
+    ),
     html.p
       .class("mt-5")
       .children(texts.text(isLasting ? "untilDisconnected" : "untilSignOut")),

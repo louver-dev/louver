@@ -27,6 +27,7 @@
     "./filter-menu": "./src/popup/filter-menu.ts",
     "./form": "./src/fields/form.ts",
     "./icon": "./src/icon.ts",
+    "./keep-focus": "./src/popup/keep-focus.ts",
     "./key-hint": "./src/fields/key-hint.ts",
     "./louver": "./src/louver/louver.ts",
     "./louver-mark": "./src/louver/mark.ts",
@@ -48,7 +49,8 @@
     "./tab-links": "./src/links/tab-links.ts",
     "./table": "./src/rows/table.ts",
     "./tag": "./src/tag.ts",
-    "./text-link": "./src/links/text-link.ts"
+    "./text-link": "./src/links/text-link.ts",
+    "./title-button": "./src/popup/title-button.ts"
   },
   "dependencies": {
     "@fontsource-variable/public-sans": "5.3.1",

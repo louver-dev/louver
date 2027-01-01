@@ -7,9 +7,9 @@ import { loadAgain } from "#dashboard/components/page-state/load.ts";
 import { ListEntries } from "#dashboard/projects/audit-log/list-entries.ts";
 import { GetOwnRole } from "#dashboard/projects/queries/project/get-own-role.ts";
 import { ListEnvironments } from "#dashboard/projects/queries/project/list-environments.ts";
-import { ListProjects } from "#dashboard/projects/queries/project/list-projects.ts";
 import { ListSdkKeys } from "#dashboard/projects/queries/project/list-sdk-keys.ts";
 import { stalePeople } from "#dashboard/projects/queries/project/stale-people.ts";
+import { staleProjects } from "#dashboard/projects/queries/projects/stale-projects.ts";
 import { GetCurrentUser } from "#dashboard/session/queries/get-current-user.ts";
 
 /**
@@ -51,9 +51,9 @@ export const staleSettings = () => [
   GetOwnRole,
   ListEntries,
   ListEnvironments,
-  ListProjects,
   ListSdkKeys,
   ...stalePeople(),
+  ...staleProjects(),
 ];
 
 /** Loads the settings again, who may change them, and the audit log. */

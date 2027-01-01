@@ -11,7 +11,10 @@ import {
   foundRows,
   pickerRows,
 } from "#dashboard/projects/components/picker/found-rows.ts";
-import { SearchPicker } from "#dashboard/projects/components/picker/search-picker.ts";
+import {
+  SearchPicker,
+  listEvents,
+} from "#dashboard/projects/components/picker/search-picker.ts";
 import { WatchVersion } from "#dashboard/projects/queries/project/watch-version.ts";
 import { ListSegments } from "#dashboard/projects/queries/segments/list-segments.ts";
 import { editorTexts } from "#dashboard/texts/areas/editor/editor-texts.ts";
@@ -129,7 +132,8 @@ export const SegmentPicker = Definition.make({
         .evolve({ picked: () => (isKnown ? undefined : { key, name }) })
         .emit(Events.PickedSegment({ key }));
     },
-    Searched: (state, { query }) => state.evolve({ query }),
+    Searched: (state, { query }) =>
+      state.evolve(segments.searched(state, query)),
     WantedMore: (state) => state.evolve(segments.more(state)),
   },
   view: (html, { isShown, picked, query }) => {
@@ -143,9 +147,7 @@ export const SegmentPicker = Definition.make({
       SearchPicker(html, {
         key: "picker",
         onEmit: {
-          Closed: () => Message.Closed(),
-          LeftField: () => Message.LeftField(),
-          Opened: () => Message.Opened(),
+          ...listEvents(Message),
           Picked: (row) =>
             Message.PickedSegment({ key: row.value, name: row.label }),
           Searched: (search) => Message.Searched(search),
@@ -181,6 +183,7 @@ export const SegmentPicker = Definition.make({
               : { value, label: name ?? pickedName ?? value },
           placeholder: editorTexts(i18n).text("chooseSegment"),
           searchLabel: text("list.search"),
+          staysOpen: false,
         },
       }),
       isShown &&

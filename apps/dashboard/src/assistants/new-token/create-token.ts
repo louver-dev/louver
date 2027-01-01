@@ -6,7 +6,6 @@ import { Form } from "@louver/ui/form";
 import { Icon } from "@louver/ui/icon";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
-import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
@@ -16,7 +15,10 @@ import { ShownOnce } from "#dashboard/components/copy/shown-once.ts";
 import { DialogButtons } from "#dashboard/components/form/dialog-buttons.ts";
 import { NameForm } from "#dashboard/components/form/name-form.ts";
 import { SecretSchema } from "#dashboard/domain/session/secret.ts";
-import { ListProjects } from "#dashboard/projects/queries/project/list-projects.ts";
+import {
+  LoadAllProjects,
+  allProjects,
+} from "#dashboard/projects/queries/projects/all-projects.ts";
 import { SayUnsaved } from "#dashboard/session/take-back.ts";
 import { assistantsTexts } from "#dashboard/texts/areas/assistants/assistants-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
@@ -46,7 +48,7 @@ const Definition = Html.component({
     secret: Schema.Option(SecretSchema),
   }),
   name: "CreateToken",
-  queries: { projects: { args: () => ({}), query: ListProjects } },
+  queries: allProjects.queries,
   reads: { i18n: Texts },
   restore: false,
 });
@@ -83,11 +85,12 @@ const CreateTokenNoDeps = Definition.make({
         : state.set(start()).run(SayUnsaved.make()),
     PickedLifetime: (state, { lifetime }) =>
       state.evolve({ form: (form) => ({ ...form, lifetime }) }),
+    PressedRetry: (state) => state.run(LoadAllProjects.make()),
     SubmittedForm: (state) => {
       const form = TokenForm.submit(state.model.form);
       const next = state.evolve({ form: () => form, hasFailed: false });
 
-      const projects = AsyncResult.getOrElse(state.queries.projects, () => []);
+      const projects = allProjects.read(state.queries);
 
       return Option.match(TokenForm.details(form, projects), {
         onNone: () => next,
@@ -111,6 +114,7 @@ const CreateTokenNoDeps = Definition.make({
     const { isOpen, isSending } = model;
     const { i18n } = html.reads;
     const texts = assistantsTexts(i18n);
+    const projects = allProjects.read(html.queries);
 
     const fields = () => [
       TextField(html, {
@@ -137,9 +141,10 @@ const CreateTokenNoDeps = Definition.make({
       }),
       LimitsFields(html, {
         i18n,
+        projects,
         form: form.limits,
         onChange: (change) => NewTokenMessage.ChangedLimits({ change }),
-        projects: AsyncResult.getOrElse(html.queries.projects, () => []),
+        onRetry: NewTokenMessage.PressedRetry(),
       }),
       ErrorText(html).children(
         hasFailed && i18n.text("form.unanswered"),
@@ -158,6 +163,7 @@ const CreateTokenNoDeps = Definition.make({
                 close,
                 i18n,
                 confirm: texts.text("createToken.submit"),
+                isBlocked: !projects.isCurrent,
                 isBusy: isSending,
               }),
             ],

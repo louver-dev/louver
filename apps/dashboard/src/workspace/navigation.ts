@@ -3,7 +3,6 @@ import type { ProjectSchema } from "@louver/contracts/project/project";
 import { Icon } from "@louver/ui/icon";
 import type { IconName } from "@louver/ui/icon";
 import * as Arr from "effect/Array";
-import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
 
@@ -11,8 +10,8 @@ import { AppRoute } from "#dashboard/routes.ts";
 import type { WorkspaceRoute } from "#dashboard/routes.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
 
-import { ProjectMenu } from "./project-menu.ts";
-import type { ProjectMenuOptions } from "./project-menu.ts";
+import { ProjectMenu } from "./project-menu/project-menu.ts";
+import type { ProjectMenuOptions } from "./project-menu/project-menu.ts";
 
 interface Place {
   readonly href: string;
@@ -28,11 +27,12 @@ export interface NavigationOptions<M> {
   readonly isProjectsOpen: boolean;
   /** Draws only the icons on a narrow window. Screen readers still read the names. */
   readonly isRail: boolean;
+  readonly onPickProject: ProjectMenuOptions<M>["onPick"];
   readonly onToggleProjects: ProjectMenuOptions<M>["onToggle"];
   /** Without a project, only the pages of the installation are left, for owners also its audit log. */
   readonly project: typeof ProjectSchema.Type | undefined;
-  /** All projects of the user, for the menu that changes between them. */
-  readonly projects: readonly (typeof ProjectSchema.Type)[];
+  /** The first projects of the user, and how many there are, for the menu that changes between them. */
+  readonly projects: ProjectMenuOptions<M>["projects"];
   readonly route: typeof WorkspaceRoute.Type;
 }
 
@@ -107,14 +107,6 @@ const accessPlaces = ({ i18n, isOwner, project, route }: PlacesOptions) => {
   ];
 };
 
-const hrefIn = (options: PlacesOptions, projectKey: EntityKey) => {
-  const places = projectPlaces(options, projectKey);
-
-  return Arr.findFirst(places, ({ isCurrent }) => isCurrent).pipe(
-    Option.getOrElse(() => Arr.headNonEmpty(places))
-  ).href;
-};
-
 /**
  * The links to the pages of the project and of the installation. The name of the project is a menu
  * that leads to the same area of another project, or to its flags from a page without a project.
@@ -131,7 +123,7 @@ export const Navigation = <M>(
       .class("truncate px-3 py-1 text-sm text-soft", hiddenOnRail)
       .children(title);
 
-  const group = <C extends View.Content<M>>(
+  const group = <R, C extends View.Content<M, R>>(
     title: string,
     places: readonly Place[],
     heading: C
@@ -177,16 +169,17 @@ export const Navigation = <M>(
     return group(
       title,
       projectPlaces(options, current.key),
-      isOwner || projects.length > 1
+      isOwner || projects.total > 1
         ? ProjectMenu(html, {
-            canCreate: isOwner,
-            hrefIn: (projectKey) => hrefIn(options, projectKey),
-            isOpen: options.isProjectsOpen,
-            onToggle: options.onToggleProjects,
-            project: current,
             i18n,
             isRail,
             projects,
+            canCreate: isOwner,
+            isOpen: options.isProjectsOpen,
+            onPick: options.onPickProject,
+            onToggle: options.onToggleProjects,
+            project: current,
+            route: options.route,
           })
         : caption(title)
     );

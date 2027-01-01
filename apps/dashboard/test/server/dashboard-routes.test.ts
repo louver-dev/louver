@@ -1,5 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
 import { flagOf } from "@louver/contracts/test-overview";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpStatus from "effect/http/HttpStatus";
@@ -9,7 +10,7 @@ import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 
 import { AppRoute } from "#dashboard/routes.ts";
-import { mira } from "#test/setup/kiosk.ts";
+import { arcadeOf, kiosk, mira } from "#test/setup/kiosk.ts";
 import { louverRoutes, sessionCookie } from "#test/setup/louver.ts";
 import { signedQuery } from "#test/setup/louver/consent.ts";
 import { startServer } from "#test/setup/server.ts";
@@ -113,6 +114,26 @@ describe("the dashboard on the server", () => {
       const response = yield* fetchPage("/sign-in?sig=a", signedIn);
 
       assert.strictEqual(response.status, HttpStatus.fromLiteral("Ok"));
+    })
+  );
+
+  it.effect("renders a project that is not among the first ones", () =>
+    Effect.gen(function* () {
+      const fetchPage = yield* startServer(
+        louverRoutes({
+          flags: [flagOf(1)],
+          projects: [...Arr.makeBy(12, arcadeOf), kiosk],
+        })
+      );
+
+      const response = yield* fetchPage("/projects/kiosk/flags", signedIn);
+      const page = yield* Effect.promise(() => response.text());
+
+      assert.strictEqual(response.status, HttpStatus.fromLiteral("Ok"));
+
+      assert.include(page, "Project Kiosk");
+
+      assert.include(page, flagOf(1).name);
     })
   );
 

@@ -80,7 +80,7 @@ const read = Effect.fnUntraced(function* (
 describe("the pages from the server", () => {
   it.effect.each([
     { ...german, strangeTag: "users.current", when: "before the page" },
-    { ...english, strangeTag: "projects.list", when: "in the page" },
+    { ...english, strangeTag: "projects.page", when: "in the page" },
   ])(
     "say in $language that an error happened $when",
     ({ strangeTag, ...visitor }) =>

@@ -16,7 +16,10 @@ import {
 } from "#dashboard/components/page-state/load.ts";
 import { PageState } from "#dashboard/components/page-state/page-state.ts";
 import { ReloadPage } from "#dashboard/components/reload-page.ts";
-import { ListProjects } from "#dashboard/projects/queries/project/list-projects.ts";
+import {
+  everyProject,
+  knownFrom,
+} from "#dashboard/projects/queries/projects/all-projects.ts";
 import { onSignedOut } from "#dashboard/session/on-signed-out.ts";
 import { GetCurrentUser } from "#dashboard/session/queries/get-current-user.ts";
 import { showUser } from "#dashboard/session/show-user.ts";
@@ -33,7 +36,7 @@ const RetryRequest = loadAgain(
   "assistants/RetryRequest",
   GetApplicant,
   GetCurrentUser,
-  ListProjects
+  everyProject.query
 );
 
 const AnswerRequestNoDeps = Html.component({
@@ -56,9 +59,8 @@ const AnswerRequestNoDeps = Html.component({
       query: GetApplicant,
     },
     projects: {
-      args: () => ({}),
+      ...everyProject,
       onChange: onSignedOut(() => AnswerMessage.LostSession()),
-      query: ListProjects,
     },
     user: {
       args: () => ({}),
@@ -87,8 +89,9 @@ const AnswerRequestNoDeps = Html.component({
       }
 
       const form = LimitsForm.submit(state.model.limits);
-      const projects = AsyncResult.getOrElse(state.queries.projects, () => []);
-      const limits = LimitsForm.value(form, projects);
+
+      const limits = LimitsForm.value(form, knownFrom(state.queries.projects));
+
       const checked = next.evolve({ limits: () => form });
 
       return Option.isSome(limits)
@@ -121,21 +124,29 @@ const AnswerRequestNoDeps = Html.component({
       });
     }
 
+    const known = knownFrom(projects);
+
+    const status = known.hasFailed
+      ? loadStatus(applicant, user)
+      : loadStatus(applicant, projects, user);
+
     const page = Option.all({
       applicant: AsyncResult.value(applicant),
-      projects: AsyncResult.value(projects),
       user: AsyncResult.value(user),
     }).pipe(
-      Option.map((known) => {
+      Option.filter(() => status === "ready"),
+      Option.map((loaded) => {
         const isRunning = html.isRunning(SendAnswer);
 
         return Entrance(html, {
           children: [
             Applicant(html, {
-              ...known,
+              ...loaded,
               i18n,
+              projects: known,
               form: limits,
               onChange: (change) => AnswerMessage.ChangedLimits({ change }),
+              onRetry: AnswerMessage.PressedRetry(),
               request: html.props,
             }),
             AnswerButtons(html, {
@@ -143,7 +154,7 @@ const AnswerRequestNoDeps = Html.component({
                 AnsweredRequest: ({ isAllowed }) =>
                   AnswerMessage.AnsweredRequest({ isAllowed }),
               },
-              props: { isSending: isRunning },
+              props: { isBlocked: !known.isCurrent, isSending: isRunning },
             }),
             html.div
               .class("min-h-7.5 pt-2.5 text-sm")
@@ -161,7 +172,7 @@ const AnswerRequestNoDeps = Html.component({
 
     return PageState(html, {
       onEmit: { Retried: () => AnswerMessage.PressedRetry() },
-      props: { size: "full", status: loadStatus(applicant, projects, user) },
+      props: { status, size: "full" },
       slots: { page },
     });
   },

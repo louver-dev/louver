@@ -6,6 +6,7 @@ import { ProjectSchema } from "@louver/contracts/project/project";
 import { createdAt, kioskIds } from "@louver/contracts/test-overview";
 import { NameSchema } from "@louver/contracts/text";
 import { UserIdSchema, UserSchema } from "@louver/contracts/user/user";
+import * as Str from "effect/String";
 
 export const lena = UserSchema.make({
   id: kioskIds.lena,
@@ -66,6 +67,17 @@ export const bakery = ProjectSchema.make({
   name: NameSchema.make("Bakery"),
   createdAt,
 });
+
+/** One of many projects. Its name comes before "Kiosk", so with ten of them Kiosk is not among the first projects. */
+export const arcadeOf = (number: number) =>
+  ProjectSchema.make({
+    id: ProjectIdSchema.make(
+      `019c0000-0000-7000-8000-0000000009${Str.padStart(String(number), 2, "0")}`
+    ),
+    key: EntityKeySchema.make(`arcade-${number}`),
+    name: NameSchema.make(`Arcade ${number}`),
+    createdAt,
+  });
 
 const environment = (number: number, key: string, name: string) =>
   EnvironmentSchema.make({

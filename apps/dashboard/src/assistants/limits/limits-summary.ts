@@ -1,17 +1,18 @@
 import type { AccessLimits } from "@louver/contracts/user/access-limits";
 import * as Arr from "effect/Array";
+import * as Option from "effect/Option";
 
 import { limitsTexts } from "#dashboard/texts/areas/limits/limits-texts.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
 
 import { labelled } from "./limits-form.ts";
-import type { Projects } from "./limits-form.ts";
+import type { LoadedProjects } from "./limits-form.ts";
 
 /** Says in a few words what an assistant or a token can do, for example "Read only" and "Shop". The second text is missing if it can use all projects. */
 export const limitsSummary = (
   i18n: Translator,
   limits: AccessLimits,
-  projects: Projects
+  projects: LoadedProjects["rows"]
 ) => {
   const texts = limitsTexts(i18n);
   const access = texts.text(limits.readOnly ? "readOnly" : "full");
@@ -22,7 +23,11 @@ export const limitsSummary = (
 
   const { projects: ids } = limits;
 
-  const chosen = Arr.filter(labelled(projects), ({ item }) =>
+  if (Option.isNone(projects)) {
+    return [access, texts.text("someProjects")] as const;
+  }
+
+  const chosen = Arr.filter(labelled(projects.value), ({ item }) =>
     Arr.contains(ids, item.id)
   );
 

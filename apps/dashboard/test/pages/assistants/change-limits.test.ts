@@ -1,6 +1,7 @@
 import { layer } from "@effect/vitest";
 import { EntityKeySchema } from "@louver/contracts/key";
 import { AccessTokenIdSchema } from "@louver/contracts/user/access-token";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as Struct from "effect/Struct";
@@ -8,11 +9,13 @@ import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
+import { changeElsewhere } from "#test/setup/away.ts";
 import { alert, browserAt, openAssistants } from "#test/setup/browser.ts";
-import { bakery, kiosk } from "#test/setup/kiosk.ts";
+import { arcadeOf, bakery, jonas, kiosk } from "#test/setup/kiosk.ts";
 import { claudeTwice, releaseToken } from "#test/setup/louver/access.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import { button } from "#test/setup/pages/by-name.ts";
+import { withArcades } from "#test/setup/pages/project-list.ts";
 
 const dialog = HtmlLocator.role("dialog");
 const inDialog = Locator.inside(dialog);
@@ -156,6 +159,136 @@ layer(sameNames, { buildPerTest: true })(
         yield* app.expect(field("Kiosk (kiosk)")).toBeChecked(false);
 
         yield* app.expect(field("Kiosk (kiosk-2)")).toBeChecked();
+      })
+    );
+  }
+);
+
+const limitedToken = Struct.assign(releaseToken, {
+  limits: { projects: [kiosk.id], readOnly: true } as const,
+});
+
+const manyProjects = browserAt("/assistants", {
+  ...withArcades(12),
+  access: { tokens: [limitedToken] },
+});
+
+layer(manyProjects, { buildPerTest: true })(
+  "a token for one project while the projects did not load",
+  (it) => {
+    it.effect("keeps its project, and the form waits for the choice", () =>
+      Effect.gen(function* () {
+        const mood = yield* ServerMood;
+
+        yield* Ref.set(mood, "listless");
+
+        const app = yield* openAssistants;
+        const change = "Change what Release script can do: Read only";
+
+        yield* app.click(button(`${change}, some projects`));
+
+        yield* app
+          .expect(inDialog(alert))
+          .toHaveText("Your projects did not load.");
+
+        yield* app.expect(save).toHaveAttribute("aria-disabled", "true");
+
+        yield* Ref.set(mood, "well");
+
+        yield* app.click(inDialog(button("Try again")));
+
+        yield* app.expect(field("Kiosk")).toBeChecked();
+
+        yield* app.click(save);
+
+        yield* app.expect(button(`${change}, Kiosk`)).toExist();
+      })
+    );
+  }
+);
+
+const firstArcade = inDialog(HtmlLocator.label("Arcade 1"));
+
+const twoProjects = browserAt("/assistants", {
+  ...withArcades(12),
+  access: {
+    tokens: [
+      Struct.assign(releaseToken, {
+        limits: {
+          projects: [arcadeOf(1).id, kiosk.id],
+          readOnly: true,
+        } as const,
+      }),
+    ],
+  },
+  members: Arr.filter(
+    withArcades(12).members,
+    ({ projectId }) => projectId !== kiosk.id
+  ),
+});
+
+layer(twoProjects, { buildPerTest: true })(
+  "a token for a project that the person cannot see",
+  (it) => {
+    it.effect("says how many projects it keeps besides", () =>
+      Effect.gen(function* () {
+        const app = yield* openAssistants;
+
+        yield* app.click(
+          button("Change what Release script can do: Read only, Arcade 1")
+        );
+
+        yield* app.expect(firstArcade).toBeChecked();
+
+        yield* app
+          .expect(
+            inDialog(
+              Locator.text(
+                "One chosen project is not visible to you at the moment."
+              )
+            )
+          )
+          .toExist();
+
+        yield* app.expect(save).toHaveAttribute("aria-disabled", false);
+      })
+    );
+
+    it.effect("waits for a new list after the last one did not load", () =>
+      Effect.gen(function* () {
+        const app = yield* openAssistants;
+
+        yield* ServerMood.pipe(
+          Effect.flatMap((mood) => Ref.set(mood, "listless"))
+        );
+
+        yield* changeElsewhere((louver) =>
+          louver["members.set"]({
+            projectId: kiosk.id,
+            role: "editor",
+            userId: jonas.id,
+          })
+        );
+
+        yield* app.click(
+          button("Change what Release script can do: Read only, Arcade 1")
+        );
+
+        yield* app
+          .expect(inDialog(alert))
+          .toHaveText("Your projects did not load.");
+
+        yield* app.expect(firstArcade).toBeChecked();
+
+        yield* app.expect(save).toHaveAttribute("aria-disabled", "true");
+
+        yield* ServerMood.pipe(Effect.flatMap((mood) => Ref.set(mood, "well")));
+
+        yield* app.click(inDialog(button("Try again")));
+
+        yield* app.expect(field("Kiosk")).toBeChecked();
+
+        yield* app.expect(save).toHaveAttribute("aria-disabled", false);
       })
     );
   }
