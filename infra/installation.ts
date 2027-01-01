@@ -23,6 +23,12 @@ export const installation = Effect.gen(function* () {
       flags: ["global_fetch_strictly_public"],
     },
     domain: Option.getOrNull(domain),
+    observability: {
+      enabled: true,
+      logs: { enabled: true, invocationLogs: false },
+      redactQueryString: true,
+      traces: { enabled: false },
+    },
     main: `${import.meta.dirname}/../apps/worker/dist/index.js`,
     workersDev: Option.isNone(domain),
     env: {
