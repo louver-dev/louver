@@ -22,6 +22,8 @@ export const DialogForm = <M, C extends View.Children<M>>(
     /** For `focusInvalid`, after the server found an error in a field. */
     readonly formRef?: Renderer.Ref<HTMLFormElement> | undefined;
     readonly i18n: Translator;
+    /** Whether the person cannot send the form yet, because it still waits for something. The form says why. */
+    readonly isBlocked?: boolean | undefined;
     readonly isBusy: boolean;
     /** Marks a form that takes something away for good. */
     readonly isDanger?: boolean | undefined;
@@ -41,6 +43,7 @@ export const DialogForm = <M, C extends View.Children<M>>(
         isDanger,
         close: options.close,
         confirm: options.submit,
+        isBlocked: options.isBlocked,
         isBusy: options.isBusy,
       }),
     ],

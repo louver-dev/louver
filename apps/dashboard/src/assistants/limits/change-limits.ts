@@ -4,7 +4,6 @@ import { Dialog } from "@louver/ui/dialog";
 import { Icon } from "@louver/ui/icon";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
-import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
@@ -13,7 +12,10 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { Subject } from "#dashboard/assistants/subject.ts";
 import { DialogForm } from "#dashboard/components/form/dialog-form.ts";
-import { ListProjects } from "#dashboard/projects/queries/project/list-projects.ts";
+import {
+  LoadAllProjects,
+  allProjects,
+} from "#dashboard/projects/queries/projects/all-projects.ts";
 import { SayUnsaved } from "#dashboard/session/take-back.ts";
 import { limitsTexts } from "#dashboard/texts/areas/limits/limits-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
@@ -26,6 +28,7 @@ import { SaveLimits } from "./save-limits.ts";
 const Message = UiSchema.TaggedEnum({
   ChangedLimits: { change: LimitsChange },
   CompletedSaveLimits: { isSaved: Schema.Boolean },
+  PressedRetry: {},
   SubmittedForm: {},
   Toggled: { isOpen: Schema.Boolean },
 });
@@ -40,7 +43,7 @@ const ChangeLimitsNoDeps = Html.component({
   }),
   name: "ChangeLimits",
   props: Schema.Struct({ limits: AccessLimitsSchema, subject: Subject }),
-  queries: { projects: { args: () => ({}), query: ListProjects } },
+  queries: allProjects.queries,
   reads: { i18n: Texts },
   restore: false,
 }).make({
@@ -64,12 +67,13 @@ const ChangeLimitsNoDeps = Html.component({
 
       return isSaved ? state.model : state.run(SayUnsaved.make());
     },
+    PressedRetry: (state) => state.run(LoadAllProjects.make()),
     SubmittedForm: (state) => {
       const form = LimitsForm.submit(state.model.form);
       const next = state.evolve({ form: () => form, hasFailed: false });
       const { subject } = state.props;
 
-      const projects = AsyncResult.getOrElse(state.queries.projects, () => []);
+      const projects = allProjects.read(state.queries);
 
       return Option.match(LimitsForm.value(form, projects), {
         onNone: () => next,
@@ -99,8 +103,8 @@ const ChangeLimitsNoDeps = Html.component({
     const { limits, subject } = html.props;
     const { i18n } = html.reads;
     const texts = limitsTexts(i18n);
-    const projects = AsyncResult.getOrElse(html.queries.projects, () => []);
-    const summary = limitsSummary(i18n, limits, projects);
+    const projects = allProjects.read(html.queries);
+    const summary = limitsSummary(i18n, limits, projects.rows);
     const [access, place] = summary;
     const title = texts.text("change", { name: subject.name });
 
@@ -117,8 +121,10 @@ const ChangeLimitsNoDeps = Html.component({
               form,
               projects,
               onChange: (change) => Message.ChangedLimits({ change }),
+              onRetry: Message.PressedRetry(),
             }),
           ],
+          isBlocked: !projects.isCurrent,
           isBusy: html.isRunning(SaveLimits, { subject }),
           onSubmit: Message.SubmittedForm(),
           problem: hasFailed ? i18n.text("form.unanswered") : undefined,

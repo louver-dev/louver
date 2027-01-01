@@ -11,9 +11,9 @@ import { GetFlag } from "#dashboard/projects/queries/flags/get-flag.ts";
 import { ListFlags } from "#dashboard/projects/queries/flags/list-flags.ts";
 import { GetOwnRole } from "#dashboard/projects/queries/project/get-own-role.ts";
 import { ListEnvironments } from "#dashboard/projects/queries/project/list-environments.ts";
-import { ListProjects } from "#dashboard/projects/queries/project/list-projects.ts";
 import { PeopleQueries } from "#dashboard/projects/queries/project/stale-people.ts";
 import { WatchVersion } from "#dashboard/projects/queries/project/watch-version.ts";
+import { ProjectQueries } from "#dashboard/projects/queries/projects/stale-projects.ts";
 import { FindUses } from "#dashboard/projects/queries/segments/find-uses.ts";
 import { GetSegmentConfig } from "#dashboard/projects/queries/segments/get-segment-config.ts";
 import { GetSegmentConfigs } from "#dashboard/projects/queries/segments/get-segment-configs.ts";
@@ -29,6 +29,7 @@ export const Queries = Layer.mergeAll(
   FindUses.layer,
   FlagQueries,
   PeopleQueries,
+  ProjectQueries,
   GetConfig.layer,
   GetCurrentUser.layer,
   GetFlag.layer,
@@ -39,7 +40,6 @@ export const Queries = Layer.mergeAll(
   ListEntries.layer,
   ListEnvironments.layer,
   ListFlags.layer,
-  ListProjects.layer,
   ListSegments.layer,
   SegmentsByKey.layer,
   WatchVersion.layer

@@ -37,6 +37,9 @@ const Choice = Html.component({
   }),
   name: "Choice",
   props: Schema.Struct({
+    create: Schema.optional(
+      Schema.Struct({ href: Schema.String, label: Schema.String })
+    ),
     isArriving: Schema.optional(Schema.Boolean),
     items: ItemsSchema,
     picked: Schema.optional(ItemSchema),
@@ -54,6 +57,7 @@ const Choice = Html.component({
       PickField(html, {
         isOpen,
         closeLabel: "Close",
+        create: html.props.create,
         isArriving: html.props.isArriving,
         items: Arr.take(
           Arr.filter(html.props.items, ({ label }) =>
@@ -95,9 +99,10 @@ const openField = Effect.andThen(
 
 const openChoiceIn = Effect.fnUntraced(function* (
   container: HTMLElement,
-  items: typeof ItemsSchema.Type
+  items: typeof ItemsSchema.Type,
+  create?: { readonly href: string; readonly label: string }
 ) {
-  yield* BrowserHost.mountEffect(Choice, { items }, container);
+  yield* BrowserHost.mountEffect(Choice, { create, items }, container);
 
   yield* openField;
 });
@@ -162,6 +167,48 @@ it.live("leads from the search to the next control with Tab", () =>
   }).pipe(Effect.scoped)
 );
 
+const newNumber = { href: "#new", label: "New number" };
+
+const openWithLink = Effect.flatMap(styledPlace, (container) =>
+  openChoiceIn(container, numbers, newNumber)
+);
+
+const field = page.getByRole("combobox", { exact: true, name: "Number" });
+
+it.live("leads from the search to the link below the list with Tab", () =>
+  Effect.gen(function* () {
+    yield* openWithLink;
+
+    yield* Effect.promise(() => userEvent.tab());
+
+    expect(document.activeElement?.textContent).toBe("New number");
+
+    yield* Effect.promise(() => userEvent.keyboard("{Escape}"));
+
+    yield* someFrames;
+
+    expect(options.elements()).toHaveLength(0);
+
+    expect(document.activeElement).toBe(field.element());
+  }).pipe(Effect.scoped)
+);
+
+it.live("closes the list when a person follows the link below it", () =>
+  Effect.gen(function* () {
+    yield* openWithLink;
+
+    yield* Effect.promise(() =>
+      page.getByRole("link", { name: "New number" }).click()
+    );
+
+    yield* someFrames;
+
+    expect(options.elements()).toHaveLength(0);
+
+    expect(location.hash).toBe("#new");
+  }).pipe(Effect.scoped)
+);
+
 it.live("does not send the form around it with Enter when nothing fits", () =>
   Effect.gen(function* () {
     const container = yield* styledPlace;
@@ -223,9 +270,7 @@ it.live("does not make a form wider than a phone for a long choice", () =>
       container
     );
 
-    const field = page.getByRole("combobox", { name: "Number" }).element();
-
-    expect(field.getBoundingClientRect().right).toBeLessThanOrEqual(
+    expect(field.element().getBoundingClientRect().right).toBeLessThanOrEqual(
       window.innerWidth
     );
   }).pipe(Effect.scoped)

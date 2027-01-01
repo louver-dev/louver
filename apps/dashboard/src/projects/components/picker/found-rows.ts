@@ -10,7 +10,10 @@ import type * as Query from "effect/ui/Query";
 import { loadStatus } from "#dashboard/components/page-state/load.ts";
 import type { QueryResult } from "#dashboard/components/page-state/load.ts";
 import { shownIn } from "#dashboard/projects/queries/paged/loaded.ts";
-import type { LoadedRows } from "#dashboard/projects/queries/paged/loaded.ts";
+import type {
+  Answered,
+  LoadedRows,
+} from "#dashboard/projects/queries/paged/loaded.ts";
 import { pagedRows } from "#dashboard/projects/queries/paged/rows.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
 
@@ -148,7 +151,8 @@ export const foundRows = <Row>(options: {
 
 /**
  * `pagedRows` for a picker. It asks for the first rows only while the list `isShown`. `questionOf` makes
- * the question for the text that the person typed. Put `closed` into the model when the list is gone.
+ * the question for the text that the person typed. Put `closed` into the model when the list is gone,
+ * and `searched` when the person types: the rows then stay until the answer arrives.
  */
 export const pickerRows = <
   Self,
@@ -183,5 +187,12 @@ export const pickerRows = <
     model: { ...rows.model, isShown: Schema.Boolean, query: Schema.String },
     more: rows.more,
     queries: rows.queries,
+    searched: <Held>(
+      page: {
+        readonly model: { readonly held?: Held };
+        readonly queries: Pick<LoadedRows<Answered<Question>>, "current">;
+      },
+      typed: string
+    ) => ({ ...rows.heard(page), query: typed }),
   };
 };

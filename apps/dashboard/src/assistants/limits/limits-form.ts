@@ -32,6 +32,14 @@ export type Projects = readonly {
   readonly name: string;
 }[];
 
+/** The projects that a user can choose from, or why they are not there yet. Without `isCurrent`, they can be too old. */
+export interface LoadedProjects {
+  readonly hasFailed: boolean;
+  readonly isCurrent: boolean;
+  readonly isWaiting: boolean;
+  readonly rows: Option.Option<Projects>;
+}
+
 /** The projects with a label that no two of them share. */
 export const labelled = (projects: Projects) =>
   distinctNames(projects, ({ key }) => `(${key})`);
@@ -62,17 +70,31 @@ export const LimitsForm = {
       }),
     }),
   }),
+  /** How many of the chosen projects the user cannot see. */
+  hiddenIn: ({ chosen, hasAllProjects }: LimitsFormState, rows: Projects) =>
+    hasAllProjects
+      ? 0
+      : Arr.countBy(
+          chosen,
+          (wanted) => !Arr.some(rows, ({ id }) => id === wanted)
+        ),
   init: () => edit({ projects: "all", readOnly: true }),
   submit: (form: LimitsFormState) => ({ ...form, isSubmitted: true }),
-  /** The limits to send. There are none while the user has to choose a project. A chosen project that the user cannot see at the moment stays chosen. */
+  /** The limits to send. There are none while the projects are not there or too old, or while the user has to choose one. A chosen project that the user cannot see at the moment stays chosen. */
   value: (
     { chosen, hasAllProjects, readOnly }: LimitsFormState,
-    projects: Projects
+    { isCurrent, rows }: Pick<LoadedProjects, "isCurrent" | "rows">
   ) =>
-    hasAllProjects || Arr.some(projects, ({ id }) => Arr.contains(chosen, id))
-      ? Option.some({
-          readOnly,
-          projects: hasAllProjects ? ("all" as const) : chosen,
-        })
-      : Option.none(),
+    rows.pipe(
+      Option.filter(
+        (known) =>
+          isCurrent &&
+          (hasAllProjects ||
+            Arr.some(known, ({ id }) => Arr.contains(chosen, id)))
+      ),
+      Option.map(() => ({
+        readOnly,
+        projects: hasAllProjects ? ("all" as const) : chosen,
+      }))
+    ),
 };

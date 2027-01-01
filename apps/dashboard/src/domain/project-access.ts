@@ -31,7 +31,8 @@ export const ProjectAccessSchema = Schema.Record(
 /**
  * What a tab can hear about the projects.
  *
- * - `ArrivedProjects`: the projects that the person can see.
+ * - `ArrivedProjects`: projects that the person can see. It says nothing about the others.
+ * - `MissedProject`: the server said that the person cannot see this project any more. When a later answer has it again, its page opens, however often the server had refused it.
  * - `PressedRetry`: the person wants to see the page again.
  * - `RefusedProject`: the server refused a request for a project.
  */
@@ -40,6 +41,7 @@ export const AccessNews = UiSchema.TaggedEnum({
     at: Schema.Finite,
     projectIds: Schema.Array(ProjectIdSchema),
   },
+  MissedProject: { projectId: ProjectIdSchema },
   PressedRetry: {},
   RefusedProject: { at: Schema.Finite, projectId: ProjectIdSchema },
 });
@@ -59,6 +61,15 @@ const answered = (known: RefusedProject, at: number) =>
       } satisfies RefusedProject)
     : known;
 
+const askedAgain = (known: RefusedProject) =>
+  known.stage === "open"
+    ? known
+    : ({
+        ...known,
+        isRepeated: false,
+        stage: "asking",
+      } satisfies RefusedProject);
+
 /** What the tab knows after the `news`. While a project is `asking`, ask for the projects, also if the tab has asked before. */
 export const hearAccess = (
   access: typeof ProjectAccessSchema.Type,
@@ -66,22 +77,14 @@ export const hearAccess = (
 ) =>
   AccessNews.match(news, {
     ArrivedProjects: ({ at, projectIds }) =>
-      Rec.map(
-        Rec.filter(access, (_, projectId) =>
-          Arr.contains(projectIds, projectId)
-        ),
-        (known) => answered(known, at)
+      Rec.map(access, (known, projectId) =>
+        Arr.contains(projectIds, projectId) ? answered(known, at) : known
       ),
-    PressedRetry: () =>
-      Rec.map(access, (known) =>
-        known.stage === "open"
-          ? known
-          : ({
-              ...known,
-              isRepeated: false,
-              stage: "asking",
-            } satisfies RefusedProject)
+    MissedProject: ({ projectId }) =>
+      Rec.map(access, (known, id) =>
+        id === projectId ? askedAgain(known) : known
       ),
+    PressedRetry: () => Rec.map(access, askedAgain),
     RefusedProject: ({ at, projectId }) => ({
       ...access,
       [projectId]: {

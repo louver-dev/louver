@@ -1,5 +1,11 @@
 import { ProjectIdSchema } from "@louver/contracts/id";
 import { EntityKeySchema, KeyTaken } from "@louver/contracts/key";
+import { RowCountSchema, SameSchema } from "@louver/contracts/list/answer";
+import {
+  ProjectByKeySchema,
+  ProjectsPageSchema,
+  ProjectsQuestionSchema,
+} from "@louver/contracts/list/projects/answer";
 import { NewNameSchema } from "@louver/contracts/new-text";
 import { Forbidden } from "@louver/contracts/project/access";
 import {
@@ -30,7 +36,19 @@ const projectRef = { projectId: ProjectIdSchema };
 const environmentMissing = [EnvironmentNotFound, ProjectNotFound];
 
 export const projects = RpcGroup.make(
+  Rpc.make("byKey", {
+    payload: { key: EntityKeySchema },
+    success: ProjectByKeySchema,
+  }),
   Rpc.make("list", { success: Schema.Array(ProjectSchema) }),
+  Rpc.make("page", {
+    payload: {
+      ...ProjectsQuestionSchema.fields,
+      known: Schema.optionalKey(ProjectsPageSchema.fields.digest),
+      rows: RowCountSchema,
+    },
+    success: Schema.Union([ProjectsPageSchema, SameSchema]),
+  }),
   Rpc.make("create", {
     error: Schema.Union([Forbidden, InvalidProject, KeyTaken]),
     payload: NewProjectSchema.fields,

@@ -21,6 +21,7 @@ import {
   SigningOut,
   SigningOutMessage,
 } from "#dashboard/flag-config/drafts/signing-out.ts";
+import { hasAllProjects } from "#dashboard/projects/queries/projects/find-projects.ts";
 import { AppRoute, WorkspaceRoute } from "#dashboard/routes.ts";
 import { Session } from "#dashboard/session/services/session.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
@@ -28,12 +29,19 @@ import type { Translator } from "#dashboard/texts/i18n.ts";
 
 import { Account } from "./account.ts";
 import { Navigation } from "./navigation.ts";
+import { sameArea } from "./project-menu/project-menu.ts";
+
+const Events = UiSchema.TaggedEnum({
+  PickedProject: { route: WorkspaceRoute },
+});
 
 const MenuSchema = Schema.Literals(["account", "projects"]);
 
 const Message = UiSchema.TaggedEnum({
   ChangedPage: {},
+  ChangedProjectMenu: {},
   ConfirmedSignOut: {},
+  PickedProject: { project: ProjectSchema },
   PressedSignOut: {},
   PressedSkip: {},
   ToggledDrawer: { isOpen: Schema.Boolean },
@@ -43,7 +51,10 @@ const Message = UiSchema.TaggedEnum({
 
 const Content = Html.ref("Content", "main");
 
+const noProjects = { rows: [], total: 0 };
+
 const Definition = Html.component({
+  events: Events,
   message: Message,
   model: Schema.Struct({
     isDrawerOpen: Schema.Boolean,
@@ -52,7 +63,12 @@ const Definition = Html.component({
   name: "Shell",
   props: Schema.Struct({
     project: Schema.optional(ProjectSchema),
-    projects: ProjectSchema.pipe(Schema.Array, Schema.optional),
+    projects: Schema.optional(
+      Schema.Struct({
+        rows: Schema.Array(ProjectSchema),
+        total: Schema.Natural,
+      })
+    ),
     route: WorkspaceRoute,
     user: Schema.optional(UserSchema),
   }),
@@ -99,7 +115,7 @@ const home = Definition.fragment((html, place: "bar" | "drawer" | "rail") =>
 const view = Definition.view((html, { isDrawerOpen, openMenu }) => {
   const { i18n, signingOut } = html.reads;
   const isLosingDrafts = signingOut.question === "drafts";
-  const { project, projects = [], route, user } = html.props;
+  const { project, projects = noProjects, route, user } = html.props;
 
   const sidebar = (isRail: boolean) => {
     const isInSight = isDrawerOpen !== isRail;
@@ -113,6 +129,8 @@ const view = Definition.view((html, { isDrawerOpen, openMenu }) => {
           Navigation(html, {
             isOwner: user.owner,
             isProjectsOpen: isOpenHere("projects"),
+            onPickProject: (picked) =>
+              Message.PickedProject({ project: picked }),
             onToggleProjects: (isOpen) =>
               Message.ToggledMenu({ isOpen, menu: "projects" }),
             i18n,
@@ -205,6 +223,11 @@ const view = Definition.view((html, { isDrawerOpen, openMenu }) => {
       WhenChanged(html, {
         onEmit: { ChangedValue: () => Message.ChangedPage() },
         props: { value: AppRoute.print(route) },
+      }),
+      WhenChanged(html, {
+        key: "project-menu",
+        onEmit: { ChangedValue: () => Message.ChangedProjectMenu() },
+        props: { value: hasAllProjects(projects) },
       })
     );
 });
@@ -223,8 +246,18 @@ const ShellNoDeps = Definition.make({
   update: {
     ChangedPage: (state) =>
       state.evolve({ isDrawerOpen: false, openMenu: Option.none() }),
+    ChangedProjectMenu: (state) =>
+      state.evolve({
+        openMenu: Option.filter((menu) => menu !== "projects"),
+      }),
     ConfirmedSignOut: (state) =>
       state.send(SigningOut, SigningOutMessage.ConfirmedSignOut()),
+    PickedProject: (state, { project }) =>
+      state.emit(
+        Events.PickedProject({
+          route: sameArea(state.props.route, project.key),
+        })
+      ),
     PressedSignOut: (state) =>
       state.send(SigningOut, SigningOutMessage.PressedSignOut()),
     PressedSkip: (state) =>
@@ -248,6 +281,7 @@ const ShellNoDeps = Definition.make({
 
 /**
  * The navigation with the menus of the projects and of the account, and the page beside them. It keeps the session alive,
- * and it signs out. Without a `user`, the navigation is empty.
+ * and it signs out. Without a `user`, the navigation is empty. `PickedProject` says to which page the
+ * person wants to go.
  */
 export const Shell = Component.provide(ShellNoDeps, Session.layer);

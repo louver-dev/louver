@@ -1,5 +1,6 @@
 import type { ProjectId } from "@louver/contracts/id";
 import type { AccessLimits } from "@louver/contracts/user/access-limits";
+import * as Option from "effect/Option";
 
 import {
   LimitsChange,
@@ -14,7 +15,7 @@ export const afterReadOnly = (limits: AccessLimits, projects: Projects) =>
       LimitsForm.edit(limits),
       LimitsChange.PickedAccess({ readOnly: true })
     ),
-    projects
+    { isCurrent: true, rows: Option.some(projects) }
   );
 
 /** What the form sends after the user takes a project away. They see only `projects`. */
@@ -28,5 +29,5 @@ export const without = (
       LimitsForm.edit(limits),
       LimitsChange.ToggledProject({ id })
     ),
-    projects
+    { isCurrent: true, rows: Option.some(projects) }
   );

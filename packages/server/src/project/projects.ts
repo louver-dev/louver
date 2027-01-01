@@ -1,6 +1,8 @@
 import type { ProjectId } from "@louver/contracts/id";
 import { ProjectIdSchema } from "@louver/contracts/id";
 import { KeyTaken } from "@louver/contracts/key";
+import type { EntityKey } from "@louver/contracts/key";
+import type { ProjectByKeySchema } from "@louver/contracts/list/projects/answer";
 import { Forbidden } from "@louver/contracts/project/access";
 import type { ProjectSchema } from "@louver/contracts/project/project";
 import {
@@ -27,11 +29,23 @@ import { requireSession } from "./caller-session.ts";
 import { environmentAdder } from "./new-environment.ts";
 import { ProjectRows } from "./rows.ts";
 
+const onlyVisible = <Row extends { readonly id: ProjectId }, R>(
+  rows: Effect.Effect<readonly Row[], never, R>
+) =>
+  Effect.zipWith(rows, currentRoles, (all, roles) =>
+    roles === "everything" ? all : Arr.filter(all, ({ id }) => roles.has(id))
+  );
+
 const decodeProject = Schema.decodeEffect(NewProjectSchema, { errors: "all" });
 
 export class Projects extends Context.Service<
   Projects,
   {
+    /** The project with this key, if the caller can see it. */
+    readonly byKey: (question: {
+      readonly key: EntityKey;
+    }) => Effect.Effect<typeof ProjectByKeySchema.Type>;
+    /** All projects that the caller can see, the oldest first. */
     readonly list: Effect.Effect<readonly (typeof ProjectSchema.Type)[]>;
     /** Creates a project and its first `environments`, or nothing if one of them is not valid. */
     readonly create: (
@@ -62,18 +76,23 @@ export class Projects extends Context.Service<
       const columns = Struct.omit(getColumns(projects), ["versionId"]);
 
       return Projects.of({
-        list: Effect.gen(function* () {
-          const roles = yield* currentRoles;
+        list: db
+          .select(columns)
+          .from(projects)
+          .orderBy(projects.id)
+          .pipe(Effect.orDie, onlyVisible, Effect.withSpan("Projects.list")),
 
-          const all = yield* db
+        byKey: Effect.fn("Projects.byKey")(({ key }) =>
+          db
             .select(columns)
             .from(projects)
-            .orderBy(projects.id);
-
-          return roles === "everything"
-            ? all
-            : Arr.filter(all, ({ id }) => roles.has(id));
-        }).pipe(Effect.orDie, Effect.withSpan("Projects.list")),
+            .where(eq(projects.key, key))
+            .pipe(
+              Effect.orDie,
+              onlyVisible,
+              Effect.map((found) => ({ project: Arr.head(found) }))
+            )
+        ),
 
         create: Effect.fn("Projects.create")(
           function* (input) {

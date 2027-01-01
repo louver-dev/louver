@@ -30,7 +30,7 @@ const projectName = label("Name", { exact: false });
 const flag = role("link", { name: "New checkout" });
 
 const checksIn = (calls: readonly string[]) =>
-  Arr.countBy(calls, (call) => call === "projects.list");
+  Arr.countBy(calls, (call) => call === "projects.page");
 
 const feel = (mood: Mood) =>
   Effect.flatMap(ServerMood, (server) => Ref.set(server, mood));

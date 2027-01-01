@@ -47,6 +47,7 @@ export const usersTextsDe: Translation<typeof usersTextsEn> = {
     open: "Nutzer einladen",
     ownerHint:
       "kann in allen Projekten alles ändern sowie Nutzer einladen und entfernen",
+    projectFor: "Projekt für {{name}}",
     submit: "Link erstellen",
   },
   link: {

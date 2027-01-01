@@ -77,6 +77,7 @@ export const en = {
     access: "Access",
     assistants: "Assistants",
     auditLog: "Audit log",
+    chosenProject: "Project",
     closeMenu: "Close menu",
     flags: "Flags",
     home: "Louver, all flags",

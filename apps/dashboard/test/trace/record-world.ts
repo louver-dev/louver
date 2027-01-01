@@ -140,6 +140,7 @@ export interface NextStep<E, R> {
  * Records what happens to a running app in a trace for Spock. `look` gives what there is to see now,
  * and `observe` what of it goes into the trace. Each of the `steps` gives nothing when it cannot happen
  * now. Only the first word of its name counts, so `read first` is the step `read`.
+ * `observeFirst` can say more about the start than `observe` does, such as what the app knows then.
  *
  * - `recordAny`: runs a step for each of the picks, which picks from the steps that are possible then.
  * - `recordSteps`: runs these steps in this order.
@@ -147,10 +148,14 @@ export interface NextStep<E, R> {
 export const recorderOf = Effect.fnUntraced(function* <View, E, R, E2, R2>({
   look,
   observe,
+  observeFirst = observe,
   steps,
 }: {
   readonly look: Effect.Effect<View, E, R>;
   readonly observe: (
+    view: View
+  ) => NonNullable<Parameters<typeof createTrace>[0]>;
+  readonly observeFirst?: (
     view: View
   ) => NonNullable<Parameters<typeof createTrace>[0]>;
   readonly steps: Readonly<
@@ -158,7 +163,7 @@ export const recorderOf = Effect.fnUntraced(function* <View, E, R, E2, R2>({
   >;
 }) {
   const first = yield* look;
-  const trace = createTrace(observe(first));
+  const trace = createTrace(observeFirst(first));
 
   const recordOn = <A>(
     wanted: readonly A[],

@@ -1,15 +1,19 @@
-import { layer } from "@effect/vitest";
+import { expect, layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
+import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
+import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
+import { leaveFor } from "#test/setup/away.ts";
 import { browserAt, openUsers } from "#test/setup/browser.ts";
 import { mira } from "#test/setup/kiosk.ts";
 import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
 import { linkToken } from "#test/setup/louver/people/people.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import { button, menuItem } from "#test/setup/pages/by-name.ts";
+import { projectSearch, withArcades } from "#test/setup/pages/project-list.ts";
 
 const email = HtmlLocator.label("Email", { exact: false });
 const invite = button("Invite user");
@@ -104,6 +108,58 @@ layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
     );
   }
 );
+
+const pickerForNora = HtmlLocator.role("combobox", {
+  name: "Project for Nora Lind",
+});
+
+layer(
+  browserAt("/users", { isSignedIn: true, projects: withArcades(40).projects }),
+  { buildPerTest: true }
+)("the next step after an invitation, with 41 projects", (it) => {
+  it.effect("leads to the members of the picked project", () =>
+    Effect.gen(function* () {
+      const app = yield* inviteNora;
+      const router = yield* Router.Router;
+
+      yield* app.keydown(pickerForNora, "ArrowDown");
+
+      yield* app.type(projectSearch, "kiosk");
+
+      yield* app.keydown(projectSearch, "Enter");
+
+      yield* app
+        .expect(HtmlLocator.role("heading", { name: /^Members/u }))
+        .toExist();
+
+      expect(router.location().url).toBe(
+        "/projects/kiosk/settings?view=members"
+      );
+    })
+  );
+
+  it.effect("leaves the person alone who looks for somebody meanwhile", () =>
+    Effect.gen(function* () {
+      const app = yield* inviteNora;
+      const mood = yield* ServerMood;
+      const router = yield* Router.Router;
+
+      yield* app.keydown(pickerForNora, "ArrowDown");
+
+      yield* app.type(projectSearch, "kiosk");
+
+      yield* Ref.set(mood, "hesitant");
+
+      yield* app.keydown(projectSearch, "Enter");
+
+      yield* leaveFor("/users?query=lena");
+
+      yield* TestClock.adjust("20 seconds");
+
+      expect(router.location().url).toBe("/users?query=lena");
+    })
+  );
+});
 
 layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
   "an invitation",
