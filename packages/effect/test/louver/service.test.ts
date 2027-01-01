@@ -8,10 +8,14 @@ import type {
   NeverSaved,
   RulesWouldBeLost,
 } from "@louver/effect/errors";
+import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import type * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+import * as Stream from "effect/Stream";
+import * as TestClock from "effect/testing/TestClock";
 
 import {
   Flags,
@@ -40,6 +44,24 @@ const mistakes = Effect.gen(function* () {
   // @ts-expect-error This role does not exist.
   yield* as({ id: "17", role: "owner" }).turnOn(checkout);
 });
+
+const server = {
+  sdkKey: Config.Redacted("LOUVER_KEY"),
+  url: "https://louver.example.com",
+};
+
+const withRefresh = { ...server, refreshSeconds: 5 };
+
+const wrongLayers = () => [
+  // @ts-expect-error The flags come either from a database or from a server.
+  Flags.layer({ ...server, ...createMemory() }),
+  // @ts-expect-error A server sends each change at once.
+  Flags.layer(withRefresh),
+  // @ts-expect-error The SDK key is missing.
+  Flags.layer({ url: server.url }),
+  // @ts-expect-error The key is a secret, so it has to be redacted.
+  Flags.layer({ ...server, sdkKey: Config.String("LOUVER_KEY") }),
+];
 
 describe("the service of an app", () => {
   it.effect("keeps the flags of each environment apart", () =>
@@ -135,11 +157,110 @@ describe("the service of an app", () => {
 
     expectTypeOf<Layer.Error<typeof sql>>().toBeNever();
 
-    assert.isDefined(mistakes);
+    const remote = layer(server);
+
+    expectTypeOf(remote).toEqualTypeOf<
+      Layer.Layer<Flags, Config.ConfigError>
+    >();
+
+    assert.isDefined([mistakes, wrongLayers]);
   });
 });
 
+describe("`withContext`", () => {
+  it.effect(
+    "names the user of a request, and a call can name another one",
+    () =>
+      Effect.gen(function* () {
+        const flags = yield* Flags;
+        const { as } = yield* Flags.Changes;
+        const people = as(editor);
+
+        yield* people.turnOn(checkout, { users: ["ada"] });
+
+        yield* people.changeFlag(checkout, (flag) => ({
+          ...flag,
+          clientSide: true,
+        }));
+
+        const request = Effect.all(
+          {
+            first: flags.changes(checkout).pipe(Stream.runHead),
+            named: flags.get(checkout, { user: { key: "bob" } }),
+            served: flags.forClient(),
+            value: flags.get(checkout),
+          },
+          { concurrency: 1 }
+        );
+
+        const requests = yield* Effect.all(
+          [
+            request.pipe(Flags.withContext({ user: { key: "ada" } })),
+            request.pipe(Flags.withContext({ user: { key: "bob" } })),
+            request,
+          ],
+          { concurrency: "unbounded" }
+        );
+
+        const forOthers = {
+          first: Option.some(false),
+          named: false,
+          served: { flags: { checkout: false } },
+          value: false,
+        };
+
+        assert.deepStrictEqual(requests, [
+          {
+            first: Option.some(true),
+            named: false,
+            served: { flags: { checkout: true } },
+            value: true,
+          },
+          forOthers,
+          forOthers,
+        ]);
+      }).pipe(Effect.provide(Flags.layer(createMemory())))
+  );
+
+  it.effect("does not name the user of another service", () =>
+    Effect.gen(function* () {
+      const { get } = yield* StagingFlags;
+      const { as } = yield* StagingFlags.Changes;
+
+      yield* as(editor).turnOn(checkout, { users: ["ada"] });
+
+      const value = yield* get(checkout).pipe(
+        Flags.withContext({ user: { key: "ada" } })
+      );
+
+      assert.isFalse(value);
+    }).pipe(Effect.provide(StagingFlags.layer(createMemory())))
+  );
+});
+
 describe("`layerTest`", () => {
+  it.effect("has a stream with the fixed value that stays open", () =>
+    Effect.gen(function* () {
+      const { changes } = yield* Flags;
+      const values: string[] = [];
+
+      const fiber = yield* changes(color).pipe(
+        Stream.runForEach((value) =>
+          Effect.sync(() => {
+            values.push(value);
+          })
+        ),
+        Effect.forkChild
+      );
+
+      yield* TestClock.adjust("1 hour");
+
+      assert.deepStrictEqual(values, ["red"]);
+
+      assert.isUndefined(fiber.pollUnsafe());
+    }).pipe(Effect.provide(Flags.layerTest([[color, "red"]])))
+  );
+
   it.effect(
     "returns the last value of a flag, and the default for the others",
     () =>

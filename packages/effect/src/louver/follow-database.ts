@@ -16,10 +16,12 @@ import { DatabaseFailed } from "#effect/errors.ts";
 
 import { askDatabase } from "./ask-database.ts";
 import { readFlags } from "./failures.ts";
+import { rulesetsOf } from "./rulesets-of.ts";
 
 const firstWait = "5 seconds";
 const waitAfterPause = "1 second";
 const longPause = Duration.toMillis("1 minute");
+const shortestPause = 1000;
 
 interface Loading {
   readonly done: Deferred.Deferred<void>;
@@ -42,7 +44,7 @@ const waitFor = (attempt: Loading, duration: Duration.Input) =>
 /**
  * Keeps the newest flags from the database of an app. All users share a load, and it belongs to the scope of the layer and not to the user who started it.
  *
- * @returns `ready` loads the flags if they are old. It waits for them only if there are none yet, or if nobody asked for a long time. `refresh` loads them in any case, even if another load has just started. `loadSaved` only returns them. The rest is from `keepNewest`.
+ * @returns `ready` loads the flags if they are old. It waits for them only if there are none yet, or if nobody asked for a long time. `refresh` loads them in any case, even if another load has just started. `loadSaved` only returns them. `rulesets` emits the newest rules, and then each new version. While somebody runs it, the flags are loaded again when they are old, but at most once per second. The rest is from `keepNewest`.
  */
 export const followDatabase = Effect.fnUntraced(function* <E, R>({
   load,
@@ -123,21 +125,39 @@ export const followDatabase = Effect.fnUntraced(function* <E, R>({
     Option.match(loading, { onNone: start, onSome: Effect.succeed })
   ).pipe(Effect.uninterruptible);
 
+  const ready = Effect.gen(function* () {
+    const age = Math.abs(now() - checkedAt);
+
+    if (age >= refreshAfter) {
+      const attempt = yield* current;
+
+      if (!attempt.isLate && age >= refreshAfter + longPause) {
+        const isFirst = checkedAt === Number.NEGATIVE_INFINITY;
+
+        yield* waitFor(attempt, isFirst ? firstWait : waitAfterPause);
+      }
+    }
+  });
+
+  const keepFresh = Effect.suspend(() => {
+    const rest =
+      Math.max(refreshAfter, shortestPause) - Math.abs(now() - checkedAt);
+
+    return rest > 0
+      ? Effect.sleep(rest)
+      : Effect.flatMap(current, ({ done }) => Deferred.await(done));
+  });
+
   return {
     ...newest,
     loadSaved,
-    ready: Effect.gen(function* () {
-      const age = Math.abs(now() - checkedAt);
-
-      if (age >= refreshAfter) {
-        const attempt = yield* current;
-
-        if (!attempt.isLate && age >= refreshAfter + longPause) {
-          const isFirst = checkedAt === Number.NEGATIVE_INFINITY;
-
-          yield* waitFor(attempt, isFirst ? firstWait : waitAfterPause);
-        }
-      }
+    ready,
+    rulesets: rulesetsOf({
+      ...newest,
+      keepFresh,
+      ready: Effect.suspend(() =>
+        Math.abs(now() - checkedAt) < shortestPause ? Effect.void : ready
+      ),
     }),
     refresh: Effect.gen(function* () {
       if (Option.isSome(loading)) {

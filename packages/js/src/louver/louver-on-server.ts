@@ -1,4 +1,5 @@
 import { readUpdate } from "@louver/core/ruleset/read-update";
+import { refusals, rulesRequest } from "@louver/core/ruleset/rules-request";
 import type { Ruleset } from "@louver/core/ruleset/ruleset";
 import { applyUpdate } from "@louver/core/ruleset/update";
 import { nothingSaved, rulesetOf } from "@louver/core/saved";
@@ -11,12 +12,6 @@ import { reportTo } from "./report-to.ts";
 import { within } from "./within.ts";
 
 const firstWait = 5000;
-const ownComputer = /^(?:localhost|127\.0\.0\.1|\[::1\])$/u;
-
-const refusals = {
-  401: "Louver does not know this SDK key. Create a new one and restart the app",
-  403: "This SDK key is for browsers. Create one of the kind `server` and restart the app",
-};
 
 /** The settings of `createLouver` for flags from a Louver server. */
 export interface RemoteOptions {
@@ -30,16 +25,6 @@ export interface RemoteOptions {
   readonly onError?: OnError | undefined;
 }
 
-const readKey = (sdkKey = "") => {
-  const key = sdkKey.trim();
-
-  if (!/^[\w-]+$/u.test(key)) {
-    throw new TypeError("`sdkKey` is not an SDK key of Louver");
-  }
-
-  return key;
-};
-
 const followServer = ({
   onError,
   sdkKey,
@@ -47,8 +32,7 @@ const followServer = ({
 }: Pick<RemoteOptions, "sdkKey" | "url"> & {
   readonly onError: (error: Error) => void;
 }) => {
-  const { hostname, protocol } = new URL(url);
-  const authorization = `Bearer ${readKey(sdkKey)}`;
+  const request = rulesRequest({ sdkKey, url });
   const loaded = Promise.withResolvers<boolean>();
   let ruleset: Ruleset = rulesetOf(nothingSaved);
   let isClosed = false;
@@ -59,22 +43,12 @@ const followServer = ({
     loaded.resolve(true);
   };
 
-  const warnAboutHttp = () => {
-    if (protocol === "http:" && !ownComputer.test(hostname)) {
-      onError(
-        new Error(
-          `The SDK key goes to ${hostname} without encryption. Use https, because this key can read all rules`
-        )
-      );
-    }
-  };
-
   const connect = () => {
     stop = follow({
       onError,
       refusals,
-      url: `${url.replace(/\/$/u, "")}/louver/sdk/rulesets`,
-      init: { headers: { authorization } },
+      url: request.url,
+      init: { headers: { authorization: `Bearer ${request.key}` } },
       onData: (data) => {
         ruleset = applyUpdate(ruleset, readUpdate(data));
 
@@ -83,7 +57,9 @@ const followServer = ({
       onRefused: finish,
     });
 
-    warnAboutHttp();
+    if (request.warning !== undefined) {
+      onError(new Error(request.warning));
+    }
   };
 
   return {

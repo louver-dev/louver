@@ -16,6 +16,7 @@
     ".": "./src/index.ts",
     "./database": "./src/database.ts",
     "./errors": "./src/errors.ts",
+    "./server": "./src/server.ts",
     "./types": "./src/types.ts"
   },
   "publishConfig": {
@@ -31,6 +32,10 @@
       "./errors": {
         "types": "./dist/errors.d.ts",
         "default": "./dist/errors.js"
+      },
+      "./server": {
+        "types": "./dist/server.d.ts",
+        "default": "./dist/server.js"
       },
       "./types": {
         "types": "./dist/types.d.ts",
