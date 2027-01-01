@@ -16,7 +16,8 @@ const SplitSchema = Schema.Array(
 
 /**
  * What a rule serves while a person changes it. `kind` is the text as the person wrote it. `typed`
- * is the share that they write at the moment, and `from` has the shares before that.
+ * is the share that they write at the moment, and `from` has the shares that it counts from: the ones
+ * before that, or the saved ones after a save.
  */
 export const EditableServeSchema = Schema.Union([
   Schema.Struct({ type: Schema.Literal("variant"), variant: Schema.String }),

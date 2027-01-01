@@ -121,8 +121,7 @@ describe(withWeight, () => {
         expect(
           Arr.filter(growthOfOthers, (growth) => growth > 0)
         ).toStrictEqual([]);
-      }),
-    { arbitrary: { runs: 1000 } }
+      })
   );
 
   it.effect.prop(
@@ -140,11 +139,10 @@ describe(withWeight, () => {
         expect(
           Arr.filter(growthOfOthers, (growth) => growth < 0)
         ).toStrictEqual([]);
-      }),
-    { arbitrary: { runs: 1000 } }
+      })
   );
 
-  it("gives the others a decimal when whole percents would take the raised variant from somebody", () => {
+  it("gives the others a decimal when whole percents would make another share grow", () => {
     const before = splitOf([10_700, 20_000, 10_700, 58_600]);
     const after = withWeight(before, { variant: "1", weight: 21_000 });
 

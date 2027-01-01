@@ -13,6 +13,7 @@ import {
 import {
   countSent,
   editDraft,
+  keepAfterSave,
   putOnTop,
   undoDraft,
 } from "#dashboard/flag-config/draft-edit.ts";
@@ -138,20 +139,10 @@ const settled = (entry: DraftEntry) =>
     },
   });
 
-const onTopOfSaved = (draft: Draft, result: CurrentConfig) => {
-  if (!isOutdated(draft, result)) {
-    return draft;
-  }
-
-  const next = { ...draft, base: result, field: Option.none(), past: [] };
-
-  return changesIn(next).isChanged ? next : draftOf(result);
-};
-
 const saved = (entry: DraftEntry, { before, result }: Save) =>
   ({
     ...entry,
-    draft: Option.map(entry.draft, (draft) => onTopOfSaved(draft, result)),
+    draft: Option.map(entry.draft, (draft) => keepAfterSave(draft, result)),
     outcome: Option.some(Outcome.Saved({ before, revision: result.revision })),
     running: Option.filter(entry.running, canArriveAfter(result.revision)),
     unanswered: Arr.filter(entry.unanswered, canArriveAfter(result.revision)),

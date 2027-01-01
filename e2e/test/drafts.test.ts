@@ -4,7 +4,12 @@ import * as Arr from "effect/Array";
 import * as Str from "effect/String";
 
 import { holdCode } from "#test/setup/late-code.ts";
-import { escapeQuestion, shopTest as test } from "#test/setup/shop.ts";
+import {
+  callOf,
+  calls,
+  escapeQuestion,
+  shopTest as test,
+} from "#test/setup/shop.ts";
 
 const flag = "/projects/kiosk/flags/new-checkout?env=production";
 
@@ -256,5 +261,54 @@ test.describe("the drafts of a user", () => {
     await reload;
 
     await expect(shareOfOn(page)).toHaveValue("50");
+  });
+});
+
+test.describe("a save that takes long", () => {
+  test("a share that goes up while the server still saves takes nothing from its saved users", async ({
+    page,
+    shop: _shop,
+  }) => {
+    const answer = Promise.withResolvers<undefined>();
+    const isSaving = Promise.withResolvers<undefined>();
+
+    const shareOf = (variant: string) =>
+      page.getByRole("textbox", { name: `Share of ${variant} in percent` });
+
+    await page.route(calls, async (route) => {
+      if (Str.includes("flags.saveConfig")(callOf(route))) {
+        isSaving.resolve(undefined);
+
+        await answer.promise;
+      }
+
+      await route.continue();
+    });
+
+    await page.goto("/projects/kiosk/flags/search-ranking?env=production");
+
+    await shareOf("hybrid").fill("20");
+
+    await review(page).click();
+
+    await page
+      .getByRole("button", { exact: true, name: "Save in Production" })
+      .click();
+
+    await isSaving.promise;
+
+    await page.keyboard.press("Escape");
+
+    await shareOf("hybrid").fill("20.1");
+
+    await expect(shareOf("semantic")).toHaveValue("30.8");
+
+    answer.resolve(undefined);
+
+    await expect(shareOf("semantic")).toHaveValue("31");
+
+    await expect(shareOf("hybrid")).toHaveValue("20.1");
+
+    await expect(shareOf("classic")).toHaveValue("48.9");
   });
 });
