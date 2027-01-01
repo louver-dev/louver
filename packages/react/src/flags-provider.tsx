@@ -10,6 +10,8 @@ import { StoreContext } from "./store-context.ts";
 
 const nobody = {};
 
+const readContext: (written: string) => WrittenContext = JSON.parse;
+
 /**
  * The settings of `FlagsProvider`.
  *
@@ -33,17 +35,19 @@ export const FlagsProvider = <
   context = nobody,
   ...options
 }: FlagsProviderProps<Context | WrittenContext>) => {
+  const written = JSON.stringify(context);
+
   const [session, setSession] = useState(() => ({
-    context,
     store: createStore(options),
+    written,
   }));
 
-  if (JSON.stringify(session.context) !== JSON.stringify(context)) {
-    setSession({ ...session, context });
+  if (session.written !== written) {
+    setSession({ ...session, written });
   }
 
   useEffect(() => {
-    void session.store.connect(session.context);
+    void session.store.connect(readContext(session.written));
 
     return session.store.disconnect;
   }, [session]);

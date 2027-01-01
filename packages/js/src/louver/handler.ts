@@ -58,7 +58,7 @@ export const handlerOf = (
 
     const hash = await hashOf(secret);
 
-    await ready();
+    await ready().arrival;
 
     const isCurrent =
       findKey(hash) !== undefined ||

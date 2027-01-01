@@ -122,6 +122,44 @@ describe(FlagsProvider, () => {
     ]);
   });
 
+  it("loads the flags of another user, also if the app changes its own object", async () => {
+    const { appFor, page, server, showsColor } = await start();
+
+    const root = createRoot(page);
+
+    onTestFinished(() => {
+      root.unmount();
+    });
+
+    const user = { groups: ["beta"], key: "ada" };
+    const own = { user };
+
+    root.render(appFor(own));
+
+    const ofAda = await server.stream(0);
+
+    await ofAda.send(serving("red"));
+
+    await showsColor("red");
+
+    user.key = "bob";
+
+    user.groups[0] = "other";
+
+    root.render(appFor(own));
+
+    const ofBob = await server.stream(1);
+
+    await ofBob.send(serving("blue"));
+
+    await showsColor("blue");
+
+    await expect(server.contexts()).resolves.toStrictEqual([
+      '{"context":{"user":{"groups":["beta"],"key":"ada"}},"sdkKey":"key"}',
+      '{"context":{"user":{"groups":["other"],"key":"bob"}},"sdkKey":"key"}',
+    ]);
+  });
+
   it("renders a component again only for its own flag", async () => {
     const { page, server, showsColor } = await start();
 

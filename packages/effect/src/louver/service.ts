@@ -11,6 +11,7 @@ import type {
   Descriptions,
 } from "@louver/core/description/description";
 import type { WrittenContext } from "@louver/core/ruleset/context";
+import { copyContext } from "@louver/core/ruleset/copy-context";
 import * as Arr from "effect/Array";
 import type * as Config from "effect/Config";
 import * as Context from "effect/Context";
@@ -68,7 +69,7 @@ export interface FlagLayers<Self, Described extends Descriptions | undefined> {
   readonly layerTest: <Values extends readonly unknown[]>(
     values: FixedValues<Values>
   ) => Layer.Layer<Self>;
-  /** Sets the user for each `get`, `changes` and `forClient` in an effect that does not name one. Use it once for each request, for example in a middleware. A stream from `changes` reads the user when it runs. If it runs after the effect, such as the body of a response, pass the user to `changes`. */
+  /** Sets the user for each `get`, `changes` and `forClient` in an effect that does not name one. Louver reads `context` at the call of `withContext`. Use it once for each request, for example in a middleware. A stream from `changes` reads the user when it runs. If it runs after the effect, such as the body of a response, pass the user to `changes`. */
   readonly withContext: <
     UserContext extends AnyContext<UserContext> = WrittenContext,
   >(
@@ -162,7 +163,8 @@ export const service =
       layer,
       Changes: ChangesOfSelf,
       layerTest: (values) => Layer.succeed(Reader, fixedReader(values)),
-      withContext: (context) => Effect.provideService(Visitor, context),
+      withContext: (context) =>
+        Effect.provideService(Visitor, copyContext(context)),
     };
 
     return Object.assign(Reader, layers);
