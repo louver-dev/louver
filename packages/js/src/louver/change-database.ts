@@ -53,12 +53,12 @@ interface Attempt {
  */
 export const changeDatabase = <Loaded>({
   database,
-  followed: { isBehind, loadSaved, remember },
+  followed: { confirm, isBehind, loadSaved },
 }: {
   readonly database: Pick<Database<Loaded>, "save">;
   readonly followed: Pick<
     ReturnType<typeof followDatabase>,
-    "isBehind" | "loadSaved" | "remember"
+    "confirm" | "isBehind" | "loadSaved"
   >;
 }) => {
   let calls: readonly Call[] = [];
@@ -105,9 +105,13 @@ export const changeDatabase = <Loaded>({
     const wasBehind = isBehind(saved);
 
     if (result === undefined) {
-      remember(saved);
+      if (wasBehind) {
+        return {};
+      }
 
-      return { after: wasBehind ? undefined : saved };
+      confirm(saved);
+
+      return { after: saved };
     }
 
     const { change, next } = result;
@@ -115,7 +119,7 @@ export const changeDatabase = <Loaded>({
     const isDone = await isStored(next, change);
 
     if (isDone) {
-      remember(next, wasBehind);
+      confirm(next, wasBehind);
     }
 
     return { next, after: isDone ? next : undefined };

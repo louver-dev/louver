@@ -1,6 +1,7 @@
 import { isList, isObject } from "#core/check/plain.ts";
 import type { FlagDefinition } from "#core/definition.ts";
 import { isSame } from "#core/is-same.ts";
+import type { AttributeCondition, Condition } from "#core/ruleset/condition.ts";
 import type { Scalar } from "#core/ruleset/context.ts";
 import type { Rule } from "#core/ruleset/flag.ts";
 import type { Serve } from "#core/ruleset/serve.ts";
@@ -28,14 +29,13 @@ export interface ServeOptions<Group = Where> {
   readonly percent?: number;
   /** The keys of users who always get the value. */
   readonly users?: readonly string[];
-  /** Also deletes rules that `changeFlag` made, and rules and exceptions for another value. Without it, the call fails with a `RulesWouldBeLostError`. Exceptions for the same value always go, because `users` says who has one. */
+  /** Also deletes rules that only `changeFlag` can make, and rules and exceptions for another value. Without it, the call fails with a `RulesWouldBeLostError`. Exceptions for the same value always go, because `users` says who has one. */
   readonly replace?: boolean;
 }
 
 const wholePercent = 100;
-const sharesOfServe = 2;
 const optionNames = new Set(["percent", "replace", "users", "where"]);
-const shortRuleId = /^where-\d+$/u;
+const shortRuleId = /^where-[1-9]\d*$/u;
 
 const fail = (at: string, problem: string) => {
   throw new InvalidChangeError([{ at, problem }]);
@@ -54,6 +54,15 @@ const weightOf = (percent: number) => {
     ? fail("percent", "is too close to 0 or 100. The smallest part is 0.001")
     : weight;
 };
+
+const conditionFor = (attribute: string, values: readonly Scalar[]) =>
+  ({
+    attribute,
+    kind: "user",
+    negate: false,
+    test: { operator: "in", values },
+    type: "attribute",
+  }) satisfies Rule["conditions"][number];
 
 const conditionsOf: (group: Where, at: string) => Rule["conditions"] = (
   group,
@@ -80,13 +89,7 @@ const conditionsOf: (group: Where, at: string) => Rule["conditions"] = (
       return fail(at, "has an empty list, so it matches nobody");
     }
 
-    return {
-      attribute,
-      kind: "user",
-      negate: false,
-      test: { operator: "in", values },
-      type: "attribute",
-    };
+    return conditionFor(attribute, values);
   });
 };
 
@@ -99,43 +102,75 @@ const rulesFor = (groups: readonly Where[], serve: Serve): SavedFlag["rules"] =>
         serve,
       }));
 
-const isOnlyForUsers = ({ conditions }: Rule) =>
-  conditions.every(
-    (condition) =>
-      condition.type === "attribute" &&
-      condition.kind === "user" &&
-      !condition.negate &&
-      condition.test.operator === "in"
+const everyone = (variant: string) =>
+  ({ type: "variant", variant }) satisfies Serve;
+
+const shareOf = (weight: number, served: string, other: string) =>
+  weight === wholeWeight || served === other
+    ? everyone(served)
+    : ({
+        kind: "user",
+        split: [
+          { variant: served, weight },
+          { variant: other, weight: wholeWeight - weight },
+        ],
+        type: "rollout",
+      } satisfies Serve);
+
+const isFromWhere = (condition: Condition): condition is AttributeCondition =>
+  condition.type === "attribute" &&
+  condition.test.operator === "in" &&
+  condition.attribute !== "key" &&
+  isSame<unknown>(
+    condition,
+    conditionFor(condition.attribute, condition.test.values)
   );
+
+const isGroup = ({ conditions }: Rule) => {
+  const attributes = conditions.flatMap((condition) =>
+    isFromWhere(condition) ? [condition.attribute] : []
+  );
+
+  return (
+    attributes.length === conditions.length &&
+    new Set(attributes).size === conditions.length &&
+    conditions.length > 0
+  );
+};
+
+const firstShare = (serve: Serve) =>
+  serve.type === "variant" ? { ...serve, weight: wholeWeight } : serve.split[0];
 
 const hasOnlyServed = (
   { fallthrough, offVariant, rules, targets }: SavedFlag,
   served: string
 ) => {
-  const isShare = (serve: Serve) =>
-    serve.type === "variant" ||
-    (serve.kind === "user" &&
-      serve.split.length === sharesOfServe &&
-      serve.split[1]?.variant === offVariant);
+  const isShare = (serve: Serve) => {
+    const first = firstShare(serve);
+
+    return (
+      first !== undefined &&
+      isSame<Serve>(serve, shareOf(first.weight, first.variant, offVariant))
+    );
+  };
 
   const servesIt = (serve: Serve) =>
-    isShare(serve) &&
-    (serve.type === "variant" ? serve : serve.split[0])?.variant === served;
+    isShare(serve) && firstShare(serve)?.variant === served;
+
+  const isForOthers = isSame<Serve>(fallthrough, everyone(offVariant));
 
   return (
-    isShare(fallthrough) &&
+    (rules.length === 0 ? isShare(fallthrough) : isForOthers) &&
     rules.every(
       (rule) =>
         shortRuleId.test(rule.id) &&
-        isOnlyForUsers(rule) &&
+        isGroup(rule) &&
+        isSame(rule.serve, rules[0]?.serve) &&
         servesIt(rule.serve)
     ) &&
     targets.every(({ kind, variant }) => kind === "user" && variant === served)
   );
 };
-
-const everyone = (variant: string) =>
-  ({ type: "variant", variant }) satisfies Serve;
 
 const servedValue = <Value>(flag: FlagDefinition<Value>, value: Value) => {
   const raw: Value = value;
@@ -149,7 +184,22 @@ const servedValue = <Value>(flag: FlagDefinition<Value>, value: Value) => {
     : fail("value", "is not a value that the flag accepts");
 };
 
+const valueForOthers = <Value>(flag: FlagDefinition<Value>, value: Value) => {
+  const other = otherValue(flag, value);
+
+  return value === true && other === false && flag.parse(false) !== false
+    ? fail(
+        "value",
+        "is true, so everyone else gets false, but the flag does not accept false"
+      )
+    : other;
+};
+
 const readOptions = (options: ServeOptions) => {
+  if (!isObject(options)) {
+    return fail("options", "is not a plain object");
+  }
+
   for (const [name, option] of Object.entries(options)) {
     if (!optionNames.has(name)) {
       fail("options", `has "${name}". Use where, percent, users or replace`);
@@ -197,24 +247,15 @@ export const serve = <Value>(
 ) =>
   changeFlag(flag, salt, (before) => {
     const { replace, users, weight, where } = readOptions(options);
-    const off = withValue(before, otherValue(flag, value));
-    const on = withValue(off.flag, servedValue(flag, value));
+    const toServe = servedValue(flag, value);
+    const off = withValue(before, valueForOthers(flag, value));
+    const on = withValue(off.flag, toServe);
 
     if (!replace && !hasOnlyServed(before, on.id)) {
       throw new RulesWouldBeLostError(flag.key);
     }
 
-    const served: Serve =
-      weight === wholeWeight || on.id === off.id
-        ? everyone(on.id)
-        : {
-            kind: "user",
-            split: [
-              { variant: on.id, weight },
-              { variant: off.id, weight: wholeWeight - weight },
-            ],
-            type: "rollout",
-          };
+    const served = shareOf(weight, on.id, off.id);
 
     const keys = [...new Set(users)];
 

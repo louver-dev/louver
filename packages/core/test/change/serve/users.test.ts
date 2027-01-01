@@ -1,7 +1,15 @@
 import { it } from "@fast-check/vitest";
 import type { ServeOptions } from "@louver/core/change/serve";
 import { serve } from "@louver/core/change/serve";
-import { array, constantFrom, integer, record, string } from "fast-check";
+import {
+  array,
+  constantFrom,
+  dictionary,
+  integer,
+  oneof,
+  record,
+  string,
+} from "fast-check";
 import { describe, expect } from "vite-plus/test";
 
 import { checkout, savedAfter, servedTo, turnOn } from "#test/setup/changes.ts";
@@ -27,6 +35,23 @@ const options = record({
   group: where,
   part: percent,
 });
+
+const anyValue = oneof(string(), integer());
+
+const anyGroup = dictionary(
+  constantFrom("plan", "country", "2", "1"),
+  oneof(anyValue, array(anyValue, { minLength: 1 })),
+  { minKeys: 1 }
+);
+
+const anyOptions = record(
+  {
+    percent: integer({ max: 100, min: 0 }),
+    users: array(string({ minLength: 1 })),
+    where: oneof(anyGroup, array(anyGroup, { minLength: 1 })),
+  },
+  { requiredKeys: [] }
+);
 
 describe(serve, () => {
   it.prop([users, percent, percent])(
@@ -71,6 +96,17 @@ describe(serve, () => {
           servedTo(saved, checkout, user)
         );
       }
+    }
+  );
+
+  it.prop([anyOptions, anyOptions])(
+    "replaces everything that a call before it wrote for the same value",
+    (one, other) => {
+      const last = turnOn(other);
+
+      expect(savedAfter(turnOn(one), last).flags).toStrictEqual(
+        savedAfter(last).flags
+      );
     }
   );
 });
