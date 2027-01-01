@@ -42,7 +42,7 @@ export interface LouverOptions<Loaded> {
     | ((error: Error) => Promise<void>)
     | ((error: Error) => void)
     | undefined;
-  /** Keeps a load alive that is not ready when your app answers a request. Only Cloudflare Workers and similar platforms need it, because they stop all work after the answer. Pass `waitUntil` from `cloudflare:workers` there, not `ctx.waitUntil` without its `ctx`. Without it, the flags there are often a minute old, and a request can fail. It is only for loads: wait for each change before you answer. */
+  /** Keeps a load alive that is not ready when your app answers a request. Only Cloudflare Workers and similar platforms need it, because they stop all work after the answer. Pass `waitUntil` from `cloudflare:workers` there, not `ctx.waitUntil` without its `ctx`. Without it, the flags there are often a minute old, and more than one call of `get` can wait for the first ones. Cloudflare Workers also need a `compatibility_date` of 2024-10-14 or later. It is only for loads: wait for each change before you answer. */
   readonly waitUntil?: ((work: Promise<void>) => void) | undefined;
 }
 

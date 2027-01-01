@@ -4,15 +4,9 @@ import { Flag, createLouver } from "@louver/js";
 
 import { createMemory, editor } from "#test/setup/memory.ts";
 
+import { until } from "./until.ts";
+
 const size = Flag.number("size", { default: 0 });
-
-const until = async (isTrue: () => boolean): Promise<void> => {
-  if (!isTrue()) {
-    await scheduler.wait(1);
-
-    await until(isTrue);
-  }
-};
 
 const startShop = () => {
   const { changes, database } = createMemory();

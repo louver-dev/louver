@@ -8,16 +8,18 @@ describe("a change on Cloudflare Workers", () => {
   it("waits for all changes before it, also if the platform stopped some of them", async () => {
     const send = await startWorker(entry);
 
-    const alive = [send("size=1"), send("size=2")];
+    const alive = [send("?size=1"), send("?size=2")];
 
-    await send("size=3&leave");
+    await send("?size=3&leave");
 
-    await send("size=4&leave");
+    await send("?size=4&leave");
 
-    await send("size=5&finish");
+    await send("?size=5&finish");
 
     await Promise.all(alive);
 
-    await expect(send("")).resolves.toBe('["1","2","5"]');
+    const stored = await send("");
+
+    await expect(stored.json()).resolves.toStrictEqual(["1", "2", "5"]);
   });
 });
