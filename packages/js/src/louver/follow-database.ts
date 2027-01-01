@@ -29,7 +29,7 @@ export interface Database<Loaded = unknown> {
 
 interface Loading {
   done: Promise<void>;
-  readonly startedAt: number;
+  startedAt: number;
   isLate: boolean;
   hasWorked: boolean;
 }
@@ -53,6 +53,8 @@ const millisecondsIn = (seconds: number) => {
  * Keeps the newest flags from the database of an app.
  *
  * @returns `ready` loads the flags if they are old. It waits for them only if there are none yet, or if nobody asked for a long time. `refresh` loads them in any case, even if another load has just started, and tells if it has the newest flags now. `keepFresh` does this for the connections: it starts a load if the flags are old, at most one per second, and returns the milliseconds until the next one. `loadSaved` only returns them. The rest is from `keepNewest`.
+ *
+ * Requests share a load. On Cloudflare Workers, it ends with the request that started it, and the promise rejects for the others. The first one that notices this starts the load again, and the others wait for that one. A request that does not wait looks for this only a second after the load started. Otherwise each short request would start a load that the platform stops again.
  */
 export const followDatabase = <Loaded>({
   database,
@@ -122,21 +124,45 @@ export const followDatabase = <Loaded>({
   };
 
   const start = () => {
-    const started = { ...noLoading, startedAt: Date.now() };
+    loading.isLate = false;
 
-    loading = started;
+    loading.startedAt = Date.now();
 
-    started.done = run(started);
+    loading.done = run(loading);
 
-    keepAlive(started.done);
-
-    return started;
+    keepAlive(loading.done);
   };
 
   const isLoading = () =>
     timeSince(loading.startedAt) < longestLoad + timeToReport;
 
-  const current = () => (isLoading() ? loading : start());
+  const current = () => {
+    if (!isLoading()) {
+      loading = { ...noLoading };
+
+      start();
+    }
+
+    return loading;
+  };
+
+  const waitFor = async (attempt: Readonly<Loading>): Promise<boolean> => {
+    const { done } = attempt;
+
+    try {
+      await done;
+    } catch {
+      if (attempt === loading && attempt.done === done) {
+        start();
+      }
+
+      if (attempt.done !== done) {
+        await waitFor(attempt);
+      }
+    }
+
+    return attempt.done !== done;
+  };
 
   return {
     ...newest,
@@ -147,7 +173,7 @@ export const followDatabase = <Loaded>({
         return rest;
       }
 
-      current();
+      void waitFor(current());
 
       return pauseOfConnections;
     },
@@ -159,27 +185,41 @@ export const followDatabase = <Loaded>({
         return;
       }
 
-      const attempt = current();
+      const isLate = isLoading() && loading.isLate;
+      const canAnswer = isLate || age < refreshAfter + longPause;
 
-      if (attempt.isLate || age < refreshAfter + longPause) {
+      if (canAnswer && timeSince(loading.startedAt) < shortestPause) {
+        return;
+      }
+
+      const attempt = current();
+      const loaded = waitFor(attempt);
+
+      if (canAnswer) {
         return;
       }
 
       const isFirst = checkedAt === Number.NEGATIVE_INFINITY;
 
-      await within(isFirst ? firstWait : waitAfterPause, attempt.done, () => {
+      await within(isFirst ? firstWait : waitAfterPause, loaded, () => {
         attempt.isLate = true;
+
+        return false;
       });
     },
 
     refresh: async () => {
-      if (isLoading()) {
-        await loading.done;
+      const running = loading;
+
+      const isFresh = isLoading() && (await waitFor(running));
+
+      if (isFresh) {
+        return running.hasWorked;
       }
 
       const attempt = current();
 
-      await attempt.done;
+      await waitFor(attempt);
 
       return attempt.hasWorked;
     },

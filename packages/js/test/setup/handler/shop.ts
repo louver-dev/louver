@@ -73,7 +73,13 @@ export const askForRules = async (
   );
 
 /** Reads one event after the other. */
-export const eventsOf = ({ body }: Response) => {
+export const eventsOf = ({
+  body,
+}: {
+  readonly body: {
+    readonly getReader: () => ReadableStreamDefaultReader<Uint8Array>;
+  } | null;
+}) => {
   const reader = body?.getReader();
   const decoder = new TextDecoder();
 
