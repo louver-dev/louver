@@ -1,5 +1,5 @@
-import { wholeWeight } from "@louver/contracts/ruleset/serve";
 import type { Serve } from "@louver/core/ruleset/serve";
+import { wholeWeight } from "@louver/core/ruleset/serve";
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
 import * as Num from "effect/Number";
@@ -13,7 +13,7 @@ export type Split = Extract<Serve, { readonly type: "rollout" }>["split"];
 
 const tenthOfAPercent = 100;
 const hundredthOfAPercent = 10;
-const roundSteps = [percent, tenthOfAPercent, hundredthOfAPercent];
+const roundSteps = [percent, tenthOfAPercent, hundredthOfAPercent, 1];
 
 /** The weight of every variant. The variants of a distribution keep their order, because the order decides who gets what. */
 export const weightsOf = (serve: Serve, variants: readonly string[]) => {
@@ -36,20 +36,26 @@ export const weightsOf = (serve: Serve, variants: readonly string[]) => {
   ] satisfies Split;
 };
 
-const apportion = (weights: readonly number[], amount: number) => {
-  const total = Num.sumAll(weights);
+interface Receiver {
+  readonly least: number;
+  readonly most: number;
+  readonly weight: number;
+}
 
-  const parts = Arr.map(weights, (weight, index) => {
+const apportion = (receivers: readonly Receiver[], amount: number) => {
+  const total = Num.sumAll(Arr.map(receivers, ({ weight }) => weight));
+
+  const parts = Arr.map(receivers, ({ least, most, weight }, index) => {
     const exact = (weight * amount) / total;
-    const whole = Math.floor(exact);
+    const whole = Math.max(Math.floor(exact), least);
 
-    return { index, whole, missing: exact - whole };
+    return { index, whole, canGrow: whole < most, missing: exact - whole };
   });
 
   const left = amount - Num.sumAll(Arr.map(parts, ({ whole }) => whole));
 
   const roundedUp = Fn.pipe(
-    parts,
+    Arr.filter(parts, ({ canGrow }) => canGrow),
     Arr.sortWith(({ missing }) => missing, Order.flip(Order.Number)),
     Arr.take(left),
     Arr.map(({ index }) => index)
@@ -60,28 +66,56 @@ const apportion = (weights: readonly number[], amount: number) => {
   );
 };
 
-const divide = (weights: readonly number[], rest: number) => {
+const divideInSteps = (
+  weights: readonly number[],
+  rest: number,
+  step: number
+) => {
+  const isLess = rest < Num.sumAll(weights);
+
+  const receivers = Arr.map(weights, (weight) => ({
+    least: isLess ? 0 : Math.ceil(weight / step),
+    most: isLess ? Math.floor(weight / step) : Number.POSITIVE_INFINITY,
+    weight,
+  }));
+
+  return Arr.map(apportion(receivers, rest / step), (part) => part * step);
+};
+
+const divideTinyRest = (weights: readonly number[], rest: number) => {
   const least = rest >= weights.length ? 1 : 0;
 
-  return Fn.pipe(
-    Arr.filter(roundSteps, (step) => rest % step === 0),
-    Arr.map((step) =>
-      Arr.map(apportion(weights, rest / step), (part) => part * step)
-    ),
-    Arr.findFirst(Arr.every((part) => part > 0)),
-    Option.getOrElse(() =>
-      Arr.map(
-        apportion(weights, rest - least * weights.length),
-        (part) => part + least
-      )
-    )
+  const receivers = Arr.map(weights, (weight) => ({
+    least: 0,
+    most: Number.POSITIVE_INFINITY,
+    weight: weight - least,
+  }));
+
+  return Arr.map(
+    apportion(receivers, rest - least * weights.length),
+    (part) => part + least
   );
 };
 
+const divide = (weights: readonly number[], rest: number) =>
+  Fn.pipe(
+    Arr.filter(roundSteps, (step) => rest % step === 0),
+    Arr.map((step) => divideInSteps(weights, rest, step)),
+    Arr.findFirst(
+      (parts) =>
+        Num.sumAll(parts) === rest && Arr.every(parts, (part) => part > 0)
+    ),
+    Option.getOrElse(() => divideTinyRest(weights, rest))
+  );
+
 /**
- * Gives a variant this weight. The others divide the rest like before, as round as possible, and
- * nobody loses a share while there is enough left for all. A variant with 0 % keeps 0 %, unless no
- * other one can take the rest. The only variant of a flag keeps everything.
+ * Gives a variant this weight. The others divide the rest like before. If the weight goes up, no
+ * other one grows, and if it goes down, no other one shrinks. So the users of a variant keep it when
+ * its weight goes up, and nobody new gets it when its weight goes down. The others get whole
+ * percents, or few decimals, if that is close to their part of the rest and keeps to this rule.
+ *
+ * No variant loses its whole share while there is enough left for all. A variant with 0 % keeps
+ * 0 %, unless no other one can take the rest. The only variant of a flag keeps everything.
  */
 export const withWeight = (
   split: Split,

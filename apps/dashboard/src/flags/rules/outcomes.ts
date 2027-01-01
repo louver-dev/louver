@@ -1,6 +1,6 @@
 import { tonedVariants } from "@louver/contracts/flag/variants";
 import type { WithVariants } from "@louver/contracts/flag/variants";
-import { wholeWeight } from "@louver/contracts/ruleset/serve";
+import { wholeWeight } from "@louver/core/ruleset/serve";
 import type { Serve } from "@louver/core/ruleset/serve";
 import { ShareSign } from "@louver/ui/share-bar";
 import * as Arr from "effect/Array";

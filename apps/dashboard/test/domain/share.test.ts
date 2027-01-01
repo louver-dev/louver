@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { wholeWeight } from "@louver/contracts/ruleset/serve";
+import { wholeWeight } from "@louver/core/ruleset/serve";
 import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
