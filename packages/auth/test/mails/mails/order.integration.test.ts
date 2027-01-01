@@ -1,5 +1,6 @@
 import { expect } from "@effect/vitest";
 import { MailFailed } from "@louver/mail/mail-failed";
+import { Secrets } from "@louver/server/secrets";
 import { onSqlite } from "@louver/server/test-databases";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -14,7 +15,12 @@ import { InstallationWithOwner } from "#test/setup/node.ts";
 
 const Services = PasswordLinks.layer.pipe(
   Layer.provideMerge(
-    Layer.mergeAll(AuthTables.layer, InstallationWithOwner, MailServer.layer)
+    Layer.mergeAll(
+      AuthTables.layer,
+      InstallationWithOwner,
+      MailServer.layer,
+      Secrets.layer
+    )
   )
 );
 
@@ -29,8 +35,21 @@ const followsTheModel = (
     expect(trace).toConformTo("spec/mails.spock", {
       maxStutters: 0,
       model: "in_turn",
-      requireActions: ["answer", "invite", "pass_time", ...requireActions],
-      requireFields: ["alarm", "now", "running", "sending", "stages"],
+      requireActions: [
+        "answer",
+        "clean_up",
+        "invite",
+        "pass_time",
+        ...requireActions,
+      ],
+      requireFields: [
+        "alarm",
+        "next_clean_up",
+        "now",
+        "running",
+        "sending",
+        "stages",
+      ],
     })
   );
 
@@ -53,7 +72,7 @@ onSqlite(Services, (it) => {
 
       yield* louver.release;
 
-      yield* Fiber.joinAll([first, invited]);
+      yield* louver.finish(first, invited);
 
       const second = yield* louver.wake;
 
@@ -61,7 +80,7 @@ onSqlite(Services, (it) => {
 
       yield* louver.answer("bob", second);
 
-      yield* Fiber.join(second);
+      yield* louver.finish(second);
 
       yield* louver.passTime;
 
@@ -71,7 +90,7 @@ onSqlite(Services, (it) => {
 
       yield* louver.answer("ada", third, refused);
 
-      yield* Fiber.join(third);
+      yield* louver.finish(third);
 
       yield* louver.passTime;
 
@@ -83,7 +102,7 @@ onSqlite(Services, (it) => {
 
       yield* louver.answer("ada", fourth);
 
-      yield* Fiber.join(fourth);
+      yield* louver.finish(fourth);
 
       yield* followsTheModel(louver.trace, ["start", "stop"]);
     }).pipe(Effect.provide(TestClock.layer()))
@@ -107,7 +126,7 @@ onSqlite(Services, (it) => {
 
       yield* louver.answer("bob", first, busy);
 
-      yield* Fiber.join(first);
+      yield* louver.finish(first);
 
       yield* louver.restart("wrong");
 
@@ -119,7 +138,7 @@ onSqlite(Services, (it) => {
 
       yield* louver.answer("bob", second);
 
-      yield* Fiber.join(second);
+      yield* louver.finish(second);
 
       yield* louver.revoke("ada");
 
@@ -147,7 +166,7 @@ onSqlite(Services, (it) => {
 
       yield* louver.answer("bob", second, busy);
 
-      yield* Fiber.join(second);
+      yield* louver.finish(second);
 
       yield* louver.restart("corrected");
 
@@ -163,7 +182,7 @@ onSqlite(Services, (it) => {
 
       yield* louver.answer("bob", third);
 
-      yield* Fiber.join(third);
+      yield* louver.finish(third);
 
       yield* louver.passTime;
 

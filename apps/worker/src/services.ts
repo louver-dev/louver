@@ -1,7 +1,9 @@
 import * as SqliteClient from "@effect/sql-sqlite-do/SqliteClient";
+import { Alarm } from "@louver/auth/alarm";
 import { auditWithNames } from "@louver/auth/audit";
 import { Auth } from "@louver/auth/auth";
 import { AuthSecret } from "@louver/auth/auth-secret";
+import { DailyCleanUp } from "@louver/auth/daily-clean-up";
 import { MaxTokenLifetime } from "@louver/auth/max-token-lifetime";
 import { Setup } from "@louver/auth/setup";
 import { Users } from "@louver/auth/users";
@@ -37,6 +39,13 @@ const Secret = Env.pipe(
   Layer.unwrap
 );
 
+const CleanUp = Alarm.pipe(
+  Effect.map(({ wakeAt }) =>
+    DailyCleanUp.layer({ wakeAt: wakeAt("clean-up") })
+  ),
+  Layer.unwrap
+);
+
 const TokenLifetime = Env.pipe(
   Effect.map(({ MAX_TOKEN_DAYS }) => Option.map(MAX_TOKEN_DAYS, Duration.days)),
   Layer.effect(MaxTokenLifetime)
@@ -53,7 +62,10 @@ export const servicesLayer = (
   bindings: Bindings
 ) =>
   Layer.mergeAll(AuthLayer, Members.layer, Setup.layer, Users.layer).pipe(
-    Layer.provideMerge(mailsLayer(storage, bindings)),
+    Layer.provideMerge(Layer.mergeAll(CleanUp, mailsLayer(bindings))),
+    Layer.provideMerge(
+      Alarm.layer((time) => Effect.promise(() => storage.setAlarm(time)))
+    ),
     Layer.provideMerge(Layer.mergeAll(Secret, TokenLifetime, auditWithNames)),
     Layer.provideMerge(databaseLayer),
     Layer.provide(SqliteClient.layer({ storage })),

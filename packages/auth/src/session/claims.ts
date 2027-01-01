@@ -1,9 +1,10 @@
 import { Database } from "@louver/db/database";
 import { Secrets } from "@louver/server/secrets";
-import { eq, lte } from "drizzle-orm";
+import { and, eq, gt, lte } from "drizzle-orm";
 import * as DateTime from "effect/DateTime";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 
 import { AuthTables } from "#auth/auth-tables.ts";
 
@@ -46,6 +47,23 @@ export const claim = Effect.fn("claim")(function* (
     .pipe(Effect.orDie);
 
   return taken.length > 0;
+});
+
+/** Until when `name` is taken. */
+export const claimedUntil = Effect.fn("claimedUntil")(function* (name: string) {
+  const db = yield* Database;
+  const { verifications } = yield* AuthTables;
+  const { expiresAt } = verifications;
+  const now = yield* DateTime.nowAsDate;
+  const id = yield* idOf(name);
+
+  const [taken] = yield* db
+    .select({ expiresAt })
+    .from(verifications)
+    .where(and(eq(verifications.id, id), gt(expiresAt, now)))
+    .pipe(Effect.orDie);
+
+  return Option.fromUndefinedOr(taken?.expiresAt);
 });
 
 /** Gives `name` back before its time is over. */

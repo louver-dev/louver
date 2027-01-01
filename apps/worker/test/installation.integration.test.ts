@@ -18,7 +18,6 @@ import * as Queue from "effect/Queue";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
-import * as Str from "effect/String";
 
 import {
   openBrowser,
@@ -27,6 +26,7 @@ import {
   settings,
   startApp,
 } from "#test/setup/app.ts";
+import { databaseFilesIn } from "#test/setup/database-file.ts";
 
 const LogEntry = Schema.fromJsonString(
   Schema.Struct({
@@ -61,14 +61,7 @@ const config = {
 };
 
 const auditEvents = Effect.fnUntraced(function* (folder: string) {
-  const files = yield* FileSystem.FileSystem;
-  const objects = `${folder}/do/-Louver`;
-  const names = yield* files.readDirectory(objects);
-
-  const filename = yield* Arr.findFirst(
-    names,
-    (name) => Str.endsWith(name, ".sqlite") && name !== "metadata.sqlite"
-  ).pipe(Effect.fromOption);
+  const { data: filename } = yield* databaseFilesIn(folder);
 
   const read = Effect.flatMap(Database, (db) =>
     db
@@ -76,10 +69,7 @@ const auditEvents = Effect.fnUntraced(function* (folder: string) {
       .from(db.tables.auditEvents)
   );
 
-  const events = yield* Effect.provide(
-    read,
-    layerFromFile(`${objects}/${filename}`)
-  );
+  const events = yield* Effect.provide(read, layerFromFile(filename));
 
   return Arr.map(events, ({ event }) => event["_tag"]);
 });

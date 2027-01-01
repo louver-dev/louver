@@ -1,4 +1,6 @@
 import { assert } from "@effect/vitest";
+import { Alarm, doWhatIsDue } from "@louver/auth/alarm";
+import { DailyCleanUp } from "@louver/auth/daily-clean-up";
 import { Mails } from "@louver/auth/mails";
 import { Database } from "@louver/db/database";
 import type { MailFailed } from "@louver/mail/mail-failed";
@@ -9,6 +11,7 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
 import * as Scope from "effect/Scope";
@@ -17,6 +20,7 @@ import { createTrace } from "vitest-spock";
 
 import { AuthTables } from "#auth/auth-tables.ts";
 import { PasswordLinks } from "#auth/password-links.ts";
+import { claimedUntil, release } from "#auth/session/claims.ts";
 import { invite } from "#test/setup/installation.ts";
 import { baseUrl } from "#test/setup/services.ts";
 
@@ -26,6 +30,7 @@ import { MailServer } from "./mail-server.ts";
 export type Person = "ada" | "bob";
 
 const minute = 60_000;
+const cleanUpTurn = "daily-clean-up";
 const minutesOf = (time: Date) => time.getTime() / minute;
 
 const answerIn = (failure: MailFailed | "Taken") => {
@@ -37,11 +42,11 @@ const answerIn = (failure: MailFailed | "Taken") => {
 };
 
 /**
- * Runs `Mails` with a clock, an alarm and a mail server that the test controls, and records each step for
+ * Runs `Mails` and `DailyCleanUp` with a clock, an alarm and a mail server that the test controls, and records each step for
  * `spec/mails.spock`.
  *
  * `wake` is the alarm, and `take` expects a mail at the server, and how many minutes later Louver would try again. After `slowDown`, the next plan
- * waits for `release` before it sets the alarm. `restart` stops Louver in the middle of its work.
+ * waits for `release` before it sets the alarm. `restart` stops Louver in the middle of its work, and `finish` waits until Louver sent the mails and began to clean up.
  */
 export const recordMails = Effect.gen(function* () {
   const db = yield* Database;
@@ -61,25 +66,43 @@ export const recordMails = Effect.gen(function* () {
   const start = Effect.fnUntraced(function* (settings: string) {
     const scope = yield* Scope.make();
 
-    const context = yield* Mails.layer({
-      baseUrl,
-      wakeAt: Effect.fnUntraced(function* (time) {
-        if (yield* Ref.getAndSet(isSlow, false)) {
-          yield* Queue.offer(planned, true);
+    const Parts = Effect.gen(function* () {
+      const { wakeAt } = yield* Alarm;
 
-          yield* Queue.take(released);
-        }
+      return Layer.mergeAll(
+        DailyCleanUp.layer({ wakeAt: wakeAt("clean-up") }),
+        Mails.layer({
+          baseUrl,
+          wakeAt: Effect.fnUntraced(function* (time) {
+            if (yield* Ref.getAndSet(isSlow, false)) {
+              yield* Queue.offer(planned, true);
 
-        yield* Ref.set(alarm, minutesOf(time));
-      }),
-    }).pipe(
+              yield* Queue.take(released);
+            }
+
+            yield* wakeAt("mails")(time);
+          }),
+        })
+      );
+    }).pipe(Layer.unwrap);
+
+    const context = yield* Parts.pipe(
+      Layer.provideMerge(
+        Alarm.layer((time) => Ref.set(alarm, minutesOf(time)))
+      ),
       Layer.provide(MailServer.mailer(settings)),
       Layer.fresh,
       Layer.buildWithScope(scope)
     );
 
-    return { scope, ...Context.get(context, Mails) };
+    return {
+      scope,
+      add: Context.get(context, Mails).add,
+      wake: Effect.provideContext(doWhatIsDue, context),
+    };
   });
+
+  yield* release(cleanUpTurn);
 
   const louver = yield* Effect.flatMap(start("wrong"), Ref.make);
 
@@ -108,7 +131,8 @@ export const recordMails = Effect.gen(function* () {
   );
 
   const trace = createTrace({
-    alarm: null,
+    alarm: 0,
+    next_clean_up: 0,
     now: 0,
     running: true,
     sending: null,
@@ -124,6 +148,10 @@ export const recordMails = Effect.gen(function* () {
   });
 
   const now = Effect.map(DateTime.nowAsDate, minutesOf);
+
+  const nextCleanUp = claimedUntil(cleanUpTurn).pipe(
+    Effect.map(Option.match({ onNone: () => 0, onSome: minutesOf }))
+  );
 
   return {
     trace,
@@ -161,6 +189,17 @@ export const recordMails = Effect.gen(function* () {
       return inviting;
     }),
 
+    finish: Effect.fnUntraced(function* (
+      ...work: readonly Fiber.Fiber<void>[]
+    ) {
+      yield* Fiber.joinAll(work);
+
+      yield* record("clean_up", [], {
+        alarm: yield* Ref.get(alarm),
+        next_clean_up: yield* nextCleanUp,
+      });
+    }),
+
     passTime: Effect.gen(function* () {
       yield* TestClock.adjust("1 minute");
 
@@ -179,7 +218,11 @@ export const recordMails = Effect.gen(function* () {
 
       yield* Scope.close(scope, Exit.void);
 
-      yield* record("stop", [], { running: false, sending: null });
+      yield* record("stop", [], {
+        alarm: yield* Ref.get(alarm),
+        running: false,
+        sending: null,
+      });
 
       yield* Effect.flatMap(start(settings), (next) => Ref.set(louver, next));
 
@@ -205,18 +248,21 @@ export const recordMails = Effect.gen(function* () {
 
       assert.strictEqual(dueAt && minutesOf(dueAt) - time, pause);
 
-      yield* record("take", [person, pause], { sending: person });
+      yield* record("take", [person, pause], {
+        next_clean_up: yield* nextCleanUp,
+        sending: person,
+      });
     }),
 
     wake: Effect.gen(function* () {
-      const { scope, sendDue } = yield* Ref.get(louver);
+      const { scope, wake } = yield* Ref.get(louver);
       const time = yield* Ref.getAndSet(alarm, null);
 
       const current = yield* now;
 
       assert.isAtMost(time ?? Number.POSITIVE_INFINITY, current);
 
-      return yield* Effect.forkIn(sendDue, scope);
+      return yield* Effect.forkIn(wake, scope);
     }),
   };
 });
