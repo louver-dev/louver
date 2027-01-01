@@ -24,6 +24,7 @@ catalog:
   "@cloudflare/workers-types": 5.20261227.1
   "@effect/platform-node": 4.2.3
   "@effect/sql-sqlite-do": 4.2.3
+  "@effect/sql-sqlite-node": 4.2.3
   "@effect/ui-devtools": 4.2.3
   "@effect/vitest": 4.2.3
   "@fast-check/vitest": 0.6.2

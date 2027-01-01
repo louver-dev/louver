@@ -15,7 +15,7 @@
         "apps/worker/test/{demo,dev}.run.ts",
         "fuzz/test/{fuzz.run,spec}.ts",
         "infra/**/*.run.ts",
-        "packages/*/test/setup/{browser.config,bun,durable-object}.ts",
+        "packages/*/test/setup/{browser.config,durable-object}.ts",
       ],
       "entryPointRole": "support",
       "toolingDependencies": [
@@ -70,10 +70,9 @@
         },
         // The public API. Apps import it from npm.
         {
-          "pattern": "packages/{effect,js,react}/src/{errors,index,public-store,id,management,text,types}.ts",
+          "pattern": "packages/{effect,js,react}/src/{database,errors,index,public-store,types}.ts",
           "exports": ["*"],
         },
-        { "pattern": "packages/effect/src/sqlite/*.ts", "exports": ["*"] },
         {
           "pattern": "packages/js/src/client.ts",
           "exports": ["createClient"],
@@ -98,7 +97,10 @@
       { "name": "server", "patterns": ["packages/server/**"] },
       { "name": "api", "patterns": ["packages/api/**"] },
       { "name": "auth", "patterns": ["packages/auth/**"] },
-      { "name": "effect", "patterns": ["packages/effect/src/**"] },
+      {
+        "name": "effect",
+        "patterns": ["packages/effect/{src/**,vite.config.ts}"],
+      },
       { "name": "effect-tests", "patterns": ["packages/effect/test/**"] },
       { "name": "mail", "patterns": ["packages/mail/**"] },
       { "name": "mcp", "patterns": ["packages/mcp/**"] },
@@ -122,11 +124,11 @@
       { "from": "auth", "allow": ["contracts", "db", "mail", "rpc", "server"] },
       {
         "from": "effect",
-        "allow": ["api", "core", "contracts", "db", "server"],
+        "allow": ["core"],
       },
       {
         "from": "effect-tests",
-        "allow": ["effect", "js", "contracts", "db", "server"],
+        "allow": ["core", "effect", "js"],
       },
       { "from": "mail", "allow": ["ui"] },
       { "from": "mcp", "allow": ["core", "contracts", "db", "server"] },

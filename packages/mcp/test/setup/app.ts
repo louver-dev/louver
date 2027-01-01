@@ -3,7 +3,7 @@ import { EntityKeySchema } from "@louver/contracts/key";
 import { NameSchema } from "@louver/contracts/text";
 import { evaluate } from "@louver/core/evaluate";
 import type { Json } from "@louver/core/json";
-import { layerFromFile } from "@louver/db/node";
+import { layerFromFile } from "@louver/db/test-node";
 import * as LouverMcp from "@louver/mcp";
 import { databaseAudit } from "@louver/server/audit";
 import { AuditLog } from "@louver/server/audit-log";

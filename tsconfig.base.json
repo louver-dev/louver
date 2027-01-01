@@ -35,11 +35,9 @@
         "allowedUnstableApis": [
           "@effect/platform-node",
           "@effect/platform-node-shared",
-          "@effect/sql-sqlite-bun",
           "@effect/sql-sqlite-do",
           "@effect/sql-sqlite-node",
           "@effect/vitest",
-          "@louver/effect",
           "effect/Arbitrary",
           "effect/ByteSize",
           "effect/FileSystem",

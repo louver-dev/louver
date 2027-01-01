@@ -2,7 +2,7 @@ import type { Vitest } from "@effect/vitest";
 import { layer as withLayer } from "@effect/vitest";
 import type { ChangeSignal } from "@louver/db/change-signal";
 import type { LouverDatabase } from "@louver/db/louver-database";
-import { layerFromFile } from "@louver/db/node";
+import { layerFromFile } from "@louver/db/test-node";
 import * as Layer from "effect/Layer";
 
 /** Runs the tests with the services on a new database in memory. */

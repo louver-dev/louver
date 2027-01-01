@@ -103,9 +103,9 @@ If your assistant uses an MCP version before `2026-07-28`, it must connect again
 
    | Your app | Kind of key | SDK |
    | --- | --- | --- |
-   | An Effect service | `server` | [`Flags.layerRemote`](../packages/effect/README.md#read-flags-in-another-service) |
+   | A service, also with Effect | `server` | [`createLouver` with `url`](../packages/js/README.md#read-the-flags-of-a-server) |
    | React | `client` | [`@louver/react`](../packages/react/README.md) |
-   | Other JavaScript or TypeScript code | `client` | [`@louver/js`](../packages/js/README.md) |
+   | Other code in a browser | `client` | [`createClient`](../packages/js/README.md#read-flags-in-a-browser) |
 
 ## Put it on the internet
 
