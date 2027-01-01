@@ -21,6 +21,8 @@ import * as Schema from "effect/Schema";
 
 import { AuthTables } from "#auth/auth-tables.ts";
 
+import type { OuterCall } from "./outer-call.ts";
+import { inTransaction } from "./outer-call.ts";
 import { callBetterAuth, requestRunner } from "./request-context.ts";
 import { filterBy, findNamed, rowFor } from "./table-lookup.ts";
 
@@ -198,28 +200,32 @@ const makeAdapter = Effect.gen(function* () {
   const queries = yield* makeQueries;
   const run = yield* requestRunner();
 
-  const runFirst = <A, E>(rows: Effect.Effect<readonly A[], E>) =>
+  const runFirst = <A, E>(rows: Effect.Effect<readonly A[], E, OuterCall>) =>
     rows.pipe(
       Effect.map((found) => Option.getOrNull(Arr.head(found))),
       run
     );
 
-  const runLength = <A, E>(rows: Effect.Effect<readonly A[], E>) =>
+  const saveFirst = <A, E>(rows: Effect.Effect<readonly A[], E>) =>
+    rows.pipe(inTransaction, runFirst);
+
+  const saveAll = <A, E>(rows: Effect.Effect<readonly A[], E>) =>
     rows.pipe(
       Effect.map(({ length }) => length),
+      inTransaction,
       run
     );
 
   const rowTypedByCaller = {
     consumeOne: (query: Query<"consumeOne">) =>
-      runFirst(queries.deleteFirst(query)),
+      saveFirst(queries.deleteFirst(query)),
     findMany: (query: Query<"findMany">) => run(queries.select(query)),
     findOne: ({ model, where }: Query<"findOne">) =>
       runFirst(queries.select({ limit: 1, model, where })),
     incrementOne: (query: Query<"incrementOne">) =>
-      runFirst(queries.updateFirst(query)),
+      saveFirst(queries.updateFirst(query)),
     update: ({ update, ...query }: Query<"updateMany">) =>
-      runFirst(queries.updateFirst({ ...query, increment: {}, set: update })),
+      saveFirst(queries.updateFirst({ ...query, increment: {}, set: update })),
   };
 
   return {
@@ -229,16 +235,17 @@ const makeAdapter = Effect.gen(function* () {
     create: (query) =>
       queries.create(query).pipe(
         Effect.map(([row]) => ({ ...query.data, ...row })),
+        inTransaction,
         run
       ),
     delete: ({ model, where }) =>
       run(
         where.length === 0
           ? Effect.void
-          : Effect.asVoid(queries.delete({ model, where }))
+          : queries.delete({ model, where }).pipe(Effect.asVoid, inTransaction)
       ),
-    deleteMany: (query) => runLength(queries.delete(query)),
-    updateMany: (query) => runLength(queries.update(query)),
+    deleteMany: (query) => saveAll(queries.delete(query)),
+    updateMany: (query) => saveAll(queries.update(query)),
   } satisfies CustomAdapter;
 });
 
@@ -271,6 +278,6 @@ export const betterAuthDatabase = Effect.gen(function* () {
 
   return (options: BetterAuthOptions) =>
     makeDatabase(adapter, (body) =>
-      run(db.transaction(runJoined(options, body)))
+      db.transaction(runJoined(options, body)).pipe(inTransaction, run)
     )(options);
 });

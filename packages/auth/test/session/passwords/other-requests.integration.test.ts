@@ -7,6 +7,7 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 
+import { startAuthenticator } from "#test/setup/authenticator.ts";
 import { Services } from "#test/setup/connected-user.ts";
 import {
   Owner,
@@ -20,12 +21,12 @@ import {
   isSignedIn,
   joinWithAuthenticator,
   turnOff,
-  turnOn,
 } from "#test/setup/two-factor.ts";
 
 const ok = HttpStatus.fromLiteral("Ok");
 const unauthorized = HttpStatus.fromLiteral("Unauthorized");
 const changed = Redacted.make("a good password of the member");
+const changedAgain = Redacted.make("another password of the member");
 const reset = Redacted.make("a good password from a link");
 
 const insertsSession = 'insert into "louver_sessions"';
@@ -44,20 +45,28 @@ onSqlite(Services.pipe(Layer.provideMerge(Overtaking)), (it) => {
       before: "transaction",
       first: "change",
       latest: reset,
-      outcomes: ["BadRequest", "Success"],
+      outcomes: ["Unauthorized", "Success"],
       second: "reset",
       when: "during a change of the password",
     },
     {
       before: "transaction",
       first: "change",
-      latest: changed,
-      outcomes: ["BadRequest", "Success"],
+      latest: changedAgain,
+      outcomes: ["Unauthorized", "Success"],
       second: "changeAgain",
       when: "during a change of the password, with another change",
     },
     {
-      before: insertsSession,
+      before: "transaction",
+      first: "changeInSession",
+      latest: changedAgain,
+      outcomes: ["BadRequest", "Success"],
+      second: "changeAgainInSession",
+      when: "during a change of the password, with another change that keeps the session",
+    },
+    {
+      before: "transaction",
       first: "turnOn",
       latest: reset,
       outcomes: ["Unauthorized", "Success"],
@@ -65,7 +74,7 @@ onSqlite(Services.pipe(Layer.provideMerge(Overtaking)), (it) => {
       when: "while a browser turns on two-factor authentication",
     },
     {
-      before: insertsSession,
+      before: "transaction",
       first: "turnOff",
       latest: reset,
       outcomes: ["Unauthorized", "Success"],
@@ -111,13 +120,14 @@ onSqlite(Services.pipe(Layer.provideMerge(Overtaking)), (it) => {
           )
         );
 
+        const { code } = yield* startAuthenticator(member.client, password);
+
         const turnOnStep = step(
           "swap",
           ["member"],
-          turnOn(member).pipe(
-            Effect.map(({ status }) => status),
-            outcomeOfStatus
-          )
+          Effect.flatMap(code, (now) =>
+            member.post("/two-factor/verify-totp", { code: now })
+          ).pipe(outcomeOfStatus)
         );
 
         if (first === "turnOff") {
@@ -126,17 +136,28 @@ onSqlite(Services.pipe(Layer.provideMerge(Overtaking)), (it) => {
 
         const resetLink = yield* createLink(userId);
 
-        const change = member
-          .post("/change-password", {
-            currentPassword: Redacted.value(password),
-            newPassword: Redacted.value(changed),
-            revokeOtherSessions: true,
-          })
-          .pipe(outcomeOfStatus);
+        const change = (
+          request: "first" | "second",
+          next: Redacted.Redacted,
+          keepsSession: boolean
+        ) =>
+          step(
+            "change",
+            [request, "member", 0, keepsSession],
+            member
+              .post("/change-password", {
+                currentPassword: Redacted.value(password),
+                newPassword: Redacted.value(next),
+                revokeOtherSessions: !keepsSession,
+              })
+              .pipe(outcomeOfStatus)
+          );
 
         const steps = {
-          change: step("change", ["second", "member", 0], change),
-          changeAgain: step("change", ["first", "member", 0], change),
+          change: change("second", changed, false),
+          changeAgain: change("first", changedAgain, false),
+          changeAgainInSession: change("first", changedAgain, true),
+          changeInSession: change("second", changed, true),
           reset: step(
             "reset",
             ["first"],
@@ -175,22 +196,15 @@ onSqlite(Services.pipe(Layer.provideMerge(Overtaking)), (it) => {
           })
         );
 
-        yield* visitor.signIn(email, latest);
+        const withLatest = yield* visitor.signIn(email, latest);
 
-        const isAccepted = yield* isSignedIn(visitor);
-
-        assert.isTrue(isAccepted);
+        assert.strictEqual(withLatest, ok);
 
         const events = yield* codeEvents(userId);
 
         assert.deepStrictEqual(
           events,
-          first === "turnOff"
-            ? [
-                [userId, true],
-                [userId, false],
-              ]
-            : []
+          first === "turnOff" ? [[userId, true]] : []
         );
       })
     );

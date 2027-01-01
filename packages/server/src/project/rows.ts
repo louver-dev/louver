@@ -1,6 +1,7 @@
 import { RevisionConflict } from "@louver/contracts/flag/config";
 import type { EnvironmentId, ProjectId } from "@louver/contracts/id";
-import type { Forbidden, ProjectRole } from "@louver/contracts/project/access";
+import type { ProjectRole } from "@louver/contracts/project/access";
+import { Forbidden } from "@louver/contracts/project/access";
 import { ProjectNotFound } from "@louver/contracts/project/project";
 import { ChangeSignal } from "@louver/db/change-signal";
 import type { TransactionError } from "@louver/db/database";
@@ -15,6 +16,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
 import { requireRole, requireVisible } from "./access.ts";
+import { requireSession } from "./caller-session.ts";
 
 /** The revision that a change gets. Fails with `RevisionConflict` if somebody else saved after the caller read the `expected` revision. Read `current` in `writeProject`, where nobody else can change it. */
 export const nextRevision = ({
@@ -94,6 +96,7 @@ export class ProjectRows extends Context.Service<
       ) =>
         db.transaction(
           lockProject(projectId).pipe(
+            Effect.tap(() => requireSession(() => new Forbidden({ needs }))),
             Effect.tap(() => requireRole(projectId, needs)),
             Effect.andThen(change),
             Effect.tap(() => announce([projectId]))

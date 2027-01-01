@@ -3,10 +3,12 @@ import {
   AssistantIdSchema,
   AssistantNotFound,
 } from "@louver/contracts/user/assistant";
+import type { Unauthorized } from "@louver/contracts/user/unauthorized";
 import type { UserId } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
 import { Actor } from "@louver/server/actor";
 import { Audit, events } from "@louver/server/audit";
+import { CallerSession, requireSession } from "@louver/server/caller-session";
 import { Secrets } from "@louver/server/secrets";
 import { and, eq, inArray } from "drizzle-orm";
 import * as Context from "effect/Context";
@@ -31,7 +33,7 @@ export class Connections extends Context.Service<
       readonly code: string;
       readonly limits: AccessLimits;
       readonly userId: UserId;
-    }) => Effect.Effect<void>;
+    }) => Effect.Effect<void, Unauthorized>;
     /** Records that the assistant got its first tokens for `code`. Deletes the tokens if the user no longer agrees. */
     readonly start: (code: string) => Effect.Effect<void>;
     /** Changes what an assistant of the user can do. It works for the next request. */
@@ -67,6 +69,8 @@ export class Connections extends Context.Service<
         agree: Effect.fn("Connections.agree")(
           function* ({ clientId, code, limits, userId }) {
             const connectedAt = yield* DateTime.nowAsDate;
+
+            yield* Effect.flatten(CallerSession);
 
             yield* hold(userId);
 
@@ -130,6 +134,10 @@ export class Connections extends Context.Service<
           ({ assistantId, userId }, limits) =>
             db.transaction(
               Effect.gen(function* () {
+                yield* requireSession(
+                  () => new AssistantNotFound({ assistantId })
+                );
+
                 const changed = yield* db
                   .update(assistants)
                   .set({ limits })

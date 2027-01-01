@@ -20,6 +20,7 @@ import {
 import { Database } from "@louver/db/database";
 import type { ProjectRoles } from "@louver/server/access";
 import { Audit, events } from "@louver/server/audit";
+import { requireSession } from "@louver/server/caller-session";
 import type { HoldUser } from "@louver/server/members";
 import { Members } from "@louver/server/members";
 import { and, eq, sql } from "drizzle-orm";
@@ -195,8 +196,11 @@ export class Users extends Context.Service<
 
         rename: Effect.fn("Users.rename")((userId, name) =>
           db.transaction(
-            Effect.tap(change(userId, { name }), () =>
-              audit.record(events["user.renamed"].make({ userId }))
+            requireSession(() => new UserNotFound({ userId })).pipe(
+              Effect.andThen(change(userId, { name })),
+              Effect.tap(() =>
+                audit.record(events["user.renamed"].make({ userId }))
+              )
             )
           )
         ),

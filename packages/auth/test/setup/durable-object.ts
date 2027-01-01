@@ -25,6 +25,7 @@ import {
   openBrowser,
 } from "./installation.ts";
 import { baseUrl } from "./services.ts";
+import { isSignedIn, joinWithAuthenticator } from "./two-factor.ts";
 
 const Client = Layer.effect(
   HttpClient.HttpClient,
@@ -66,6 +67,23 @@ const oneBrowserUsesTheLink = Effect.gen(function* () {
   assert.deepEqual(new Set(statuses), new Set([badRequest, ok]));
 });
 
+const codeStartsSession = Effect.gen(function* () {
+  const { authenticator, user } = yield* joinWithAuthenticator;
+  const laptop = yield* openBrowser();
+
+  yield* laptop.signIn(user.email);
+
+  const needsCode = !(yield* isSignedIn(laptop));
+
+  const status = yield* laptop.post("/two-factor/verify-totp", {
+    code: yield* authenticator.code,
+  });
+
+  const isIn = yield* isSignedIn(laptop);
+
+  assert.deepEqual([needsCode, status, isIn], [true, ok, true]);
+});
+
 const namesOfManyPeople = Effect.gen(function* () {
   const { user } = yield* Owner;
   const namesOf = yield* UserNames;
@@ -77,5 +95,9 @@ const namesOfManyPeople = Effect.gen(function* () {
 
 export const Louver: DurableObject = durableObject({
   link: Effect.provide(oneBrowserUsesTheLink, Installation),
+  "code of two-factor authentication": Effect.provide(
+    codeStartsSession,
+    Installation
+  ),
   "names of many people": Effect.provide(namesOfManyPeople, Installation),
 });

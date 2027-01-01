@@ -3,7 +3,7 @@ import { passwordLength } from "@louver/contracts/user/credentials";
 import { UserIdSchema } from "@louver/contracts/user/user";
 import type { LouverDatabase } from "@louver/db/louver-database";
 import { Secrets } from "@louver/server/secrets";
-import { APIError, createAuthMiddleware } from "better-auth/api";
+import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
 import { betterAuth } from "better-auth/minimal";
 import * as Arr from "effect/Array";
 import * as Cause from "effect/Cause";
@@ -21,8 +21,9 @@ import { consentPath, lacksLimits } from "./consent.ts";
 import { FollowUps, needsFollowUp } from "./follow-ups.ts";
 import { betterAuthPasswords } from "./passwords.ts";
 import { betterAuthPlugins } from "./plugins/plugins.ts";
-import { inRequest, requestRunner } from "./request-context.ts";
-import { endTurn, startTurn } from "./turns.ts";
+import { inRequest, requestRunner, separateRunner } from "./request-context.ts";
+import { sessionTransactions } from "./session-transaction.ts";
+import { startTurn } from "./turns.ts";
 
 export const basePath = "/louver/auth";
 export const clientIpHeader = "x-louver-client-ip";
@@ -48,9 +49,10 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
   baseUrl,
 }: AuthConfig) {
   const { value: secret } = yield* AuthSecret;
-  const { checkSwap, passwordChanged, run: followUp } = yield* FollowUps;
+  const { passwordChanged, run: followUp } = yield* FollowUps;
   const { origin } = new URL(baseUrl);
   const secrets = yield* Secrets;
+  const { begin, end } = yield* sessionTransactions;
 
   const { checkChange, checkSignIn, recordLink, ...password } =
     yield* betterAuthPasswords(baseUrl);
@@ -58,6 +60,10 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
   const run = yield* FiberSet.makeRuntime();
 
   const runPromise = yield* requestRunner<
+    AuthTables | LouverDatabase | Secrets
+  >();
+
+  const runSeparately = yield* separateRunner<
     AuthTables | LouverDatabase | Secrets
   >();
 
@@ -83,7 +89,7 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
           after: ({ id }, request) =>
             request?.path === passwordSignIn
               ? checkSignIn("sessions", id)
-              : runPromise(checkSwap(id, request)),
+              : Promise.resolve(),
           before: (session, request) =>
             isCodeSignIn(request)
               ? runPromise(
@@ -121,13 +127,13 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
       before: createAuthMiddleware((request) =>
         request.path === consentPath && lacksLimits(request)
           ? Promise.reject(new APIError("BAD_REQUEST"))
-          : runPromise(startTurn(request))
+          : runPromise(startTurn(request).pipe(Effect.andThen(begin(request))))
       ),
       after: createAuthMiddleware((request) =>
-        (needsFollowUp(request) ? followUp(request) : Effect.void).pipe(
-          Effect.ensuring(endTurn(request)),
-          runPromise
-        )
+        end(
+          isAPIError(request.context.returned),
+          needsFollowUp(request) ? followUp(request) : Effect.void
+        ).pipe(runSeparately)
       ),
     },
     logger: {

@@ -4,7 +4,7 @@ import { Unauthorized } from "@louver/contracts/user/unauthorized";
 import { UserIdSchema } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
 import { Access } from "@louver/server/access";
-import { CallerSession, LiveVersions } from "@louver/server/live-versions";
+import { CallerSession } from "@louver/server/caller-session";
 import { Members } from "@louver/server/members";
 import { Segments } from "@louver/server/segments";
 import { eq } from "drizzle-orm";
@@ -16,6 +16,7 @@ import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 
+import { LiveVersions } from "#server/watch/live-versions.ts";
 import { onSqlite } from "#test/setup/databases.ts";
 import { loseSignals } from "#test/setup/lost-signals.ts";
 import { Services, createShop, editFlag, testers } from "#test/setup/shop.ts";

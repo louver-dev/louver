@@ -3,20 +3,29 @@ import { Authentication } from "@louver/auth/authentication";
 import { NameSchema } from "@louver/contracts/text";
 import type { AccessLimits } from "@louver/contracts/user/access-limits";
 import { noLimits } from "@louver/contracts/user/access-limits";
+import { Database } from "@louver/db/database";
+import { Overtaking, overtake } from "@louver/db/test-overtake";
+import { Access } from "@louver/server/access";
 import { Projects } from "@louver/server/projects";
 import { onSqlite } from "@louver/server/test-databases";
-import { createProject } from "@louver/server/test-shop";
+import { createProject, outcomeOf } from "@louver/server/test-shop";
+import { eq } from "drizzle-orm";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Headers from "effect/http/Headers";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 
+import { AuthTables } from "#auth/auth-tables.ts";
 import { connect } from "#test/setup/assistant.ts";
 import { Services as UserServices } from "#test/setup/connected-user.ts";
 import { Owner, join, openBrowser } from "#test/setup/installation.ts";
 
-const Services = Projects.layer.pipe(Layer.provideMerge(UserServices));
+const Services = Projects.layer.pipe(
+  Layer.provideMerge(UserServices),
+  Layer.provideMerge(Overtaking)
+);
 
 type User = Effect.Success<ReturnType<typeof join>>;
 
@@ -41,15 +50,19 @@ const tokenOf = Effect.fnUntraced(function* (
   return secret;
 });
 
-const rolesWith = Effect.fnUntraced(function* (token: Redacted.Redacted) {
+const accessWith = Effect.fnUntraced(function* (token: Redacted.Redacted) {
   const { authenticate } = yield* Authentication;
 
-  const { roles } = yield* authenticate(
+  return yield* authenticate(
     Headers.fromInput({ authorization: `Bearer ${Redacted.value(token)}` })
   );
-
-  return yield* roles;
 });
+
+const rolesWith = (token: Redacted.Redacted) =>
+  token.pipe(
+    accessWith,
+    Effect.flatMap(({ roles }) => roles)
+  );
 
 onSqlite(Services, (it) => {
   it.effect.each(["access token", "assistant"] as const)(
@@ -148,6 +161,62 @@ onSqlite(Services, (it) => {
 
       assert.deepStrictEqual(after, [viewer, viewer]);
     })
+  );
+
+  it.effect.each([
+    ["access token", "deleted", "ProjectNotFound"],
+    ["access token", "limited", "Forbidden"],
+    ["assistant", "deleted", "ProjectNotFound"],
+    ["assistant", "limited", "Forbidden"],
+  ] as const)(
+    "a request with an %s that is %s meanwhile changes nothing",
+    ([kind, change, expected]) =>
+      Effect.gen(function* () {
+        const db = yield* Database;
+        const { accessTokens, assistants } = yield* AuthTables;
+        const projects = yield* Projects;
+        const { rpc: askOwner } = yield* Owner;
+        const user = yield* join();
+        const userId = user.user.id;
+        const { id: projectId, name } = yield* createProject;
+        const limits = { projects: "all", readOnly: true } as const;
+
+        yield* askOwner("members.set", {
+          role: "admin",
+          projectId,
+          userId,
+        });
+
+        const token = yield* tokenOf(user, kind, noLimits);
+        const { roles } = yield* accessWith(token);
+
+        const table = { "access token": accessTokens, assistant: assistants }[
+          kind
+        ];
+
+        const isOfUser = eq(table.userId, userId);
+
+        const changes = {
+          deleted: db.delete(table).where(isOfUser),
+          limited: db.update(table).set({ limits }).where(isOfUser),
+        };
+
+        const [outcome] = yield* overtake({
+          before: "transaction",
+          first: projects
+            .rename({ name: NameSchema.make("New"), projectId })
+            .pipe(Effect.provideService(Access, { roles }), outcomeOf),
+          second: changes[change],
+        });
+
+        const all = yield* projects.list;
+
+        const saved = Arr.findFirst(all, ({ id }) => id === projectId);
+
+        assert.strictEqual(outcome, expected);
+
+        assert.strictEqual(Option.getOrThrow(saved).name, name);
+      })
   );
 
   it.effect("a token of an owner with limits is no owner", () =>

@@ -4,7 +4,7 @@ import { MailRpcs } from "@louver/rpc/mails";
 import { SetupRpcs, UserRpcs } from "@louver/rpc/users";
 import { Access } from "@louver/server/access";
 import { Actor } from "@louver/server/actor";
-import { CallerSession } from "@louver/server/live-versions";
+import { CallerSession } from "@louver/server/caller-session";
 import { RolesOf } from "@louver/server/maintainer";
 import { HoldUser } from "@louver/server/members";
 import * as Context from "effect/Context";
@@ -21,7 +21,7 @@ import { Setup } from "#auth/user/setup.ts";
 import { TwoFactor } from "#auth/user/two-factor.ts";
 import { Users } from "#auth/user/users.ts";
 
-/** Runs each call as the signed-in user. An owner can do everything. All other users need a role in the project. */
+/** Runs each call as the signed-in user. An owner can do everything. All other users need a role in the project. A call that fails after the session ended fails with `Unauthorized`. */
 export const AuthenticatedLayer = Layer.effect(
   Authenticated,
   Effect.gen(function* () {
@@ -31,7 +31,7 @@ export const AuthenticatedLayer = Layer.effect(
     return (handler, { headers }) =>
       Effect.flatMap(authenticate(headers), (user) =>
         Effect.provideContext(
-          handler,
+          Effect.tapError(handler, () => authenticate(headers)),
           Context.make(CurrentUser, user).pipe(
             Context.add(Actor, user.id),
             Context.add(Access, { roles: rolesOf(user.id) }),

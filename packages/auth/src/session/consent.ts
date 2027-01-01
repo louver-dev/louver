@@ -51,7 +51,10 @@ export const Agreed = Schema.Struct({
   body: Answer,
   context: Schema.Struct({
     returned: Schema.Struct({ url: Schema.String }),
-    session: Schema.Struct({ user: Schema.Struct({ id: UserIdSchema }) }),
+    session: Schema.Struct({
+      session: Schema.Struct({ token: Schema.String }),
+      user: Schema.Struct({ id: UserIdSchema }),
+    }),
   }),
   path: Schema.Literal(consentPath),
 });

@@ -1,7 +1,7 @@
 import type { ProjectId } from "@louver/contracts/id";
 import { ProjectIdSchema } from "@louver/contracts/id";
 import { KeyTaken } from "@louver/contracts/key";
-import type { Forbidden } from "@louver/contracts/project/access";
+import { Forbidden } from "@louver/contracts/project/access";
 import type { ProjectSchema } from "@louver/contracts/project/project";
 import {
   InvalidProject,
@@ -23,6 +23,7 @@ import { Audit, events } from "#server/audit/audit.ts";
 import { issuesOf } from "#server/input/issues.ts";
 
 import { currentRoles, requireOwner } from "./access.ts";
+import { requireSession } from "./caller-session.ts";
 import { environmentAdder } from "./new-environment.ts";
 import { ProjectRows } from "./rows.ts";
 
@@ -76,6 +77,8 @@ export class Projects extends Context.Service<
 
         create: Effect.fn("Projects.create")(
           function* (input) {
+            yield* requireSession(() => new Forbidden({ needs: "owner" }));
+
             yield* requireOwner;
 
             const {

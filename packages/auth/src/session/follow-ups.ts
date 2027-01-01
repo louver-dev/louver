@@ -1,7 +1,9 @@
+import type { Unauthorized } from "@louver/contracts/user/unauthorized";
 import type { UserId } from "@louver/contracts/user/user";
 import { UserIdSchema } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
 import type { LouverDatabase } from "@louver/db/louver-database";
+import { CallerSession } from "@louver/server/caller-session";
 import { and, eq, ne } from "drizzle-orm";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -11,6 +13,7 @@ import * as Schema from "effect/Schema";
 
 import { AuthTables } from "#auth/auth-tables.ts";
 import { PasswordLinks } from "#auth/password-links.ts";
+import { sessionCheck } from "#auth/session-check.ts";
 import { AccessTokens } from "#auth/user/access-tokens.ts";
 import { Connections } from "#auth/user/connections.ts";
 import { TwoFactor } from "#auth/user/two-factor.ts";
@@ -18,7 +21,6 @@ import { Users } from "#auth/user/users.ts";
 
 import { cleanUp } from "./clean-up.ts";
 import { Agreed, codeIn, consentPath } from "./consent.ts";
-import { sessionSwapCheck } from "./session-swap.ts";
 
 const TokensSent = Schema.Struct({
   body: Schema.Struct({
@@ -92,8 +94,6 @@ export const needsFollowUp = Schema.is(Handled);
 export class FollowUps extends Context.Service<
   FollowUps,
   {
-    /** Refuses a new session that replaces an old one, if the old one ended in the meantime. */
-    readonly checkSwap: Effect.Success<typeof sessionSwapCheck>;
     /** Ends everything that can act for the user without the new password. The session with `keptToken` stays. Better Auth also ends sessions, but not those that start while it saves the password. */
     readonly passwordChanged: (
       userId: UserId,
@@ -101,7 +101,7 @@ export class FollowUps extends Context.Service<
     ) => Effect.Effect<void>;
     readonly run: (
       request: FollowedUp
-    ) => Effect.Effect<void, never, AuthTables | LouverDatabase>;
+    ) => Effect.Effect<void, Unauthorized, AuthTables | LouverDatabase>;
   }
 >()("@louver/auth/session/follow-ups/FollowUps") {
   static readonly layer = Layer.effect(
@@ -113,7 +113,7 @@ export class FollowUps extends Context.Service<
       const connections = yield* Connections;
       const links = yield* PasswordLinks;
       const twoFactor = yield* TwoFactor;
-      const checkSwap = yield* sessionSwapCheck;
+      const checkSession = yield* sessionCheck;
 
       const passwordChanged = (userId: UserId, keptToken = "") =>
         db.transaction(
@@ -151,13 +151,21 @@ export class FollowUps extends Context.Service<
           return yield* Option.match(codeIn(context.returned.url), {
             onNone: () => Effect.void,
             onSome: (code) =>
-              connections.agree({
-                code,
-                clientId:
-                  new URLSearchParams(body.oauth_query).get("client_id") ?? "",
-                limits: body.limits,
-                userId: context.session.user.id,
-              }),
+              connections
+                .agree({
+                  code,
+                  clientId:
+                    new URLSearchParams(body.oauth_query).get("client_id") ??
+                    "",
+                  limits: body.limits,
+                  userId: context.session.user.id,
+                })
+                .pipe(
+                  Effect.provideService(
+                    CallerSession,
+                    checkSession(context.session.session.token)
+                  )
+                ),
           });
         }
 
@@ -185,7 +193,7 @@ export class FollowUps extends Context.Service<
         return yield* cleanUp;
       });
 
-      return { checkSwap, passwordChanged, run };
+      return { passwordChanged, run };
     })
   ).pipe(
     Layer.provide([

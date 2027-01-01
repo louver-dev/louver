@@ -7,10 +7,16 @@ const entry = `${import.meta.dirname}/../../setup/durable-object.ts`;
 withLayer(Workerd.layer(entry), { excludeTestServices: true })(
   "Durable Object",
   (it) => {
-    it.effect("one of two browsers with the same link sets the password", () =>
+    it.effect.each([
+      ["one of two browsers with the same link sets the password", "link"],
+      [
+        "the code of an app starts a session",
+        "code of two-factor authentication",
+      ],
+    ] as const)("%s", ([, test]) =>
       Effect.gen(function* () {
         const run = yield* Workerd;
-        const failure = yield* run("link");
+        const failure = yield* run(test);
 
         assert.strictEqual(failure, "");
       })

@@ -10,10 +10,12 @@ import type {
   ExpiryInPast,
   ExpiryTooLate,
 } from "@louver/contracts/user/token-expiry";
-import type { UserId, UserNotFound } from "@louver/contracts/user/user";
+import type { UserId } from "@louver/contracts/user/user";
+import { UserNotFound } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
 import { Actor } from "@louver/server/actor";
 import { Audit, events } from "@louver/server/audit";
+import { requireSession } from "@louver/server/caller-session";
 import { Secrets } from "@louver/server/secrets";
 import { and, eq, getColumns } from "drizzle-orm";
 import * as Arr from "effect/Array";
@@ -89,7 +91,6 @@ export class AccessTokens extends Context.Service<
       ) =>
         db.transaction(
           changed.pipe(
-            Effect.orDie,
             Effect.filterOrFail(
               Arr.isReadonlyArrayNonEmpty,
               () =>
@@ -147,6 +148,8 @@ export class AccessTokens extends Context.Service<
 
           yield* db.transaction(
             Effect.gen(function* () {
+              yield* requireSession(() => new UserNotFound({ userId }));
+
               yield* hold(userId);
 
               yield* db
@@ -175,11 +178,16 @@ export class AccessTokens extends Context.Service<
         limit: Effect.fn("AccessTokens.limit")(
           (userId, accessTokenId, limits) =>
             change(
-              db
-                .update(accessTokens)
-                .set({ limits })
-                .where(isTokenOf(userId, accessTokenId))
-                .returning({ id: accessTokens.id }),
+              Effect.andThen(
+                requireSession(
+                  () => new AccessTokenNotFound({ accessTokenId })
+                ),
+                db
+                  .update(accessTokens)
+                  .set({ limits })
+                  .where(isTokenOf(userId, accessTokenId))
+                  .returning({ id: accessTokens.id })
+              ),
               events["accessToken.limited"].make({
                 accessTokenId,
                 limits,

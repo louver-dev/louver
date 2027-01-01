@@ -3,42 +3,59 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { APIError } from "better-auth/api";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as FiberSet from "effect/FiberSet";
 import * as Option from "effect/Option";
+
+import { OuterCall, inCall, inOpenTransaction } from "./outer-call.ts";
 
 const requests = new AsyncLocalStorage<{
   readonly context: Context.Context<never>;
   readonly signal: AbortSignal;
 }>();
 
-class OuterCall extends Context.Service<OuterCall, object>()(
-  "@louver/auth/session/request-context/OuterCall"
-) {}
-
-const callIn = (context: Context.Context<never>) =>
-  context.pipe(
-    Context.getOption(OuterCall),
-    Option.getOrElse(() => ({}))
-  );
-
 /** An object that stands for the call of Better Auth that runs now. A call inside another one, such as in a transaction, has the object of the outer one. */
 export const currentCall = () =>
-  callIn(requests.getStore()?.context ?? Context.empty());
+  Context.getOption(
+    requests.getStore()?.context ?? Context.empty(),
+    OuterCall
+  ).pipe(Option.getOrElse(() => ({})));
 
-/** Calls Better Auth. What Better Auth starts meanwhile with `inRequest` or `requestRunner` belongs to the trace and the logs of the caller. */
+/**
+ * Calls Better Auth. What Better Auth starts meanwhile with `inRequest` or `requestRunner` belongs to
+ * the trace and the logs of the caller. Better Auth cannot stop in the middle, so the call goes on
+ * when the caller gets interrupted, and its transaction stays open until its end.
+ */
 export const callBetterAuth = <A>(call: () => Promise<A>) =>
-  Effect.contextWith((outer: Context.Context<never>) => {
-    const context = Context.add(outer, OuterCall, callIn(outer));
+  Effect.suspend(() => {
+    const leaving = new AbortController();
 
-    return Effect.promise((signal) => requests.run({ context, signal }, call));
+    return Effect.contextWith((context: Context.Context<never>) =>
+      Effect.promise(() =>
+        requests.run({ context, signal: leaving.signal }, call)
+      )
+    ).pipe(
+      inCall,
+      Effect.forkDetach({ startImmediately: true }),
+      Effect.flatMap(Fiber.join),
+      Effect.onInterrupt(() =>
+        Effect.sync(() => {
+          leaving.abort();
+        })
+      )
+    );
   });
 
 /** Adds the context of the request in which Better Auth starts the effect. */
 export const inRequest = <A, E, R>(effect: Effect.Effect<A, E, R>) => {
   const context = requests.getStore()?.context ?? Context.empty();
 
-  return Effect.updateContext(effect, (own: Context.Context<R>) =>
-    Context.merge(own, context)
+  return effect.pipe(inCall, (running) =>
+    Effect.updateContext(
+      running,
+      (own: Context.Context<Exclude<R, OuterCall>>) =>
+        Context.merge(own, context)
+    )
   );
 };
 
@@ -65,11 +82,20 @@ export const untilClientLeaves = <A, E, R>(effect: Effect.Effect<A, E, R>) => {
   return Effect.raceFirst(effect, clientLeft);
 };
 
-/** Makes the function that runs an effect for Better Auth, as a part of the request that called Better Auth. */
-export const requestRunner = <R = never>() =>
+/** Makes the function that runs an effect for Better Auth, as a part of the request that called Better Auth. The effect stays outside the transaction of the call. */
+export const separateRunner = <R = never>() =>
   Effect.map(
     FiberSet.makeRuntimePromise<R>(),
     (run) =>
-      <A, E>(effect: Effect.Effect<A, E, R>) =>
+      <A, E>(effect: Effect.Effect<A, E, OuterCall | R>) =>
         run(inRequest(effect))
+  );
+
+/** Like `separateRunner`, but the effect belongs to the transaction of the call, if that is open. */
+export const requestRunner = <R = never>() =>
+  Effect.map(
+    separateRunner<R>(),
+    (run) =>
+      <A, E>(effect: Effect.Effect<A, E, OuterCall | R>) =>
+        run(inOpenTransaction(effect))
   );
