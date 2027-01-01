@@ -19,7 +19,7 @@
     "@effect/platform-node": "catalog:",
     "@effect/vitest": "catalog:",
     "@louver/worker": "workspace:*",
-    "testcontainers": "12.2.4",
+    "testcontainers": "catalog:",
     "vite-plus": "catalog:"
   }
 }

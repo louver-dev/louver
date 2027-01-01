@@ -14,13 +14,13 @@ Louver is not on npm yet. In TypeScript, it needs `strict`.
 
 You write two functions: `load` returns the saved flags, and `save` stores them. Louver opens no connection and creates no tables. One row is enough, in any database that can check a version and store in one step.
 
-This example uses the SQLite of Node.js:
+This example uses the SQLite of Node.js. There is also one for [PostgreSQL](#postgresql) and one for [MongoDB](#mongodb).
 
 ```ts
-// flags.ts
+// database.ts
 import { DatabaseSync } from "node:sqlite";
 
-import { Flag, createLouver, type FlagDatabase } from "@louver/js";
+import type { FlagDatabase } from "@louver/js";
 
 const sqlite = new DatabaseSync("app.db", { timeout: 5000 });
 
@@ -28,7 +28,7 @@ sqlite.exec(
   "create table if not exists flags (id integer primary key, version integer not null, saved text not null)"
 );
 
-const database: FlagDatabase = {
+export const database: FlagDatabase = {
   load: async () => {
     const row = sqlite.prepare("select saved from flags where id = 1").get();
 
@@ -46,13 +46,22 @@ const database: FlagDatabase = {
     return changes === 1;
   },
 };
+```
+
+`save` stores the flags only if nobody else was faster, and returns whether it did. On `false`, Louver loads the flags again and repeats the change. So several servers can change the flags at the same time. Without the last line of the SQL, changes of other people get lost.
+
+Define your flags in a second file:
+
+```ts
+// flags.ts
+import { Flag, createLouver } from "@louver/js";
+
+import { database } from "./database.ts";
 
 export const newCheckout = Flag.boolean("new-checkout");
 
 export const louver = createLouver({ database });
 ```
-
-`save` stores the flags only if nobody else was faster, and returns whether it did. On `false`, Louver loads the flags again and repeats the change. Without the last line of the SQL, changes of other people get lost.
 
 Now read a flag and turn it on:
 
@@ -78,6 +87,105 @@ If `load` fails, `get` does not: you get the last value, or the default value of
 `get` answers from memory, and loads the flags again in the background if they are older than 5 seconds. It only waits for the first flags, for at most 5 seconds, and after a pause of more than a minute, for at most one second.
 
 Call `createLouver` once when your app starts. If you have several environments, such as staging and production, give each one its own database, or its own row with another `id` in `load` and `save`.
+
+### PostgreSQL
+
+Only `database.ts` is different. This example uses [`pg`](https://node-postgres.com), and `@types/pg` for TypeScript. Create the table once, for example in a migration:
+
+```sql
+create table flags (id integer primary key, version integer not null, saved json not null);
+```
+
+```ts
+// database.ts
+import type { FlagDatabase } from "@louver/js";
+import { Pool } from "pg";
+
+const pool = new Pool({ connectionString: process.env["DATABASE_URL"] });
+
+pool.on("error", (error) => {
+  console.error(error.message);
+});
+
+export const database: FlagDatabase = {
+  load: async () => {
+    const { rows } = await pool.query("select saved from flags where id = 1");
+
+    return rows[0]?.saved;
+  },
+  save: async (next) => {
+    const { rowCount } = await pool.query(
+      `insert into flags (id, version, saved) values (1, $1, $2)
+      on conflict (id) do update set version = excluded.version, saved = excluded.saved
+      where flags.version = excluded.version - 1`,
+      [next.version, next]
+    );
+
+    return rowCount === 1;
+  },
+};
+```
+
+The pool opens a new connection when it loses one. Without the listener for `error`, Node.js would end your app then.
+
+Use the address of the main database, and not of a copy for reading. The database needs the isolation level `read committed`, which is the default.
+
+### MongoDB
+
+Only `database.ts` is different. This example uses [`mongodb`](https://www.mongodb.com/docs/drivers/node/current/). One document holds the flags:
+
+```ts
+// database.ts
+import type { FlagDatabase } from "@louver/js";
+import { MongoClient, MongoServerError } from "mongodb";
+
+const client = new MongoClient(process.env["DATABASE_URL"] ?? "");
+
+const documents = client
+  .db()
+  .collection<{ _id: number; version: number; saved: string }>("flags", {
+    readConcern: "majority",
+    readPreference: "primary",
+    writeConcern: { w: "majority" },
+  });
+
+const duplicateKey = 11_000;
+
+export const database: FlagDatabase = {
+  load: async () => {
+    const document = await documents.findOne({ _id: 1 });
+
+    return document && JSON.parse(document.saved);
+  },
+  save: async (next) => {
+    try {
+      await documents.updateOne(
+        { _id: 1, version: next.version - 1 },
+        { $set: { version: next.version, saved: JSON.stringify(next) } },
+        { upsert: true }
+      );
+
+      return true;
+    } catch (error) {
+      if (error instanceof MongoServerError && error.code === duplicateKey) {
+        return false;
+      }
+
+      throw error;
+    }
+  },
+};
+```
+
+If somebody else was faster, no document has the previous version. MongoDB then tries to add a second one with the same `_id`, and refuses it. Keep `saved` as a text, because MongoDB gives some characters in names a meaning of its own.
+
+The address in `DATABASE_URL` needs the name of the database, such as `mongodb://localhost:27017/app`. Without it, MongoDB uses the name `test`.
+
+With the options of the collection, a stored change stays when another MongoDB server takes over. They also apply if the address in `DATABASE_URL` says something else.
+
+While another server takes over, `load` can still read the flags from before for a few seconds. If you have a replica set, `readConcern: "linearizable"` prevents this, but each `load` takes a little longer. A single MongoDB server refuses that option.
+
+The client keeps Node running. In a script that has to end, export `client` too, and call `client.close()` at the end.
 
 ### Change flags
 
