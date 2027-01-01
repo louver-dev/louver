@@ -1,5 +1,10 @@
 import { describe, it } from "@effect/vitest";
-import { PasswordField, SelectField, TextField } from "@louver/ui/field";
+import {
+  PasswordField,
+  SelectField,
+  TextAreaField,
+  TextField,
+} from "@louver/ui/field";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
@@ -59,6 +64,13 @@ const Account = Html.component({
         showLabel: "Show password",
         value: password,
       }),
+      TextAreaField(html, {
+        key: "note",
+        label: "About you",
+        note: name === "Mira" ? "Mira is taken" : "",
+        onUpdate: (value) => Message.ChangedName({ name: value }),
+        value: name,
+      }),
       SelectField(html, {
         items: [
           { label: "Small", value: "small" },
@@ -92,6 +104,22 @@ describe(TextField, () => {
         .toHaveAttribute("aria-invalid", false)
         .expect(HtmlLocator.role("alert"))
         .toBeAbsent();
+    })
+  );
+});
+
+describe(TextAreaField, () => {
+  it.effect("has an empty status before its note comes", () =>
+    Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(Account, {});
+      const status = HtmlLocator.role("status");
+
+      scene
+        .expect(status)
+        .toHaveText("")
+        .type(name, "Mira")
+        .expect(status)
+        .toHaveText("Mira is taken");
     })
   );
 });

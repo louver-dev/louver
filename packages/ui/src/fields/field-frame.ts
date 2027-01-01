@@ -14,6 +14,8 @@ export interface FrameOptions {
   /** Two fields in one view need different keys. */
   readonly key: string;
   readonly label: string;
+  /** Advice on the value, below the control. Keep it empty while there is none, so that screen readers say it as soon as it comes. */
+  readonly note?: string;
   /** `large` fits a form that has the page for itself. It keeps a line free for the error, so nothing moves. */
   readonly size?: "large" | "normal" | undefined;
 }
@@ -67,6 +69,15 @@ export const FieldFrame = <M, R, C extends View.Content<M, R>>(
                   .children(options.hint)
             ),
           draw(field.control),
+          options.note !== undefined &&
+            html.div
+              .attr("role", "status")
+              .children(
+                options.note !== "" &&
+                  html.p
+                    .class("pt-1.5 text-sm text-pretty text-soft")
+                    .children(options.note)
+              ),
           html.div
             .class(options.size === "large" && "min-h-7.5")
             .children(

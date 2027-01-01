@@ -16,7 +16,7 @@ const program = Effect.gen(function* () {
   yield* as({ id: "17", role: "editor" }).turnOn(newCheckout, { percent: 10 });
 
   // Read it for one user
-  const isNew = yield* flags.get(newCheckout, { user: { key: "ada" } });
+  const isNew = yield* flags.get(newCheckout, { user: { key: "4711" } });
 });
 ```
 

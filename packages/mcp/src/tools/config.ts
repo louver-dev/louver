@@ -90,6 +90,9 @@ const serve = Schema.Union([
     'What to serve. One variant for everybody: {"type": "variant", "variant": "on"}. A gradual rollout, here for 10 percent of the users: {"type": "rollout", "kind": "user", "split": [{"variant": "on", "weight": 10000}, {"variant": "off", "weight": 90000}]}. Each user keeps their variant. To extend a rollout, raise the weight and keep the order of the split, so that nobody who has the variant loses it.',
 });
 
+const preferIds =
+  "In keys and values, use ids that the app already sends instead of emails, because the history keeps them.";
+
 /** The shape of a configuration, described for an assistant. The server checks the values, so that an assistant learns what to correct. */
 export const Config = Schema.Struct({
   fallthrough: serve,
@@ -122,11 +125,10 @@ export const Config = Schema.Struct({
     })
   ).annotate({
     description:
-      'Single users who always get one variant while the flag is on, for example [{"kind": "user", "keys": ["ada"], "variant": "on"}]. Targets go before rules.',
+      'Single users who always get one variant while the flag is on, for example [{"kind": "user", "keys": ["4711"], "variant": "on"}]. Targets go before rules.',
   }),
 }).annotate({
-  description:
-    "The whole configuration. While the flag is on, Louver checks targets first, then rules. Everybody else gets the fallthrough.",
+  description: `The whole configuration. While the flag is on, Louver checks targets first, then rules. Everybody else gets the fallthrough. ${preferIds}`,
 });
 
 const lists = Schema.Array(
@@ -146,7 +148,7 @@ export const SegmentConfig = Schema.Struct({
   }),
   included: lists.annotate({
     description:
-      'Single users who are in the segment, for example [{"kind": "user", "keys": ["ada", "bob"]}].',
+      'Single users who are in the segment, for example [{"kind": "user", "keys": ["4711", "4712"]}].',
   }),
   rules: Schema.Array(
     Schema.Struct({
@@ -158,4 +160,4 @@ export const SegmentConfig = Schema.Struct({
     description:
       "A user who matches one of the rules is in the segment. A rule without conditions matches everybody.",
   }),
-}).annotate({ description: "Everybody who is in the segment." });
+}).annotate({ description: `Everybody who is in the segment. ${preferIds}` });

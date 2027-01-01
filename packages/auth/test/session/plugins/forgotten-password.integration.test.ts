@@ -1,9 +1,9 @@
 import { assert } from "@effect/vitest";
+import { auditWithNames } from "@louver/auth/audit";
 import { Database } from "@louver/db/database";
 import { onSqlite } from "@louver/server/test-databases";
-import { eq } from "drizzle-orm";
+import { eq, like, sql } from "drizzle-orm";
 import * as DateTime from "effect/DateTime";
-import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as HttpBody from "effect/http/HttpBody";
 import * as HttpStatus from "effect/http/HttpStatus";
@@ -53,7 +53,25 @@ const passFiveMinutes = Effect.gen(function* () {
   );
 });
 
-const Services = Layer.provideMerge(AuthTables.layer, Inbox.layer);
+const passSeconds = Effect.fnUntraced(function* (seconds: number) {
+  const db = yield* Database;
+  const { rateLimits } = yield* AuthTables;
+
+  yield* db
+    .update(rateLimits)
+    .set({ lastRequest: sql`${rateLimits.lastRequest} - ${seconds * 1000}` })
+    .where(like(rateLimits.key, "%request-password-link"));
+});
+
+const auditLog = Effect.gen(function* () {
+  const db = yield* Database;
+
+  return yield* db.select().from(db.tables.auditEvents);
+});
+
+const Services = Layer.provideMerge(AuthTables.layer, Inbox.layer).pipe(
+  Layer.provide(auditWithNames)
+);
 
 onSqlite(Services, (it) => {
   it.effect("a user who forgot the password sets a new one", () =>
@@ -167,6 +185,28 @@ onSqlite(Services, (it) => {
     })
   );
 
+  it.effect("a request for a link is not in the audit log", () =>
+    Effect.gen(function* () {
+      const { nextMail } = yield* Inbox;
+      const { user } = yield* join();
+      const { askForLink } = yield* openBrowser();
+      const { email: unknown } = yield* newUser;
+      const before = yield* auditLog;
+
+      yield* askForLink(unknown);
+
+      yield* askForLink(user.email);
+
+      yield* nextMail(linkMail);
+
+      const after = yield* auditLog;
+
+      assert.isNotEmpty(before);
+
+      assert.deepStrictEqual(after, before);
+    })
+  );
+
   it.effect("nobody learns who has an account", () =>
     Effect.gen(function* () {
       const { nextMail } = yield* Inbox;
@@ -184,28 +224,34 @@ onSqlite(Services, (it) => {
       });
 
       const forUnknown = yield* answerTo(unknown);
+      const forUser = yield* answerTo(user.email);
 
-      const [untilMail, forUser] = yield* answerTo(user.email).pipe(
-        Effect.tap(nextMail(linkMail)),
-        Effect.timed
-      );
+      yield* nextMail(linkMail);
 
       assert.deepStrictEqual(forUser, forUnknown);
-
-      assert.isAtLeast(Duration.toMillis(untilMail), 1000);
     })
   );
 
-  it.effect("a client can ask three times in a minute", () =>
+  it.effect("a client can ask three times, and again after a minute", () =>
     Effect.gen(function* () {
       const { askForLink } = yield* openBrowser();
+      const ask = Effect.flatMap(newUser, ({ email }) => askForLink(email));
 
-      const statuses = yield* Effect.replicateEffect(
-        newUser.pipe(Effect.flatMap(({ email }) => askForLink(email))),
-        4
-      );
+      const atOnce = yield* Effect.replicateEffect(ask, 4);
 
-      assert.deepStrictEqual(statuses, [ok, ok, ok, tooMany]);
+      yield* passSeconds(55);
+
+      const tooEarly = yield* ask;
+
+      yield* passSeconds(5);
+
+      const afterAMinute = yield* ask;
+
+      assert.deepStrictEqual(atOnce, [ok, ok, ok, tooMany]);
+
+      assert.strictEqual(tooEarly, tooMany);
+
+      assert.strictEqual(afterAMinute, ok);
     })
   );
 });

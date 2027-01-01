@@ -8,6 +8,12 @@ import { callOf, calls, shopTest as test } from "#test/setup/shop.ts";
 const drawing = `${import.meta.dirname}/setup/logo.svg`;
 const saved = "Saved. New mails look like this.";
 const pngAddress = "data:image/png;base64,";
+const place = "Taken in Berlin";
+
+const taggedPhoto = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAAF3RFWHRDb21tZW50AFRha2VuIGluIEJlcmxpbkYGScwAAAAKSURBVHicY2AAAAACAAFIr6RxAAAAAElFTkSuQmCC",
+  "base64"
+);
 
 const noise = async (page: Pick<Page, "evaluate">) => {
   const address = await page.evaluate(() => {
@@ -125,6 +131,40 @@ test.describe("the page about the mails", () => {
     await expect(light.logo).toHaveAttribute("src", drawn ?? "");
 
     await expect(dark.logo).toHaveAttribute("src", photo ?? "");
+  });
+
+  test("a logo does not say where somebody took the photo", async ({
+    page,
+    shop: _shop,
+  }) => {
+    const { light } = await openMails(page);
+
+    await light.pick({
+      buffer: taggedPhoto,
+      mimeType: "image/png",
+      name: "photo.png",
+    });
+
+    await expect(light.logo).toBeVisible();
+
+    await page.getByRole("button", { name: "Save" }).click();
+
+    await expect(page.getByText(saved)).toBeVisible();
+
+    await page.reload();
+
+    await expect(light.logo).toHaveAttribute("width", "1");
+
+    const address = await light.logo.getAttribute("src");
+
+    const logo = Buffer.from(
+      Str.slice(pngAddress.length)(address ?? ""),
+      "base64"
+    );
+
+    expect(taggedPhoto.toString("latin1")).toContain(place);
+
+    expect(logo.toString("latin1")).not.toContain(place);
   });
 
   test("mails without a logo for light screens have none", async ({
