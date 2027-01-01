@@ -1,6 +1,8 @@
 import { EnvironmentIdSchema, SdkKeyIdSchema } from "@louver/contracts/id";
 import type { ProjectId } from "@louver/contracts/id";
 import { KeyTaken } from "@louver/contracts/key";
+import { SdkKeysPageSchema } from "@louver/contracts/list/sdk-keys/answer";
+import { sdkKeysPageOf } from "@louver/contracts/list/sdk-keys/page";
 import { Forbidden } from "@louver/contracts/project/access";
 import {
   EnvironmentNotFound,
@@ -18,6 +20,7 @@ import { CurrentUser } from "@louver/rpc/current-user";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Num from "effect/Number";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import * as Redacted from "effect/Redacted";
@@ -47,6 +50,11 @@ export interface SettingsStart {
   /** Becomes a member a moment before the page adds somebody. */
   readonly latecomer?: typeof MemberSchema.Type;
   readonly members?: readonly (typeof MemberSchema.Type)[];
+  /** The SDK keys of production, the oldest first. */
+  readonly sdkKeys?: readonly Pick<
+    typeof SdkKeySchema.Type,
+    "lastCharacters" | "name"
+  >[];
 }
 
 type Member = typeof MemberSchema.Type;
@@ -71,6 +79,88 @@ const ownRoleIn = (projectId: ProjectId) =>
     );
   });
 
+/** The id of the SDK key at this place. */
+export const sdkKeyId = (index: number) =>
+  SdkKeyIdSchema.make(
+    `019c0000-0000-7000-8000-${Str.padStart(12, "0")(String(301 + index))}`
+  );
+
+const startSdkKeys = Effect.fnUntraced(function* (
+  { sdkKeys = [] }: SettingsStart,
+  {
+    allowed,
+    find,
+  }: {
+    readonly allowed: Effect.Effect<unknown, Forbidden>;
+    readonly find: (
+      id: Environment["id"]
+    ) => Effect.Effect<Environment, EnvironmentNotFound>;
+  }
+) {
+  const keys = yield* Ref.make<readonly (typeof SdkKeySchema.Type)[]>(
+    Arr.map(sdkKeys, (key, index) => ({
+      ...key,
+      createdAt: production.createdAt,
+      environmentId: production.id,
+      id: sdkKeyId(index),
+      kind: "server",
+    }))
+  );
+
+  const places = yield* Ref.make(sdkKeys.length);
+
+  return {
+    "sdkKeys.create": Effect.fnUntraced(function* ({ kind, name, ...at }) {
+      yield* allowed;
+
+      const place = yield* Ref.getAndUpdate(places, Num.increment);
+
+      const key = SdkKeySchema.make({
+        kind,
+        name,
+        createdAt: yield* DateTime.nowAsDate,
+        environmentId: at.environmentId,
+        id: sdkKeyId(place),
+        lastCharacters: Str.takeRight(secretEnd, 4),
+      });
+
+      yield* Ref.update(keys, Arr.append(key));
+
+      return { key, secret: Redacted.make(`louver_${kind}_${secretEnd}`) };
+    }),
+    "sdkKeys.delete": Effect.fnUntraced(function* (ref) {
+      yield* allowed;
+
+      yield* find(ref.environmentId);
+
+      const all = yield* Ref.get(keys);
+      const others = Arr.filter(all, ({ id }) => id !== ref.sdkKeyId);
+
+      if (others.length === all.length) {
+        return yield* new SdkKeyNotFound({ sdkKeyId: ref.sdkKeyId });
+      }
+
+      return yield* Ref.set(keys, others);
+    }),
+    "sdkKeys.page": Effect.fnUntraced(function* ({
+      environmentId,
+      ...question
+    }) {
+      const all = yield* Ref.get(keys);
+
+      const inEnvironment = Arr.filter(
+        all,
+        (key) => key.environmentId === environmentId
+      );
+
+      return SdkKeysPageSchema.make({
+        ...sdkKeysPageOf(inEnvironment, question),
+        digest: "",
+      });
+    }),
+  } satisfies HandlersOf<"sdkKeys">;
+});
+
 /** The environments and SDK keys of Kiosk, and the members of all projects. `allowed` fails if the server refuses changes, `isInside` says whether the user sees a project, and `requireInside` fails if not. */
 export const startSettings = Effect.fnUntraced(function* (
   start: SettingsStart
@@ -84,7 +174,6 @@ export const startSettings = Effect.fnUntraced(function* (
   );
 
   const members = yield* Ref.make(start.members ?? firstMembers);
-  const keys = yield* Ref.make<readonly (typeof SdkKeySchema.Type)[]>([]);
 
   const isInside = Effect.fnUntraced(function* (projectId: ProjectId) {
     const { id, owner } = yield* CurrentUser;
@@ -143,6 +232,8 @@ export const startSettings = Effect.fnUntraced(function* (
 
     return isTaken ? yield* new NameTaken() : undefined;
   });
+
+  const sdkKeyHandlers = yield* startSdkKeys(start, { allowed, find });
 
   const handlers = {
     "environments.create": Effect.fnUntraced(function* (details) {
@@ -235,45 +326,7 @@ export const startSettings = Effect.fnUntraced(function* (
 
       return member;
     }),
-    "sdkKeys.create": Effect.fnUntraced(function* ({ kind, name, ...place }) {
-      yield* allowed;
-
-      const { length } = yield* Ref.get(keys);
-
-      const key = SdkKeySchema.make({
-        kind,
-        name,
-        createdAt: yield* DateTime.nowAsDate,
-        environmentId: place.environmentId,
-        id: SdkKeyIdSchema.make(
-          `019c0000-0000-7000-8000-00000000030${length + 1}`
-        ),
-        lastCharacters: Str.takeRight(secretEnd, 4),
-      });
-
-      yield* Ref.update(keys, Arr.append(key));
-
-      return { key, secret: Redacted.make(`louver_${kind}_${secretEnd}`) };
-    }),
-    "sdkKeys.delete": Effect.fnUntraced(function* (ref) {
-      yield* allowed;
-
-      yield* find(ref.environmentId);
-
-      const all = yield* Ref.get(keys);
-      const others = Arr.filter(all, ({ id }) => id !== ref.sdkKeyId);
-
-      if (others.length === all.length) {
-        return yield* new SdkKeyNotFound({ sdkKeyId: ref.sdkKeyId });
-      }
-
-      return yield* Ref.set(keys, others);
-    }),
-    "sdkKeys.list": ({ environmentId }) =>
-      Effect.map(
-        Ref.get(keys),
-        Arr.filter((key) => key.environmentId === environmentId)
-      ),
+    ...sdkKeyHandlers,
   } satisfies HandlersOf<"environments" | "members" | "sdkKeys">;
 
   const startWith = (

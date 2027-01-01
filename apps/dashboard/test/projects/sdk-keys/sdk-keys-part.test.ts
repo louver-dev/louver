@@ -1,11 +1,13 @@
 import { layer } from "@effect/vitest";
+import { NameSchema } from "@louver/contracts/text";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { visitProfile } from "#test/setup/away.ts";
+import { returnLater, visitProfile } from "#test/setup/away.ts";
 import { browserAt, openApp } from "#test/setup/browser.ts";
 import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
@@ -15,9 +17,12 @@ import { keyName, nameNewKey } from "#test/setup/pages/sdk-keys.ts";
 
 const { label, role } = HtmlLocator;
 
+type App = Effect.Success<typeof openApp>;
+
 const url = "/projects/kiosk/settings?view=sdk-keys";
 const row = role("row", { name: /Checkout/u });
 const secret = label("SDK key");
+const isThere = Locator.text("“Checkout” is there now. It ends in Zm4Q.");
 
 layer(browserAt(`${url}&env=staging`, { isSignedIn: true }))(
   "the SDK keys of an environment",
@@ -45,6 +50,8 @@ layer(browserAt(`${url}&env=staging`, { isSignedIn: true }))(
         yield* app.expect(role("heading", { name: "SDK keys" })).toBeFocused();
 
         yield* app.expect(row).toHaveText(/ends in Zm4Q.*Client/u);
+
+        yield* app.expect(isThere).toBeAbsent();
 
         yield* app.click(button("New SDK key"));
 
@@ -220,3 +227,145 @@ layer(browserAt(`${url}&env=preview`, { isSignedIn: true }))(
     );
   }
 );
+
+const fifty = Arr.makeBy(50, (index) => ({
+  lastCharacters: "x7Qa",
+  name: NameSchema.make(`App ${index + 1}`),
+}));
+
+const missCheckout = Effect.fnUntraced(function* (app: App) {
+  yield* nameNewKey(app, "Checkout");
+
+  yield* app.click(button("Create key"));
+
+  yield* app.click(button("Done"));
+
+  yield* app.expect(row).toBeAbsent();
+
+  yield* app.expect(isThere).toExist();
+});
+
+layer(browserAt(url, { isSignedIn: true, sdkKeys: fifty }), {
+  buildPerTest: true,
+})("a new SDK key that is not among the first ones", (it) => {
+  it.effect("is named until more keys show it", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const mood = yield* ServerMood;
+
+      yield* missCheckout(app);
+
+      yield* Ref.set(mood, "late");
+
+      yield* app.click(button("Show more keys"));
+
+      yield* app.expect(isThere).toExist();
+
+      yield* lateAnswer;
+
+      yield* app.expect(row).toExist();
+
+      yield* app.expect(isThere).toBeAbsent();
+    })
+  );
+
+  it.effect("stays named while the list loads again", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const mood = yield* ServerMood;
+
+      yield* missCheckout(app);
+
+      yield* Ref.set(mood, "late");
+
+      yield* returnLater;
+
+      yield* app.expect(isThere).toExist();
+    })
+  );
+
+  it.effect("is not named before the list loads again", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const mood = yield* ServerMood;
+
+      yield* nameNewKey(app, "Checkout");
+
+      yield* Ref.set(mood, "late");
+
+      yield* app.click(button("Create key"));
+
+      yield* Ref.set(mood, "gone");
+
+      yield* lateAnswer;
+
+      yield* app.expect(secret).toExist();
+
+      yield* app.expect(isThere).toBeAbsent();
+
+      yield* Ref.set(mood, "well");
+
+      yield* TestClock.adjust("1 minute");
+
+      yield* app.expect(isThere).toExist();
+    })
+  );
+
+  it.effect("is not named any more after another search", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* missCheckout(app);
+
+      yield* app.type(role("searchbox"), "App");
+
+      yield* app.expect(isThere).toBeAbsent();
+
+      yield* app.type(role("searchbox"), "");
+
+      yield* app.expect(row).toBeAbsent();
+
+      yield* app.expect(isThere).toBeAbsent();
+    })
+  );
+
+  it.effect.each(["New SDK key", "Delete: App 1"])(
+    "is not named any more after a press on “%s”",
+    (press) =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* missCheckout(app);
+
+        yield* app.click(button(press));
+
+        yield* app.expect(isThere).toBeAbsent();
+      })
+  );
+
+  it.effect("leaves the message about a deletion that got lost", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.click(button("Delete: App 1"));
+
+      yield* closeEarly(app, button("Delete"), { isLost: true });
+
+      yield* nameNewKey(app, "Checkout");
+
+      yield* lateAnswer;
+
+      yield* app.click(button("Create key"));
+
+      yield* app.click(button("Done"));
+
+      yield* app
+        .expect(
+          Locator.text(
+            "Louver did not answer. Your change for “App 1” may still have arrived. “Checkout” is there now. It ends in Zm4Q."
+          )
+        )
+        .toExist();
+    })
+  );
+});

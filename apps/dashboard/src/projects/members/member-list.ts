@@ -8,7 +8,10 @@ import * as Schema from "effect/Schema";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { typeSearch } from "#dashboard/components/filters/list-search.ts";
+import {
+  hasSearch,
+  typeSearch,
+} from "#dashboard/components/filters/list-search.ts";
 import {
   NoHits,
   SearchedRows,
@@ -48,11 +51,6 @@ const pickedOf = (i18n: Translator, person: MemberRow) => ({
   name: personName(i18n, person),
   userId: person.id,
 });
-
-const mostWithoutSearch = 10;
-
-/** Whether a list of so many members has a search and says how long it is. A person sees all of a shorter one at once. */
-export const isLongList = (total: number) => total > mostWithoutSearch;
 
 /**
  * The people who can open a project, and the search that the address has. `page` is what the server
@@ -109,7 +107,7 @@ export const MemberList = Html.component({
     const { count, question, total } = page;
     const { query } = route.search;
 
-    const isSearchable = hasSearched || isLongList(total) || query !== "";
+    const isSearchable = hasSearch({ hasSearched, query, total });
 
     return html.div.children(
       ...SearchedRows(html, {

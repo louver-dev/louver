@@ -14,7 +14,7 @@ import type { SdkSecret } from "@louver/contracts/sdk/secret";
 import { SdkKeyRejected, SdkSecretSchema } from "@louver/contracts/sdk/secret";
 import { ChangeSignal } from "@louver/db/change-signal";
 import { Database } from "@louver/db/database";
-import { and, eq, getColumns } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -23,10 +23,8 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 import * as Stream from "effect/Stream";
-import * as Struct from "effect/Struct";
 
 import { Audit, events } from "#server/audit/audit.ts";
-import { requireVisible } from "#server/project/access.ts";
 import { ProjectRows } from "#server/project/rows.ts";
 import { Secrets } from "#server/secret/secrets.ts";
 import { retryRead, watchChanges } from "#server/watch/watch-changes.ts";
@@ -36,12 +34,6 @@ type EnvironmentMissing = EnvironmentNotFound | ProjectNotFound;
 export class SdkKeys extends Context.Service<
   SdkKeys,
   {
-    readonly list: (
-      environment: typeof EnvironmentRefSchema.Type
-    ) => Effect.Effect<
-      readonly (typeof SdkKeySchema.Type)[],
-      EnvironmentMissing
-    >;
     /** Creates a key and returns its secret. The database stores only a hash, so nobody can read the secret again. */
     readonly create: (
       input: typeof EnvironmentRefSchema.Type &
@@ -73,32 +65,24 @@ export class SdkKeys extends Context.Service<
       const { writeProject } = yield* ProjectRows;
       const { environments, sdkKeys } = db.tables;
 
-      const columns = Struct.omit(getColumns(sdkKeys), ["secretHash"]);
-
-      const find = Effect.fnUntraced(function* ({
+      const environmentKeyOf = Effect.fnUntraced(function* ({
         environmentId,
         projectId,
       }: typeof EnvironmentRefSchema.Type) {
-        const rows = yield* db
-          .select({ environmentKey: environments.key, key: columns })
+        const [environment] = yield* db
+          .select({ key: environments.key })
           .from(environments)
-          .leftJoin(sdkKeys, eq(sdkKeys.environmentId, environments.id))
           .where(
             and(
               eq(environments.id, environmentId),
               eq(environments.projectId, projectId)
             )
-          )
-          .orderBy(sdkKeys.id);
+          );
 
-        const [first] = rows;
-
-        return first === undefined
-          ? yield* new EnvironmentNotFound({ environmentId })
-          : {
-              environmentKey: first.environmentKey,
-              keys: Arr.flatMapNullishOr(rows, ({ key }) => key),
-            };
+        return (
+          environment?.key ??
+          (yield* new EnvironmentNotFound({ environmentId }))
+        );
       });
 
       const deleteKey = Effect.fnUntraced(function* ({
@@ -145,15 +129,6 @@ export class SdkKeys extends Context.Service<
       });
 
       return SdkKeys.of({
-        list: Effect.fn("SdkKeys.list")(
-          (environment) =>
-            Effect.andThen(
-              requireVisible(environment.projectId),
-              Effect.map(find(environment), ({ keys }) => keys)
-            ),
-          Effect.catchTag("EffectDrizzleQueryError", Effect.die)
-        ),
-
         create: Effect.fn("SdkKeys.create")(function* ({
           kind,
           name,
@@ -166,7 +141,7 @@ export class SdkKeys extends Context.Service<
             environment.projectId,
             "admin",
             Effect.gen(function* () {
-              const { environmentKey } = yield* find(environment);
+              const environmentKey = yield* environmentKeyOf(environment);
 
               const uuid = yield* uuidV7();
 
@@ -201,7 +176,7 @@ export class SdkKeys extends Context.Service<
             ref.projectId,
             "admin",
             Effect.gen(function* () {
-              const { environmentKey } = yield* find(ref);
+              const environmentKey = yield* environmentKeyOf(ref);
               const deleted = yield* deleteKey(ref);
 
               yield* signal.announce([ref.environmentId]);

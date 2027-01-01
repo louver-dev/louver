@@ -36,7 +36,7 @@ import { settingsTexts } from "#dashboard/texts/areas/settings/settings-texts.ts
 import { Texts } from "#dashboard/texts/i18n.ts";
 
 import { AddMember } from "./add-member.ts";
-import { MemberList, PickedSchema, isLongList } from "./member-list.ts";
+import { MemberList, PickedSchema } from "./member-list.ts";
 import { memberQuestion } from "./member-question.ts";
 import { pagedMembers } from "./paged-members.ts";
 
@@ -192,7 +192,6 @@ const MembersPartNoDeps = Definition.make({
               }),
             ]
           : undefined,
-        countOf: ({ total }) => (isLongList(total) ? total : undefined),
         list: (page) =>
           MemberList(html, {
             onEmit: {

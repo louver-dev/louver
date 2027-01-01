@@ -39,11 +39,13 @@ const deleteStaging = asSomebodyElse((louver) =>
 
 const deleteKeys = asSomebodyElse((louver) =>
   Effect.flatMap(
-    louver["sdkKeys.list"](inStaging),
-    Effect.forEach(
-      ({ id }) => louver["sdkKeys.delete"]({ ...inStaging, sdkKeyId: id }),
-      { concurrency: 1 }
-    )
+    louver["sdkKeys.page"]({ ...inStaging, query: "", rows: 50 }),
+    (page) =>
+      Effect.forEach(
+        "rows" in page ? page.rows : [],
+        ({ id }) => louver["sdkKeys.delete"]({ ...inStaging, sdkKeyId: id }),
+        { concurrency: 1 }
+      )
   )
 );
 

@@ -19,6 +19,7 @@ import {
 } from "#dashboard/components/filters/filter-menus.ts";
 import { FlagTable } from "#dashboard/flags/components/flag-table.ts";
 import { MemberTable } from "#dashboard/projects/members/member-table.ts";
+import { SdkKeyTable } from "#dashboard/projects/sdk-keys/sdk-key-table.ts";
 import { preferencesAddress } from "#dashboard/routes.ts";
 import { SegmentTable } from "#dashboard/segments/list/segment-table.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
@@ -26,6 +27,7 @@ import { UserTable } from "#dashboard/users/components/user-table.ts";
 
 import { kiosk, personOf, production } from "./kiosk.ts";
 import { segmentOf } from "./louver/segments/known.ts";
+import { sdkKeyId } from "./louver/settings.ts";
 
 const question: FlagQuestion = {
   environmentId: production.id,
@@ -94,13 +96,30 @@ const longestMembers = {
   })),
 };
 
+const longestSdkKeys = {
+  ...longestUsers,
+  question: {
+    environmentId: production.id,
+    projectId: kiosk.id,
+    query: "",
+  },
+  rows: Arr.makeBy(50, (index) => ({
+    createdAt,
+    environmentId: production.id,
+    id: sdkKeyId(index),
+    kind: "client" as const,
+    lastCharacters: "x7Qa",
+    name: production.name,
+  })),
+};
+
 const LongestList = Html.component({
   message: Pressed,
   model: Schema.Struct({}),
   name: "EndOfList",
   props: Schema.Struct({
     language: Schema.Literals(["de", "en"]),
-    of: Schema.Literals(["flags", "members", "segments", "users"]),
+    of: Schema.Literals(["flags", "members", "sdkKeys", "segments", "users"]),
   }),
   reads: { i18n: Texts },
 }).make({
@@ -145,6 +164,15 @@ const LongestList = Html.component({
       });
     }
 
+    if (html.props.of === "sdkKeys") {
+      return SdkKeyTable(html, {
+        ...shared,
+        labelledBy: "",
+        onDelete: () => pressed,
+        page: longestSdkKeys,
+      });
+    }
+
     return html.div.children(
       html.props.of === "flags"
         ? FlagTable(html, {
@@ -157,7 +185,7 @@ const LongestList = Html.component({
   },
 });
 
-/** A table whose list has more flags, members, segments or users than a page can get. */
+/** A table whose list has more flags, members, SDK keys, segments or users than a page can get. */
 export const EndOfList = Component.provide(LongestList, [
   {
     props: ({ language }) => ({ language, timeZone: "UTC" }),

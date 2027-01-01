@@ -5,9 +5,11 @@ import * as Fn from "effect/Function";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpStatus from "effect/http/HttpStatus";
+import * as Str from "effect/String";
 
 import { enterNewName } from "#test/setup/environments.ts";
 import { readTraces } from "#test/setup/history.ts";
+import { visit } from "#test/setup/late-code.ts";
 import { slowDown, shopTest as test } from "#test/setup/shop.ts";
 
 const ok = HttpStatus.fromLiteral("Ok");
@@ -110,6 +112,38 @@ test.describe("the settings of a project", () => {
     await expect(row).toBeHidden();
 
     expect(await readRules(address, sdkKey)).toBe(unauthorized);
+  });
+
+  test("a user finds a key by pasting all of it, and it gets into no address", async ({
+    page,
+    shop: _shop,
+  }) => {
+    const search = page.getByRole("searchbox", { name: "Search SDK keys" });
+    const row = page.getByRole("row", { name: "Checkout" });
+
+    await visit(page, "/projects/kiosk/settings?view=sdk-keys");
+
+    const sdkKey = await createKey(page);
+
+    await visit(page, "/projects/kiosk/settings?view=sdk-keys&query=till");
+
+    await search.fill(sdkKey);
+
+    await expect(row).toBeVisible();
+
+    await expect(page).toHaveURL(
+      `/projects/kiosk/settings?query=${Str.takeRight(4)(sdkKey)}&view=sdk-keys`
+    );
+
+    await visit(page, `/projects/kiosk/settings?view=sdk-keys&query=${sdkKey}`);
+
+    await expect(page).toHaveURL("/projects/kiosk/settings?view=sdk-keys");
+
+    await page.goBack();
+
+    await expect(search).toHaveValue(Str.takeRight(4)(sdkKey));
+
+    expect(await readTraces(page)).not.toContain(sdkKey);
   });
 
   test("a dialog keeps what it shows until it is out of sight", async ({

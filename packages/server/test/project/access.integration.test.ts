@@ -17,6 +17,7 @@ import * as Layer from "effect/Layer";
 import * as Record from "effect/Record";
 
 import { SegmentUses } from "#server/flag/segment-uses.ts";
+import { SdkKeyList } from "#server/sdk/key-list.ts";
 import { onSqlite } from "#test/setup/databases.ts";
 import {
   Services,
@@ -93,6 +94,7 @@ const makeOperations = Effect.gen(function* () {
   const flags = yield* Flags;
   const members = yield* Members;
   const projects = yield* Projects;
+  const sdkKeyList = yield* SdkKeyList;
   const sdkKeys = yield* SdkKeys;
   const segments = yield* Segments;
   const { find } = yield* SegmentUses;
@@ -143,7 +145,7 @@ const makeOperations = Effect.gen(function* () {
     "flags.list": flags.list(projectId),
     "flags.overview": flags.overview(projectId),
     "flags.page": flags.page({ projectId }),
-    "sdkKeys.list": sdkKeys.list(production),
+    "sdkKeys.page": sdkKeyList.page({ ...production, query: "", rows: 50 }),
     "environments.create": environments.create({ ...named("new"), projectId }),
     "environments.delete": environments.delete(production),
     "environments.rename": environments.rename({ ...production, name }),
@@ -251,7 +253,7 @@ const expected = {
   "projects.rename": allowedFrom("admin"),
   "sdkKeys.create": allowedFrom("admin"),
   "sdkKeys.delete": allowedFrom("admin"),
-  "sdkKeys.list": allowedFrom("viewer"),
+  "sdkKeys.page": allowedFrom("viewer"),
   "segments.create": allowedFrom("editor"),
   "segments.delete": allowedFrom("editor"),
   "segments.get": allowedFrom("viewer"),
@@ -265,9 +267,11 @@ const expected = {
   "segments.uses": allowedFrom("viewer"),
 };
 
-const WithUses = SegmentUses.layer.pipe(Layer.provideMerge(Services));
+const WithLists = Layer.mergeAll(SdkKeyList.layer, SegmentUses.layer).pipe(
+  Layer.provideMerge(Services)
+);
 
-onSqlite(WithUses, (it) => {
+onSqlite(WithLists, (it) => {
   it.effect(
     "each role may do what it is for, and strangers see nothing",
     () =>

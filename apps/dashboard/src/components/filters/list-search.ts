@@ -10,6 +10,22 @@ import * as Router from "effect/ui/Router";
 import { AppRoute } from "#dashboard/routes.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
 
+const mostWithoutSearch = 10;
+
+/** Whether a list of so many things has a search and says how long it is. A person sees all of a shorter one at once. */
+export const isLongList = (total: number) => total > mostWithoutSearch;
+
+/** Whether a list has its search. A short one has none, unless the address has a text for it or the person has searched here before. */
+export const hasSearch = ({
+  hasSearched,
+  query,
+  total,
+}: {
+  readonly hasSearched: boolean;
+  readonly query: string;
+  readonly total: number;
+}) => hasSearched || isLongList(total) || !Str.isEmpty(query);
+
 /** For `state.run(...)` after an update of a search: writes the text into the address of the page at `route`, without the secrets of Louver in it. After the button cleared the text, it moves the focus to `input`, because the button goes away. */
 export const typeSearch = (
   route: ReturnType<

@@ -23,7 +23,8 @@ const loadedList = <A, E>(result: AsyncResult.AsyncResult<readonly A[], E>) =>
     }))
   );
 
-const note = <M, C extends View.Children<M> = []>(
+/** What stands in a section instead of a list, such as that it has nothing yet, with the `action` below it. */
+export const SectionNote = <M, C extends View.Children<M> = []>(
   html: Html.H<M>,
   text: string,
   action?: C
@@ -147,7 +148,7 @@ export const SectionAround = <
       Option.getOrElse(content, () =>
         AsyncResult.isFailure(result)
           ? failure(html, { ...options, isLoading: result.waiting })
-          : note(html, i18n.text("unavailable.loading"))
+          : SectionNote(html, i18n.text("unavailable.loading"))
       )
     );
 };
@@ -188,7 +189,7 @@ export const ListSection = <
     content: Option.map(loaded, ({ items, now }) =>
       Arr.isReadonlyArrayNonEmpty(items)
         ? options.list({ items, now })
-        : note(html, options.empty, options.emptyAction)
+        : SectionNote(html, options.empty, options.emptyAction)
     ),
     count:
       options.hasCount === true
