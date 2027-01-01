@@ -1,5 +1,5 @@
 import { own } from "#core/own.ts";
-import type { EvaluationContext } from "#core/ruleset/context.ts";
+import type { WrittenContext } from "#core/ruleset/context.ts";
 import type { Json } from "#core/ruleset/flag.ts";
 import type { Ruleset } from "#core/ruleset/ruleset.ts";
 
@@ -10,7 +10,7 @@ import type { Evaluation, ServedFlags, ServedUpdate } from "./evaluation.ts";
 export const evaluate: (
   ruleset: Ruleset,
   flagKey: string,
-  context: EvaluationContext
+  context: WrittenContext
 ) => Evaluation = (ruleset, flagKey, context) => {
   const flag = own(ruleset.flags, flagKey);
 
@@ -29,7 +29,7 @@ export const evaluate: (
 const clientValue = (
   ruleset: Ruleset,
   key: string,
-  context: EvaluationContext
+  context: WrittenContext
 ) => {
   const evaluation =
     own(ruleset.flags, key)?.clientSide === true
@@ -55,7 +55,7 @@ const isSame = (left: Json | undefined, right: Json | undefined) =>
 /** Evaluates all flags for clients. */
 export const evaluateClientSide: (
   ruleset: Ruleset,
-  context: EvaluationContext
+  context: WrittenContext
 ) => ServedFlags = (ruleset, context) => ({
   flags: Object.fromEntries(
     servedOf(
@@ -71,7 +71,7 @@ export const evaluateClientSide: (
 export const updateClientSide: (
   before: Ruleset,
   after: Ruleset,
-  context: EvaluationContext
+  context: WrittenContext
 ) => ServedUpdate | undefined = (before, after, context) => {
   const changes = changedFlags(before, after).flatMap((key) => {
     const value = clientValue(after, key, context);

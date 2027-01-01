@@ -2,11 +2,11 @@ import type { Person } from "@louver/core/change/step";
 import type { FlagDefinition } from "@louver/core/definition";
 import { evaluate, evaluateClientSide } from "@louver/core/evaluate";
 import type { ServedFlags } from "@louver/core/evaluation";
-import type { EvaluationContext } from "@louver/core/ruleset/context";
 
 import { warnAbout } from "#js/store.ts";
 
 import { changeDatabase } from "./change-database.ts";
+import type { ContextFor, Description, Descriptions } from "./description.ts";
 import type { Editor } from "./editor.ts";
 import { editorOf } from "./editor.ts";
 import type { Database } from "./follow-database.ts";
@@ -45,17 +45,50 @@ export interface LouverOptions<Loaded> {
   readonly waitUntil?: ((work: Promise<void>) => void) | undefined;
 }
 
-/** Reads and changes the flags of one environment. Create it with `createLouver`. */
-export interface Louver {
-  /** Returns the value of a flag for one user. It never fails: without flags, you get the default value. The first call waits for the flags, for at most 5 seconds. Later calls answer at once. Only after a pause of more than a minute, one waits up to a second for newer flags. All calls share a value that is an object or a list, so do not change it. */
+/**
+ * Describes the users of an app, or several kinds.
+ *
+ * @typeParam User - The attributes of a user.
+ * @typeParam Contexts - The attributes of each kind.
+ */
+export type DescribedContexts<User, Contexts> =
+  | {
+      /**
+       * The attributes of your users, for example `{ plan: ["free", "pro"], country: "text", seats: "number", isOwner: "boolean" }`. A list has all texts that an attribute can have. Leave out `key`, because every user has one.
+       *
+       * TypeScript then reports a wrong attribute or value that you write in `get`, `forClient` and `where`. It changes nothing while the app runs. If you keep it in a constant, add `as const`. A function that returns the context needs the type `Parameters<typeof louver.get>[1]`, or TypeScript finds no wrong attribute in it.
+       */
+      readonly user?: User;
+      readonly contexts?: never;
+    }
+  | {
+      /** Like `user`, for an app that also has teams or devices: `{ user: { plan: ["free", "pro"] }, team: { size: "number" } }`. Name every kind here. `where` only accepts the attributes of `user`. */
+      readonly contexts?: Contexts;
+      readonly user?: never;
+    };
+
+type DescribedBy<
+  User extends Description | undefined,
+  Contexts extends Descriptions | undefined,
+> = User extends Description ? { readonly user: User } : Contexts;
+
+/**
+ * Reads and changes the flags of one environment. Create it with `createLouver`. If you described your users, write `typeof louver` for its type.
+ *
+ * @typeParam Described - The attributes of each kind, if you described them.
+ */
+export interface Louver<
+  Described extends Descriptions | undefined = undefined,
+> {
+  /** Returns the value of a flag for one user. It never fails: without flags, you get the default value. The first call waits for the flags, for at most 5 seconds. Later calls answer at once. Only after a pause of more than a minute, one waits up to a second for newer flags. All calls share a value that is an object or a list, so do not change it. A kind or an attribute that is `undefined` counts as missing. */
   readonly get: <Value>(
     flag: FlagDefinition<Value>,
-    context?: EvaluationContext
+    context?: ContextFor<Described>
   ) => Promise<Value>;
   /** Returns the values of all flags with `clientSide: true` for one user. Pass them to `createClient` or to React as `initial`, so that the first render is correct. */
-  readonly forClient: (context?: EvaluationContext) => Promise<ServedFlags>;
+  readonly forClient: (context?: ContextFor<Described>) => Promise<ServedFlags>;
   /** Returns the changes that a person of your app can make. Your app checks who it is and which role it has. */
-  readonly as: (person: Person) => Editor;
+  readonly as: (person: Person) => Editor<Described>;
   /** Loads the flags now. Call it when another process says that it changed them, if 5 seconds are too long. If that fails, `onError` gets the error, and the flags keep their last values. */
   readonly refresh: () => Promise<void>;
 }
@@ -65,12 +98,16 @@ export interface Louver {
  *
  * @returns The functions to read and to change flags.
  */
-export const createLouver = <Loaded>({
+export const createLouver = <
+  Loaded,
+  const User extends Description | undefined = undefined,
+  const Contexts extends Descriptions | undefined = undefined,
+>({
   database,
   onError = warn,
   refreshSeconds = defaultRefreshSeconds,
   waitUntil,
-}: LouverOptions<Loaded>) => {
+}: LouverOptions<Loaded> & DescribedContexts<User, Contexts>) => {
   const followed = followDatabase({
     database,
     refreshSeconds,
@@ -82,18 +119,18 @@ export const createLouver = <Loaded>({
 
   const change = changeDatabase({ database, followed });
 
-  const louver: Louver = {
+  const louver: Louver<DescribedBy<User, Contexts>> = {
     as: (person) =>
       editorOf(async (step) => await change(step, person), loadSaved),
-    forClient: async (context = {}) => {
+    forClient: async (context) => {
       await ready();
 
-      return evaluateClientSide(ruleset(), context);
+      return evaluateClientSide(ruleset(), context ?? {});
     },
-    get: async (flag, context = {}) => {
+    get: async (flag, context) => {
       await ready();
 
-      const evaluation = evaluate(ruleset(), flag.key, context);
+      const evaluation = evaluate(ruleset(), flag.key, context ?? {});
 
       const value =
         evaluation.type === "served" ? flag.parse(evaluation.value) : undefined;
