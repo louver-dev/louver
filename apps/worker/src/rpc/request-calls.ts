@@ -12,6 +12,7 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
+import { set } from "evlog/effect";
 
 class RequestCalls extends Context.Service<RequestCalls, FiberSet.FiberSet>()(
   "@louver/worker/rpc/request-calls/RequestCalls"
@@ -35,6 +36,8 @@ export const limitCalls = (maxCalls: number) =>
       const lines = Fn.pipe(body, Str.trim, Str.split("\n"));
 
       if (lines.length > maxCalls) {
+        yield* set({ failure: "Too many calls" });
+
         return HttpServerResponse.text(
           `Send at most ${maxCalls} ${maxCalls === 1 ? "call" : "calls"} in one request.`,
           { status: HttpStatus.fromLiteral("PayloadTooLarge") }
@@ -47,10 +50,16 @@ export const limitCalls = (maxCalls: number) =>
         Str.includes("\n")
       );
 
-      return !isComplete ||
+      if (
+        !isComplete ||
         Arr.some(lines, (line) => Option.isNone(decodeMessage(line)))
-        ? notMessages
-        : yield* handler;
+      ) {
+        yield* set({ failure: "The payload is not valid" });
+
+        return notMessages;
+      }
+
+      return yield* handler;
     })
   ).layer;
 

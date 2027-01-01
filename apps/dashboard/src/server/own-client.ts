@@ -1,6 +1,5 @@
 import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
-import * as Headers from "effect/http/Headers";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientError from "effect/http/HttpClientError";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
@@ -8,20 +7,18 @@ import type * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Layer from "effect/Layer";
-import * as Option from "effect/Option";
 import * as Scope from "effect/Scope";
+import * as Struct from "effect/Struct";
 
 /**
- * Calls the other routes of the router without a connection, as the visitor who sent the request.
+ * Calls the other routes of the router without a connection, as the visitor who sent the request, and with the id of this request.
  * An answer that is a stream stays open as long as the layer.
  */
 export const ownClient = (
   router: HttpRouter.HttpRouter,
   visitor: HttpServerRequest.HttpServerRequest
 ) => {
-  const cookie = Headers.get(visitor.headers, "cookie").pipe(
-    Option.getOrElse(() => "")
-  );
+  const headers = Struct.pick(visitor.headers, ["cookie", "x-request-id"]);
 
   const answer = (request: HttpClientRequest.HttpClientRequest) =>
     Fn.flow(
@@ -51,7 +48,7 @@ export const ownClient = (
               Effect.provideService(
                 HttpServerRequest.HttpServerRequest,
                 request.pipe(
-                  HttpClientRequest.setHeader("cookie", cookie),
+                  HttpClientRequest.setHeaders(headers),
                   HttpServerRequest.fromClientRequest
                 )
               ),
