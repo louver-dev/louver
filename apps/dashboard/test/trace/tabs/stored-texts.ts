@@ -2,10 +2,8 @@ import * as DateTime from "effect/DateTime";
 import * as Rec from "effect/Record";
 import * as Str from "effect/String";
 
-import {
-  keysOf,
-  readDraft,
-} from "#dashboard/flag-config/drafts/stored/draft-text.ts";
+import { keysOf } from "#dashboard/flag-config/drafts/stored/browser-drafts.ts";
+import { readDraft } from "#dashboard/flag-config/drafts/stored/draft-text.ts";
 
 import { hear, newPage, seenIn } from "./tab-page.ts";
 

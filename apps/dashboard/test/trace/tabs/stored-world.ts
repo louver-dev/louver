@@ -6,9 +6,9 @@ import * as Str from "effect/String";
 
 import type { DraftEntry } from "#dashboard/flag-config/drafts/draft-entry.ts";
 import { unwritten } from "#dashboard/flag-config/drafts/kept-drafts.ts";
+import { keysOf } from "#dashboard/flag-config/drafts/stored/browser-drafts.ts";
 import {
   isForgotten,
-  keysOf,
   writtenDraft,
 } from "#dashboard/flag-config/drafts/stored/draft-text.ts";
 
