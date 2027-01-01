@@ -16,10 +16,14 @@ import { RulesWouldBeLostError } from "./rules-would-be-lost-error.ts";
 /** Attributes of a user, such as `{ plan: "pro" }`. All of them have to match. With a list of values for one attribute, one of them is enough. */
 export type Where = Readonly<Record<string, Scalar | readonly Scalar[]>>;
 
-/** Who gets the value. Each call says it completely and replaces the call before it: `{ percent: 20 }` after `{ where: { plan: "pro" } }` means 20 percent of all users. */
-export interface ServeOptions {
-  /** Only users with these attributes. In a list, one entry has to match: `[{ plan: "pro" }, { groups: "beta" }]`. */
-  readonly where?: Where | readonly Where[];
+/**
+ * Who gets the value. Each call says it completely and replaces the call before it: `{ percent: 20 }` after `{ where: { plan: "pro" } }` means 20 percent of all users.
+ *
+ * @typeParam Group - The attributes that `where` accepts.
+ */
+export interface ServeOptions<Group = Where> {
+  /** Only users with these attributes. In a list, one entry has to match: `[{ plan: "pro" }, { groups: "beta" }]`. An attribute that is `undefined` is an error, so leave it out. */
+  readonly where?: Group | readonly Group[];
   /** The part of the users who get the value, from 0 to 100. With `where`, it is the part of this group. If you raise it, the users who have the value keep it. Defaults to 100, or to 0 if you set only `users`. */
   readonly percent?: number;
   /** The keys of users who always get the value. */

@@ -6,7 +6,7 @@ import type {
   Test,
   TextOperator,
 } from "#core/ruleset/condition.ts";
-import type { EvaluationContext, Scalar } from "#core/ruleset/context.ts";
+import type { Scalar, WrittenContext } from "#core/ruleset/context.ts";
 import type { Ruleset } from "#core/ruleset/ruleset.ts";
 import type { KeyList, Segment } from "#core/ruleset/segment.ts";
 import { isNumber, isText } from "#core/scalar.ts";
@@ -51,7 +51,7 @@ const passes = (test: ValueTest, element: Scalar) => {
 
 const matchesAttribute = (
   { attribute, kind, negate, test }: AttributeCondition,
-  context: EvaluationContext
+  context: WrittenContext
 ) => {
   const value = own(own(context, kind) ?? {}, attribute);
 
@@ -76,14 +76,14 @@ const matchesAttribute = (
 
 export const listsContext = (
   { keys, kind }: KeyList,
-  context: EvaluationContext
+  context: WrittenContext
 ) => {
   const entry = own(context, kind);
 
   return entry !== undefined && includes(keys, entry.key);
 };
 
-const isMember = (segment: Segment, context: EvaluationContext) => {
+const isMember = (segment: Segment, context: WrittenContext) => {
   if (segment.excluded.some((list) => listsContext(list, context))) {
     return false;
   }
@@ -99,7 +99,7 @@ const isMember = (segment: Segment, context: EvaluationContext) => {
 export const matchesCondition = (
   condition: Condition,
   segments: Ruleset["segments"],
-  context: EvaluationContext
+  context: WrittenContext
 ) => {
   if (condition.type === "attribute") {
     return matchesAttribute(condition, context);

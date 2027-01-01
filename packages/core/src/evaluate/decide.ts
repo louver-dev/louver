@@ -1,5 +1,5 @@
 import { own } from "#core/own.ts";
-import type { EvaluationContext } from "#core/ruleset/context.ts";
+import type { WrittenContext } from "#core/ruleset/context.ts";
 import type { Flag } from "#core/ruleset/flag.ts";
 import type { Ruleset } from "#core/ruleset/ruleset.ts";
 import type { Serve } from "#core/ruleset/serve.ts";
@@ -8,7 +8,7 @@ import { bucketOf } from "./bucket.ts";
 import type { Reason } from "./evaluation.ts";
 import { listsContext, matchesCondition } from "./matching.ts";
 
-const choose = (serve: Serve, salt: string, context: EvaluationContext) => {
+const choose = (serve: Serve, salt: string, context: WrittenContext) => {
   if (serve.type === "variant") {
     return { rollout: false, variant: serve.variant };
   }
@@ -34,7 +34,7 @@ const choose = (serve: Serve, salt: string, context: EvaluationContext) => {
 export const decide: (
   flag: Flag,
   segments: Ruleset["segments"],
-  context: EvaluationContext
+  context: WrittenContext
 ) => { readonly reason: Reason; readonly variant: string | undefined } = (
   flag,
   segments,

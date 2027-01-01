@@ -28,6 +28,8 @@ const servedRule = {
   serve: { type: "variant", variant: "on" },
 } as const;
 
+const withoutPlan = Object.fromEntries([["plan", undefined]]);
+
 const fromJavaScript: readonly {
   readonly options: ServeOptions;
   readonly problem: string;
@@ -38,6 +40,8 @@ const fromJavaScript: readonly {
   { options: { users: "ada" }, problem: "users is not a list" },
   // @ts-expect-error This is a text and not an object.
   { options: { where: "pro" }, problem: "where[0] is not an object" },
+  // @ts-expect-error An attribute that is `undefined` says nothing about the group.
+  { options: { where: withoutPlan }, problem: "values[0]" },
   // @ts-expect-error This is a text and not `false`.
   { options: { replace: "false" }, problem: "replace is not true or false" },
   // @ts-expect-error This is a text and not a number.

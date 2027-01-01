@@ -16,6 +16,8 @@ import type {
   SavedSegment,
 } from "@louver/core/saved";
 
+import type { Descriptions, WhereFor } from "./description.ts";
+
 /** The saved flags, without the hashes of the SDK keys. */
 export interface VisibleFlags extends Omit<SavedFlags, "sdkKeys"> {
   readonly sdkKeys: Readonly<Record<string, Omit<SavedSdkKey, "hash">>>;
@@ -32,12 +34,18 @@ export interface VisibleFlags extends Omit<SavedFlags, "sdkKeys"> {
  * - `DamagedFlagsError`: `load` returned something that Louver cannot read.
  * - Any error of your `load` or `save`.
  * - An error without a name of its own: `load` or `save` did not answer for 30 seconds, or `load` returned older flags than before.
+ *
+ * If you described your users, write `ReturnType<typeof louver.as>` for its type.
+ *
+ * @typeParam Described - The attributes of each kind, if you described them.
  */
-export interface Editor {
+export interface Editor<
+  Described extends Descriptions | undefined = undefined,
+> {
   /** Turns a flag on for everyone, for a part of the users, for a group, or for single users. Each call says completely who gets `true`, and replaces the call before it. Everyone else gets `false`. Creates the flag if it does not exist. Fails with a `RulesWouldBeLostError` from `@louver/js/errors` if the flag has rules that `changeFlag` made, or rules and exceptions for another value. */
   readonly turnOn: (
     flag: FlagDefinition<boolean>,
-    options?: ServeOptions
+    options?: ServeOptions<WhereFor<Described>>
   ) => Promise<void>;
   /** Turns a flag off. Everyone gets its value for "off": what `turnOn` or `serve` gave to everyone else. The rules stay, but the next `turnOn` or `serve` replaces them. */
   readonly turnOff: (flag: FlagDefinition<unknown>) => Promise<void>;
@@ -45,7 +53,7 @@ export interface Editor {
   readonly serve: <Value>(
     flag: FlagDefinition<Value>,
     value: NoInfer<Value>,
-    options?: ServeOptions
+    options?: ServeOptions<WhereFor<Described>>
   ) => Promise<void>;
   /** Changes everything else: the name, description, tags, rules, exceptions and values, and if browsers can read the flag. `edit` gets a copy and returns the whole flag. It can run more than once, because Louver repeats it if somebody else was faster. Creates the flag if it does not exist. A new flag gives everyone its default value. */
   readonly changeFlag: (

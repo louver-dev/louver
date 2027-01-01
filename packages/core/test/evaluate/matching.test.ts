@@ -122,6 +122,42 @@ describe(evaluate, () => {
     ]);
   });
 
+  it("reads a kind or an attribute that is undefined as missing", () => {
+    const condition = {
+      attribute: "plan",
+      kind: "user",
+      test: { operator: "in", values: ["pro"] },
+      type: "attribute",
+    } as const;
+
+    const ruleset = rulesetWith({
+      rules: [
+        {
+          conditions: [{ ...condition, negate: true }],
+          id: "only",
+          serve: serve("first"),
+        },
+      ],
+    });
+
+    const withoutUser = Object.fromEntries([["user", undefined]]);
+
+    const withoutPlan = {
+      ...Object.fromEntries([["plan", undefined]]),
+      key: "u1",
+    };
+
+    expect(evaluate(ruleset, "checkout", withoutUser)).toStrictEqual(
+      evaluate(ruleset, "checkout", {})
+    );
+
+    expect(matchBothWays(condition, withoutPlan)).toStrictEqual([false, false]);
+
+    expect(
+      matchBothWays({ ...condition, test: { operator: "exists" } }, withoutPlan)
+    ).toStrictEqual([false, true]);
+  });
+
   it.each([
     ["excluded", false],
     ["included", true],
