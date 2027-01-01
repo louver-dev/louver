@@ -9,13 +9,11 @@ import { FindOptions } from "#dashboard/projects/queries/flags/find-options.ts";
 import { GetConfig } from "#dashboard/projects/queries/flags/get-config.ts";
 import { GetFlag } from "#dashboard/projects/queries/flags/get-flag.ts";
 import { ListFlags } from "#dashboard/projects/queries/flags/list-flags.ts";
-import { FindNames } from "#dashboard/projects/queries/project/find-names.ts";
-import { FindPeople } from "#dashboard/projects/queries/project/find-people.ts";
+import { GetOwnRole } from "#dashboard/projects/queries/project/get-own-role.ts";
 import { ListEnvironments } from "#dashboard/projects/queries/project/list-environments.ts";
 import { ListMembers } from "#dashboard/projects/queries/project/list-members.ts";
-import { ListPeople } from "#dashboard/projects/queries/project/list-people.ts";
 import { ListProjects } from "#dashboard/projects/queries/project/list-projects.ts";
-import { ListUsers } from "#dashboard/projects/queries/project/list-users.ts";
+import { PeopleQueries } from "#dashboard/projects/queries/project/stale-people.ts";
 import { WatchVersion } from "#dashboard/projects/queries/project/watch-version.ts";
 import { FindUses } from "#dashboard/projects/queries/segments/find-uses.ts";
 import { GetSegmentConfig } from "#dashboard/projects/queries/segments/get-segment-config.ts";
@@ -28,23 +26,21 @@ import { GetCurrentUser } from "#dashboard/session/queries/get-current-user.ts";
 /** Every query that a page for signed-in people can use. All pages share their results. */
 export const Queries = Layer.mergeAll(
   FindFlags.layer,
-  FindNames.layer,
   FindOptions.layer,
-  FindPeople.layer,
   FindUses.layer,
   FlagQueries,
+  PeopleQueries,
   GetConfig.layer,
   GetCurrentUser.layer,
   GetFlag.layer,
+  GetOwnRole.layer,
   GetSegment.layer,
   GetSegmentConfig.layer,
   GetSegmentConfigs.layer,
-  ListUsers.layer,
   ListEntries.layer,
   ListEnvironments.layer,
   ListFlags.layer,
   ListMembers.layer,
-  ListPeople.layer,
   ListProjects.layer,
   ListSegments.layer,
   SegmentsByKey.layer,

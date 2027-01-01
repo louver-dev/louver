@@ -56,6 +56,21 @@ const isOther =
   ({ projectId, userId }: Member) =>
     projectId !== ref.projectId || userId !== ref.userId;
 
+const ownRoleIn = (projectId: ProjectId) =>
+  Effect.fnUntraced(function* (all: readonly Member[]) {
+    const { id: userId, owner } = yield* CurrentUser;
+
+    const own = Arr.findFirst(
+      all,
+      Predicate.not(isOther({ projectId, userId }))
+    ).pipe(Option.map(({ role }) => ({ role, userId })));
+
+    return yield* own.pipe(
+      Option.orElse(() => (owner ? Option.some({ userId }) : Option.none())),
+      Effect.fromOption(() => new ProjectNotFound({ projectId }))
+    );
+  });
+
 /** The environments and SDK keys of Kiosk, and the members of all projects. `allowed` fails if the server refuses changes, `isInside` says whether the user sees a project, and `requireInside` fails if not. */
 export const startSettings = Effect.fnUntraced(function* (
   start: SettingsStart
@@ -200,6 +215,8 @@ export const startSettings = Effect.fnUntraced(function* (
         Ref.get,
         Effect.map(Arr.filter((member) => member.projectId === projectId))
       ),
+    "members.ownRole": ({ projectId }) =>
+      Effect.flatMap(Ref.get(members), ownRoleIn(projectId)),
     "members.remove": Effect.fnUntraced(function* (ref) {
       yield* allowed;
 

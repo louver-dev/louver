@@ -13,6 +13,7 @@ import {
   MemberNotFound,
   MemberRefSchema,
   MemberSchema,
+  RoleOfUserSchema,
 } from "@louver/contracts/project/member";
 import {
   InvalidProject,
@@ -51,6 +52,11 @@ export const members = RpcGroup.make(
     error: ProjectNotFound,
     payload: projectRef,
     success: Schema.Array(MemberSchema),
+  }),
+  Rpc.make("ownRole", {
+    error: ProjectNotFound,
+    payload: projectRef,
+    success: RoleOfUserSchema,
   }),
   Rpc.make("add", {
     error: Schema.Union([

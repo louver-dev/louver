@@ -13,8 +13,8 @@ import { PageState } from "#dashboard/components/page-state/page-state.ts";
 import { CheckedDrafts } from "#dashboard/flags/drafts/checked-drafts.ts";
 import { canManage } from "#dashboard/projects/can-manage.ts";
 import { ReloadSettings } from "#dashboard/projects/changes/change-problem.ts";
+import { GetOwnRole } from "#dashboard/projects/queries/project/get-own-role.ts";
 import { ListEnvironments } from "#dashboard/projects/queries/project/list-environments.ts";
-import { ListMembers } from "#dashboard/projects/queries/project/list-members.ts";
 import { WatchVersion } from "#dashboard/projects/queries/project/watch-version.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import { settingsTexts } from "#dashboard/texts/areas/settings/settings-texts.ts";
@@ -39,9 +39,9 @@ export const SettingsPage = Html.component({
       args: ({ props }) => ({ projectId: props.project.id }),
       query: ListEnvironments,
     },
-    members: {
+    role: {
       args: ({ props }) => ({ projectId: props.project.id }),
-      query: ListMembers,
+      query: GetOwnRole,
     },
     version: {
       args: ({ props }) => ({ projectId: props.project.id }),
@@ -59,20 +59,22 @@ export const SettingsPage = Html.component({
   },
   view: (html, { attempt }) => {
     const { project, route, user } = html.props;
-    const { environments, members, version } = html.queries;
+    const { environments, role, version } = html.queries;
 
-    const page = Option.all({
-      environments: AsyncResult.value(environments),
-      members: AsyncResult.value(members),
-    }).pipe(
+    const status = user.owner
+      ? loadStatus(environments)
+      : loadStatus(environments, role);
+
+    const page = AsyncResult.value(environments).pipe(
+      Option.filter(() => status === "ready"),
       Option.map((known) => [
         SettingsContent(html, {
           attempt,
           project,
           route,
           user,
-          canManage: canManage(user, members),
-          environments: known.environments,
+          canManage: canManage(user, role),
+          environments: known,
           i18n: html.reads.i18n,
           onRetry: Message.PressedRetry(),
         }),
@@ -83,7 +85,7 @@ export const SettingsPage = Html.component({
 
     return PageState(html, {
       onEmit: { Retried: () => Message.PressedRetry() },
-      props: { size: "page", status: loadStatus(environments, members) },
+      props: { status, size: "page" },
       slots: { page },
     });
   },

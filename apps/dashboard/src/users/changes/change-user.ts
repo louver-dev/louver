@@ -9,6 +9,7 @@ import * as Router from "effect/ui/Router";
 import { ListRevisions } from "#dashboard/flags/queries/list-revisions.ts";
 import { ListEntries } from "#dashboard/projects/audit-log/list-entries.ts";
 import { staleFlags } from "#dashboard/projects/queries/flags/list-flags.ts";
+import { GetOwnRole } from "#dashboard/projects/queries/project/get-own-role.ts";
 import { ListMembers } from "#dashboard/projects/queries/project/list-members.ts";
 import { ListProjects } from "#dashboard/projects/queries/project/list-projects.ts";
 import { stalePeople } from "#dashboard/projects/queries/project/stale-people.ts";
@@ -32,6 +33,7 @@ export class ChangeUser extends Command.Service<ChangeUser>()(
     args: { change: Change, isOwn: Schema.Boolean },
     group: ["change"],
     invalidates: ({ isOwn }) => [
+      GetOwnRole,
       ListEntries,
       ListMembers,
       ListRevisions,

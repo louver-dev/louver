@@ -28,10 +28,7 @@ import {
 import { rightsIn } from "#dashboard/projects/can-edit.ts";
 import { KeptCurrent } from "#dashboard/projects/components/kept-current.ts";
 import { GetConfig } from "#dashboard/projects/queries/flags/get-config.ts";
-import {
-  ListMembers,
-  roleArgs,
-} from "#dashboard/projects/queries/project/list-members.ts";
+import { GetOwnRole } from "#dashboard/projects/queries/project/get-own-role.ts";
 import { WatchVersion } from "#dashboard/projects/queries/project/watch-version.ts";
 import { SegmentsByKey } from "#dashboard/projects/queries/segments/segments-by-key.ts";
 import { AppRoute } from "#dashboard/routes.ts";
@@ -105,9 +102,9 @@ export const FlagInEnvironment = Html.component({
       query: GetConfig,
     },
     held: heldSegments.query,
-    members: {
-      args: ({ props }) => roleArgs(props.user, props.flag.projectId),
-      query: ListMembers,
+    role: {
+      args: ({ props }) => ({ projectId: props.flag.projectId }),
+      query: GetOwnRole,
     },
     segments: {
       args: askedBy,
@@ -142,7 +139,7 @@ export const FlagInEnvironment = Html.component({
   },
   view: (html, { attempt }) => {
     const { environment, environments, flag, people, route, user } = html.props;
-    const { config, held, members, segments, version } = html.queries;
+    const { config, held, role, segments, version } = html.queries;
     const place = placeOf(html.props);
 
     const section = DraftSection(
@@ -165,7 +162,7 @@ export const FlagInEnvironment = Html.component({
             people,
             place,
             route,
-            rights: rightsIn(environment, user, members),
+            rights: rightsIn(environment, user, role),
             ...knownSegments({ held, segments }, current),
           },
         })

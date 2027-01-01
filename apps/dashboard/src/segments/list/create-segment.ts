@@ -9,10 +9,7 @@ import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { rightsIn } from "#dashboard/projects/can-edit.ts";
-import {
-  ListMembers,
-  roleArgs,
-} from "#dashboard/projects/queries/project/list-members.ts";
+import { GetOwnRole } from "#dashboard/projects/queries/project/get-own-role.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import { NewSegment } from "#dashboard/segments/details/new-segment.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
@@ -32,9 +29,9 @@ export const CreateSegment = Html.component({
     user: UserSchema,
   }),
   queries: {
-    members: {
-      args: ({ props }) => roleArgs(props.user, props.projectId),
-      query: ListMembers,
+    role: {
+      args: ({ props }) => ({ projectId: props.projectId }),
+      query: GetOwnRole,
     },
   },
   reads: { i18n: Texts },
@@ -58,7 +55,7 @@ export const CreateSegment = Html.component({
   view: (html) => {
     const { projectId, user } = html.props;
 
-    const rights = rightsIn({ adminsOnly: false }, user, html.queries.members);
+    const rights = rightsIn({ adminsOnly: false }, user, html.queries.role);
 
     return html.div.children(
       rights === "edit" &&

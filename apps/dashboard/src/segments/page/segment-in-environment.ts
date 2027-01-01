@@ -16,10 +16,7 @@ import {
 import { Drafts, entryAt } from "#dashboard/flag-config/drafts/drafts.ts";
 import { loadedSegment } from "#dashboard/flag-config/drafts/segment-versions.ts";
 import { rightsIn } from "#dashboard/projects/can-edit.ts";
-import {
-  ListMembers,
-  roleArgs,
-} from "#dashboard/projects/queries/project/list-members.ts";
+import { GetOwnRole } from "#dashboard/projects/queries/project/get-own-role.ts";
 import { GetSegmentConfig } from "#dashboard/projects/queries/segments/get-segment-config.ts";
 
 import { SegmentParts } from "./segment-parts.ts";
@@ -63,9 +60,9 @@ export const SegmentInEnvironment = Html.component({
         ),
       query: GetSegmentConfig,
     },
-    members: {
-      args: ({ props }) => roleArgs(props.user, props.segment.projectId),
-      query: ListMembers,
+    role: {
+      args: ({ props }) => ({ projectId: props.segment.projectId }),
+      query: GetOwnRole,
     },
   },
   reads: { drafts: Drafts },
@@ -92,7 +89,7 @@ export const SegmentInEnvironment = Html.component({
   },
   view: (html, { attempt }) => {
     const { environment, route, segment, user } = html.props;
-    const { config, members } = html.queries;
+    const { config, role } = html.queries;
     const { drafts } = html.reads;
     const place = placeOf(html.props);
 
@@ -114,7 +111,7 @@ export const SegmentInEnvironment = Html.component({
             route,
             segment,
             current: loadedSegment(loaded, entryAt(drafts, place)),
-            rights: rightsIn(environment, user, members),
+            rights: rightsIn(environment, user, role),
           },
         })
     );

@@ -1,3 +1,4 @@
+import { CurrentUser } from "@louver/rpc/current-user";
 import { LiveRpcs } from "@louver/rpc/live";
 import { ManagementRpcs } from "@louver/rpc/management";
 import * as Effect from "effect/Effect";
@@ -57,6 +58,10 @@ export const ManagementHandlers = ManagementRpcs.toLayer(
       "flags.update": flags.update,
       "members.add": members.add,
       "members.list": ({ projectId }) => members.list(projectId),
+      "members.ownRole": ({ projectId }) =>
+        Effect.flatMap(CurrentUser, ({ id }) =>
+          members.roleOf({ projectId, userId: id })
+        ),
       "members.remove": members.remove,
       "members.set": members.set,
       "projects.create": projects.create,

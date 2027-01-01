@@ -5,8 +5,8 @@ import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, openApp } from "#test/setup/browser.ts";
-import { mira } from "#test/setup/kiosk.ts";
+import { browserAt, comeBack, openApp } from "#test/setup/browser.ts";
+import { jonas, kiosk, mira } from "#test/setup/kiosk.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import {
   createNightCheckout,
@@ -14,6 +14,7 @@ import {
   goToNightCheckout,
   withNewCheckout,
 } from "#test/setup/new-checkout.ts";
+import { asSomebodyElse } from "#test/setup/segment-config.ts";
 
 const { role } = HtmlLocator;
 
@@ -62,6 +63,38 @@ layer(at(flagPage, asViewer), { buildPerTest: true })(
             )
             .toExist();
         })
+    );
+  }
+);
+
+const giveJonas = (as: "admin" | "viewer") =>
+  asSomebodyElse((louver) =>
+    louver["members.set"]({ projectId: kiosk.id, role: as, userId: jonas.id })
+  ).pipe(
+    Effect.andThen(TestClock.adjust("2 minutes")),
+    Effect.andThen(comeBack)
+  );
+
+layer(at(flagPage, { ...withNewCheckout, user: jonas }))(
+  "a flag whose reader gets another role",
+  (it) => {
+    it.effect("offers what the new role can do when they come back", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const edit = role("button", { name: "Edit details" });
+
+        yield* app.expect(edit).toExist();
+
+        yield* giveJonas("viewer");
+
+        yield* app.expect(edit).toBeAbsent();
+
+        yield* app.expect(role("switch")).toBeAbsent();
+
+        yield* giveJonas("admin");
+
+        yield* app.expect(edit).toExist();
+      })
     );
   }
 );

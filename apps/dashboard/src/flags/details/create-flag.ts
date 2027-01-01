@@ -15,10 +15,7 @@ import { AddButton } from "#dashboard/components/form/add-button.ts";
 import { DialogForm } from "#dashboard/components/form/dialog-form.ts";
 import { FlagForm } from "#dashboard/flags/flag-form.ts";
 import { canEdit } from "#dashboard/projects/can-edit.ts";
-import {
-  ListMembers,
-  roleArgs,
-} from "#dashboard/projects/queries/project/list-members.ts";
+import { GetOwnRole } from "#dashboard/projects/queries/project/get-own-role.ts";
 import { AppRoute, flagRoute } from "#dashboard/routes.ts";
 import { SayUnsaved } from "#dashboard/session/take-back.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
@@ -66,9 +63,9 @@ const CreateFlagNoDeps = Html.component({
     user: UserSchema,
   }),
   queries: {
-    members: {
-      args: ({ props }) => roleArgs(props.user, props.projectId),
-      query: ListMembers,
+    role: {
+      args: ({ props }) => ({ projectId: props.projectId }),
+      query: GetOwnRole,
     },
   },
   reads: { i18n: Texts },
@@ -147,7 +144,7 @@ const CreateFlagNoDeps = Html.component({
   view: (html, { form, isOpen, isSaving, refusal }) => {
     const { i18n } = html.reads;
 
-    if (!canEdit(html.props.user, html.queries.members)) {
+    if (!canEdit(html.props.user, html.queries.role)) {
       return html.div.class("hidden");
     }
 
