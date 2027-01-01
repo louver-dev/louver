@@ -1,3 +1,4 @@
+import { mapValues } from "#core/map-values.ts";
 import type { Flag } from "#core/ruleset/flag.ts";
 import type { Ruleset } from "#core/ruleset/ruleset.ts";
 import type { Segment } from "#core/ruleset/segment.ts";
@@ -65,14 +66,6 @@ export const nothingSaved: SavedFlags = {
   segments: {},
   version: 0,
 };
-
-const mapValues = <Value, Mapped>(
-  record: Readonly<Record<string, Value>>,
-  map: (value: Value) => Mapped
-) =>
-  Object.fromEntries(
-    Object.entries(record).map(([key, value]) => [key, map(value)])
-  );
 
 /** What an SDK needs of the saved flags. It has no names, descriptions, tags or SDK keys. */
 export const rulesetOf: (saved: SavedFlags) => Ruleset = ({
