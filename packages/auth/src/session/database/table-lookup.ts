@@ -22,6 +22,7 @@ import * as Effect from "effect/Effect";
 import * as Predicate from "effect/Predicate";
 import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
 
 class UnsupportedQuery extends Schema.TaggedError<
   UnsupportedQuery,
@@ -104,15 +105,19 @@ const decodeRow = Schema.decodeUnknownEffect(
   )
 );
 
+const neverStored = ["ipAddress", "userAgent"] as const;
+
 export const rowFor = Effect.fnUntraced(function* (
   table: SQLiteTable,
   data: Parameters<CustomAdapter["updateMany"]>[0]["update"]
 ) {
+  const stored = Struct.omit(data, neverStored);
+
   yield* Effect.forEach(
-    Record.keys(data),
+    Record.keys(stored),
     (field) => findNamed(getColumns(table), field),
     { concurrency: 1, discard: true }
   );
 
-  return yield* decodeRow(data);
+  return yield* decodeRow(stored);
 });

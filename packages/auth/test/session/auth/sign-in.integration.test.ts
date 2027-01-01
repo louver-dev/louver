@@ -1,8 +1,10 @@
 import { assert } from "@effect/vitest";
 import { Auth } from "@louver/auth/auth";
 import { EmailSchema } from "@louver/contracts/user/user";
+import { Database } from "@louver/db/database";
 import { onSqlite } from "@louver/server/test-databases";
 import { statementsOf } from "@louver/server/test-trace";
+import { eq } from "drizzle-orm";
 import * as Arbitrary from "effect/Arbitrary";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -10,10 +12,12 @@ import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
+import * as Record from "effect/Record";
 import * as Redacted from "effect/Redacted";
 import * as Str from "effect/String";
 
-import { Owner, openBrowser } from "#test/setup/installation.ts";
+import { AuthTables } from "#auth/auth-tables.ts";
+import { Owner, join, openBrowser } from "#test/setup/installation.ts";
 import { Log } from "#test/setup/log.ts";
 import { InstallationWithOwner } from "#test/setup/node.ts";
 import { baseUrl } from "#test/setup/services.ts";
@@ -107,6 +111,41 @@ onSqlite(InstallationWithOwner, (it) => {
 
       assert.strictEqual(withoutProxy.at(-1)?.status, tooManyRequests);
     })
+  );
+
+  it.effect("no session says where somebody signed in", () =>
+    Effect.gen(function* () {
+      const db = yield* Database;
+      const { sessions } = yield* AuthTables;
+      const { user } = yield* join();
+      const address = "203.0.113.77";
+      const program = "Firefox";
+
+      const { signIn } = yield* openBrowser({
+        "user-agent": program,
+        "x-test-ip": address,
+      });
+
+      const status = yield* signIn(user.email);
+
+      const rows = yield* db
+        .select()
+        .from(sessions)
+        .where(eq(sessions.userId, user.id));
+
+      const stored = Arr.join(
+        Arr.flatMap(rows, (row) => Arr.map(Record.values(row), String)),
+        " "
+      );
+
+      assert.strictEqual(status, ok);
+
+      assert.lengthOf(rows, 2);
+
+      assert.notInclude(stored, address);
+
+      assert.notInclude(stored, program);
+    }).pipe(Effect.provide(AuthTables.layer))
   );
 
   it.effect.each([

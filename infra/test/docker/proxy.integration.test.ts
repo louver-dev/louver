@@ -28,7 +28,6 @@ const ok = HttpStatus.fromLiteral("Ok");
 const unauthorized = HttpStatus.fromLiteral("Unauthorized");
 const tooManyRequests = HttpStatus.fromLiteral("TooManyRequests");
 
-const Sessions = Schema.Array(Schema.Struct({ ipAddress: Schema.String }));
 const Redirect = Schema.Struct({ url: Schema.String });
 
 const decompress = (content: ArrayBuffer) =>
@@ -226,24 +225,15 @@ const behindProxy = (
 
   it.effect("each visitor has a limit, and nobody chooses it", () =>
     Effect.gen(function* () {
-      const { owner, signInAt } = yield* PublicServer;
+      const { signInAt } = yield* PublicServer;
       const guess = signInAt("127.0.0.2", "wrong password");
 
       const guesses = yield* Effect.replicateEffect(guess, 4);
       const other = yield* signInAt("127.0.0.3");
 
-      const sessions = yield* owner.client
-        .get("/louver/auth/list-sessions")
-        .pipe(Effect.flatMap(HttpClientResponse.schemaBodyJson(Sessions)));
-
       assert.deepStrictEqual(
         [...guesses, other],
         [unauthorized, unauthorized, unauthorized, tooManyRequests, ok]
-      );
-
-      assert.include(
-        Arr.map(sessions, ({ ipAddress }) => ipAddress),
-        "127.0.0.3"
       );
     })
   );
