@@ -1,3 +1,4 @@
+import { pathOfRulesets } from "@louver/api/sdk";
 import * as Arr from "effect/Array";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
@@ -20,8 +21,6 @@ const personal = /^(?:application\/(?:json|x-ndjson)|text\/html)\b/u;
 const ownSite = /^(?:none|same-origin)$/u;
 const longestPadding = 800;
 const blanks = new TextEncoder().encode(" \t");
-
-const pathOfRulesets = "/louver/sdk/rulesets";
 
 const isWhole = Predicate.isTagged("Uint8Array");
 const isStream = Predicate.isTagged("Stream");

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "An event with the values of one user",
+  "type": "object",
+  "properties": {
+    "flags": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/Key"
+      }
+    },
+    "removed": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "flags"
+  ],
+  "additionalProperties": true,
+  "$defs": {
+    "Key": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+    }
+  }
+}

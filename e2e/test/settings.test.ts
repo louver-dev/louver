@@ -18,7 +18,7 @@ const readRules = Fn.flow(
     const client = yield* HttpClient.HttpClient;
 
     const { status } = yield* HttpClient.withScope(client).get(
-      `${address}/louver/sdk/rulesets`,
+      `${address}/louver/sdk/v1/rulesets`,
       {
         headers: { authorization: `Bearer ${sdkKey}` },
       }

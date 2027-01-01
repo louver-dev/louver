@@ -12,7 +12,7 @@ const longestWait = 5000;
 export interface StoreOptions extends ConnectionOptions {
   /** The result of `forClient` on the server. With it, the first render has the correct values. */
   readonly initial?: ServedFlags | undefined;
-  /** Called when the connection is lost or Louver rejects the SDK key. The flags keep their values. By default, the client writes a warning to the console. */
+  /** Called when the connection is lost, Louver does not answer at `url`, or it rejects the SDK key. If the same error comes back at each new attempt, it is called only once, until new flags arrive. The flags keep their values. By default, the client writes a warning to the console. */
   readonly onError?: ((error: Error) => void) | undefined;
 }
 
@@ -64,21 +64,16 @@ const makeValues = (initial: ServedFlags | undefined) => {
   const values = new Map(Object.entries(initial?.flags ?? {}));
 
   const update = ({ flags, removed = [...values.keys()] }: ServedUpdate) => {
-    const before = new Map(values);
-
     for (const key of removed) {
-      values.delete(key);
+      if (!Object.hasOwn(flags, key)) {
+        values.delete(key);
+      }
     }
 
     for (const [key, value] of Object.entries(flags)) {
-      const known = before.get(key);
-
-      values.set(
-        key,
-        JSON.stringify(known) === JSON.stringify(value)
-          ? (known ?? value)
-          : value
-      );
+      if (JSON.stringify(values.get(key)) !== JSON.stringify(value)) {
+        values.set(key, value);
+      }
     }
 
     for (const listener of listeners) {
@@ -90,7 +85,7 @@ const makeValues = (initial: ServedFlags | undefined) => {
     }
   };
 
-  return { listeners, update, read: (key: string) => values.get(key) };
+  return { listeners, update, values };
 };
 
 /**
@@ -104,15 +99,15 @@ export const createStore = ({
   onError = warnAbout(url),
   ...options
 }: StoreOptions) => {
-  const { listeners, read, update } = makeValues(initial);
+  const { listeners, update, values } = makeValues(initial);
+  const initialValues = new Map(values);
   const cache = new WeakMap();
   const observers: Observers = cache;
-  const initialValues = new Map(Object.entries(initial?.flags ?? {}));
   let currentContext: string | undefined;
   let shownContext: string | undefined;
-  let stop: ((next?: Promise<undefined>) => void) | undefined;
+  let stop: ((next?: Promise<undefined>) => Promise<void>) | undefined;
 
-  const start = (context: WrittenContext) => {
+  const connect = async (context: WrittenContext) => {
     const loaded = Promise.withResolvers<undefined>();
     const key = JSON.stringify(context);
 
@@ -124,12 +119,6 @@ export const createStore = ({
       clearTimeout(timer);
 
       loaded.resolve(undefined);
-    };
-
-    const finishAfter = async (next: Promise<undefined>) => {
-      await next;
-
-      finish();
     };
 
     const finishWithoutAnswer = () => {
@@ -159,22 +148,24 @@ export const createStore = ({
       onRefused: finishWithoutAnswer,
     });
 
-    stop = (next) => {
+    const stopPrevious = stop;
+
+    stop = async (next) => {
       stopFollowing();
 
-      if (next === undefined) {
-        finish();
-      } else {
-        void finishAfter(next);
-      }
+      await next;
+
+      finish();
     };
 
-    return loaded;
+    void stopPrevious?.(loaded.promise);
+
+    await loaded.promise;
   };
 
   const makeObserver = <Value>(flag: FlagDefinition<Value>) => {
     const parse = (raw: Json | undefined) => {
-      const value = raw === undefined ? undefined : flag.parse(raw);
+      const value = raw === undefined ? raw : flag.parse(raw);
 
       if (value === undefined) {
         return flag.default;
@@ -183,31 +174,29 @@ export const createStore = ({
       return value;
     };
 
-    const initialRaw = initialValues.get(flag.key);
-    let first: { readonly value: Value } | undefined;
+    const makeReader = () => {
+      let latest:
+        | { readonly raw: Json | undefined; readonly value: Value }
+        | undefined;
 
-    let latest:
-      | { readonly raw: Json | undefined; readonly value: Value }
-      | undefined;
+      return (raw: Json | undefined) => {
+        if (!latest || latest.raw !== raw) {
+          latest = { raw, value: parse(raw) };
+        }
 
-    const getInitial = () => {
-      first ??= { value: parse(initialRaw) };
-
-      return first.value;
+        return latest.value;
+      };
     };
 
+    const initialRaw = initialValues.get(flag.key);
+    const readInitial = makeReader();
+    const read = makeReader();
+    const getInitial = () => readInitial(initialRaw);
+
     const get = () => {
-      const raw = read(flag.key);
+      const raw = values.get(flag.key);
 
-      if (raw === initialRaw) {
-        return getInitial();
-      }
-
-      if (latest === undefined || latest.raw !== raw) {
-        latest = { raw, value: parse(raw) };
-      }
-
-      return latest.value;
+      return raw === initialRaw ? getInitial() : read(raw);
     };
 
     return {
@@ -236,17 +225,10 @@ export const createStore = ({
   };
 
   const store: Store = {
-    connect: async (context) => {
-      const stopPrevious = stop;
-      const loaded = start(context);
-
-      stopPrevious?.(loaded.promise);
-
-      await loaded.promise;
-    },
+    connect,
 
     disconnect: () => {
-      stop?.();
+      void stop?.();
     },
 
     observe: (flag) => {

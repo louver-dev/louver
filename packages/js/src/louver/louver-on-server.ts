@@ -1,8 +1,8 @@
 import { readUpdate } from "@louver/core/ruleset/read-update";
-import { refusals, rulesRequest } from "@louver/core/ruleset/rules-request";
 import type { Ruleset } from "@louver/core/ruleset/ruleset";
 import { applyUpdate } from "@louver/core/ruleset/update";
 import { nothingSaved, rulesetOf } from "@louver/core/saved";
+import { refusals, rulesRequest } from "@louver/core/sdk/rules-request";
 
 import { follow } from "#js/connection.ts";
 import { warnAbout } from "#js/store.ts";
@@ -22,7 +22,7 @@ export interface RemoteOptions {
   readonly sdkKey: string;
   /** Leave it out if you pass `url` and `sdkKey`. */
   readonly database?: never;
-  /** Called when the connection is lost or Louver rejects the SDK key. The flags keep their last values, and it connects again unless Louver rejected the key. Also called once if the key goes to another computer without encryption. It can be async. By default, Louver writes a warning to the console. */
+  /** Called when the connection is lost, Louver does not answer at `url`, or it rejects the SDK key. If the same error comes back at each new attempt, it is called only once, until new flags arrive. The flags keep their last values, and it connects again unless Louver rejected the key. Also called once if the key goes to another computer without encryption. It can be async. By default, Louver writes a warning to the console. */
   readonly onError?: OnError | undefined;
 }
 

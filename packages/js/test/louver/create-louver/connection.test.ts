@@ -2,11 +2,12 @@ import { createLouver } from "@louver/js";
 import { RefusedError } from "@louver/js/errors";
 import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 
-import { color } from "#test/setup/any-client.ts";
+import { color, passSeconds } from "#test/setup/any-client.ts";
 import { passTime, useFakeTime } from "#test/setup/database.ts";
 import { connect, recordRequests } from "#test/setup/handler/connect.ts";
 import { serveHandler } from "#test/setup/handler/serve.ts";
 import { openShop } from "#test/setup/handler/shop.ts";
+import { listen } from "#test/setup/listen.ts";
 
 const urlWithoutEncryption = () => {
   const url = new URL("https://louver.invalid");
@@ -140,6 +141,69 @@ describe("the connection to a server", () => {
     await connect(url, "key").louver.get(color);
 
     await expect(left).resolves.toBe("left");
+  });
+
+  it("says only once that the server has another version, and uses the flags when it has the right one", async () => {
+    useFakeTime();
+
+    const { louver, people, server } = await openShop();
+
+    let version = "v9";
+
+    await people.serve(color, "red");
+
+    const url = await serveHandler({
+      handler: async (request) =>
+        await louver.handler(
+          new Request(request.url.replace("v1", version), request)
+        ),
+    });
+
+    const { errors, louver: remote } = connect(url, server);
+
+    const value = remote.get(color);
+
+    await passSeconds(20);
+
+    await expect(value).resolves.toBe("grey");
+
+    version = "v1";
+
+    await passSeconds(31);
+
+    await expect.poll(async () => await remote.get(color)).toBe("red");
+
+    expect(errors).toStrictEqual([
+      "Louver is not at this `url`, or it is too old",
+    ]);
+  });
+
+  it("reports an error with the same message and a new cause", async () => {
+    const { stop, url } = await listen(({ socket }) => {
+      socket.destroy();
+    });
+
+    const first = Promise.withResolvers<string>();
+    const second = Promise.withResolvers<string>();
+    const waiting = [first, second];
+
+    const louver = createLouver({
+      onError: ({ cause }) => {
+        waiting.shift()?.resolve(String(cause));
+      },
+      sdkKey: "key",
+      url,
+    });
+
+    onTestFinished(louver.close);
+
+    void louver.get(color);
+
+    await expect(first.promise).resolves.toContain("other side closed");
+
+    await stop();
+
+    await expect(second.promise).resolves.toContain("ECONNREFUSED");
   });
 
   it.each(["http://localhost:1", "http://[::1]:1"])(

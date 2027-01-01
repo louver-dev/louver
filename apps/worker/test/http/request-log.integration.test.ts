@@ -54,7 +54,7 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
         password: Redacted.value(password),
       });
 
-      yield* client.post(`/louver/sdk/flags;${typed}`, {
+      yield* client.post(`/louver/sdk/v1/flags;${typed}`, {
         body: HttpBody.text(Str.repeat(longestBody + 1)("a")),
       });
 
@@ -93,7 +93,7 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
         {
           failure: "RequestParseError",
           level: "warn",
-          path: "/louver/sdk/flags",
+          path: "/louver/sdk/v1/flags",
         },
         {
           failure: "The payload is not valid",

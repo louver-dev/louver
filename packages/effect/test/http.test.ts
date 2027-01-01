@@ -103,7 +103,7 @@ describe("an app with `flagRoutes`", () => {
         const text = yield* page.text;
 
         const { headers, status } = yield* http.execute(
-          HttpClientRequest.options("/louver/sdk/flags")
+          HttpClientRequest.options("/louver/sdk/v1/flags")
         );
 
         assert.strictEqual(text, "the shop");
@@ -185,10 +185,10 @@ describe("an app with `flagRoutes`", () => {
       const { http, keys, log } = yield* startShop();
 
       const requests = [
-        HttpClientRequest.post("/louver/sdk/flags").pipe(
+        HttpClientRequest.post("/louver/sdk/v1/flags").pipe(
           HttpClientRequest.bodyText(`{"context":{},"sdkKey":"${keys.client}"}`)
         ),
-        HttpClientRequest.get("/louver/sdk/rulesets").pipe(
+        HttpClientRequest.get("/louver/sdk/v1/rulesets").pipe(
           HttpClientRequest.bearerToken(keys.server)
         ),
       ];
@@ -213,7 +213,7 @@ describe("an app with `flagRoutes`", () => {
       const spansOfServer = Arr.filter(spans, ({ kind }) => kind === "server");
       const text = showAll([log, spansOfServer]);
 
-      assert.include(text, "/louver/sdk/rulesets");
+      assert.include(text, "/louver/sdk/v1/rulesets");
 
       assert.notInclude(text, keys.client);
 

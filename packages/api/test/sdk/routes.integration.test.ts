@@ -206,13 +206,34 @@ onSqlite(Layer.merge(Services, App), (it) => {
     })
   );
 
+  it.effect.each(["/louver/sdk/rulesets", "/louver/sdk/v9/flags"])(
+    "a page of every origin learns that nothing answers at %s",
+    (address) =>
+      Effect.gen(function* () {
+        const http = yield* HttpClient.HttpClient;
+
+        const { headers, status, text } = yield* HttpClientRequest.post(
+          address,
+          { headers: { origin: "https://shop.example" } }
+        ).pipe(HttpClient.withScope(http).execute);
+
+        const body = yield* text;
+
+        assert.strictEqual(status, HttpStatus.fromLiteral("NotFound"));
+
+        assert.strictEqual(headers["access-control-allow-origin"], "*");
+
+        assert.include(body, "/louver/sdk/v1/flags");
+      })
+  );
+
   it.effect("a page of every origin gets its flags without a preflight", () =>
     Effect.gen(function* () {
       const { secret } = yield* openShop("client");
       const http = yield* HttpClient.HttpClient;
 
       const ask = (sdkKey: string) =>
-        HttpClientRequest.post("/louver/sdk/flags", {
+        HttpClientRequest.post("/louver/sdk/v1/flags", {
           headers: { origin: "https://shop.example" },
         }).pipe(
           HttpClientRequest.bodyText(

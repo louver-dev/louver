@@ -11,6 +11,12 @@ export interface Stream {
   readonly url: string;
 }
 
+/** The next status of the test server, and what it adds after each answer. */
+export interface Answer {
+  readonly status: number;
+  readonly step: number;
+}
+
 /** A command of the Chrome DevTools Protocol for the page in a tab. */
 export interface Instruction {
   readonly method: string;
@@ -99,8 +105,8 @@ export default defineConfig({
           await tabs.send("Target.activateTarget", { targetId });
         },
         readContexts: (_, url: string) => serverAt(url).contexts,
-        answerWith: (_, url: string, status: number) => {
-          serverAt(url).answerWith(status);
+        answerWith: (_, url: string, { status, step }: Answer) => {
+          serverAt(url).answerWith(status, step);
         },
         closeTab: async ({ context }, targetId: string) => {
           const tabs = await controlTabs(context);

@@ -63,12 +63,17 @@ export default defineConfig({
         cache: false,
         command: "vpx packages/db/migrations.run.ts",
       },
+      protocol: {
+        cache: false,
+        command: "vpx packages/api/protocol.run.ts",
+      },
       quality: {
         cache: false,
         dependsOn: ["check", "fallow", "styles"],
         command: [
           "semguard check --no-server",
           "vp run migrations",
+          "vp run protocol",
           "vp run settings",
           "vp pack",
         ],

@@ -1,13 +1,14 @@
 import type { ServedUpdate } from "@louver/core/evaluation";
 import type { WrittenContext } from "@louver/core/ruleset/context";
+import { sdkPath } from "@louver/core/sdk/address";
 
 import type { Session } from "./connection.ts";
 import { follow } from "./connection.ts";
 
 const refusals = {
-  400: 'Louver rejected the context. Each kind needs a key, for example { user: { key: "u1" } }',
-  401: "Louver does not know this SDK key. Make sure that nobody deleted it",
-  413: "Louver rejected the context. Make it shorter",
+  400: "The context is not valid. Each kind needs a `key`",
+  401: "Louver does not know this SDK key",
+  413: "The context is too long",
 };
 
 /** The app that serves the flags, and the key for it. */
@@ -51,7 +52,7 @@ export const followFlags = ({
 
       onFlags(served);
     },
-    url: `${url.replace(/\/$/u, "")}/louver/sdk/flags`,
+    url: `${url.replace(/\/$/u, "")}${sdkPath}/flags`,
     init: { body: JSON.stringify({ context, sdkKey }), method: "POST" },
     refusals,
   });

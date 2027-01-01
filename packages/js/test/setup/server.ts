@@ -6,11 +6,12 @@ import type { ServedUpdate } from "@louver/core/evaluation";
 
 import { listen } from "./listen.ts";
 
-/** An HTTP server that sends flags like Louver. It refuses a request that a browser may only send after a preflight. It can also send errors or close connections. */
+/** An HTTP server that sends flags like Louver. It refuses a request that a browser may only send after a preflight. It can also send errors or close connections. With a `step`, each answer has another status, so a client reports each of them. */
 export const startServer = async () => {
   const contexts: string[] = [];
   const streams: ServerResponse[] = [];
   let status = 200;
+  let growth = 0;
   let first = "";
 
   const answer = async (request: IncomingMessage, response: ServerResponse) => {
@@ -29,7 +30,7 @@ export const startServer = async () => {
     const needsPreflight =
       authorization !== undefined || !type.startsWith("text/plain");
 
-    if (request.url !== "/louver/sdk/flags" || needsPreflight) {
+    if (request.url !== "/louver/sdk/v1/flags" || needsPreflight) {
       response.writeHead(404);
 
       response.end();
@@ -39,9 +40,13 @@ export const startServer = async () => {
 
     contexts.push(await text(request));
 
-    response.writeHead(status);
+    const answered = status;
 
-    if (status === 200) {
+    status += growth;
+
+    response.writeHead(answered);
+
+    if (answered === 200) {
       response.flushHeaders();
 
       response.write(first);
@@ -60,8 +65,10 @@ export const startServer = async () => {
     contexts,
     stop,
     url,
-    answerWith: (next: number) => {
+    answerWith: (next: number, step = 0) => {
       status = next;
+
+      growth = step;
     },
     startWith: (event: string) => {
       first = event;

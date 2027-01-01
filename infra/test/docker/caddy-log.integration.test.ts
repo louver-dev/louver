@@ -77,7 +77,7 @@ withLayer(Layer.merge(NodeServices.layer, PublicServer.layer(compose)), {
       const connected = yield* Deferred.make();
 
       const connection = yield* HttpClientRequest.get(
-        `${address}/louver/sdk/rulesets?search=ada`
+        `${address}/louver/sdk/v1/rulesets?search=ada`
       ).pipe(
         HttpClientRequest.bearerToken(secret),
         HttpClient.execute,

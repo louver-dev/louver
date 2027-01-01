@@ -1,3 +1,5 @@
+import { sdkPath } from "./address.ts";
+
 const longestBody = 65_536;
 const fromEveryOrigin = { "access-control-allow-origin": "*" };
 
@@ -16,7 +18,10 @@ const refusals = {
     message: "Louver has no flags now. Try again later",
     status: 503,
   },
-  NotFound: { message: "Louver has no such address", status: 404 },
+  NotFound: {
+    message: `Louver has no such address. Use POST at …${sdkPath}/flags or GET at …${sdkPath}/rulesets`,
+    status: 404,
+  },
   SdkKeyRejected: {
     message: "Louver does not know this SDK key",
     status: 401,
@@ -75,11 +80,11 @@ export const subjectOf = ({
     return "preflight";
   }
 
-  if (method === "POST" && path.endsWith("/louver/sdk/flags")) {
+  if (method === "POST" && path.endsWith(`${sdkPath}/flags`)) {
     return "flags";
   }
 
-  return method === "GET" && path.endsWith("/louver/sdk/rulesets")
+  return method === "GET" && path.endsWith(`${sdkPath}/rulesets`)
     ? "rulesets"
     : "nothing";
 };

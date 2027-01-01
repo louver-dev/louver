@@ -2,11 +2,11 @@ import type { ServedUpdate } from "@louver/core/evaluation";
 import { vi } from "vite-plus/test";
 import { commands } from "vite-plus/test/browser";
 
-import type { Instruction, Stream } from "./browser.config.ts";
+import type { Answer, Instruction, Stream } from "./browser.config.ts";
 
 declare module "vite-plus/test/browser" {
   interface BrowserCommands {
-    readonly answerWith: (url: string, status: number) => Promise<void>;
+    readonly answerWith: (url: string, answer: Answer) => Promise<void>;
     readonly closeTab: (tab: string) => Promise<void>;
     readonly endStream: (stream: Stream) => Promise<void>;
     readonly findStream: (stream: Stream) => Promise<void>;
@@ -31,8 +31,8 @@ export const startServer = async () => {
   const url = await commands.startServer();
 
   return {
-    answerWith: async (status: number) => {
-      await commands.answerWith(url, status);
+    answerWith: async (status: number, step = 0) => {
+      await commands.answerWith(url, { status, step });
     },
     contexts: async () => await commands.readContexts(url),
     startWith: async (served: ServedUpdate) => {

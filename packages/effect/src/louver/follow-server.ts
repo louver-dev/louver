@@ -1,7 +1,8 @@
 import { readUpdate } from "@louver/core/ruleset/read-update";
-import { refusals, rulesRequest } from "@louver/core/ruleset/rules-request";
 import { applyUpdate } from "@louver/core/ruleset/update";
 import { nothingSaved, rulesetOf } from "@louver/core/saved";
+import { missingServer } from "@louver/core/sdk/address";
+import { refusals, rulesRequest } from "@louver/core/sdk/rules-request";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
@@ -10,7 +11,9 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as HttpStatus from "effect/http/HttpStatus";
+import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
+import * as Ref from "effect/Ref";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
@@ -38,6 +41,14 @@ const lost = (message: string, cause?: unknown) =>
 
 const isRefusal = (status: number): status is keyof typeof refusals =>
   status in refusals;
+
+const messageFor = (status: number) =>
+  status === HttpStatus.fromLiteral("NotFound")
+    ? missingServer
+    : `Louver answered with status ${status}`;
+
+const withCauses = ({ cause, message }: Error): string =>
+  cause instanceof Error ? `${message}: ${withCauses(cause)}` : message;
 
 const reconnects = Schedule.min([
   Schedule.exponential("500 millis"),
@@ -75,7 +86,7 @@ const receive = ({
 
       return status === HttpStatus.fromLiteral("Ok")
         ? Effect.succeed(bytes)
-        : Effect.fail(lost(`Louver answered with status ${status}`));
+        : Effect.fail(lost(messageFor(status)));
     }),
     Stream.unwrap,
     Stream.timeoutOrElse({
@@ -105,6 +116,20 @@ export const followServer = Effect.fnUntraced(function* ({
   const newest = yield* SubscriptionRef.make(rulesetOf(nothingSaved));
   const first = yield* Deferred.make();
 
+  const reported = yield* Ref.make(Option.none<string>());
+
+  const report = Effect.fnUntraced(function* (problem: ConnectionLost) {
+    const text = withCauses(problem);
+    const last = yield* Ref.getAndSet(reported, Option.some(text));
+
+    if (!Option.contains(last, text)) {
+      yield* Effect.logWarning(
+        "Louver has a problem with its server. The flags keep their last values",
+        problem
+      );
+    }
+  });
+
   const finish = Deferred.succeed(first, undefined);
 
   const scope = yield* Effect.scope;
@@ -132,13 +157,9 @@ export const followServer = Effect.fnUntraced(function* ({
         })
       )
     ),
+    Stream.tap(() => Ref.set(reported, Option.none())),
     Stream.tap(() => finish),
-    Stream.tapError((error) =>
-      Effect.logWarning(
-        "Louver has a problem with its server. The flags keep their last values",
-        error
-      )
-    ),
+    Stream.tapError(report),
     Stream.retry(reconnects),
     Stream.provide(FetchHttpClient.layer),
     Stream.runDrain,

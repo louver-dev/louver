@@ -15,7 +15,7 @@ const openPage = async () => {
   const body = JSON.stringify({ context: {}, sdkKey: await created.text() });
 
   return {
-    connect: async () => eventsOf(await send("louver/sdk/flags", body)),
+    connect: async () => eventsOf(await send("louver/sdk/v1/flags", body)),
     send,
   };
 };

@@ -1,3 +1,5 @@
+import { sdkPath } from "./address.ts";
+
 const ownComputer = /^(?:localhost|127\.0\.0\.1|\[::1\])$/u;
 
 const readKey = (sdkKey = "") => {
@@ -33,7 +35,7 @@ export const rulesRequest = ({
 
   return {
     key: readKey(sdkKey),
-    url: `${url.replace(/\/$/u, "")}/louver/sdk/rulesets`,
+    url: `${url.replace(/\/$/u, "")}${sdkPath}/rulesets`,
     warning: isReadable
       ? `The SDK key goes to ${hostname} without encryption. Use https, because this key can read all rules`
       : undefined,

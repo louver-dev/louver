@@ -1,10 +1,13 @@
 import { ServerKeyRequired } from "@louver/contracts/sdk/secret";
+import { refusalFor } from "@louver/core/sdk/requests";
 import { Rulesets } from "@louver/server/rulesets";
 import { SdkKeys } from "@louver/server/sdk-keys";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as HttpMiddleware from "effect/http/HttpMiddleware";
 import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 
@@ -59,12 +62,25 @@ const handlers = HttpApiBuilder.group(
   })
 );
 
+const { json, status } = refusalFor("NotFound");
+
+const unknownAddress = Layer.mergeAll(
+  ...Arr.map(["GET", "POST"] as const, (method) =>
+    HttpRouter.add(
+      method,
+      "/louver/sdk/*",
+      HttpServerResponse.jsonUnsafe(json, { status })
+    )
+  )
+);
+
 const fromEveryOrigin = HttpRouter.middleware(HttpMiddleware.cors()).layer;
 
-/** The routes for the SDKs. They accept requests from all origins. Each request needs an SDK key. */
+/** The routes for the SDKs. They accept requests from all origins. Each request needs an SDK key. Other addresses for SDKs get an answer that a browser can read, so an SDK with another version can say what is wrong. */
 export const sdkApiLayer = HttpApiBuilder.layer(SdkApi).pipe(
   Layer.provide(handlers),
   Layer.provide(auth),
+  Layer.merge(unknownAddress),
   Layer.provide([fromEveryOrigin, pastEveryProxy]),
   Layer.provide([Rulesets.layer, Layer.fresh(SdkKeys.layer)])
 );

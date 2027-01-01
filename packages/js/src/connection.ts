@@ -1,3 +1,5 @@
+import { missingServer } from "@louver/core/sdk/address";
+
 import { eventReader } from "./event-stream.ts";
 
 const longestSilence = 45_000;
@@ -6,6 +8,8 @@ const longestDelay = 30_000;
 const growth = 2;
 const jitter = 0.5;
 const longestAbsence = 2000;
+
+const problems: Session["refusals"] = { 404: missingServer };
 
 /** Louver rejected the SDK key or the context, so Louver does not connect again. */
 export class RefusedError extends Error {
@@ -36,6 +40,11 @@ const runtime: Partial<
 
 const longer = (delay: number) => Math.min(delay * growth, longestDelay);
 
+const startLater = (start: () => Promise<void>, wait: number) =>
+  setTimeout(() => {
+    void start();
+  }, wait);
+
 const receive = async (
   { init, refusals, url }: Session,
   onData: Session["onData"],
@@ -60,8 +69,11 @@ const receive = async (
       throw new RefusedError(refusal);
     }
 
-    if (!response.ok || response.body === null) {
-      throw new Error(`Louver answered with status ${response.status}`);
+    if (!response.ok || !response.body) {
+      throw new Error(
+        problems[response.status] ??
+          `Louver answered with status ${response.status}`
+      );
     }
 
     await response.body.pipeThrough(new TextDecoderStream()).pipeTo(
@@ -79,7 +91,9 @@ const receive = async (
       )
     );
 
-    throw new Error("Louver closed the connection");
+    return new Error("Louver closed the connection");
+  } catch (error) {
+    return error instanceof Error ? error : new Error(String(error));
   } finally {
     clearTimeout(timer);
   }
@@ -97,11 +111,14 @@ export const follow = (session: Session) => {
   let delayOnline = firstDelay;
   let retries: ReturnType<typeof setTimeout>[] = [];
   let request: Partial<AbortController> = {};
+  let reported = "";
   let leftAt = 0;
   let absence: ReturnType<typeof setTimeout> | undefined;
 
   const onData = (data: string) => {
     session.onData(data);
+
+    reported = "";
 
     delay = firstDelay;
 
@@ -146,14 +163,6 @@ export const follow = (session: Session) => {
     }
   };
 
-  const retryAfter = (wait: number) => {
-    retries.push(
-      setTimeout(() => {
-        void connect();
-      }, wait)
-    );
-  };
-
   const connect = async () => {
     pause();
 
@@ -161,26 +170,28 @@ export const follow = (session: Session) => {
 
     request = current;
 
-    try {
-      await receive(session, onData, current);
-    } catch (error) {
-      if (request === current) {
-        if (error instanceof RefusedError) {
-          pause();
+    const error = await receive(session, onData, current);
 
-          connection.abort();
+    if (request === current) {
+      if (error instanceof RefusedError) {
+        pause();
 
-          session.onRefused();
-        } else {
-          retryAfter(delay * (1 - jitter * Math.random()));
+        connection.abort();
 
-          delay = longer(delay);
-        }
+        session.onRefused();
+      } else {
+        retries.push(startLater(connect, delay * (1 - jitter * Math.random())));
 
-        session.onError(
-          error instanceof Error ? error : new Error(String(error))
-        );
+        delay = longer(delay);
       }
+
+      const text = String([error, error.cause]);
+
+      if (text !== reported) {
+        session.onError(error);
+      }
+
+      reported = text;
     }
   };
 
@@ -193,7 +204,9 @@ export const follow = (session: Session) => {
         delayOnline = longer(delayOnline);
 
         if (retries.length > 0) {
-          retryAfter(firstDelay * growth * Math.random());
+          retries.push(
+            startLater(connect, firstDelay * growth * Math.random())
+          );
         }
       }
     },
