@@ -9,7 +9,13 @@ import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
 
-import { openBrowser, owner, password, startApp } from "#test/setup/app.ts";
+import {
+  openBrowser,
+  owner,
+  password,
+  setUpOwner,
+  startApp,
+} from "#test/setup/app.ts";
 
 const typed = "typed";
 const longestBody = 1_048_576;
@@ -18,6 +24,8 @@ const decodeEntry = Schema.decodeEffect(
   Schema.fromJsonString(
     Schema.Struct({
       error: Schema.optionalKey(Schema.Struct({ message: Schema.String })),
+      failure: Schema.optionalKey(Schema.String),
+      level: Schema.String,
       path: Schema.String,
       requestId: Schema.String,
     })
@@ -50,7 +58,9 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
         body: HttpBody.text(Str.repeat(longestBody + 1)("a")),
       });
 
-      const lines = yield* Queue.takeN(logs, 9);
+      yield* client.post("/louver/rpc", { body: HttpBody.text(typed) });
+
+      const lines = yield* Queue.takeN(logs, 10);
 
       const entries = yield* Effect.forEach(
         lines,
@@ -60,28 +70,82 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
 
       assert.notInclude(Arr.join(lines, "\n"), typed);
 
-      const ids = Arr.map(entries, ({ requestId }) => requestId);
-
-      assert.lengthOf(Arr.dedupe(ids), ids.length);
-
       const answers = Arr.map(entries, (entry) =>
         Struct.omit(entry, ["requestId"])
       );
 
+      const level = "info";
+
       assert.deepStrictEqual(answers, [
-        { path: "/louver/rpc" },
-        { path: "/*" },
-        { path: "/*" },
-        { path: "/assets/:name" },
-        { path: "unknown" },
-        { path: "/louver/rpc" },
-        { path: "/*" },
+        { level, path: "/louver/rpc" },
+        { level, path: "/*" },
+        { level, path: "/*" },
+        { level, path: "/assets/:name" },
+        { level, failure: "RouteNotFound", path: "unknown" },
+        { level, path: "/louver/rpc" },
+        { level, path: "/*" },
         {
           error: { message: "Invalid callbackURL" },
+          level: "warn",
           path: "/louver/auth/sign-in/email",
         },
-        { path: "/louver/sdk/flags" },
+        {
+          failure: "RequestParseError",
+          level: "warn",
+          path: "/louver/sdk/flags",
+        },
+        {
+          failure: "The payload is not valid",
+          level: "warn",
+          path: "/louver/rpc",
+        },
       ]);
+    })
+  );
+
+  test.effect("answers with the id that its log entries have", () =>
+    Effect.gen(function* () {
+      const app = yield* startApp();
+      const { client } = yield* setUpOwner(app);
+
+      yield* Queue.takeN(app.logs, 2);
+
+      const inBrowser = {
+        "accept-encoding": "br",
+        "sec-fetch-site": "same-origin",
+      };
+
+      const answers = yield* Effect.forEach(
+        ["/mails", "/unknown", "/assets/unknown", "/louver/mcp"],
+        (path) => client.get(path, { headers: inBrowser }),
+        { concurrency: 1 }
+      );
+
+      const entries = yield* Queue.takeAll(app.logs).pipe(
+        Effect.flatMap(
+          Effect.forEach((line) => decodeEntry(line), { concurrency: 1 })
+        )
+      );
+
+      const pages = Arr.filter(entries, ({ path }) => path !== "/louver/rpc");
+
+      assert.deepStrictEqual(
+        Arr.map(pages, ({ level, requestId }) => ({ level, requestId })),
+        Arr.zipWith(
+          answers,
+          ["info", "info", "info", "warn"],
+          ({ headers }, level) => ({
+            level,
+            requestId: headers["x-request-id"],
+          })
+        )
+      );
+
+      const ids = Arr.map(entries, ({ requestId }) => requestId);
+
+      assert.isAbove(entries.length, pages.length);
+
+      assert.lengthOf(Arr.dedupe(ids), answers.length);
     })
   );
 });

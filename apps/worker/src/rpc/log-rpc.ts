@@ -5,11 +5,13 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import * as Ref from "effect/Ref";
 import * as RpcMiddleware from "effect/rpc/RpcMiddleware";
 import * as RpcServer from "effect/rpc/RpcServer";
-import { set, withLogger } from "evlog/effect";
+import * as Struct from "effect/Struct";
+import { EvlogLogger, set, withLogger } from "evlog/effect";
 
 import { trackInRequest } from "./request-calls.ts";
 
@@ -66,7 +68,23 @@ export const LogFirstChunk = RpcServer.Protocol.pipe(
   Layer.effect(RpcServer.Protocol)
 );
 
-/** Adds the name, the outcome, and the duration of each call to the log entry of the request. If a stream crashes after its first elements, it gets a log entry of its own. */
+const logOnItsOwn = Effect.fnUntraced(function* (
+  message: Effect.Effect<void>,
+  name: string
+) {
+  const fields = yield* Effect.serviceOption(EvlogLogger).pipe(
+    Effect.map(
+      Option.match({
+        onNone: () => ({}),
+        onSome: (entry) => Struct.pick(entry.getContext(), ["requestId"]),
+      })
+    )
+  );
+
+  yield* withLogger(name, { fields })(message);
+});
+
+/** Adds the name, the outcome, and the duration of each call to the log entry of the request. If a stream crashes after its first elements, it gets a log entry of its own, with the same `requestId`. */
 export const LogRpcLayer = Layer.succeed(
   LogRpc,
   Effect.fnUntraced(
@@ -101,9 +119,7 @@ export const LogRpcLayer = Layer.succeed(
             if (Exit.isFailure(exit) && Cause.hasDies(exit.cause)) {
               const logDefect = Effect.logError("The call failed", exit.cause);
 
-              yield* isInRequest
-                ? logDefect
-                : logDefect.pipe(withLogger(rpc._tag));
+              yield* isInRequest ? logDefect : logOnItsOwn(logDefect, rpc._tag);
             }
           })
         )

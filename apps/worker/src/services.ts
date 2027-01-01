@@ -13,7 +13,6 @@ import * as Effect from "effect/Effect";
 import * as HttpIncomingMessage from "effect/http/HttpIncomingMessage";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import { initLoggerLayer, loggerLayer } from "evlog/effect";
 
 import { Env } from "./env.ts";
 import type { Bindings } from "./env.ts";
@@ -43,19 +42,6 @@ const TokenLifetime = Env.pipe(
   Layer.effect(MaxTokenLifetime)
 );
 
-const Logging = Env.pipe(
-  Effect.map(({ APP_ENV }) =>
-    Layer.merge(
-      initLoggerLayer({
-        env: { environment: APP_ENV, service: "louver" },
-        pretty: APP_ENV === "development",
-      }),
-      loggerLayer()
-    )
-  ),
-  Layer.unwrap
-);
-
 const BodyLimit = Layer.succeed(
   HttpIncomingMessage.MaxBodySize,
   ByteSize.mebibytes(1)
@@ -71,6 +57,6 @@ export const servicesLayer = (
     Layer.provideMerge(Layer.mergeAll(Secret, TokenLifetime, auditWithNames)),
     Layer.provideMerge(databaseLayer),
     Layer.provide(SqliteClient.layer({ storage })),
-    Layer.provideMerge(Layer.mergeAll(BodyLimit, Logging, SharedTurns)),
+    Layer.provideMerge(Layer.mergeAll(BodyLimit, SharedTurns)),
     Layer.provideMerge(Env.layer(bindings))
   );

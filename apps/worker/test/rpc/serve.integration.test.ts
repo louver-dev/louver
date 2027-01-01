@@ -1,5 +1,6 @@
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import { assert, it } from "@effect/vitest";
+import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as HttpClient from "effect/http/HttpClient";
@@ -30,7 +31,7 @@ const Rpcs = RpcGroup.make(
 );
 
 const Streams = RpcGroup.make(
-  Rpc.make("crash", {
+  Rpc.make("crashLater", {
     payload: { times: Schema.Natural },
     stream: true,
     success: Schema.Natural,
@@ -59,7 +60,7 @@ const App = HttpRouter.serve(
     Layer.provide([
       Rpcs.toLayer({ crash: () => crash }),
       Streams.toLayer({
-        crash: ({ times }) =>
+        crashLater: ({ times }) =>
           Stream.concat(Stream.make(times), Stream.fromEffect(crash)),
       }),
       routerLayer(),
@@ -82,16 +83,16 @@ const send = Effect.fnUntraced(function* (path: string, body: string) {
   return yield* text;
 });
 
-const answerTo = (path: string, payload: string) =>
+const answerTo = (path: string, tag: string, payload: string) =>
   send(
     path,
-    `{"_tag":"Request","headers":[],"id":"1","payload":${payload},"tag":"crash"}\n`
+    `{"_tag":"Request","headers":[],"id":"1","payload":${payload},"tag":"${tag}"}\n`
   );
 
 it.layer(App)((test) => {
   test.effect("hides why a call crashed", () =>
     Effect.gen(function* () {
-      const answer = yield* answerTo("/rpc", '{"times":1}');
+      const answer = yield* answerTo("/rpc", "crash", '{"times":1}');
 
       assert.include(answer, "Internal server error");
 
@@ -103,7 +104,7 @@ it.layer(App)((test) => {
 
   test.effect("says what is wrong with a payload", () =>
     Effect.gen(function* () {
-      const answer = yield* answerTo("/rpc", '{"times":"many"}');
+      const answer = yield* answerTo("/rpc", "crash", '{"times":"many"}');
 
       assert.include(answer, "times");
     })
@@ -132,8 +133,9 @@ it.layer(App)((test) => {
 
       yield* Queue.clear(logs);
 
-      const answer = yield* answerTo("/live", '{"times":1}');
-      const [request, crashed] = yield* Queue.takeN(logs, 2);
+      const answer = yield* answerTo("/live", "crashLater", '{"times":1}');
+      const entries = yield* Queue.takeN(logs, 2);
+      const [request, crashed] = entries;
 
       assert.include(answer, "Internal server error");
 
@@ -142,6 +144,12 @@ it.layer(App)((test) => {
       assert.containSubset(request, { rpcs: [{ outcome: "streaming" }] });
 
       assert.containSubset(crashed, { error: { message: secret } });
+
+      const ids = Arr.map(entries, ({ requestId = "none" }) => requestId);
+
+      assert.lengthOf(Arr.dedupe(ids), 1);
+
+      assert.notInclude(ids, "none");
     })
   );
 });

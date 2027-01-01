@@ -39,6 +39,14 @@ const LogEntry = Schema.fromJsonString(
   })
 );
 
+const StartEntry = Schema.fromJsonString(
+  Schema.Struct({
+    error: Schema.Struct({ message: Schema.String }),
+    level: Schema.String,
+    message: Schema.String,
+  })
+);
+
 const named = (key: string) => ({
   key: EntityKeySchema.make(key),
   name: NameSchema.make(`The ${key}`),
@@ -286,14 +294,22 @@ it.layer(Layer.merge(NodeHttpClient.layerUndici, NodeServices.layer))(
 
           const { client } = yield* openBrowser(href);
           const { status } = yield* client.get("/health");
-          const log = yield* Queue.take(logs);
+          const line = yield* Queue.take(logs);
+
+          const { error, ...entry } =
+            yield* Schema.decodeEffect(StartEntry)(line);
 
           assert.strictEqual(
             status,
             HttpStatus.fromLiteral("InternalServerError")
           );
 
-          assert.include(log, setting);
+          assert.deepStrictEqual(entry, {
+            level: "fatal",
+            message: "Louver cannot start",
+          });
+
+          assert.include(error.message, setting);
         })
     );
   }
