@@ -64,9 +64,12 @@ export const redirectOf = Effect.fnUntraced(
       return Option.none();
     }
 
-    const projects = yield* louver["projects.list"]();
+    const answer = yield* louver["projects.page"]({
+      query: "",
+      rows: 1,
+    });
 
-    return Arr.head(projects).pipe(
+    return ("rows" in answer ? Arr.head(answer.rows) : Option.none()).pipe(
       Option.map(({ key }) =>
         AppRoute.Flags.href({ params: { projectKey: key } })
       )

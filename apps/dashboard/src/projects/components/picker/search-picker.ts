@@ -14,6 +14,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
 import { FoundRowsSchema, PickerRowSchema } from "./found-rows.ts";
+import { PickerLookSchema } from "./look.ts";
 
 const Events = UiSchema.TaggedEnum({
   Closed: {},
@@ -28,6 +29,7 @@ const Message = UiSchema.TaggedEnum({
   AskedFocus: {},
   BlurredField: {},
   Closed: {},
+  HidList: {},
   PassedTime: {},
   Picked: { value: Schema.String },
   PressedEarlyEnter: {},
@@ -53,19 +55,35 @@ const Definition = Html.component({
   }),
   name: "SearchPicker",
   props: Schema.Struct({
+    busy: Schema.optional(
+      Schema.Struct({ label: Schema.String, value: Schema.String })
+    ),
     error: Schema.optional(Schema.String),
     found: FoundRowsSchema,
     isLabelHidden: Schema.Boolean,
     isNext: Schema.Boolean,
     isShown: Schema.Boolean,
     label: Schema.String,
+    look: Schema.optional(PickerLookSchema),
     picked: Schema.optional(PickerRowSchema),
     placeholder: Schema.String,
     query: Schema.String,
     searchLabel: Schema.String,
+    staysOpen: Schema.Boolean,
   }),
   reads: { i18n: Texts },
   restore: false,
+});
+
+/** Gives `Closed`, `LeftField` and `Opened` to a component that has a message with the same name for each. */
+export const listEvents = <Closed, LeftField, Opened>(message: {
+  readonly Closed: () => Closed;
+  readonly LeftField: () => LeftField;
+  readonly Opened: () => Opened;
+}) => ({
+  Closed: () => message.Closed(),
+  LeftField: () => message.LeftField(),
+  Opened: () => message.Opened(),
 });
 
 const isArriving = (
@@ -79,7 +97,7 @@ const pick = Definition.update("Picked", (state, { value }) =>
       onNone: () => state.model,
       onSome: ({ label, note }) =>
         state
-          .evolve({ isOpen: false, isSubmitted: false })
+          .evolve({ isOpen: state.props.staysOpen, isSubmitted: false })
           .emit(Events.Picked({ label, note, value })),
     })
   )
@@ -91,7 +109,10 @@ const submit = Definition.update("ReachedAnswer", (state) => {
   return Arr.head(rows).pipe(
     Option.filter(() => isAnswered),
     Option.match({
-      onNone: () => state.evolve({ isSubmitted: isWaiting }),
+      onNone: () =>
+        state
+          .evolve({ isSubmitted: isWaiting })
+          .emit(Events.Searched({ query: state.props.query })),
       onSome: ({ value }) => pick(state, Message.Picked({ value })),
     })
   );
@@ -103,8 +124,11 @@ const submit = Definition.update("ReachedAnswer", (state) => {
  * waits for the answer to what the person typed. The field gets the focus when it appears with
  * `isNext`, or when that turns true.
  *
- * Load the first rows on `Opened`, and more of them on `WantedMore`. `LeftField` says that the person
- * left the field or closed the list without a choice. Keep the rows and the `query` until `Closed`.
+ * Load the first rows on `Opened`, and more of them on `WantedMore`. Take `isShown` back to close the
+ * list. A pick closes it too, unless it `staysOpen`: then say with `busy` which row is on its way.
+ * `Searched` comes when the person types, and again when they press Enter before the answer is there.
+ * `LeftField` says that the person left the field or closed the list without a choice. Keep the rows
+ * and the `query` until `Closed`.
  */
 export const SearchPicker = Definition.make({
   init: (state) => {
@@ -116,8 +140,13 @@ export const SearchPicker = Definition.make({
 
     return state.props.isNext ? start.run(focusField) : start;
   },
-  onPropsChange: ({ isNext }, previous) =>
-    isNext && !previous.isNext ? Message.AskedFocus() : undefined,
+  onPropsChange: ({ isNext, isShown }, previous) => {
+    if (isNext && !previous.isNext) {
+      return Message.AskedFocus();
+    }
+
+    return !isShown && previous.isShown ? Message.HidList() : undefined;
+  },
   subscriptions: ({ model: { isSubmitted }, props: { found, isShown } }) => [
     isShown &&
       found.isWaiting &&
@@ -140,6 +169,8 @@ export const SearchPicker = Definition.make({
       state.model.isOpen
         ? state.model
         : state.evolve({ isSlow: false }).emit(Events.Closed()),
+    HidList: (state) =>
+      state.set({ isOpen: false, isSlow: false, isSubmitted: false }),
     PassedTime: (state) => state.evolve({ isSlow: true }),
     Picked: pick,
     PressedEarlyEnter: (state) =>
@@ -161,13 +192,15 @@ export const SearchPicker = Definition.make({
     WantedMore: (state) => state.emit(Events.WantedMore()),
   },
   view: (html, { isOpen, isSlow }) => {
-    const { error, found, isLabelHidden, label, picked } = html.props;
-    const { placeholder, query, searchLabel } = html.props;
+    const { busy, error, found, isLabelHidden, label, look } = html.props;
+    const { picked, placeholder, query, searchLabel } = html.props;
     const { count, hasMore, isAnswered, isFailed, none, problem } = found;
     const isMissing = !isAnswered && (isSlow || isFailed);
 
     return html.div.class("contents").children(
       PickField(html, {
+        ...look,
+        busy,
         error,
         isLabelHidden,
         isOpen,

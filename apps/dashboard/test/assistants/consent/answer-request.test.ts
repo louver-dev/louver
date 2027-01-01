@@ -7,7 +7,7 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as TestGlobalEvents from "effect/ui/html/testing/TestGlobalEvents";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { visitProfile } from "#test/setup/away.ts";
+import { returnLater, visitProfile } from "#test/setup/away.ts";
 import { PageLoads, alert, browserAt, openApp } from "#test/setup/browser.ts";
 import { kiosk, lena } from "#test/setup/kiosk.ts";
 import {
@@ -16,7 +16,7 @@ import {
   signedQuery,
 } from "#test/setup/louver/consent.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
-import { heading } from "#test/setup/pages/by-name.ts";
+import { button, heading } from "#test/setup/pages/by-name.ts";
 
 const readAll = callback.allowed({ projects: "all", readOnly: true });
 
@@ -128,6 +128,32 @@ layer(visit(signedQuery), { buildPerTest: true })("AnswerRequest", (it) => {
     })
   );
 
+  it.effect("waits for a new list of projects after the last one failed", () =>
+    Effect.gen(function* () {
+      const app = yield* openReady;
+      const loads = yield* PageLoads;
+      const mood = yield* ServerMood;
+
+      yield* Ref.set(mood, "listless");
+
+      yield* returnLater;
+
+      yield* TestClock.adjust("500 millis");
+
+      yield* app.expect(alert).toHaveText("Your projects did not load.");
+
+      yield* app.expect(allow).toHaveAttribute("aria-disabled", "true");
+
+      yield* Ref.set(mood, "well");
+
+      yield* app.click(button("Try again"));
+
+      yield* app.click(allow);
+
+      assert.deepStrictEqual(loads.all(), [readAll]);
+    })
+  );
+
   it.effect("ignores a press right after the window comes to the front", () =>
     expectIgnoredAfter(() => TestGlobalEvents.fire("window", "focus"))
   );
@@ -136,6 +162,34 @@ layer(visit(signedQuery), { buildPerTest: true })("AnswerRequest", (it) => {
     expectIgnoredAfter(visitProfile)
   );
 });
+
+layer(visit(signedQuery), { buildPerTest: true })(
+  "a request while the projects do not load",
+  (it) => {
+    it.effect("says so in the form, and can still be refused", () =>
+      Effect.gen(function* () {
+        const mood = yield* ServerMood;
+
+        yield* Ref.set(mood, "listless");
+
+        const app = yield* openReady;
+        const loads = yield* PageLoads;
+
+        yield* app.expect(alert).toHaveText("Your projects did not load.");
+
+        yield* app.expect(button("Try again")).toHaveCount(1);
+
+        yield* app.expect(HtmlLocator.role("main")).toHaveCount(1);
+
+        yield* app.expect(allow).toHaveAttribute("aria-disabled", "true");
+
+        yield* app.click(refuse);
+
+        assert.deepStrictEqual(loads.all(), [callback.refused]);
+      })
+    );
+  }
+);
 
 layer(visit(brokenQuery), { buildPerTest: true })(
   "an answer that does not arrive",

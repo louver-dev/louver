@@ -16,6 +16,7 @@ import { FindPeople } from "#dashboard/projects/queries/project/find-people.ts";
 import { peopleTexts } from "#dashboard/texts/areas/people/people-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
+import { countWords } from "./count-words.ts";
 import { PickerRowSchema, foundRows, pickerRows } from "./found-rows.ts";
 import { SearchPicker } from "./search-picker.ts";
 
@@ -118,7 +119,7 @@ export const PersonPicker = Html.component({
       state
         .evolve({ picked: () => ({ label, note, value }) })
         .emit(Events.Picked({ label, value })),
-    Searched: (state, { query }) => state.evolve({ query }),
+    Searched: (state, { query }) => state.evolve(people.searched(state, query)),
     WaitedLong: (state) => state.run(RefreshPeople.make()),
     WantedMore: (state) => state.evolve(people.more(state)),
   },
@@ -172,9 +173,7 @@ export const PersonPicker = Html.component({
             }),
             top: withRow(top, rowAbove(model, shown)),
             words: {
-              all: (count) => text("count", { count }),
-              hits: (found) => text("countOf", found),
-              mostShown: (rows) => text("mostShown", { rows }),
+              ...countWords(text),
               noHits: (searched) =>
                 text(isNew ? "noHitsInEmail" : "noHits", { query: searched }),
               none: text("none"),
@@ -185,6 +184,7 @@ export const PersonPicker = Html.component({
           picked: shown,
           placeholder: text("choose"),
           searchLabel: text("search"),
+          staysOpen: false,
         },
       }),
       RetriedSearch(html, {

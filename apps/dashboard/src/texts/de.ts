@@ -81,6 +81,7 @@ export const de: Translation<typeof en> = {
     access: "Zugang",
     assistants: "Assistenten",
     auditLog: "Protokoll",
+    chosenProject: "Projekt",
     closeMenu: "Menü schließen",
     flags: "Flags",
     home: "Louver, alle Flags",

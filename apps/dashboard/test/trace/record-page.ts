@@ -27,6 +27,7 @@ const observe = (view: View) => ({
 
 /** Records what happens to the page with the flag list. */
 export const pageRecorder = recordList(
+  "/projects/kiosk/flags?query=alpha",
   Effect.fnUntraced(function* (server) {
     const page = yield* openPage(server);
     const steps = yield* pageSteps(page, server);

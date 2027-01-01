@@ -12,13 +12,13 @@ import {
   ProjectAccessSchema,
   hearAccess,
 } from "#dashboard/domain/project-access.ts";
-import { ListProjects } from "#dashboard/projects/queries/project/list-projects.ts";
+import { staleProjects } from "#dashboard/projects/queries/projects/stale-projects.ts";
 import { GetCurrentUser } from "#dashboard/session/queries/get-current-user.ts";
 
 const CheckAccess = loadAgain(
   "projects/CheckAccess",
   GetCurrentUser,
-  ListProjects
+  ...staleProjects()
 );
 
 const hearRefusedProjects = Subscription.make(
@@ -39,8 +39,9 @@ const hearRefusedProjects = Subscription.make(
  * Hears of every project that the server refuses, on any call or connection, and then asks again who
  * is signed in and which projects they see. While `accessOf` says that a project `isClosed`, show
  * nothing of it. So a page and its queries do not have to look for the end of the access themselves.
- * Send `ArrivedProjects` for every answer to `ListProjects`, and `PressedRetry` when the person tries
- * again.
+ * Send `ArrivedProjects` for every answer that has projects, also for one that the tab had already when
+ * the page opened, `MissedProject` when the server says that a project is missing which the person has
+ * seen since they came to it, and `PressedRetry` when the person tries again.
  */
 export const Access = Component.define({
   message: AccessNews,
@@ -48,7 +49,7 @@ export const Access = Component.define({
   name: "Access",
   restore: false,
   shares: {
-    receives: ["ArrivedProjects", "PressedRetry"],
+    receives: ["ArrivedProjects", "MissedProject", "PressedRetry"],
     value: ({ model }) => model.projects,
   },
 }).make({

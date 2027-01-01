@@ -9,7 +9,7 @@ import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { AppRoute } from "#dashboard/routes.ts";
-import { changeElsewhere, visitProfile } from "#test/setup/away.ts";
+import { changeElsewhere, leaveFor, visitProfile } from "#test/setup/away.ts";
 import { browserAt, comeBack, openApp } from "#test/setup/browser.ts";
 import { jonas, kiosk } from "#test/setup/kiosk.ts";
 import { entryOf, logOf } from "#test/setup/louver/audit-log.ts";
@@ -17,6 +17,7 @@ import { lateAnswer } from "#test/setup/louver/late-answer.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import { createNightCheckout } from "#test/setup/new-checkout.ts";
 import { button } from "#test/setup/pages/by-name.ts";
+import { projectField, withArcades } from "#test/setup/pages/project-list.ts";
 import { asSomebodyElse } from "#test/setup/segment-config.ts";
 
 const { label, role } = HtmlLocator;
@@ -26,6 +27,8 @@ const name = role("textbox", { name: "Name" });
 const projectKey = label("Enter kiosk to delete it");
 
 const confirm = Locator.inside(role("dialog"), button("Delete project"));
+
+const sections = role("navigation", { name: "Sections" });
 
 const contents = Locator.text(/^It has /u);
 
@@ -54,6 +57,36 @@ const deleteProject = Effect.fnUntraced(function* <A, E, R>(
   yield* app.expect(projectKey).toBeAbsent();
 
   assert.strictEqual(router.location().url, "/");
+
+  return app;
+});
+
+layer(
+  browserAt(url, { isSignedIn: true, projects: withArcades(12).projects }),
+  { buildPerTest: true }
+)("one of many projects", (it) => {
+  it.effect("lets the person open another one while it goes away", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const mood = yield* ServerMood;
+
+      yield* app.click(button("Delete project"));
+
+      yield* app.type(projectKey, "kiosk");
+
+      yield* Ref.set(mood, "late");
+
+      yield* app.click(confirm);
+
+      yield* TestClock.adjust("5 seconds");
+
+      yield* leaveFor("/projects/arcade-12/flags");
+
+      yield* TestClock.adjust("1 minute");
+
+      yield* app.expect(projectField).toHaveText("Arcade 12");
+    })
+  );
 });
 
 layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
@@ -67,9 +100,7 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
 
         yield* app.expect(Locator.text("Name saved.")).toExist();
 
-        yield* app
-          .expect(role("navigation", { name: "Sections" }))
-          .toHaveText(/Corner shop/u);
+        yield* app.expect(sections).toHaveText(/Corner shop/u);
 
         yield* visitProfile(app);
 
@@ -114,6 +145,21 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
 
     it.effect("goes away with everything in it, and the start page opens", () =>
       deleteProject(Effect.void)
+    );
+
+    it.effect("does not show after that on the way back to its address", () =>
+      Effect.gen(function* () {
+        const mood = yield* ServerMood;
+        const app = yield* deleteProject(Effect.void);
+
+        yield* Ref.set(mood, "late");
+
+        yield* leaveFor(url);
+
+        yield* app
+          .expect(Locator.inside(sections, Locator.text("Kiosk")))
+          .toBeAbsent();
+      })
     );
 
     it.effect(

@@ -9,7 +9,7 @@ import * as Schema from "effect/Schema";
 import { LimitsForm } from "#dashboard/assistants/limits/limits-form.ts";
 import type {
   LimitsChange,
-  Projects,
+  LoadedProjects,
 } from "#dashboard/assistants/limits/limits-form.ts";
 import { NameForm } from "#dashboard/components/form/name-form.ts";
 
@@ -66,7 +66,7 @@ export const TokenForm = {
   }),
   details: (
     { lifetime, limit, limits, name }: TokenFormState,
-    projects: Projects
+    projects: Pick<LoadedProjects, "isCurrent" | "rows">
   ) =>
     Option.all({
       lifetime: Option.some(lifetime),

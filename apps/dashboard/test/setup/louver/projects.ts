@@ -1,5 +1,7 @@
 import type { ProjectId } from "@louver/contracts/id";
 import { KeyTaken } from "@louver/contracts/key";
+import { ProjectsPageSchema } from "@louver/contracts/list/projects/answer";
+import { projectsPageOf } from "@louver/contracts/list/projects/page";
 import type { Forbidden } from "@louver/contracts/project/access";
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { ProjectNotFound } from "@louver/contracts/project/project";
@@ -40,7 +42,18 @@ export const startProjects = Effect.fnUntraced(function* (
   const { allowed, isInside, requireInside, startWith } = options;
   const projects = yield* Ref.make(start);
 
+  const visible = Effect.gen(function* () {
+    const all = yield* Ref.get(projects);
+
+    return yield* Effect.filter(all, ({ id }) => isInside(id));
+  });
+
   return {
+    "projects.byKey": Effect.fnUntraced(function* ({ key }) {
+      const seen = yield* visible;
+
+      return { project: Arr.findFirst(seen, (one) => one.key === key) };
+    }),
     "projects.create": Effect.fnUntraced(function* ({
       environments,
       key,
@@ -72,10 +85,14 @@ export const startProjects = Effect.fnUntraced(function* (
         ? undefined
         : yield* new ProjectNotFound(gone);
     }),
-    "projects.list": Effect.fnUntraced(function* () {
-      const all = yield* Ref.get(projects);
+    "projects.list": () => visible,
+    "projects.page": Effect.fnUntraced(function* (question) {
+      const seen = yield* visible;
 
-      return yield* Effect.filter(all, ({ id }) => isInside(id));
+      return ProjectsPageSchema.make({
+        ...projectsPageOf(seen, question),
+        digest: "",
+      });
     }),
     "projects.rename": Effect.fnUntraced(function* ({ name, ...renamed }) {
       yield* allowed;

@@ -4,11 +4,32 @@
 // projects the person can see. The page comes back only after an answer that is newer than the refusal
 // and has the project. The answer can get lost, and the person can try again.
 //
-// The server can refuse the project and still have it in that answer. The tab then draws the page once
+// Every page loads the first projects. They can only say that the person sees a project, and never that
+// they do not. If the project of the page is not among them, the tab asks for it by its key, and only
+// that answer says that it is missing. An answer that is missing counts once: whoever comes to the
+// address again, or opens another page of the project, gets a new one.
+//
+// The person can go from page to page, and also leave all pages of the workspace, for example for an
+// address that does not exist. The tab then keeps what the server refused, and the answers that are still
+// new enough. The page of a project stays open when its project leaves the first ones, until the server
+// says that it is missing.
+//
+// The person can also give the project up: they delete it or leave it. Then the tab asks for the first
+// projects again, and opens another project after that, also when the answer gets lost. The first
+// projects from before still have the one that is gone, and must not bring it back.
+//
+// The server can refuse the project and still have it in an answer. The tab then draws the page once
 // more by itself. If the server refuses it again within a minute, the tab waits for the person.
 const HEARS_THE_OPEN_LINE: Bool;
 const ASKS_AFTER_EVERY_REFUSAL: Bool;
 const STOPS_WHEN_REFUSED_AGAIN: Bool;
+const KNOWS_THAT_A_PART_IS_NOT_ALL: Bool;
+const KEEPS_WHAT_A_LIST_LACKS: Bool;
+const ASKS_AGAIN_ON_THE_WAY_BACK: Bool;
+const HEARS_KEPT_ANSWERS: Bool;
+const KEEPS_THE_OPEN_PROJECT: Bool;
+const ASKS_FOR_A_NEWER_LIST: Bool;
+const FORGETS_A_PROJECT_THAT_IS_GONE: Bool;
 
 type Request =
     | Idle
@@ -16,105 +37,232 @@ type Request =
     // Whether the person could see the project when the server read it.
     | Read(Bool)
 
+// What the first projects say about the project of this model.
+type Part =
+    | Has
+    // They are all projects that the person can see, and it is not one of them.
+    | Lacks
+    // There are more projects than these.
+    | CannotSay
+
+type PartRequest =
+    | NotAsked
+    | Asked
+    | Found(Part)
+
 type Stage =
     | Open
     | Asking
     | Stopped
 
-// What the person sees in place of the page, or the page.
+// Where the person is.
+type Place =
+// A page of the project.
+    | Inside
+    // A page without a project. Its navigation still has the last project.
+    | Profile
+    // A page of another project.
+    | Other
+    // No page of the workspace.
+    | Away
+    // The person gave the project up, and its page waits for the first projects to open another one.
+    | Leaving
+
+// What the person sees of the project: its page, or what is in place of it.
 type View =
     | Page
     | Waiting
     | Failed
     | Missing
+    | Elsewhere
 
+// What the tab knows about the last project that the person opened, if it is the one of this model.
+type Last =
+    | Another
+    // The tab waits for the first answer since the person came.
+    | Unknown
+    | Gone
+    | Known
+
+// What the server refused, as far as the tab knows.
 struct Access {
     stage: Stage,
     // The server refused the project again within a minute.
     is_repeated: Bool,
     // The page came back less than a minute ago.
     is_new: Bool,
-    // The question for the projects got lost.
-    has_failed: Bool,
-    // The project is in the last answer.
-    is_listed: Bool,
+}
+
+// What the tab has asked about the projects, and what it got.
+struct Answers {
+    // The last answer about the first projects.
+    part: Part,
+    // A newer answer about the first projects has to come, but nobody has asked for it yet.
+    is_part_old: Bool,
+    has_part_failed: Bool,
+    // The tab has an answer by key from the last minute that has the project.
+    has_key: Bool,
+    has_key_failed: Bool,
+}
+
+// What the tab asks about the projects.
+struct Questions {
+    // The question for the first projects.
+    first: PartRequest,
+    // The question for the project by its key. It can go on when no page needs it any more.
+    key: Request,
+}
+
+impl Questions {
+    fn are_running(self) -> Bool {
+        self.first != NotAsked || self.key != Idle
+    }
+}
+
+// What only this model knows, to prove its rules.
+struct Proof {
+    // The server refused the project or said that it is missing, and no later answer has it.
+    doubtful: Bool,
+    // The questions for the projects are newer than the last refusal.
+    is_newer: Bool,
+    // The first projects that the tab has are newer than the last refusal.
+    is_part_newer: Bool,
+    // The server said that the person cannot see the project, since they came to the page.
+    is_denied: Bool,
+    // The page went away although the server had nothing against it.
+    is_lost: Bool,
+    // After the person gave the project up, the tab opened it again.
+    is_led_back: Bool,
+    // How often the page came back by itself since the person came or tried again, or a minute passed.
+    comebacks: Nat,
+}
+
+// What the tab shows, asks and knows.
+struct Tab {
+    place: Place,
+    // The live connection of the page is open. It stays open for a moment after the page went away.
+    line: Bool,
+    // A request of the page. It can go on when the page goes away.
+    request: Request,
+    questions: Questions,
+    answers: Answers,
+    last: Last,
+    access: Access,
+    view: View,
+    proof: Proof,
 }
 
 struct State {
     allowed: Bool,
-    // The live connection of the page is open. It stays open for a moment after the page went away.
-    line: Bool,
-    // A request of the page. It goes on when the page goes away.
-    request: Request,
-    // The question for the projects.
-    check: Request,
-    access: Access,
-    view: View,
-    // The question for the projects is newer than the last refusal. Only this model knows it.
-    is_newer: Bool,
-    // The page can have something from before a refusal that no newer answer has taken back.
-    doubtful: Bool,
-    // How often the page came back by itself since the person tried again, a minute passed, or the project
-    // was missing in an answer.
-    comebacks: Nat,
+    // The project is not among the first ones that the person can see.
+    is_far: Bool,
+    tab: Tab,
 }
 
-impl State {
-    action init() -> State {
-        State {
-            allowed: true,
-            line: true,
-            request: Idle,
-            check: Idle,
-            access:
-                Access {
-                    stage: Open,
-                    is_repeated: false,
-                    is_new: false,
-                    has_failed: false,
-                    is_listed: true,
-                },
-            view: Page,
-            is_newer: true,
-            doubtful: false,
-            comebacks: 0,
+impl Tab {
+    // The page, or the navigation beside it, needs to know whether the project is there.
+    fn wants(self) -> Bool {
+        match self.place {
+            Inside => true,
+            Profile => self.last == Known || self.last == Unknown,
+            Other => false,
+            Away => false,
+            Leaving => true,
+        }
+    }
+
+    // A page needs the answer by key.
+    fn asks_by_key(self) -> Bool {
+        self.wants() && self.answers.part != Has
+    }
+
+    fn has_failed(self) -> Bool {
+        if self.answers.part == Has {
+            self.answers.has_part_failed
+        } else {
+            self.answers.has_key_failed
         }
     }
 
     fn visible(self) -> View {
-        if !self.access.is_listed {
+        if self.place != Inside {
+            Elsewhere
+        } else if self.answers.part != Has && self.last == Gone {
             Missing
+        } else if (self.answers.part == Has || self.last == Known) && self.access.stage == Open {
+            Page
+        } else if self.access.stage == Stopped || self.has_failed() {
+            Failed
         } else {
-            match self.access.stage {
-                Open => Page,
-                Asking => if self.access.has_failed { Failed } else { Waiting },
-                Stopped => Failed,
-            }
+            Waiting
         }
     }
 
-    fn ask(self) -> State {
+    fn draw(self) -> Tab {
         Self {
             ..self,
-            check: Sent,
+            view: self.visible(),
+        }
+    }
+
+    // Draws after something that says nothing against the project.
+    fn draw_on(self) -> Tab {
+        let next = self.draw();
+        Self {
+            ..next,
+            proof:
+                Proof {
+                    ..next.proof,
+                    is_lost: next.proof.is_lost || (self.view == Page && next.view != Page),
+                },
+        }
+    }
+
+    // Every answer so far is too old. Only the questions that a page needs start again.
+    fn ask(self) -> Tab {
+        Self {
+            ..self,
+            questions:
+                Questions {
+                    // A question that is on its way starts again, so its answer is newer than the refusal too.
+                    first:
+                        if self.place == Away && self.questions.first == NotAsked {
+                            NotAsked
+                        } else {
+                            Asked
+                        },
+                    key: if self.asks_by_key() || self.questions.key != Idle { Sent } else { Idle },
+                },
+            answers:
+                Answers {
+                    part: self.answers.part,
+                    is_part_old: self.place == Away && self.questions.first == NotAsked,
+                    has_part_failed: false,
+                    has_key: false,
+                    has_key_failed: false,
+                },
+            proof:
+                Proof {
+                    ..self.proof,
+                    is_newer: true,
+                },
+        }
+    }
+
+    fn hear_of_refusal(self) -> Tab {
+        let next = Self {
+            ..self,
+            proof:
+                Proof {
+                    ..self.proof,
+                    doubtful: true,
+                    is_newer: false,
+                    is_part_newer: false,
+                },
             access:
                 Access {
                     ..self.access,
                     stage: Asking,
-                    has_failed: false,
-                },
-            is_newer: true,
-        }
-    }
-
-    fn hear_of_refusal(self) -> State {
-        let next = Self {
-            ..self,
-            doubtful: true,
-            is_newer: false,
-            access:
-                Access {
-                    ..self.access,
                     is_repeated:
                         if self.access.stage == Open {
                             self.access.is_new
@@ -123,13 +271,424 @@ impl State {
                         },
                 },
         };
-        if self.check != Idle && !ASKS_AFTER_EVERY_REFUSAL { next } else { next.ask() }
+        if self.questions.are_running() && !ASKS_AFTER_EVERY_REFUSAL { next } else { next.ask() }
     }
 
-    fn draw(self) -> State {
+    // The tab hears an answer that has the project.
+    fn hear_yes(self, is_newer: Bool) -> Tab {
+        let was_asking = self.access.stage == Asking;
+        let is_back = was_asking && !(self.access.is_repeated && STOPS_WHEN_REFUSED_AGAIN);
         Self {
             ..self,
-            view: self.visible(),
+            last: if self.wants() && self.last != Another { Known } else { self.last },
+            questions:
+                Questions {
+                    ..self.questions,
+                    // All projects together should have had this one, so they are too old.
+                    first: if self.answers.part == Lacks { Asked } else { self.questions.first },
+                },
+            access:
+                if is_back {
+                    Access { stage: Open, is_repeated: self.access.is_repeated, is_new: true }
+                } else if was_asking {
+                    Access { stage: Stopped, is_repeated: true, is_new: false }
+                } else {
+                    self.access
+                },
+            proof:
+                Proof {
+                    ..self.proof,
+                    doubtful: self.proof.doubtful && !is_newer,
+                    is_denied: false,
+                    comebacks:
+                        if is_back && self.place == Inside {
+                            self.proof.comebacks + 1
+                        } else {
+                            self.proof.comebacks
+                        },
+                },
+        }
+    }
+
+    // The server says that the person cannot see the project.
+    fn hear_no(self) -> Tab {
+        Self {
+            ..self,
+            last: if self.last == Another { Another } else { Gone },
+            access:
+                if self.access.stage == Open {
+                    self.access
+                } else if self.last == Known {
+                    Access { stage: Asking, is_repeated: false, is_new: false }
+                } else {
+                    self.access
+                },
+            proof:
+                Proof {
+                    ..self.proof,
+                    doubtful: true,
+                    is_denied: true,
+                    comebacks: 0,
+                },
+        }
+    }
+
+    // A page starts to need the answer by key. The tab can have one that is new enough.
+    fn start_by_key(self) -> Tab {
+        if !self.asks_by_key() {
+            self
+        } else if self.answers.has_key {
+            if HEARS_KEPT_ANSWERS {
+                self.hear_yes(true)
+            } else {
+                Self {
+                    ..self,
+                    last: Known,
+                }
+            }
+        } else {
+            Self {
+                ..self,
+                questions:
+                    Questions {
+                        ..self.questions,
+                        key: if self.questions.key == Idle { Sent } else { self.questions.key },
+                    },
+                answers:
+                    Answers {
+                        ..self.answers,
+                        has_key_failed: false,
+                    },
+            }
+        }
+    }
+
+    // No page needs the answer by key any more. The question can go on.
+    fn stop_by_key(self, goes_on: Bool) -> Tab {
+        if self.asks_by_key() {
+            self
+        } else {
+            Self {
+                ..self,
+                questions:
+                    Questions {
+                        ..self.questions,
+                        key: if goes_on { self.questions.key } else { Idle },
+                    },
+                answers:
+                    Answers {
+                        ..self.answers,
+                        has_key_failed: false,
+                    },
+            }
+        }
+    }
+
+    fn arrive(self, is_old: Bool) -> Tab {
+        let was_away = self.place == Away;
+        let keeps = self.place == Profile && self.last == Known;
+        let arrived = Self {
+            ..self,
+            place: Inside,
+            last:
+                if keeps || (was_away && !ASKS_AGAIN_ON_THE_WAY_BACK && self.last != Another) {
+                    Known
+                } else {
+                    Unknown
+                },
+            questions:
+                Questions {
+                    ..self.questions,
+                    first:
+                        if (was_away && self.answers.is_part_old)
+                        || (
+                            (is_old || self.answers.has_part_failed)
+                            && self.questions.first == NotAsked
+                        ) {
+                            Asked
+                        } else {
+                            self.questions.first
+                        },
+                },
+            answers:
+                Answers {
+                    ..self.answers,
+                    is_part_old: false,
+                    has_part_failed: false,
+                },
+            proof:
+                Proof {
+                    ..self.proof,
+                    is_denied: false,
+                    comebacks: 0,
+                },
+        };
+        // A page that opens hears the answers that came while there was no page.
+        let told = if was_away
+        && HEARS_KEPT_ANSWERS
+        && arrived.questions.first == NotAsked
+        && arrived.answers.part == Has {
+            arrived.hear_yes(self.proof.is_part_newer)
+        } else if arrived.answers.part == Has {
+            Self {
+                ..arrived,
+                last: Known,
+                proof:
+                    Proof {
+                        ..arrived.proof,
+                        doubtful: self.proof.doubtful && !self.proof.is_part_newer,
+                    },
+            }
+        } else if keeps && !self.answers.has_key_failed {
+            arrived
+        } else {
+            arrived.start_by_key()
+        };
+        told.draw()
+    }
+
+    // Without a page of the workspace, nobody needs the first projects either. An answer that got lost
+    // is too old for the next page.
+    fn leave_first(self, goes_on: Bool) -> Tab {
+        if self.place != Away {
+            self
+        } else {
+            let goes_away = self.questions.first != NotAsked && !goes_on;
+            Self {
+                ..self,
+                questions:
+                    Questions {
+                        ..self.questions,
+                        first: if goes_away { NotAsked } else { self.questions.first },
+                    },
+                answers:
+                    Answers {
+                        ..self.answers,
+                        is_part_old: goes_away || self.answers.has_part_failed,
+                    },
+            }
+        }
+    }
+
+    // A page that comes back can load something at once.
+    fn load_on_return(self, asks: Bool, before: View) -> Tab {
+        Self {
+            ..self,
+            request:
+                if asks && self.view == Page && before != Page && self.request == Idle {
+                    Sent
+                } else {
+                    self.request
+                },
+        }
+    }
+
+    fn hear_projects(self, part: Part, goes_on: Bool) -> Tab {
+        let next = Self {
+            ..self,
+            questions:
+                Questions {
+                    ..self.questions,
+                    first: NotAsked,
+                },
+            answers:
+                Answers {
+                    ..self.answers,
+                    part: part,
+                    has_part_failed: false,
+                },
+            proof:
+                Proof {
+                    ..self.proof,
+                    is_part_newer: self.proof.is_newer,
+                },
+        };
+        if self.place == Away {
+            next
+        } else if part == Has {
+            next.stop_by_key(goes_on).hear_yes(self.proof.is_newer).draw_on()
+        } else if part == Lacks && !KEEPS_WHAT_A_LIST_LACKS {
+            Self {
+                ..next,
+                access: Access { stage: Open, is_repeated: false, is_new: false },
+            }.start_by_key().draw()
+        } else {
+            next.look_further(self.asks_by_key())
+        }
+    }
+
+    // The project is not among the first ones, so a page that needs it asks by key.
+    fn look_further(self, is_asking: Bool) -> Tab {
+        if self.place != Leaving && self.wants() && !KNOWS_THAT_A_PART_IS_NOT_ALL {
+            Self {
+                ..self,
+                last: Gone,
+            }.draw()
+        } else if is_asking {
+            self.draw_on()
+        } else {
+            Self {
+                ..self,
+                last:
+                    if KEEPS_THE_OPEN_PROJECT || !self.wants() || self.last == Another {
+                        self.last
+                    } else {
+                        Unknown
+                    },
+            }.start_by_key().draw_on()
+        }
+    }
+
+    fn hear_key(self, is_there: Bool) -> Tab {
+        let next = Self {
+            ..self,
+            questions:
+                Questions {
+                    ..self.questions,
+                    key: Idle,
+                },
+            answers:
+                Answers {
+                    ..self.answers,
+                    has_key: is_there,
+                    has_key_failed: false,
+                },
+        };
+        if !self.asks_by_key() {
+            next
+        } else if is_there {
+            next.hear_yes(self.proof.is_newer).draw_on()
+        } else {
+            next.hear_no().ask_for_newer_list().draw()
+        }
+    }
+
+    // The server can have read the first projects before it said that the project is missing, so they
+    // start again.
+    fn ask_for_newer_list(self) -> Tab {
+        let is_running = self.questions.first != NotAsked;
+        Self {
+            ..self,
+            questions:
+                Questions {
+                    ..self.questions,
+                    first:
+                        if is_running && ASKS_FOR_A_NEWER_LIST {
+                            Asked
+                        } else {
+                            self.questions.first
+                        },
+                },
+            proof:
+                Proof {
+                    ..self.proof,
+                    is_newer: !is_running || ASKS_FOR_A_NEWER_LIST,
+                    is_part_newer: false,
+                },
+        }
+    }
+
+    // The person goes to a page of another place.
+    fn go(self, place: Place) -> Tab {
+        Self {
+            ..self,
+            place: place,
+            last: if place == Other { Another } else { self.last },
+            // Whoever comes to another project asks again for what got lost.
+            questions:
+                Questions {
+                    ..self.questions,
+                    first:
+                        if place == Other
+                        && self.answers.has_part_failed
+                        && self.questions.first == NotAsked {
+                            Asked
+                        } else {
+                            self.questions.first
+                        },
+                },
+            answers:
+                Answers {
+                    ..self.answers,
+                    has_part_failed: place != Other && self.answers.has_part_failed,
+                },
+        }
+    }
+}
+
+impl Tab {
+    // The person deleted the project or left it. Every answer so far is too old.
+    fn give_up(self, keeps_line: Bool, keeps_request: Bool) -> Tab {
+        Self {
+            ..self,
+            place: Leaving,
+            line: self.line && keeps_line,
+            request: if keeps_request { self.request } else { Idle },
+            last: if FORGETS_A_PROJECT_THAT_IS_GONE { Another } else { self.last },
+        }.ask().draw()
+    }
+
+    // The tab opens the last project, or the first one if there is none.
+    fn go_on(self, goes_on: Bool) -> Tab {
+        if self.place != Leaving {
+            self
+        } else {
+            let next = self.go(Other).stop_by_key(goes_on).draw();
+            Self {
+                ..next,
+                proof:
+                    Proof {
+                        ..next.proof,
+                        is_led_back: self.last != Another,
+                    },
+            }
+        }
+    }
+}
+
+impl State {
+    action init() -> State {
+        any is_far: Bool,
+        starts_elsewhere: Bool {
+            State {
+                allowed: true,
+                is_far: is_far,
+                tab:
+                    Tab {
+                        place: if starts_elsewhere { Other } else { Inside },
+                        line: !starts_elsewhere,
+                        request: Idle,
+                        questions: Questions { first: NotAsked, key: Idle },
+                        answers:
+                            Answers {
+                                part: if is_far { CannotSay } else { Has },
+                                is_part_old: false,
+                                has_part_failed: false,
+                                has_key: is_far && !starts_elsewhere,
+                                has_key_failed: false,
+                            },
+                        last: if starts_elsewhere { Another } else { Known },
+                        access: Access { stage: Open, is_repeated: false, is_new: false },
+                        view: if starts_elsewhere { Elsewhere } else { Page },
+                        proof:
+                            Proof {
+                                doubtful: false,
+                                is_newer: true,
+                                is_part_newer: true,
+                                is_denied: false,
+                                is_lost: false,
+                                is_led_back: false,
+                                comebacks: 0,
+                            },
+                    },
+            },
+        }
+    }
+
+    fn with(self, tab: Tab) -> State {
+        Self {
+            ..self,
+            tab: tab,
         }
     }
 
@@ -151,155 +710,325 @@ impl State {
 
     // The page loads something, for example after a change.
     action ask_for_page(self) -> State {
-        require self.view == Page && self.request == Idle;
-        Self {
-            ..self,
+        require self.tab.view == Page && self.tab.request == Idle;
+        self.with(Tab {
+            ..self.tab,
             request: Sent,
-        }
+        })
     }
 
     action read(self) -> State {
-        require self.request == Sent;
-        Self {
-            ..self,
+        require self.tab.request == Sent;
+        self.with(Tab {
+            ..self.tab,
             request: Read(self.allowed),
-        }
+        })
     }
 
+    // The tab can have heard of a change meanwhile, for example when the person came back. Then it asks
+    // again after the answer, also after a refusal.
     action answer(self) -> State {
-        require self.request == Read(true);
-        Self {
-            ..self,
-            request: Idle,
+        require self.tab.request == Read(true);
+        any asks: Bool {
+            self.with(Tab {
+                ..self.tab,
+                request: if asks { Sent } else { Idle },
+            }),
         }
     }
 
     action refuse(self) -> State {
-        require self.request == Read(false);
-        Self {
-            ..self,
-            request: Idle,
-        }.hear_of_refusal().draw()
+        require self.tab.request == Read(false);
+        any asks: Bool {
+            self.with(Tab {
+                ..self.tab,
+                request: if asks { Sent } else { Idle },
+            }.hear_of_refusal().draw()),
+        }
     }
 
     // The page can hear of a change that it missed, and load something at once.
     action connect(self) -> State {
-        require self.view == Page && !self.line && self.allowed;
+        require self.tab.view == Page && !self.tab.line && self.allowed;
         any asks: Bool {
-            Self {
-                ..self,
+            self.with(Tab {
+                ..self.tab,
                 line: true,
-                request: if asks && self.request == Idle { Sent } else { self.request },
-            },
+                request: if asks && self.tab.request == Idle { Sent } else { self.tab.request },
+            }),
         }
     }
 
     action disconnect(self) -> State {
-        require self.line;
-        Self {
-            ..self,
+        require self.tab.line;
+        self.with(Tab {
+            ..self.tab,
             line: false,
-        }
+        })
     }
 
     // The server ends a connection that is open.
     action refuse_open_line(self) -> State {
-        require self.line && !self.allowed;
-        let next = Self {
-            ..self,
+        require self.tab.line && !self.allowed;
+        let next = Tab {
+            ..self.tab,
             line: false,
         };
-        if HEARS_THE_OPEN_LINE {
-            next.hear_of_refusal().draw()
-        } else {
-            Self {
-                ..next,
-                doubtful: true,
+        self.with(
+            if HEARS_THE_OPEN_LINE {
+                next.hear_of_refusal().draw()
+            } else {
+                Tab {
+                    ..next,
+                    proof:
+                        Proof {
+                            ..next.proof,
+                            doubtful: true,
+                        },
+                }
             }
-        }
+        )
     }
 
     // The server does not open the connection.
     action refuse_new_line(self) -> State {
-        require self.view == Page && !self.line && !self.allowed;
-        self.hear_of_refusal().draw()
+        require self.tab.view == Page && !self.tab.line && !self.allowed;
+        self.with(self.tab.hear_of_refusal().draw())
     }
 
-    action read_projects(self) -> State {
-        require self.check == Sent;
+    // Other projects come and go, so the project can move into the first ones or out of them.
+    action move(self) -> State {
         Self {
             ..self,
-            check: Read(self.allowed),
+            is_far: !self.is_far,
         }
     }
 
-    action answer_projects(self) -> State {
-        require let Read(is_listed) = self.check;
-        let is_back = is_listed && !(self.access.is_repeated && STOPS_WHEN_REFUSED_AGAIN);
-        any asks: Bool {
+    // The person opens the page of the project, with a link, the menu, its address or the way back.
+    action enter(self) -> State {
+        require self.tab.place != Inside && self.tab.place != Leaving;
+        // With `is_old`, the first projects that the tab has are older than a minute.
+        any is_old: Bool,
+        asks: Bool,
+        goes_on: Bool,
+        keeps_request: Bool {
+            self.with(Tab {
+                ..self.tab.arrive(is_old && self.tab.place == Away).stop_by_key(goes_on),
+                request: if asks { Sent } else if keeps_request { self.tab.request } else { Idle },
+            }),
+        }
+    }
+
+    // The person opens another page of the project that is missing.
+    action turn_page(self) -> State {
+        let tab = self.tab;
+        require tab.view == Missing;
+        self.with(Tab {
+            ..tab,
+            last: Unknown,
+            questions:
+                Questions {
+                    ..tab.questions,
+                    key: Sent,
+                },
+            answers:
+                Answers {
+                    ..tab.answers,
+                    has_key_failed: false,
+                },
+            proof:
+                Proof {
+                    ..tab.proof,
+                    is_denied: false,
+                    comebacks: 0,
+                },
+        }.draw())
+    }
+
+    // The person opens a page of another place.
+    action leave(self, place: Place) -> State {
+        let tab = self.tab;
+        require place != Inside && place != Leaving;
+        require tab.place != place && tab.place != Away && tab.place != Leaving;
+        any goes_on: Bool,
+        keeps_line: Bool,
+        keeps_request: Bool {
+            self.with(Tab {
+                ..tab.go(place).stop_by_key(goes_on).draw(),
+                line: tab.line && keeps_line,
+                request: if keeps_request { tab.request } else { Idle },
+            }.leave_first(goes_on)),
+        }
+    }
+
+    action give_up(self) -> State {
+        require self.tab.view == Page && self.allowed;
+        any keeps_line: Bool,
+        keeps_request: Bool {
             Self {
                 ..self,
-                check: Idle,
-                // The page that comes back can load something at once.
-                request: if is_back && asks && self.request == Idle { Sent } else { self.request },
-                access:
-                    Access {
-                        stage: if is_listed && !is_back { Stopped } else { Open },
-                        is_repeated: is_listed && self.access.is_repeated,
-                        is_new: is_back,
-                        has_failed: false,
-                        is_listed: is_listed,
-                    },
-                doubtful: self.doubtful && !self.is_newer,
-                comebacks:
-                    if is_back {
-                        self.comebacks + 1
-                    } else if is_listed {
-                        self.comebacks
+                allowed: false,
+                tab: self.tab.give_up(keeps_line, keeps_request),
+            },
+        }
+    }
+
+    // The tab asks for the projects by itself too, for example when the person comes back to it. The page
+    // can load something then as well, and open its connection again.
+    action ask_for_projects(self) -> State {
+        let tab = self.tab;
+        require (tab.view == Page || tab.view == Missing) && !tab.questions.are_running();
+        any asks: Bool,
+        keeps_line: Bool {
+            self.with(Tab {
+                ..tab.ask(),
+                line: tab.line && keeps_line,
+                request:
+                    if asks && tab.view == Page && tab.request == Idle {
+                        Sent
                     } else {
-                        0
+                        tab.request
                     },
-            }.draw(),
+            }),
+        }
+    }
+
+    action read_projects(self) -> State {
+        require self.tab.questions.first == Asked;
+        any has_more: Bool {
+            self.with(Tab {
+                ..self.tab,
+                questions:
+                    Questions {
+                        ..self.tab.questions,
+                        first: Found(self.part(has_more)),
+                    },
+            }),
+        }
+    }
+
+    fn part(self, has_more: Bool) -> Part {
+        if self.is_far || (!self.allowed && has_more) {
+            CannotSay
+        } else if self.allowed {
+            Has
+        } else {
+            Lacks
+        }
+    }
+
+    action read_key(self) -> State {
+        require self.tab.questions.key == Sent;
+        self.with(Tab {
+            ..self.tab,
+            questions:
+                Questions {
+                    ..self.tab.questions,
+                    key: Read(self.allowed),
+                },
+        })
+    }
+
+    action answer_projects(self) -> State {
+        require let Found(part) = self.tab.questions.first;
+        any goes_on: Bool,
+        asks: Bool {
+            self.with(
+                self.tab.hear_projects(part, goes_on).load_on_return(asks, self.tab.view).go_on(
+                    goes_on
+                )
+            ),
+        }
+    }
+
+    action answer_key(self) -> State {
+        require let Read(is_there) = self.tab.questions.key;
+        any asks: Bool {
+            self.with(self.tab.hear_key(is_there).load_on_return(asks, self.tab.view)),
         }
     }
 
     action lose_projects(self) -> State {
-        require self.check != Idle;
-        Self {
-            ..self,
-            check: Idle,
-            access:
-                Access {
-                    ..self.access,
-                    has_failed: true,
+        let tab = self.tab;
+        require tab.questions.first != NotAsked;
+        any goes_on: Bool {
+            self.with(Tab {
+                ..tab,
+                questions:
+                    Questions {
+                        ..tab.questions,
+                        first: NotAsked,
+                    },
+                answers:
+                    Answers {
+                        ..tab.answers,
+                        is_part_old: tab.place == Away,
+                        has_part_failed: true,
+                    },
+            }.draw_on().go_on(goes_on)),
+        }
+    }
+
+    action lose_key(self) -> State {
+        let tab = self.tab;
+        require tab.questions.key != Idle;
+        self.with(Tab {
+            ..tab,
+            questions:
+                Questions {
+                    ..tab.questions,
+                    key: Idle,
                 },
-        }.draw()
+            answers:
+                Answers {
+                    ..tab.answers,
+                    has_key_failed: tab.asks_by_key(),
+                },
+        }.draw_on())
     }
 
     action retry(self) -> State {
-        require self.view == Failed;
-        Self {
-            ..self,
+        let tab = self.tab;
+        require tab.view == Failed;
+        self.with(Tab {
+            ..tab,
             access:
-                Access {
-                    ..self.access,
-                    is_repeated: false,
+                if tab.access.stage == Open {
+                    tab.access
+                } else {
+                    Access { stage: Asking, is_repeated: false, is_new: false }
                 },
-            comebacks: 0,
-        }.ask().draw()
+            proof:
+                Proof {
+                    ..tab.proof,
+                    comebacks: 0,
+                },
+        }.ask().draw())
     }
 
     action wait_a_minute(self) -> State {
-        require self.request == Idle && self.check == Idle;
-        Self {
-            ..self,
-            line: self.line && self.view == Page,
-            access:
-                Access {
-                    ..self.access,
-                    is_new: false,
-                },
-            comebacks: 0,
+        let tab = self.tab;
+        require tab.request == Idle && !tab.questions.are_running();
+        any keeps_line: Bool {
+            self.with(Tab {
+                ..tab,
+                line: tab.line && tab.view == Page && keeps_line,
+                answers:
+                    Answers {
+                        ..tab.answers,
+                        has_key: false,
+                    },
+                access:
+                    Access {
+                        ..tab.access,
+                        is_new: false,
+                    },
+                proof:
+                    Proof {
+                        ..tab.proof,
+                        comebacks: 0,
+                    },
+            }),
         }
     }
 
@@ -315,24 +1044,50 @@ impl State {
             self.disconnect(),
             self.refuse_open_line(),
             self.refuse_new_line(),
+            self.move(),
+            self.enter(),
+            self.turn_page(),
+            any place: Place { self.leave(place), },
+            self.give_up(),
+            self.ask_for_projects(),
             self.read_projects(),
             self.answer_projects(),
             self.lose_projects(),
+            self.read_key(),
+            self.answer_key(),
+            self.lose_key(),
             self.retry(),
             self.wait_a_minute(),
         }
     }
 
-    fn shows_nothing_from_before_a_refusal(self) -> Bool {
-        self.view == Page ==> !self.doubtful
+    fn shows_nothing_that_the_server_took_back(self) -> Bool {
+        self.tab.view == Page ==> !self.tab.proof.doubtful
     }
 
     fn comes_back_once_by_itself(self) -> Bool {
-        self.comebacks <= 1
+        self.tab.proof.comebacks <= 1
     }
 
     fn waits_only_for_an_answer(self) -> Bool {
-        self.view == Waiting ==> self.check != Idle
+        self.tab.view == Waiting
+        ==> if self.tab.answers.part == Has {
+            self.tab.questions.first != NotAsked
+        } else {
+            self.tab.questions.key != Idle
+        }
+    }
+
+    fn is_missing_only_after_a_new_answer(self) -> Bool {
+        self.tab.view == Missing ==> self.tab.proof.is_denied
+    }
+
+    fn leads_to_another_project(self) -> Bool {
+        !self.tab.proof.is_led_back
+    }
+
+    fn stays_open_until_the_server_objects(self) -> Bool {
+        !self.tab.proof.is_lost
     }
 }
 
@@ -340,29 +1095,82 @@ model refused_projects {
     const HEARS_THE_OPEN_LINE = true;
     const ASKS_AFTER_EVERY_REFUSAL = true;
     const STOPS_WHEN_REFUSED_AGAIN = true;
+    const KNOWS_THAT_A_PART_IS_NOT_ALL = true;
+    const KEEPS_WHAT_A_LIST_LACKS = true;
+    const ASKS_AGAIN_ON_THE_WAY_BACK = true;
+    const HEARS_KEPT_ANSWERS = true;
+    const KEEPS_THE_OPEN_PROJECT = true;
+    const ASKS_FOR_A_NEWER_LIST = true;
+    const FORGETS_A_PROJECT_THAT_IS_GONE = true;
     init = State::init;
     next = State::next;
     invariants = [
-        State::shows_nothing_from_before_a_refusal,
+        State::shows_nothing_that_the_server_took_back,
         State::comes_back_once_by_itself,
         State::waits_only_for_an_answer,
+        State::is_missing_only_after_a_new_answer,
+        State::stays_open_until_the_server_objects,
+        State::leads_to_another_project,
     ];
 }
 
 model takes_a_refusal_for_a_lost_connection {
     ..refused_projects;
     const HEARS_THE_OPEN_LINE = false;
-    expect = invariant(State::shows_nothing_from_before_a_refusal);
+    expect = invariant(State::shows_nothing_that_the_server_took_back);
 }
 
 model believes_an_older_answer {
     ..refused_projects;
     const ASKS_AFTER_EVERY_REFUSAL = false;
-    expect = invariant(State::shows_nothing_from_before_a_refusal);
+    invariants = [State::shows_nothing_that_the_server_took_back];
+    expect = invariant(State::shows_nothing_that_the_server_took_back);
 }
 
 model comes_back_for_ever {
     ..refused_projects;
     const STOPS_WHEN_REFUSED_AGAIN = false;
     expect = invariant(State::comes_back_once_by_itself);
+}
+
+model takes_the_first_projects_for_all {
+    ..refused_projects;
+    const KNOWS_THAT_A_PART_IS_NOT_ALL = false;
+    expect = invariant(State::is_missing_only_after_a_new_answer);
+}
+
+model brings_a_project_back_through_the_history {
+    ..refused_projects;
+    const ASKS_AGAIN_ON_THE_WAY_BACK = false;
+    expect = invariant(State::shows_nothing_that_the_server_took_back);
+}
+
+model does_not_hear_an_answer_that_was_there_already {
+    ..refused_projects;
+    const HEARS_KEPT_ANSWERS = false;
+    expect = invariant(State::waits_only_for_an_answer);
+}
+
+model closes_a_page_that_left_the_first_projects {
+    ..refused_projects;
+    const KEEPS_THE_OPEN_PROJECT = false;
+    expect = invariant(State::stays_open_until_the_server_objects);
+}
+
+model forgets_a_refusal_when_a_list_lacks_the_project {
+    ..refused_projects;
+    const KEEPS_WHAT_A_LIST_LACKS = false;
+    expect = invariant(State::shows_nothing_that_the_server_took_back);
+}
+
+model believes_a_list_from_before_it_was_missing {
+    ..refused_projects;
+    const ASKS_FOR_A_NEWER_LIST = false;
+    expect = invariant(State::shows_nothing_that_the_server_took_back);
+}
+
+model leads_back_to_a_project_that_is_gone {
+    ..refused_projects;
+    const FORGETS_A_PROJECT_THAT_IS_GONE = false;
+    expect = invariant(State::leads_to_another_project);
 }

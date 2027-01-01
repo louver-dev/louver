@@ -12,6 +12,7 @@ export const NewTokenMessage = UiSchema.TaggedEnum({
   FailedSendNewToken: {},
   FoundLimit: LimitSchema.fields,
   PickedLifetime: { lifetime: LifetimeSchema },
+  PressedRetry: {},
   SubmittedForm: {},
   SucceededSendNewToken: { secret: AccessTokenSecretSchema },
   Toggled: { isOpen: Schema.Boolean },

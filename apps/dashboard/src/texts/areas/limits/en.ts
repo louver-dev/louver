@@ -8,12 +8,18 @@ export const limitsTextsEn = {
   fullHint: "Can do everything that you can do, also delete.",
   fullHintChosen:
     "Can do in the chosen projects what you can do there, also delete.",
+  hiddenProjects_one: "One chosen project is not visible to you at the moment.",
+  hiddenProjects_other:
+    "{{count}} chosen projects are not visible to you at the moment.",
   noProject: "Choose at least one project.",
   projects: "Projects",
+  projectsFailed: "Your projects did not load.",
+  projectsLoading: "Your projects are loading.",
   projectCount_one: "one project",
   projectCount_other: "{{count}} projects",
   projectCount_zero: "no project",
   readOnly: "Read only",
   readOnlyHint: "Sees what you see, and changes nothing.",
   save: "Save",
+  someProjects: "some projects",
 } as const;

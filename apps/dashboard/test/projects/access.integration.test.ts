@@ -1,7 +1,11 @@
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
 
-import { accessRecorder, likeTheAccess } from "#test/trace/record-access.ts";
+import {
+  accessRecorder,
+  likeTheAccess,
+} from "#test/trace/access/record-access.ts";
 import { fewRuns, somePicks } from "#test/trace/record-world.ts";
 
 describe("a page whose project the server refuses", () => {
@@ -9,7 +13,7 @@ describe("a page whose project the server refuses", () => {
     "follows the model through every step",
     () =>
       Effect.gen(function* () {
-        const trace = yield* accessRecorder.recordSteps(
+        const trace = yield* accessRecorder("Inside").recordSteps(
           ...(["askForPage", "read", "answer"] as const),
           ...(["askForPage", "revoke", "read", "refuse"] as const),
           ...(["loseProjects", "retry", "admit", "readProjects"] as const),
@@ -17,8 +21,22 @@ describe("a page whose project the server refuses", () => {
           ...(["waitAMinute", "connect", "revoke"] as const),
           ...(["refuseOpenLine", "admit", "readProjects"] as const),
           ...(["answerProjects", "read", "answer", "waitAMinute"] as const),
-          ...(["revoke", "refuseNewLine", "readProjects"] as const),
-          "answerProjects"
+          ...(["move", "askForProjects", "readProjects"] as const),
+          ...(["answerProjects", "readKey", "answerKey", "revoke"] as const),
+          ...(["refuseNewLine", "readKey", "answerKey", "turnPage"] as const),
+          ...(["loseKey", "retry", "loseProjects"] as const),
+          ...(["admit", "readKey", "answerKey", "revoke"] as const),
+          ...(["refuseNewLine", "readProjects", "answerProjects"] as const),
+          ...(["readKey", "answerKey", "leave for the profile"] as const),
+          ...(["enter", "leave for another project"] as const),
+          ...(["enter from the menu", "leave the workspace"] as const),
+          ...([
+            "enter back",
+            "admit",
+            "readKey",
+            "answerKey",
+            "giveUp",
+          ] as const)
         );
 
         yield* Effect.promise(() =>
@@ -33,7 +51,7 @@ describe("a page whose project the server refuses", () => {
 
   it.effect("shows nothing old when the check gets lost", () =>
     Effect.gen(function* () {
-      const trace = yield* accessRecorder.recordSteps(
+      const trace = yield* accessRecorder("Inside").recordSteps(
         ...(["revoke", "refuseOpenLine", "loseProjects"] as const)
       );
 
@@ -45,7 +63,7 @@ describe("a page whose project the server refuses", () => {
 
   it.effect("does not believe an answer from before the last refusal", () =>
     Effect.gen(function* () {
-      const trace = yield* accessRecorder.recordSteps(
+      const trace = yield* accessRecorder("Inside").recordSteps(
         ...(["askForPage", "revoke", "read", "refuseOpenLine"] as const),
         ...(["admit", "readProjects", "revoke", "refuse"] as const),
         ...(["readProjects", "answerProjects"] as const)
@@ -59,7 +77,7 @@ describe("a page whose project the server refuses", () => {
 
   it.effect("waits for the person when it is refused again at once", () =>
     Effect.gen(function* () {
-      const trace = yield* accessRecorder.recordSteps(
+      const trace = yield* accessRecorder("Inside").recordSteps(
         ...(["askForPage", "revoke", "read", "refuse", "admit"] as const),
         ...(["readProjects", "answerProjects", "revoke", "read"] as const),
         ...(["refuse", "admit", "readProjects", "answerProjects"] as const),
@@ -73,12 +91,124 @@ describe("a page whose project the server refuses", () => {
     })
   );
 
+  it.effect("stays away when a list without it is the first answer", () =>
+    Effect.gen(function* () {
+      const trace = yield* accessRecorder("Inside").recordSteps(
+        ...(["waitAMinute", "move", "askForProjects", "readProjects"] as const),
+        ...(["answerProjects", "readKey", "answerKey", "move"] as const),
+        ...(["leave for another project", "enter", "revoke"] as const),
+        ...(["read", "refuse", "readProjects", "answerProjects"] as const),
+        ...(["loseKey", "leave the workspace", "enter back"] as const),
+        ...(["readKey", "answerKey", "leave for the profile"] as const),
+        ...(["admit", "enter", "readKey", "answerKey"] as const)
+      );
+
+      yield* Effect.promise(() =>
+        expect(trace).toConformTo("spec/refused-projects.spock", likeTheAccess)
+      );
+    })
+  );
+
+  it.effect("does not believe a list from before it was missing", () =>
+    Effect.gen(function* () {
+      const trace = yield* accessRecorder("Inside").recordSteps(
+        ...(["waitAMinute", "move", "askForProjects", "readProjects"] as const),
+        ...(["answerProjects", "readKey", "answerKey", "move"] as const),
+        ...(["read", "answer", "waitAMinute", "askForProjects"] as const),
+        ...(["readProjects", "revoke", "readKey", "answerKey"] as const),
+        ...(["readProjects", "answerProjects"] as const)
+      );
+
+      yield* Effect.promise(() =>
+        expect(trace).toConformTo("spec/refused-projects.spock", likeTheAccess)
+      );
+    })
+  );
+
+  it.effect(
+    "stays open when the project leaves the first ones on the way back",
+    () =>
+      Effect.gen(function* () {
+        const trace = yield* accessRecorder("Inside").recordSteps(
+          ...([
+            "waitAMinute",
+            "leave the workspace",
+            "enter back",
+            "move",
+          ] as const),
+          ...([
+            "readProjects",
+            "answerProjects",
+            "readKey",
+            "answerKey",
+          ] as const)
+        );
+
+        yield* Effect.promise(() =>
+          expect(trace).toConformTo(
+            "spec/refused-projects.spock",
+            likeTheAccess
+          )
+        );
+      })
+  );
+
+  it.effect(
+    "asks again for everything that got lost when the person returns",
+    () =>
+      Effect.gen(function* () {
+        const trace = yield* accessRecorder("Inside").recordSteps(
+          ...([
+            "waitAMinute",
+            "move",
+            "askForProjects",
+            "readProjects",
+          ] as const),
+          ...(["answerProjects", "loseKey", "read", "answer"] as const),
+          ...([
+            "waitAMinute",
+            "askForProjects",
+            "loseKey",
+            "loseProjects",
+          ] as const),
+          ...(["leave for the profile", "enter", "readProjects"] as const),
+          ...(["answerProjects", "readKey", "answerKey"] as const)
+        );
+
+        yield* Effect.promise(() =>
+          expect(trace).toConformTo(
+            "spec/refused-projects.spock",
+            likeTheAccess
+          )
+        );
+      })
+  );
+
+  it.effect("comes back by itself when it was missing after two refusals", () =>
+    Effect.gen(function* () {
+      const trace = yield* accessRecorder("Inside").recordSteps(
+        ...(["waitAMinute", "move", "askForProjects", "readProjects"] as const),
+        ...(["answerProjects", "readKey", "answerKey", "read"] as const),
+        ...(["answer", "connect", "askForPage", "revoke"] as const),
+        ...(["refuseOpenLine", "admit", "readProjects"] as const),
+        ...(["answerProjects", "readKey", "answerKey", "revoke"] as const),
+        ...(["read", "refuse", "readProjects", "answerProjects"] as const),
+        ...(["readKey", "answerKey", "leave for the profile"] as const),
+        ...(["admit", "enter", "readKey", "answerKey"] as const)
+      );
+
+      yield* Effect.promise(() =>
+        expect(trace).toConformTo("spec/refused-projects.spock", likeTheAccess)
+      );
+    })
+  );
+
   it.effect.prop(
     "follows the model, whatever happens",
-    somePicks,
-    ({ picks }) =>
+    { ...somePicks, start: Schema.Literals(["Inside", "Other"]) },
+    ({ picks, start }) =>
       Effect.gen(function* () {
-        const trace = yield* accessRecorder.recordAny(picks);
+        const trace = yield* accessRecorder(start).recordAny(picks);
 
         yield* Effect.promise(() =>
           expect(trace).toConformTo(
@@ -88,5 +218,23 @@ describe("a page whose project the server refuses", () => {
         );
       }),
     fewRuns
+  );
+});
+
+describe("a project that the person gives up", () => {
+  it.effect("comes back only when the person can see it again", () =>
+    Effect.gen(function* () {
+      const trace = yield* accessRecorder("Other").recordSteps(
+        ...(["enter", "read", "answer", "connect", "giveUp"] as const),
+        ...(["readProjects", "answerProjects", "enter", "readKey"] as const),
+        ...(["answerKey", "admit", "turnPage", "readKey"] as const),
+        ...(["answerKey", "readProjects", "answerProjects"] as const),
+        ...(["read", "answer", "giveUp", "loseProjects"] as const)
+      );
+
+      yield* Effect.promise(() =>
+        expect(trace).toConformTo("spec/refused-projects.spock", likeTheAccess)
+      );
+    })
   );
 });

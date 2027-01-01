@@ -28,13 +28,17 @@ const AnswerEvents = UiSchema.TaggedEnum({
  * The buttons that refuse and allow access. They wait half a second when they appear, also after
  * Back, and each time the window gets the focus. Another website can close its own window between
  * the two clicks of a double click, and without the wait the second click would allow the access.
+ * While `isBlocked`, the person can only refuse. The page says why.
  */
 export const AnswerButtons = Html.component({
   events: AnswerEvents,
   message: Message,
   model: Schema.Struct({ focuses: Schema.Natural, isReady: Schema.Boolean }),
   name: "AnswerButtons",
-  props: Schema.Struct({ isSending: Schema.Boolean }),
+  props: Schema.Struct({
+    isBlocked: Schema.Boolean,
+    isSending: Schema.Boolean,
+  }),
   reads: { i18n: Texts },
   restore: false,
 }).make({
@@ -57,11 +61,12 @@ export const AnswerButtons = Html.component({
       state.emit(AnswerEvents.AnsweredRequest(answer)),
   },
   view: (html, { isReady }) => {
+    const { isBlocked, isSending } = html.props;
     const texts = consentTexts(html.reads.i18n);
 
     const button = (isAllowed: boolean) =>
       Button(html, {
-        busy: html.props.isSending || !isReady,
+        busy: isSending || !isReady || (isAllowed && isBlocked),
         onPress: Message.PressedAnswer({ isAllowed }),
         size: "large",
         variant: isAllowed ? "primary" : "framed",
@@ -72,7 +77,7 @@ export const AnswerButtons = Html.component({
     return html.div.class("mt-6 flex flex-wrap gap-2").children(
       BusyStatus(html, {
         i18n: html.reads.i18n,
-        isBusy: html.props.isSending,
+        isBusy: isSending,
       }),
       button(false),
       button(true)

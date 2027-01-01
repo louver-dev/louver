@@ -8,6 +8,7 @@ import type * as KitButton from "effect/ui/kit/Button";
 import * as KitCombobox from "effect/ui/kit/Combobox";
 import * as Mount from "effect/ui/Mount";
 
+import { BusyRing } from "#ui/choices/busy-ring.ts";
 import { FieldFrame, controlLook } from "#ui/fields/field-frame.ts";
 import type { ControlPart, FrameOptions } from "#ui/fields/field-frame.ts";
 import { SearchFrame } from "#ui/fields/search-field.ts";
@@ -16,10 +17,20 @@ import { Icon } from "#ui/icon.ts";
 import { earlyEnter } from "./early-enter.ts";
 import { KeepHeight } from "./keep-height.ts";
 import { popupContent } from "./popup-content.ts";
+import { TitleButton } from "./title-button.ts";
+import type { TitleLook } from "./title-button.ts";
 
 export interface PickFieldOptions<M> extends FrameOptions {
+  /** The item that is picked and still on its way. A ring turns in its row, and screen readers say the `label`. */
+  readonly busy?:
+    | { readonly label: string; readonly value: string }
+    | undefined;
   /** The name of the button that closes the list, for screen readers. */
   readonly closeLabel: string;
+  /** A link below the list, to the page for a new item. */
+  readonly create?:
+    | { readonly href: string; readonly label: string }
+    | undefined;
   /** The button to draw, for a ref, a mount or an event: `html.button.on("blur", …)`. */
   readonly element?: KitButton.ButtonElement<M> | undefined;
   /** The first items load. The open list stays out of sight until then, so it does not move when they arrive. Give it an end if they take long. */
@@ -59,14 +70,46 @@ export interface PickFieldOptions<M> extends FrameOptions {
   };
   /** Stands below the items, for example how many there are. Screen readers say it when it changes. */
   readonly status?: string | undefined;
+  /** Draws the button as the title of what stands below it, and not as a field. Hide the label then. */
+  readonly title?: TitleLook | undefined;
 }
+
+const FieldButton = <M>(
+  html: Html.H<M>,
+  button: KitButton.ButtonElement<M>,
+  { picked, placeholder, size }: PickFieldOptions<M>
+) => [
+  button
+    .class(
+      cn(
+        controlLook(size),
+        "block pe-9 text-start",
+        picked === undefined && "text-soft"
+      )
+    )
+    .children(
+      html.span
+        .class("line-clamp-1 break-all")
+        .children(
+          picked?.label ?? placeholder,
+          picked?.note !== undefined &&
+            html.span.class("text-sm text-soft").children(` ${picked.note}`)
+        )
+    ),
+  html.span
+    .class(
+      "pointer-events-none absolute inset-y-0 end-2.5 grid place-items-center text-soft"
+    )
+    .children(Icon(html, "down")),
+];
 
 const PickMenu = <M>(
   html: Html.H<M>,
   control: ControlPart,
   options: PickFieldOptions<M>
 ) => {
-  const { items, onEarlyEnter, onMore, picked, placeholder, search } = options;
+  const { busy, items, onEarlyEnter, onMore, picked, placeholder, search } =
+    options;
 
   const isEmpty = Arr.isReadonlyArrayEmpty(items);
 
@@ -105,9 +148,18 @@ const PickMenu = <M>(
       value: picked?.value,
     },
     view: (combobox) => {
+      const Sign = (value: string) => {
+        if (value === busy?.value) {
+          return BusyRing(html).class("size-3.5");
+        }
+
+        return value === picked?.value && Icon(html, "check");
+      };
+
       const Item = ({ label, note, value }: (typeof items)[number]) =>
         combobox
           .item({ value, element: html.div })
+          .attr("aria-busy", value === busy?.value ? "true" : undefined)
           .class(
             "flex min-h-8 cursor-pointer items-center gap-2 rounded-sm px-2 py-1 data-highlighted:bg-press pointer-coarse:min-h-11"
           )
@@ -123,35 +175,25 @@ const PickMenu = <M>(
               ),
             html.span
               .class("grid size-4 flex-none place-items-center")
-              .children(value === picked?.value && Icon(html, "check"))
+              .children(Sign(value))
           );
 
       return html.div.class("relative").children(
-        combobox
-          .trigger(control(options.element ?? html.button))
-          .class(
-            cn(
-              controlLook(options.size),
-              "block pe-9 text-start",
-              picked === undefined && "text-soft"
+        options.title === undefined
+          ? FieldButton(
+              html,
+              combobox.trigger(control(options.element ?? html.button)),
+              options
             )
-          )
-          .children(
-            html.span
-              .class("line-clamp-1 break-all")
-              .children(
-                picked?.label ?? placeholder,
-                picked?.note !== undefined &&
-                  html.span
-                    .class("text-sm text-soft")
-                    .children(` ${picked.note}`)
+          : combobox.trigger(
+              control(
+                TitleButton(html, {
+                  ...options.title,
+                  element: options.element,
+                  label: picked?.label ?? placeholder,
+                })
               )
-          ),
-        html.span
-          .class(
-            "pointer-events-none absolute inset-y-0 end-2.5 grid place-items-center text-soft"
-          )
-          .children(Icon(html, "down")),
+            ),
         combobox
           .positioner(html.div)
           .class("m-0 overflow-visible border-0 bg-transparent p-0")
@@ -206,7 +248,28 @@ const PickMenu = <M>(
                       "px-2 pb-1 text-pretty text-soft empty:hidden",
                       !isEmpty && "text-sm"
                     )
-                    .children(isEmpty ? options.none : options.status),
+                    .children(
+                      isEmpty ? options.none : options.status,
+                      busy !== undefined &&
+                        html.span.class("sr-only").children(` ${busy.label}`)
+                    ),
+                  options.create !== undefined &&
+                    html.div
+                      .class("-mx-1.5 border-t border-line px-1.5 pt-1.5")
+                      .children(
+                        html.a
+                          .attr("href", options.create.href)
+                          .on("click", options.onToggle(false))
+                          .class(
+                            "flex min-h-8 items-center gap-2 rounded-sm px-2 py-1 font-medium text-ink no-underline hover:bg-press pointer-coarse:min-h-11"
+                          )
+                          .children(
+                            Icon(html, "plus"),
+                            html.span
+                              .class("min-w-0 wrap-anywhere")
+                              .children(options.create.label)
+                          )
+                      ),
                 ])
               )
           )
