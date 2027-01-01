@@ -1,5 +1,6 @@
 import { FlagConfigSchema } from "@louver/contracts/ruleset/flag";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
+import type { Serve } from "@louver/core/ruleset/serve";
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
@@ -16,6 +17,7 @@ import {
   editServe,
   finishServe,
   gapOfServe,
+  isSameServe,
 } from "./serve.ts";
 
 /** The configuration of a flag while a person changes it. It holds what they typed, so a part of it can be unfinished. */
@@ -84,6 +86,9 @@ export const unfinishedIn = ({ fallthrough, rules }: EditableConfig) => [
   ),
 ];
 
+const keepSame = (serve: Serve, before: Serve) =>
+  isSameServe(serve, before) ? before : serve;
+
 const finishRule = ({ conditions, id, serve }: EditableRule) =>
   Option.all({
     conditions: Option.all(
@@ -94,22 +99,31 @@ const finishRule = ({ conditions, id, serve }: EditableRule) =>
   });
 
 /**
- * The configuration to save. An unfinished part is as it was in `base`, and an unfinished new rule
- * is not in it, so ask `unfinishedIn` first.
+ * The configuration to save. What serves the same as in `base` is as it was there. An unfinished part
+ * is also as it was in `base`, and an unfinished new rule is not in it, so ask `unfinishedIn` first.
  */
 export const finish = (config: EditableConfig, base: FlagConfig) =>
   ({
     ...config,
-    fallthrough: Option.getOrElse(
-      finishServe(config.fallthrough),
-      () => base.fallthrough
-    ),
-    rules: Arr.flatMap(config.rules, (rule) =>
-      finishRule(rule).pipe(
-        Option.orElse(() =>
-          Arr.findFirst(base.rules, ({ id }) => id === rule.id)
+    fallthrough: Option.match(finishServe(config.fallthrough), {
+      onNone: () => base.fallthrough,
+      onSome: (serve) => keepSame(serve, base.fallthrough),
+    }),
+    rules: Arr.flatMap(config.rules, (rule) => {
+      const before = Arr.findFirst(base.rules, ({ id }) => id === rule.id);
+
+      return finishRule(rule).pipe(
+        Option.map((finished) =>
+          Option.match(before, {
+            onNone: () => finished,
+            onSome: ({ serve }) => ({
+              ...finished,
+              serve: keepSame(finished.serve, serve),
+            }),
+          })
         ),
+        Option.orElse(() => before),
         Option.toArray
-      )
-    ),
+      );
+    }),
   }) satisfies FlagConfig;

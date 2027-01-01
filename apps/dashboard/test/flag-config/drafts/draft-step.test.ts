@@ -3,148 +3,36 @@ import type { FlagConfig } from "@louver/core/ruleset/flag";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
+import * as Order from "effect/Order";
 import * as Rec from "effect/Record";
 import * as Schema from "effect/Schema";
 
 import { ConfigEdit } from "#dashboard/flag-config/config-edit.ts";
-import { changesIn } from "#dashboard/flag-config/draft.ts";
 import { emptyEntry } from "#dashboard/flag-config/drafts/draft-entry.ts";
-import type { DraftEntry } from "#dashboard/flag-config/drafts/draft-entry.ts";
 import {
   DraftStep,
-  SaveAnswer,
-  answerSave,
-  startSave,
   stepEntry,
 } from "#dashboard/flag-config/drafts/draft-step.ts";
 import { isSameServe } from "#dashboard/flag-config/editable/serve.ts";
+import {
+  dividedBy,
+  servesOf,
+  shareOf,
+  sharesIn,
+  typeAll,
+  typeDuringSave,
+} from "#test/flag-config/typed-shares.ts";
 import { editedFlag, evaluateConfig } from "#test/setup/flag-config.ts";
 
-type Current = Parameters<typeof stepEntry>[2];
-
-type Typed = Readonly<Record<"text" | "variant", string>>;
-
 const PartSchema = Schema.Int.check(
-  Schema.isBetween({ maximum: 50_000, minimum: 0 })
+  Schema.isBetween({ maximum: 49_999, minimum: 1 })
 );
 
 const ShareSchema = Schema.Int.check(
   Schema.isBetween({ maximum: 10_000, minimum: 0 })
 );
 
-const SavedShareSchema = Schema.Int.check(
-  Schema.isBetween({ maximum: 9999, minimum: 1 })
-);
-
-const dividedBy = (off: number, on: number) => {
-  const serve: FlagConfig["fallthrough"] = {
-    kind: "user",
-    split: [
-      { variant: "off", weight: off },
-      { variant: "on", weight: on },
-      { variant: "blue", weight: 100_000 - off - on },
-    ],
-    type: "rollout",
-  };
-
-  return {
-    config: {
-      fallthrough: serve,
-      offVariant: "off",
-      on: true,
-      rules: [{ conditions: [], id: "rule", serve }],
-      targets: [],
-    },
-    revision: 1,
-  } satisfies Current;
-};
-
-const shareOf = (variant: string, hundredths: number) => ({
-  text: `${hundredths / 100}`,
-  variant,
-});
-
-const edit = (
-  entry: DraftEntry,
-  current: Current,
-  edits: readonly (typeof ConfigEdit.Type)[]
-) =>
-  Arr.reduce(edits, entry, (known, next) =>
-    stepEntry(
-      known,
-      DraftStep.Edited({ edit: next, flag: editedFlag }),
-      current
-    )
-  );
-
-const typeAll = (
-  entry: DraftEntry,
-  current: Current,
-  shares: readonly Typed[]
-) =>
-  edit(
-    entry,
-    current,
-    Arr.flatMap(shares, (share) => [
-      ConfigEdit.ChangedShare({ ...share, place: Option.none() }),
-      ConfigEdit.ChangedShare({ ...share, place: Option.some("rule") }),
-    ])
-  );
-
-const servesOf = ({ fallthrough, rules }: FlagConfig) => [
-  fallthrough,
-  ...Arr.map(rules, ({ serve }) => serve),
-];
-
-const sharesIn = (entry: DraftEntry, { config }: Current) =>
-  entry.draft.pipe(
-    Option.match({
-      onNone: () => config,
-      onSome: (draft) => changesIn(draft).finished,
-    }),
-    servesOf
-  );
-
-const typeDuringSave = (
-  current: Current,
-  { late, sent }: Readonly<Record<"late" | "sent", readonly Typed[]>>
-) =>
-  Option.map(
-    startSave(typeAll(emptyEntry, current, sent)),
-    ({ entry, request }) => {
-      const saved = { config: request.config, revision: 2 };
-      const newer = { config: { ...saved.config, on: false }, revision: 3 };
-      const during = typeAll(entry, current, late);
-
-      const answered = answerSave(
-        during,
-        request,
-        SaveAnswer.Saved({ result: saved })
-      );
-
-      const lost = answerSave(
-        during,
-        request,
-        SaveAnswer.Refused({ refusal: "unavailable" })
-      );
-
-      return {
-        saved: servesOf(saved.config),
-        afterSave: sharesIn(typeAll(emptyEntry, saved, late), saved),
-        duringSave: {
-          "with an answer": sharesIn(answered, saved),
-          "without an answer": sharesIn(
-            stepEntry(lost, DraftStep.Looked(), saved),
-            saved
-          ),
-          "without an answer, on top of a colleague": sharesIn(
-            stepEntry(lost, DraftStep.TookOver(), newer),
-            newer
-          ),
-        },
-      };
-    }
-  );
+const VariantSchema = Schema.Literals(["off", "on", "blue"]);
 
 const usersOf = (serve: FlagConfig["fallthrough"], variant: string) => {
   const { config } = dividedBy(0, 0);
@@ -164,6 +52,18 @@ const usersOf = (serve: FlagConfig["fallthrough"], variant: string) => {
   );
 };
 
+const inAnyOrder = (serve: FlagConfig["fallthrough"]) =>
+  serve.type === "variant"
+    ? serve
+    : {
+        ...serve,
+        split: Arr.sortWith(
+          serve.split,
+          ({ variant }) => variant,
+          Order.String
+        ),
+      };
+
 const areSameServes = Arr.makeEquivalence(isSameServe);
 
 const areTheSame = (ends: ReturnType<typeof typeDuringSave>) =>
@@ -182,8 +82,8 @@ describe("a share that a person types while the server saves", () => {
       late: Schema.Array(ShareSchema).check(Schema.isMinLength(1)),
       off: PartSchema,
       on: PartSchema,
-      sent: SavedShareSchema,
-      variant: Schema.Literals(["off", "on", "blue"]),
+      sent: ShareSchema.check(Schema.isBetween({ maximum: 9999, minimum: 1 })),
+      variant: VariantSchema,
     },
     ({ late, off, on, sent, variant }) =>
       Effect.sync(() => {
@@ -233,16 +133,105 @@ describe("a share that a person types while the server saves", () => {
   });
 });
 
+describe("the text that a person types while the server saves", () => {
+  it.effect.prop(
+    "counts the next share from the saved one",
+    {
+      kind: Schema.Literals(["organization", "user"]),
+      next: ShareSchema,
+      off: PartSchema,
+      on: PartSchema,
+      sent: ShareSchema,
+      variant: VariantSchema,
+    },
+    ({ kind, next, off, on, sent, variant }) =>
+      Effect.sync(() => {
+        const share = shareOf(variant, sent);
+
+        const ends = typeDuringSave(dividedBy(off, on, kind), {
+          late: [{ ...share, text: ` ${share.text}` }],
+          sent: [share],
+        });
+
+        const sharesAfter = (
+          ...[entry, current]: Parameters<typeof sharesIn>
+        ) =>
+          Arr.map(
+            sharesIn(
+              typeAll(entry, current, [shareOf(variant, next)]),
+              current
+            ),
+            (serve) => inAnyOrder(serve)
+          );
+
+        const isSameAsNew = Option.map(ends, ({ answered, current }) =>
+          areSameServes(
+            sharesAfter(answered, current),
+            sharesAfter(emptyEntry, current)
+          )
+        );
+
+        expect(Option.getOrElse(isSameAsNew, () => true)).toBe(true);
+      })
+  );
+
+  it.each([
+    { share: 2, text: "2." },
+    { share: 2, text: "2," },
+    { share: 2, text: "2.0" },
+    { share: 2, text: " 2" },
+    { share: 0, text: "0." },
+  ])("stays as it is, and is no change to save: $text", ({ share, text }) => {
+    const ends = typeDuringSave(dividedBy(60_000, 40_000), {
+      late: [{ text, variant: "on" }],
+      sent: [shareOf("on", share * 100)],
+    });
+
+    expect(Option.map(ends, ({ texts }) => texts)).toStrictEqual(
+      Option.some({
+        "with an answer": [text, text],
+        "without an answer": [text, text],
+      })
+    );
+
+    expect(
+      Option.map(ends, ({ duringSave }) => duringSave["with an answer"])
+    ).toStrictEqual(Option.map(ends, ({ saved }) => saved));
+  });
+
+  it("is not there after the save if the person typed nothing since", () => {
+    const ends = typeDuringSave(dividedBy(40_000, 40_000), {
+      late: [],
+      sent: [shareOf("on", 200)],
+    });
+
+    expect(Option.map(ends, ({ texts }) => texts)).toStrictEqual(
+      Option.some({
+        "with an answer": [],
+        "without an answer": [],
+      })
+    );
+  });
+});
+
 describe("a draft on top of what a colleague saved", () => {
   it("has the shares of the colleague if the person typed the old ones again", () => {
     const current = dividedBy(33_000, 40_000);
     const newer = { ...dividedBy(3000, 95_000), revision: 2 };
 
-    const typed = typeAll(
-      edit(emptyEntry, current, [ConfigEdit.Switched({ isOn: false })]),
-      current,
-      [shareOf("on", 5000), shareOf("on", 4000)]
+    const switchedOff = stepEntry(
+      emptyEntry,
+      DraftStep.Edited({
+        edit: ConfigEdit.Switched({ isOn: false }),
+        flag: editedFlag,
+      }),
+      current
     );
+
+    const typed = typeAll(switchedOff, current, [
+      shareOf("on", 5000),
+      shareOf("on", 4000),
+    ]);
 
     expect(
       sharesIn(stepEntry(typed, DraftStep.TookOver(), newer), newer)

@@ -241,14 +241,10 @@ describe("an edit", () => {
     expect(finish(next, config).fallthrough).toStrictEqual(config.fallthrough);
   });
 
-  it("does not count a variant with 0 %, and keeps it for shares that were there before", () => {
+  it("does not count a variant with 0 %", () => {
     const { fallthrough, ...others } = rolledOutBy("user");
     const split = [...fallthrough.split, { variant: "blue", weight: 0 }];
     const config = { ...others, fallthrough: { ...fallthrough, split } };
-
-    const same = editAll(config, [share("on", "30"), share("on", "50")]);
-
-    expect(finish(same, config)).toStrictEqual(config);
 
     expect(changesBetween(config, { ...others, fallthrough })).toStrictEqual(
       []

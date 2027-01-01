@@ -1,6 +1,7 @@
 import type { Serve } from "@louver/core/ruleset/serve";
 import { wholeWeight } from "@louver/core/ruleset/serve";
 import * as Arr from "effect/Array";
+import * as Equal from "effect/Equal";
 import * as Fn from "effect/Function";
 import * as Num from "effect/Number";
 import * as Option from "effect/Option";
@@ -10,6 +11,14 @@ import { percent } from "#dashboard/domain/share.ts";
 
 /** The weight of every variant in a distribution. */
 export type Split = Extract<Serve, { readonly type: "rollout" }>["split"];
+
+/** The variants that somebody gets. */
+export const served = (split: Split) =>
+  Arr.filter(split, ({ weight }) => weight > 0);
+
+/** Whether two distributions give everybody the same. A variant with 0 % makes no difference. */
+export const isSameSplit = (left: Split, right: Split) =>
+  Equal.equals(served(left), served(right));
 
 const tenthOfAPercent = 100;
 const hundredthOfAPercent = 10;
