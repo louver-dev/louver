@@ -1,17 +1,9 @@
 import { assert, it } from "@effect/vitest";
-import type { FlagDefinition } from "@louver/effect";
 import * as Effect from "effect/Effect";
-import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
 
 import { App, awaitServed, production } from "#test/setup/app.ts";
 import { connect } from "#test/setup/client.ts";
-
-const newCheckout = {
-  default: false,
-  key: "new-checkout",
-  parse: (value) => (Predicate.isBoolean(value) ? value : undefined),
-} satisfies FlagDefinition<boolean>;
 
 const testers = { project: "shop", segment: "beta-testers" };
 const flag = { flag: "new-checkout", project: "shop" };
@@ -120,9 +112,9 @@ it.live("a flag serves a variant to the users in a segment", () =>
 
     yield* useTesters;
 
-    yield* awaitServed(newCheckout, "ada", true);
+    yield* awaitServed("new-checkout", "ada", true);
 
-    yield* awaitServed(newCheckout, "eve", false);
+    yield* awaitServed("new-checkout", "eve", false);
 
     const segment = {
       description: "They try new features",

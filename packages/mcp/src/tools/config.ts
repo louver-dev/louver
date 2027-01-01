@@ -90,7 +90,7 @@ const serve = Schema.Union([
     'What to serve. One variant for everybody: {"type": "variant", "variant": "on"}. A gradual rollout, here for 10 percent of the users: {"type": "rollout", "kind": "user", "split": [{"variant": "on", "weight": 10000}, {"variant": "off", "weight": 90000}]}. Each user keeps their variant. To extend a rollout, raise the weight and keep the order of the split, so that nobody who has the variant loses it.',
 });
 
-/** The shape of a configuration, described for an assistant. `Management` checks the values, so that an assistant learns what to correct. */
+/** The shape of a configuration, described for an assistant. The server checks the values, so that an assistant learns what to correct. */
 export const Config = Schema.Struct({
   fallthrough: serve,
   offVariant: Schema.String.annotate({

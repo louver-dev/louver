@@ -1,13 +1,19 @@
 import type { ProjectId } from "@louver/contracts/id";
-import { nameFromKey } from "@louver/contracts/new-text";
+import { EntityKeySchema } from "@louver/contracts/key";
+import {
+  NewDescriptionSchema,
+  NewNameSchema,
+  nameFromKey,
+} from "@louver/contracts/new-text";
 import {
   CurrentSegmentConfigSchema,
   SegmentRevisionSchema,
 } from "@louver/contracts/segment/config";
 import type { SegmentInUse } from "@louver/contracts/segment/segment";
-import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
-import { Management } from "@louver/effect/management";
-import { Description, Key, Name } from "@louver/effect/text";
+import { ProjectSegmentSchema } from "@louver/contracts/segment/segment";
+import { Environments } from "@louver/server/environments";
+import { Flags } from "@louver/server/flags";
+import { Segments } from "@louver/server/segments";
 import * as McpServer from "effect/ai/McpServer";
 import * as Tool from "effect/ai/Tool";
 import * as Toolkit from "effect/ai/Toolkit";
@@ -19,7 +25,7 @@ import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
 import { configVersionsIn } from "#mcp/config-versions.ts";
-import { findByKeyIn } from "#mcp/find-by-key.ts";
+import { findByKey } from "#mcp/find-by-key.ts";
 import { Refused, refuse } from "#mcp/refused.ts";
 import { Version } from "#mcp/versions.ts";
 import { withEnvironmentsIn } from "#mcp/with-environments.ts";
@@ -28,18 +34,18 @@ import { SegmentConfig } from "./config.ts";
 import { before, environment, project, segment } from "./fields.ts";
 import { creates, reads, replaces } from "./hints.ts";
 
-const SegmentDetails = Schema.Struct({
-  key: Key,
-  name: NameSchema,
-  description: DescriptionSchema,
-});
+const SegmentDetails = Schema.Struct(
+  Struct.pick(ProjectSegmentSchema.fields, ["key", "name", "description"])
+);
 
 const newDetails = Struct.map(
   {
-    description: Description.annotateKey({
+    description: NewDescriptionSchema.annotateKey({
       description: "Who belongs to the segment, for the people who see it.",
     }),
-    name: Name.annotateKey({ description: "The name that people see." }),
+    name: NewNameSchema.annotateKey({
+      description: "The name that people see.",
+    }),
   },
   Schema.optionalKey
 );
@@ -62,7 +68,7 @@ const toolkit = Toolkit.make(
       environments: Schema.Array(
         Schema.Struct({
           config: CurrentSegmentConfigSchema.fields.config,
-          environment: Key,
+          environment: EntityKeySchema,
           version: Version,
         })
       ),
@@ -74,11 +80,11 @@ const toolkit = Toolkit.make(
     failure: Refused,
     parameters: Schema.Struct({
       description: newDetails.description,
-      key: Key.annotate({
+      key: EntityKeySchema.annotate({
         description:
           'The key that rules use, for example "beta-testers": 1 to 128 letters, digits, dots, underscores or hyphens. Nobody can change it later.',
       }),
-      name: Schema.optionalKey(Name).annotateKey({
+      name: Schema.optionalKey(NewNameSchema).annotateKey({
         description: "The name that people see. Defaults to the key.",
       }),
       project,
@@ -126,11 +132,11 @@ const toolkit = Toolkit.make(
 
 const handlers = toolkit.toLayer(
   Effect.gen(function* () {
-    const management = yield* Management;
-    const { environments, flags, segments } = management;
+    const environments = yield* Environments;
+    const flags = yield* Flags;
+    const segments = yield* Segments;
 
-    const { findProject, findSegment, findSegmentConfig } =
-      findByKeyIn(management);
+    const { findProject, findSegment, findSegmentConfig } = yield* findByKey;
 
     const withEnvironments = withEnvironmentsIn(environments);
 
@@ -186,7 +192,7 @@ const handlers = toolkit.toLayer(
       }),
 
       create_segment: Effect.fnUntraced(function* ({
-        description = Description.make(""),
+        description = NewDescriptionSchema.make(""),
         key,
         name = nameFromKey(key),
         project: projectKey,

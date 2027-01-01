@@ -1,9 +1,12 @@
 import type { ProjectId } from "@louver/contracts/id";
-import type { Management } from "@louver/effect/management";
+import { Environments } from "@louver/server/environments";
+import { Flags } from "@louver/server/flags";
+import { Projects } from "@louver/server/projects";
+import { Segments } from "@louver/server/segments";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 
-import type { ManagementError } from "./refused.ts";
+import type { ServerError } from "./refused.ts";
 import { Refused, refuse, unknownKey } from "./refused.ts";
 
 const findKey = <Item extends { readonly key: string }>(
@@ -15,17 +18,13 @@ const findKey = <Item extends { readonly key: string }>(
     Effect.fromOption(() => new Refused({ message }))
   );
 
-/**
- * Finds the projects, environments, flags and segments that belong to the keys of an assistant.
- *
- * @returns One function for each kind.
- */
-export const findByKeyIn = ({
-  environments,
-  flags,
-  projects,
-  segments,
-}: Management["Service"]) => {
+/** Finds the projects, environments, flags and segments that belong to the keys of an assistant. It has one function for each kind. */
+export const findByKey = Effect.gen(function* () {
+  const environments = yield* Environments;
+  const flags = yield* Flags;
+  const projects = yield* Projects;
+  const segments = yield* Segments;
+
   const findProject = Effect.fnUntraced(function* (project: string) {
     const all = yield* projects.list;
 
@@ -34,7 +33,7 @@ export const findByKeyIn = ({
 
   const findInProject = Effect.fnUntraced(function* <
     Item extends { readonly key: string },
-    E extends ManagementError,
+    E extends ServerError,
   >(
     project: string,
     list: (projectId: ProjectId) => Effect.Effect<readonly Item[], E>,
@@ -114,4 +113,4 @@ export const findByKeyIn = ({
     findSegment,
     findSegmentConfig,
   };
-};
+});

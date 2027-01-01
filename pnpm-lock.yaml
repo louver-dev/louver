@@ -389,9 +389,6 @@ importers:
       '@louver/db':
         specifier: workspace:*
         version: link:../../packages/db
-      '@louver/effect':
-        specifier: workspace:*
-        version: link:../../packages/effect
       '@louver/mail':
         specifier: workspace:*
         version: link:../../packages/mail
@@ -740,9 +737,9 @@ importers:
       '@louver/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@louver/effect':
+      '@louver/server':
         specifier: workspace:*
-        version: link:../effect
+        version: link:../server
       effect:
         specifier: 'catalog:'
         version: 4.2.3
@@ -753,6 +750,12 @@ importers:
       '@effect/vitest':
         specifier: 'catalog:'
         version: 4.2.3(effect@4.2.3)(vitest@5.1.2)
+      '@louver/core':
+        specifier: workspace:*
+        version: link:../core
+      '@louver/db':
+        specifier: workspace:*
+        version: link:../db
 
   packages/react:
     dependencies:

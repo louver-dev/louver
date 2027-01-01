@@ -5,10 +5,15 @@ import type {
 import { nobody } from "@louver/contracts/flag/maintainer";
 import { onAndOff } from "@louver/contracts/flag/on-and-off";
 import type { ProjectId } from "@louver/contracts/id";
-import { nameFromKey } from "@louver/contracts/new-text";
-import { UserId } from "@louver/effect/id";
-import { Management } from "@louver/effect/management";
-import { Description, Key, Name } from "@louver/effect/text";
+import { EntityKeySchema } from "@louver/contracts/key";
+import {
+  NewDescriptionSchema,
+  NewNameSchema,
+  nameFromKey,
+} from "@louver/contracts/new-text";
+import { UserIdSchema } from "@louver/contracts/user/user";
+import { Environments } from "@louver/server/environments";
+import { Flags } from "@louver/server/flags";
 import * as McpServer from "effect/ai/McpServer";
 import * as Tool from "effect/ai/Tool";
 import * as Toolkit from "effect/ai/Toolkit";
@@ -19,7 +24,7 @@ import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
-import { findByKeyIn } from "#mcp/find-by-key.ts";
+import { findByKey } from "#mcp/find-by-key.ts";
 import { Refused, refuse } from "#mcp/refused.ts";
 import { Version, requireVersion, versionOfFlag } from "#mcp/versions.ts";
 
@@ -42,14 +47,14 @@ const details = {
     description:
       "What an environment serves until somebody saves a configuration for it.",
   }),
-  description: Description.annotateKey({
+  description: NewDescriptionSchema.annotateKey({
     description: "What the flag controls, for the people who see it later.",
   }),
-  maintainerId: Schema.NullOr(UserId).annotate({
+  maintainerId: Schema.NullOr(UserIdSchema).annotate({
     description:
       "The id of the user who looks after the flag, or null if nobody does. audit_log shows the ids of users who changed a flag.",
   }),
-  name: Name.annotateKey({ description: "The name that people see." }),
+  name: NewNameSchema.annotateKey({ description: "The name that people see." }),
   tags: Schema.Array(Schema.String).annotate({
     description:
       'Words that group flags, for example ["checkout", "experiment"]: at most 20, each with 1 to 50 characters. To keep flags in the same group, use a tag that list_flags shows. It shows the 50 most used ones, and its search finds the others. The list replaces the tags that the flag has.',
@@ -78,7 +83,7 @@ const toolkit = Toolkit.make(
     failure: Refused,
     parameters: Schema.Struct({
       ...Struct.map(details, Schema.optionalKey),
-      key: Key.annotate({
+      key: EntityKeySchema.annotate({
         description:
           'The key that the code of the app uses, for example "new-checkout": 1 to 128 letters, digits, dots, underscores or hyphens. Nobody can change it later.',
       }),
@@ -117,9 +122,9 @@ const withVersion = (found: typeof ProjectFlagSchema.Type) => ({
 
 const handlers = toolkit.toLayer(
   Effect.gen(function* () {
-    const management = yield* Management;
-    const { environments, flags } = management;
-    const { findFlag, findProject } = findByKeyIn(management);
+    const environments = yield* Environments;
+    const flags = yield* Flags;
+    const { findFlag, findProject } = yield* findByKey;
 
     const refuseUsed = (
       ref: { readonly project: string; readonly projectId: ProjectId },
@@ -146,7 +151,7 @@ const handlers = toolkit.toLayer(
       create_flag: Effect.fnUntraced(function* ({
         clientSide = false,
         defaultVariants = onAndOff.defaultVariants,
-        description = Description.make(""),
+        description = NewDescriptionSchema.make(""),
         key,
         maintainerId = nobody,
         name = nameFromKey(key),

@@ -1,18 +1,16 @@
 import { assert, it } from "@effect/vitest";
-import type { FlagDefinition } from "@louver/effect";
-import { Management } from "@louver/effect/management";
+import { Environments } from "@louver/server/environments";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as Predicate from "effect/Predicate";
 
-import { App, awaitServed, production } from "#test/setup/app.ts";
+import {
+  App,
+  awaitServed,
+  createProduction,
+  environmentIdOf,
+  production,
+} from "#test/setup/app.ts";
 import { connect } from "#test/setup/client.ts";
-
-const color = {
-  default: "none",
-  key: "color",
-  parse: (value) => (Predicate.isString(value) ? value : undefined),
-} satisfies FlagDefinition<string>;
 
 const ref = { flag: "color", project: "shop" };
 const place = { ...ref, ...production };
@@ -44,17 +42,17 @@ it.live("a flag that is turned on or off changes in the app", () =>
 
     yield* call("create_flag", newColor);
 
-    yield* awaitServed(color, "bob", "red");
+    yield* awaitServed("color", "bob", "red");
 
     const on = yield* call("turn_flag", { ...place, on: true });
 
-    yield* awaitServed(color, "bob", "blue");
+    yield* awaitServed("color", "bob", "blue");
 
     const { config: whileOn } = yield* versionsOf(ref);
     const again = yield* call("turn_flag", { ...place, on: true });
     const off = yield* call("turn_flag", { ...place, on: false });
 
-    yield* awaitServed(color, "bob", "red");
+    yield* awaitServed("color", "bob", "red");
 
     const { config: whileOff } = yield* versionsOf(ref);
 
@@ -82,9 +80,9 @@ it.live("a saved configuration reaches the app and the history", () =>
 
     const { config: version } = yield* versionsOf(ref);
 
-    yield* awaitServed(color, "ada", "blue");
+    yield* awaitServed("color", "ada", "blue");
 
-    yield* awaitServed(color, "bob", "red");
+    yield* awaitServed("color", "bob", "red");
 
     assert.deepStrictEqual(saved, { result: { version } });
 
@@ -106,7 +104,7 @@ it.live("a saved configuration reaches the app and the history", () =>
 it.live("a change of a replaced flag or environment is refused", () =>
   Effect.gen(function* () {
     const { call, versionsOf } = yield* connect("editor");
-    const { environmentByKey, environments } = yield* Management;
+    const environments = yield* Environments;
 
     const saveConfig = (expectedVersion: string) =>
       call("save_flag_config", { ...place, config, expectedVersion });
@@ -129,11 +127,11 @@ it.live("a change of a replaced flag or environment is refused", () =>
       name: "Stale",
     });
 
-    const oldEnvironment = yield* environmentByKey(production);
+    const oldEnvironment = yield* environmentIdOf("production");
 
     yield* environments.delete(oldEnvironment);
 
-    yield* environmentByKey(production);
+    yield* createProduction;
 
     const inNewEnvironment = yield* saveConfig(current.config);
 

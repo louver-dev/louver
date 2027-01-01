@@ -1,11 +1,11 @@
 import { assert, it } from "@effect/vitest";
 import { NameSchema } from "@louver/contracts/text";
-import { Management } from "@louver/effect/management";
+import { Flags } from "@louver/server/flags";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Str from "effect/String";
 
-import { App, production } from "#test/setup/app.ts";
+import { App, environmentIdOf, production } from "#test/setup/app.ts";
 import { connect } from "#test/setup/client.ts";
 
 const ref = { flag: "new-checkout", project: "shop" };
@@ -94,13 +94,13 @@ it.live("a refused change of a flag names what stands in the way", () =>
 it.live("a new text has a limit, and an old longer one stays usable", () =>
   Effect.gen(function* () {
     const { call, versionsOf } = yield* connect("editor");
-    const { environmentByKey, flags } = yield* Management;
+    const flags = yield* Flags;
     const oldName = Str.repeat("a", 101);
     const old = { flag: "old", project: "shop" };
 
     yield* call("create_flag", { key: "old", project: "shop" });
 
-    const { projectId } = yield* environmentByKey(production);
+    const { projectId } = yield* environmentIdOf("production");
 
     const list = yield* flags.list(projectId);
 

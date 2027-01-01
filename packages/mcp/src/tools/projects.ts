@@ -1,7 +1,8 @@
-import { nameFromKey } from "@louver/contracts/new-text";
+import { EntityKeySchema } from "@louver/contracts/key";
+import { NewNameSchema, nameFromKey } from "@louver/contracts/new-text";
 import { NameSchema } from "@louver/contracts/text";
-import { Management } from "@louver/effect/management";
-import { Key, Name } from "@louver/effect/text";
+import { Environments } from "@louver/server/environments";
+import { Projects } from "@louver/server/projects";
 import * as McpServer from "effect/ai/McpServer";
 import * as Tool from "effect/ai/Tool";
 import * as Toolkit from "effect/ai/Toolkit";
@@ -10,20 +11,20 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 
-import { findByKeyIn } from "#mcp/find-by-key.ts";
+import { findByKey } from "#mcp/find-by-key.ts";
 import { Refused, refuse } from "#mcp/refused.ts";
 
 import { project } from "./fields.ts";
 import { creates, reads } from "./hints.ts";
 
-const Named = Schema.Struct({ key: Key, name: NameSchema });
+const Named = Schema.Struct({ key: EntityKeySchema, name: NameSchema });
 
-const newKey = Key.annotate({
+const newKey = EntityKeySchema.annotate({
   description:
     'A new key: 1 to 128 letters, digits, dots, underscores or hyphens, for example "web-shop". Nobody can change it later.',
 });
 
-const newName = Schema.optionalKey(Name).annotateKey({
+const newName = Schema.optionalKey(NewNameSchema).annotateKey({
   description: "The name that people see. Defaults to the key.",
 });
 
@@ -71,9 +72,9 @@ const toolkit = Toolkit.make(
 
 const handlers = toolkit.toLayer(
   Effect.gen(function* () {
-    const management = yield* Management;
-    const { environments, projects } = management;
-    const { findProject } = findByKeyIn(management);
+    const environments = yield* Environments;
+    const projects = yield* Projects;
+    const { findProject } = yield* findByKey;
 
     return toolkit.of({
       list_projects: Effect.fnUntraced(function* () {
