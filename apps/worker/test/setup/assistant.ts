@@ -1,4 +1,5 @@
 import {
+  allow,
   authorizeParameters,
   receiveTokens,
 } from "@louver/auth/test-assistant";
@@ -6,7 +7,7 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
-import type * as Redacted from "effect/Redacted";
+import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 
 const decodeOutcome = Schema.decodeUnknownEffect(
@@ -100,7 +101,8 @@ export const openSession = Effect.fnUntraced(function* (
  * An assistant that uses the Louver at `address`, and that a user connects in a real browser. The
  * browser opens `signIn`. After the consent it goes to `callback`, with a code that `receiveToken`
  * exchanges for an access token. `call` returns the status of a call with a token. `createFlag` says
- * whether the user of the token let the assistant create a flag.
+ * whether the user of the token let the assistant create a flag. `connect` does it all without a
+ * real browser, for the user of `browser`, and returns the secrets of the connection.
  */
 export const openAssistant = Effect.fnUntraced(function* (address: string) {
   const http = yield* HttpClient.HttpClient;
@@ -133,6 +135,17 @@ export const openAssistant = Effect.fnUntraced(function* (address: string) {
         Effect.map(({ result }) => result.isError !== true)
       ),
     callback: authorizeParameters.redirect_uri,
+    connect: Effect.fnUntraced(function* (browser: HttpClient.HttpClient) {
+      const landing = yield* allow(browser);
+      const tokens = yield* receiveTokens(client, landing);
+      const refreshToken = yield* Effect.fromNullishOr(tokens.refresh_token);
+
+      return {
+        accessToken: Redacted.value(tokens.access_token),
+        code: new URL(landing).searchParams.get("code") ?? "",
+        refreshToken: Redacted.value(refreshToken),
+      };
+    }),
     receiveToken: (landing: string) =>
       Effect.map(
         receiveTokens(client, landing),

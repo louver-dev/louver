@@ -126,13 +126,7 @@ docker compose --project-name louver logs louver | grep "setup code"
 
 If you do not want to repeat `DOMAIN`, write it into the file `infra/docker/.env`. `MAIL_FROM`, `SMTP_URL`, `MAX_TOKEN_DAYS`, and `MAX_LOG_SIZE` work there too.
 
-Docker keeps the last five log files of Louver and of Caddy, with up to 100 MB each. To keep more or less, set `MAX_LOG_SIZE` to the size of one file, always with a unit: `20m` or `1g`.
-
-Caddy logs a request only if it fails, for example because Louver does not run. The line has the time, the status, the reason, and the method if Louver uses it, but nothing about the visitor: no IP address, no headers and no address of a page. A line without a reason means that Louver itself answered with an error, so look into the log of Louver. If a connection breaks in the middle of an answer, the line has no method and no status. To read the log, run this:
-
-```sh
-docker compose --project-name louver logs caddy
-```
+[Read the log](#read-the-log) says how to find an error, and how long the logs stay.
 
 ### Use your own proxy
 
@@ -211,6 +205,102 @@ With `docker compose`, write them into the file `infra/docker/.env`. With `docke
 If a mail cannot leave, the log says why, and Louver tries again until the link in it expires, or for three days. After you correct a setting and restart Louver, it tries again at once. If the mail server refuses a mail for good, Louver tries it again only after you change `MAIL_FROM` or `SMTP_URL`. If the reason was the name or the logo in the mail, correct it and create a new link for the user. You can still pass on a link yourself.
 
 To check the settings, open the page "Mails" of the dashboard as an owner and send yourself a test mail. If that does not work, the page shows what the mail server answered. On the same page, you give the mails another name and a logo, and a second logo for dark screens if the first one is hard to see there. Without it, every screen shows the first one. A logo is a part of each mail, so mail programs show it without loading anything from your server.
+
+## Read the log
+
+Louver writes a line of JSON for each request, except for health checks that succeed. A page of the dashboard has more than one line, because Louver also logs what it loads for the page. This command shows the log:
+
+| You run Louver with | Command |
+| --- | --- |
+| `docker compose` | `docker compose --project-name louver logs louver` |
+| `docker run` | `docker logs louver 2>&1` |
+| Cloudflare | `vp exec alchemy logs --stage production`, in the folder `infra` |
+
+### Find an error
+
+Each answer of Louver has an ID in the header `x-request-id`. All lines about that request have the same ID:
+
+1. Open the developer tools of your browser, pick "Network", and repeat what failed.
+2. Pick the request that failed, and copy `x-request-id` from its response headers. A save goes to `/louver/rpc`, and it has the status 200 even if Louver refused it.
+3. Search the log for the ID:
+
+   ```sh
+   docker compose --project-name louver logs louver | grep 01a2d1c9-3cb4-770d-b81c-2524713784b0
+   ```
+
+   With `docker run`, it is `docker logs louver 2>&1 | grep …`. Without `2>&1`, you see all warnings and errors.
+
+Here, Ada wanted to save a flag that somebody else changed in the meantime. Some fields are left out:
+
+```json
+{
+  "level": "warn",
+  "path": "/louver/rpc",
+  "requestId": "01a2d1c9-3cb4-770d-b81c-2524713784b0",
+  "user": { "id": "01a2d1c9-2f10-7c5e-9d0a-6f1b2c3d4e5f", "name": "Ada" },
+  "rpcs": [
+    {
+      "name": "flags.saveConfig",
+      "outcome": "failure",
+      "failure": "RevisionConflict",
+      "projectId": "01a2d1c9-3ca1-7b62-8d7e-0c1f2a3b4c5d",
+      "environmentId": "01a2d1c9-3cb0-7e11-a2b3-c4d5e6f70819",
+      "flagId": "01a2d1c9-3ca9-74d8-b1c2-d3e4f5061728"
+    }
+  ],
+  "status": 200
+}
+```
+
+Without an ID, show all warnings and errors:
+
+```sh
+docker compose --project-name louver logs louver | grep -E '"level":"(warn|error|fatal)"'
+```
+
+A page that does not exist is no warning, and neither is a request of the dashboard without a valid session. To find them, search for `"status":404` or `"failure":"Unauthorized"`.
+
+| Field | Meaning |
+| --- | --- |
+| `level` | `warn` if Louver refused something, `error` if Louver itself failed, and `fatal` if it cannot start |
+| `path` | `/louver/rpc` is the dashboard, `/louver/auth/…` a sign-in or an account, `/louver/mcp` an assistant, and `/louver/sdk/…` an app. `/*` is a page of the dashboard |
+| `user` | Who did it in the dashboard, or whose assistant did it |
+| `rpcs`, `tools` | What the dashboard or the assistant wanted to do, if it worked, and the IDs of the project, environment, and flag |
+| `failure` | Why Louver refused it |
+| `error` | What broke in Louver |
+| `message`, `requestLogs` | More about it in words, and often what you can do |
+
+If Louver does not answer at all, look into the log of Caddy: `docker compose --project-name louver logs caddy`. Caddy logs a request only if it fails, for example because Louver does not run. The line has the time, the status, the reason, and the method if Louver uses it, but nothing about the visitor: no IP address, no headers and no address of a page. A line without a reason means that Louver itself answered with an error, so look into the log of Louver. If a connection breaks in the middle of an answer, the line has no method and no status.
+
+### What is never in the log
+
+- The emails and the IP addresses of people
+- The keys and the attributes of the users of your apps
+- Passwords, links, access tokens, and SDK keys
+- What somebody typed, for example into a search
+
+The names of the people who use the dashboard are in the log. Until the first user exists, Louver also writes the setup code. Its line stays until Docker deletes it, but after the first user exists, the code does nothing.
+
+This is for the logs of Louver, and of the Caddy in the compose file. [Your own proxy](#use-your-own-proxy) and Cloudflare keep logs of their own.
+
+### How long logs stay
+
+Docker keeps the last five log files of Louver and of Caddy, with up to 100 MB each. The age of a line does not matter: the more requests Louver gets, the sooner Docker deletes the old lines. The container from [Start it on your computer](#start-it-on-your-computer) has no limit.
+
+To keep more or less:
+
+1. An update and a new size start a new container, and that deletes the log. If you still need it, save it first:
+
+   ```sh
+   docker compose --project-name louver logs louver > louver.log
+   ```
+
+   With `docker run`, it is `docker logs louver > louver.log 2>&1`.
+
+2. Set `MAX_LOG_SIZE` to the size of one file, always with a unit: `20m` or `1g`. With `docker run`, change `--log-opt`.
+3. Start Louver again as in [Update and back up](#update-and-back-up).
+
+[Run it on Cloudflare](#run-it-on-cloudflare) says how long Cloudflare keeps the log.
 
 ## Update and back up
 
