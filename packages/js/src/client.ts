@@ -1,13 +1,18 @@
 import type { FlagDefinition } from "@louver/core/definition";
-import type { EvaluationContext } from "@louver/core/ruleset/context";
+import type { WrittenContext } from "@louver/core/ruleset/context";
 
+import type { AnyContext } from "./any-context.ts";
 import type { StoreOptions } from "./store.ts";
 import { createStore } from "./store.ts";
 
-/** The settings of `createClient`. */
-export interface ClientOptions extends StoreOptions {
-  /** The user to evaluate flags for, for example `{ user: { key: "u1", plan: "pro" } }`. */
-  readonly context?: EvaluationContext | undefined;
+/**
+ * The settings of `createClient`.
+ *
+ * @typeParam Context - What the app passes as the context.
+ */
+export interface ClientOptions<Context> extends StoreOptions {
+  /** The user to evaluate flags for, for example `{ user: { key: "u1", plan: "pro" } }`. A kind or an attribute that is `undefined` counts as missing. */
+  readonly context?: Context | undefined;
 }
 
 /** Reads the flags of one user and gets changes. Create it with `createClient`. */
@@ -21,8 +26,10 @@ export interface Client {
     flag: FlagDefinition<Value>,
     listener: (value: Value) => void
   ) => () => void;
-  /** Loads the flags of another user, for example after a login. The flags keep the values of the previous user until the promise resolves. */
-  readonly identify: (context: EvaluationContext) => Promise<void>;
+  /** Loads the flags of another user, for example after a login. The flags keep the values of the previous user until the promise resolves. A kind or an attribute that is `undefined` counts as missing. */
+  readonly identify: <Context extends AnyContext<Context> = WrittenContext>(
+    context: Context | WrittenContext
+  ) => Promise<void>;
   /** Closes the connection permanently. The flags keep their last values. */
   readonly close: () => void;
 }
@@ -32,7 +39,12 @@ export interface Client {
  *
  * @returns The client. Wait for `ready` before you read the first flag.
  */
-export const createClient = ({ context = {}, ...options }: ClientOptions) => {
+export const createClient = <
+  Context extends AnyContext<Context> = WrittenContext,
+>({
+  context = {},
+  ...options
+}: ClientOptions<Context | WrittenContext>) => {
   const { connect, disconnect, observe } = createStore(options);
   let isClosed = false;
 

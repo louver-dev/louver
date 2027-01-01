@@ -1,7 +1,7 @@
 import type { FlagDefinition } from "@louver/core/definition";
 import type { ServedFlags, ServedUpdate } from "@louver/core/evaluation";
 import type { Json } from "@louver/core/json";
-import type { EvaluationContext } from "@louver/core/ruleset/context";
+import type { WrittenContext } from "@louver/core/ruleset/context";
 
 import type { ConnectionOptions } from "./follow-flags.ts";
 import { followFlags } from "./follow-flags.ts";
@@ -10,7 +10,7 @@ const longestWait = 5000;
 
 /** The settings of a connection to Louver. */
 export interface StoreOptions extends ConnectionOptions {
-  /** The result of `flags.forClient` on the server. With it, the first render has the correct values. */
+  /** The result of `forClient` on the server. With it, the first render has the correct values. */
   readonly initial?: ServedFlags | undefined;
   /** Called when the connection is lost or Louver rejects the SDK key. The flags keep their values. By default, the client writes a warning to the console. */
   readonly onError?: ((error: Error) => void) | undefined;
@@ -33,7 +33,7 @@ export interface FlagObserver<Value> {
 /** Holds the flags of one context at a time. Create it with `createStore`. */
 export interface Store {
   /** Loads the flags of a context and gets changes. The promise resolves when the first flags arrive, or after 5 seconds. If no flags arrive for a new context, the flags change to their default values. */
-  readonly connect: (context: EvaluationContext) => Promise<void>;
+  readonly connect: (context: WrittenContext) => Promise<void>;
   readonly disconnect: () => void;
   readonly observe: <Value>(flag: FlagDefinition<Value>) => FlagObserver<Value>;
 }
@@ -112,7 +112,7 @@ export const createStore = ({
   let shownContext: string | undefined;
   let stop: ((next?: Promise<undefined>) => void) | undefined;
 
-  const start = (context: EvaluationContext) => {
+  const start = (context: WrittenContext) => {
     const loaded = Promise.withResolvers<undefined>();
     const key = JSON.stringify(context);
 

@@ -4,7 +4,9 @@ import type { ServedFlags } from "@louver/core/evaluation";
 import type { WrittenContext } from "@louver/core/ruleset/context";
 import type { Ruleset } from "@louver/core/ruleset/ruleset";
 
-import type { AnyContext, ContextFor } from "./context.ts";
+import type { AnyContext } from "#js/any-context.ts";
+
+import type { ContextFor } from "./context.ts";
 import type { Descriptions } from "./description.ts";
 
 /**
