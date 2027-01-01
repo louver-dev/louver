@@ -13,6 +13,7 @@
     "./description/*": "./src/description/*.ts",
     "./retry/*": "./src/retry/*.ts",
     "./ruleset/*": "./src/ruleset/*.ts",
+    "./sdk/*": "./src/sdk/*.ts",
     "./change/*": "./src/change/*.ts",
     "./definition": "./src/definition.ts",
     "./evaluate": "./src/evaluate/evaluate.ts",

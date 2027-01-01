@@ -4,7 +4,7 @@ Read [Louver](../../README.md) flags in React 19. Louver is not on npm yet.
 
 ## Quick start
 
-You need an SDK key of the kind `client`, and the address of a Louver server, or of an app that [serves browsers](../js/README.md#serve-browsers-and-other-services). This key is public.
+You need an SDK key of the kind `client`, and the address of a Louver server, or of an app that serves browsers with [`@louver/js`](../js/README.md#serve-browsers-and-other-services) or [`@louver/effect`](../effect/README.md#serve-browsers-and-other-services). This key is public.
 
 ```tsx
 // app.tsx

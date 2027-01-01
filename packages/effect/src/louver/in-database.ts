@@ -1,4 +1,5 @@
 import * as Effect from "effect/Effect";
+import * as Latch from "effect/Latch";
 
 import type { DatabaseOptions, Person } from "#effect/database.ts";
 
@@ -11,7 +12,7 @@ const defaultRefreshSeconds = 5;
 /**
  * Reads and changes the flags in the database of an app.
  *
- * @returns The functions of both services.
+ * @returns The functions that change the flags, and the newest flags. `closed` waits until the layer ends.
  */
 export const inDatabase = Effect.fnUntraced(function* <
   LoadError,
@@ -27,6 +28,10 @@ export const inDatabase = Effect.fnUntraced(function* <
     refreshSeconds,
   });
 
+  const closed = yield* Latch.make();
+
+  yield* Effect.addFinalizer(() => closed.open);
+
   const { change, inTurn } = yield* changeDatabase(followed, database.save);
 
   return {
@@ -37,8 +42,8 @@ export const inDatabase = Effect.fnUntraced(function* <
           change: (step) => change(person, step),
           loadSaved: followed.loadSaved,
         }),
-      refresh: followed.refresh,
+      refresh: Effect.asVoid(followed.refresh),
     },
-    source: followed,
+    source: { ...followed, closed: closed.await },
   };
 });

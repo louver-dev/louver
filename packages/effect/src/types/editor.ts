@@ -93,7 +93,7 @@ export interface Editor<
   readonly createSdkKey: (
     key: Pick<SavedSdkKey, "kind" | "name">
   ) => Effect.Effect<Redacted.Redacted, ChangeFailure>;
-  /** Deletes an SDK key. Only an admin can do it. The ids are in `read`. Fails with `InvalidChange` if there is no key with this id. */
+  /** Deletes an SDK key, and ends its connections. Other processes end theirs after `refreshSeconds`. Only an admin can do it. The ids are in `read`. Fails with `InvalidChange` if there is no key with this id. */
   readonly deleteSdkKey: (id: string) => Effect.Effect<void, ChangeFailure>;
   /** Loads everything for a page of your app that shows the flags. Every role can read. */
   readonly read: Effect.Effect<VisibleFlags, DamagedFlags | DatabaseFailed>;

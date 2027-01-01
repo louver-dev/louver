@@ -70,7 +70,7 @@
         },
         // The public API. Apps import it from npm.
         {
-          "pattern": "packages/{effect,js,react}/src/{database,errors,index,public-store,server,types}.ts",
+          "pattern": "packages/{effect,js,react}/src/{database,errors,http,index,public-store,server,types}.ts",
           "exports": ["*"],
         },
         {

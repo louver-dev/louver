@@ -194,7 +194,7 @@ Wait for each change before you answer. `waitUntil` is only for loads.
 
 ## Read the flags of a server
 
-A service can read the flags of a Louver server, or of another app with `louver.handler`. It needs an SDK key of the kind `server`, from the dashboard or from `createSdkKey({ kind: "server", name: "Mail" })`:
+A service can read the flags of a Louver server, or of another app that [serves its flags](#serve-browsers-and-other-services). It needs an SDK key of the kind `server`, from the dashboard or from `createSdkKey({ kind: "server", name: "Mail" })`:
 
 ```ts
 import { Flag, createLouver } from "@louver/js";

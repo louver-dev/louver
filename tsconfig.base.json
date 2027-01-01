@@ -38,6 +38,7 @@
           "@effect/sql-sqlite-do",
           "@effect/sql-sqlite-node",
           "@effect/vitest",
+          "@louver/effect/http",
           "effect/Arbitrary",
           "effect/ByteSize",
           "effect/FileSystem",
