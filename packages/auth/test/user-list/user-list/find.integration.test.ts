@@ -6,7 +6,7 @@ import {
 } from "@louver/contracts/list/users/people";
 import { NameSchema } from "@louver/contracts/text";
 import { noLimits } from "@louver/contracts/user/access-limits";
-import { onEachDatabase } from "@louver/server/test-databases";
+import { onSqlite } from "@louver/server/test-databases";
 import { checkout, outcomeOf } from "@louver/server/test-shop";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -69,7 +69,7 @@ const found = Effect.fnUntraced(function* (
     : Effect.die("Nobody named a page that is still the same");
 });
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect("the purpose decides who may ask, for a search and for names", () =>
     Effect.gen(function* () {
       const { browsers, forFlag, forLog, forMembers } = yield* createTeamToFind;

@@ -5,10 +5,10 @@ import { Environments } from "@louver/server/environments";
 import { eq } from "drizzle-orm";
 import * as Effect from "effect/Effect";
 
-import { onEachDatabase } from "#test/setup/databases.ts";
+import { onSqlite } from "#test/setup/databases.ts";
 import { Services, createProject, named, outcomeOf } from "#test/setup/shop.ts";
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect("creates, renames and deletes an environment", () =>
     Effect.gen(function* () {
       const environments = yield* Environments;

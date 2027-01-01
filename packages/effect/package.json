@@ -16,7 +16,6 @@
     ".": "./src/index.ts",
     "./id": "./src/id.ts",
     "./management": "./src/management.ts",
-    "./postgres": "./src/postgres.ts",
     "./sqlite/bun": "./src/sqlite/bun.ts",
     "./sqlite/durable-object": "./src/sqlite/durable-object.ts",
     "./sqlite/node": "./src/sqlite/node.ts",
@@ -35,10 +34,6 @@
       "./management": {
         "types": "./dist/management.d.ts",
         "default": "./dist/management.js"
-      },
-      "./postgres": {
-        "types": "./dist/postgres.d.ts",
-        "default": "./dist/postgres.js"
       },
       "./sqlite/bun": {
         "types": "./dist/sqlite/bun.d.ts",
@@ -73,16 +68,12 @@
     "effect": "catalog:"
   },
   "peerDependencies": {
-    "@effect/sql-pg": "^4.2.2",
     "@effect/sql-sqlite-bun": "^4.2.1",
     "@effect/sql-sqlite-do": "^4.2.3",
     "@effect/sql-sqlite-node": "^4.2.1",
     "effect": "^4.2.1"
   },
   "peerDependenciesMeta": {
-    "@effect/sql-pg": {
-      "optional": true
-    },
     "@effect/sql-sqlite-bun": {
       "optional": true
     },

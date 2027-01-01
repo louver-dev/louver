@@ -12,7 +12,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 
-import { onEachDatabase } from "#test/setup/databases.ts";
+import { onSqlite } from "#test/setup/databases.ts";
 import {
   createSavedTesters,
   readWhileWriting,
@@ -47,7 +47,7 @@ const currentRules = Effect.fnUntraced(function* (
   return yield* firstOf(changes(environmentId));
 });
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect(
     "holds every flag of the project as its environment serves it",
     () =>
@@ -175,7 +175,7 @@ onEachDatabase(Services, (it) => {
   );
 });
 
-onEachDatabase(Services.pipe(Layer.provideMerge(shortTurns)), (it) => {
+onSqlite(Services.pipe(Layer.provideMerge(shortTurns)), (it) => {
   it.effect("the version always belongs to the rules next to it", () =>
     Effect.gen(function* () {
       const db = yield* Database;

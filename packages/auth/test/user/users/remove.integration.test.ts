@@ -1,6 +1,6 @@
 import { assert } from "@effect/vitest";
 import { Database } from "@louver/db/database";
-import { onEachDatabase } from "@louver/server/test-databases";
+import { onSqlite } from "@louver/server/test-databases";
 import { outcomeOf } from "@louver/server/test-shop";
 import { eq, sql } from "drizzle-orm";
 import * as Effect from "effect/Effect";
@@ -12,7 +12,7 @@ import { InstallationWithOwner } from "#test/setup/node.ts";
 
 const Services = Layer.merge(InstallationWithOwner, AuthTables.layer);
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect.each([
     { link: "0 millis", removal: "300 millis", when: "after" },
     { link: "300 millis", removal: "0 millis", when: "before" },

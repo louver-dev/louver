@@ -5,6 +5,7 @@ import {
 } from "@louver/contracts/user/access-limits";
 import type { UserId } from "@louver/contracts/user/user";
 import { json } from "@louver/db/sqlite-columns";
+import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 import { index, integer, snakeCase, text } from "drizzle-orm/sqlite-core";
 
 import { oauthClients } from "./oauth-clients.ts";
@@ -41,6 +42,26 @@ const token = () => ({
   revoked: date(),
 });
 
+const partyIndexes = (
+  name: string,
+  table: Record<"clientId" | "userId", SQLiteColumn>
+) => [
+  index(`${name}_client_idx`).on(table.clientId),
+  index(`${name}_user_idx`).on(table.userId),
+];
+
+const tokenIndexes = (
+  name: string,
+  table: Record<
+    "authorizationCodeId" | "clientId" | "sessionId" | "userId",
+    SQLiteColumn
+  >
+) => [
+  ...partyIndexes(name, table),
+  index(`${name}_code_idx`).on(table.authorizationCodeId),
+  index(`${name}_session_idx`).on(table.sessionId),
+];
+
 export const oauthRefreshTokens = snakeCase.table(
   "louver_oauth_refresh_tokens",
   {
@@ -51,12 +72,7 @@ export const oauthRefreshTokens = snakeCase.table(
     rotationReplayResponse: text(),
     rotationReplayExpiresAt: date(),
   },
-  (table) => [
-    index("louver_oauth_refresh_tokens_client_idx").on(table.clientId),
-    index("louver_oauth_refresh_tokens_code_idx").on(table.authorizationCodeId),
-    index("louver_oauth_refresh_tokens_session_idx").on(table.sessionId),
-    index("louver_oauth_refresh_tokens_user_idx").on(table.userId),
-  ]
+  (table) => tokenIndexes("louver_oauth_refresh_tokens", table)
 );
 
 export const oauthAccessTokens = snakeCase.table(
@@ -69,11 +85,8 @@ export const oauthAccessTokens = snakeCase.table(
     }),
   },
   (table) => [
-    index("louver_oauth_access_tokens_client_idx").on(table.clientId),
-    index("louver_oauth_access_tokens_code_idx").on(table.authorizationCodeId),
+    ...tokenIndexes("louver_oauth_access_tokens", table),
     index("louver_oauth_access_tokens_refresh_idx").on(table.refreshId),
-    index("louver_oauth_access_tokens_session_idx").on(table.sessionId),
-    index("louver_oauth_access_tokens_user_idx").on(table.userId),
   ]
 );
 
@@ -84,10 +97,7 @@ export const oauthConsents = snakeCase.table(
     ...grant(),
     updatedAt: date().notNull(),
   },
-  (table) => [
-    index("louver_oauth_consents_client_idx").on(table.clientId),
-    index("louver_oauth_consents_user_idx").on(table.userId),
-  ]
+  (table) => partyIndexes("louver_oauth_consents", table)
 );
 
 export const assistants = snakeCase.table(
@@ -98,8 +108,5 @@ export const assistants = snakeCase.table(
     connectedAt: date().notNull(),
     limits: json(AccessLimitsSchema).$type<AccessLimits>().default(noLimits),
   },
-  (table) => [
-    index("louver_assistants_client_idx").on(table.clientId),
-    index("louver_assistants_user_idx").on(table.userId),
-  ]
+  (table) => partyIndexes("louver_assistants", table)
 );

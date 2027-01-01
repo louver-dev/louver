@@ -11,7 +11,7 @@ import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 
-import { onEachDatabase } from "#test/setup/databases.ts";
+import { onSqlite } from "#test/setup/databases.ts";
 import { createShop, serveFirst, serving } from "#test/setup/shop.ts";
 import { Watching, watchedLists } from "#test/setup/watched-lists.ts";
 
@@ -50,7 +50,7 @@ const rollBack = <A, E, R>(change: Effect.Effect<A, E, R>) =>
     );
   });
 
-onEachDatabase(Watching, (it) => {
+onSqlite(Watching, (it) => {
   it.effect("the second of two saves at the same time wins", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;

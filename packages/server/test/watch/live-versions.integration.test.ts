@@ -16,7 +16,7 @@ import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 
-import { onEachDatabase, onSqlite } from "#test/setup/databases.ts";
+import { onSqlite } from "#test/setup/databases.ts";
 import { loseSignals } from "#test/setup/lost-signals.ts";
 import { Services, createShop, editFlag, testers } from "#test/setup/shop.ts";
 
@@ -29,7 +29,7 @@ const withLostSignals = Effect.provide(
 
 const WithVersions = LiveVersions.layer.pipe(Layer.provideMerge(Services));
 
-onEachDatabase(WithVersions, (it) => {
+onSqlite(WithVersions, (it) => {
   it.effect("sends the version at the start and after each change", () =>
     Effect.gen(function* () {
       const { follow } = yield* LiveVersions;
@@ -75,9 +75,7 @@ onEachDatabase(WithVersions, (it) => {
       assert.deepStrictEqual(afterFlag, savedAfterFlag);
     }).pipe(Effect.scoped)
   );
-});
 
-onSqlite(WithVersions, (it) => {
   it.effect(
     "gives a sign of life every 15 seconds and ends after 5 minutes",
     () =>

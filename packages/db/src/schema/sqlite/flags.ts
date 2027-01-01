@@ -8,7 +8,6 @@ import {
 import type { Description } from "@louver/contracts/text";
 import type { UserId } from "@louver/contracts/user/user";
 import {
-  foreignKey,
   index,
   integer,
   primaryKey,
@@ -18,7 +17,8 @@ import {
 } from "drizzle-orm/sqlite-core";
 
 import { createdAt, id, json, key, name } from "./columns.ts";
-import { environments, projectId } from "./projects.ts";
+import { currentRevision } from "./current-revision.ts";
+import { environmentId, projectId } from "./projects.ts";
 
 export const flags = snakeCase.table(
   "louver_flags",
@@ -47,10 +47,7 @@ export const flagRevisions = snakeCase.table(
       .$type<typeof FlagIdSchema.Type>()
       .notNull()
       .references(() => flags.id, { onDelete: "cascade" }),
-    environmentId: text()
-      .$type<EnvironmentId>()
-      .notNull()
-      .references(() => environments.id, { onDelete: "cascade" }),
+    environmentId: environmentId(),
     revision: integer().notNull(),
     config: json(FlagConfigSchema),
     actorId: text(),
@@ -71,17 +68,14 @@ export const flagConfigs = snakeCase.table(
     environmentId: text().$type<EnvironmentId>().notNull(),
     revision: integer().notNull(),
   },
-  (table) => [
-    primaryKey({ columns: [table.flagId, table.environmentId] }),
-    foreignKey({
-      name: "louver_flag_configs_revision_fk",
-      columns: [table.flagId, table.environmentId, table.revision],
-      foreignColumns: [
+  (table) =>
+    currentRevision(
+      "louver_flag_configs",
+      [table.flagId, table.environmentId, table.revision],
+      [
         flagRevisions.flagId,
         flagRevisions.environmentId,
         flagRevisions.revision,
-      ],
-    }).onDelete("cascade"),
-    index("louver_flag_configs_environment_idx").on(table.environmentId),
-  ]
+      ]
+    )
 );

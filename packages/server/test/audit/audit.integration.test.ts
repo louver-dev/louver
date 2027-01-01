@@ -14,7 +14,7 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import { onEachDatabase } from "#test/setup/databases.ts";
+import { onSqlite } from "#test/setup/databases.ts";
 import {
   Services,
   checkout,
@@ -33,7 +33,7 @@ import {
 const { name } = named("new");
 const userId = UserIdSchema.make("bob");
 
-onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
+onSqlite(Services.pipe(Layer.provide(databaseAudit)), (it) => {
   it.effect("every change leaves one event with its ids and its actor", () =>
     Effect.gen(function* () {
       const db = yield* Database;
@@ -182,7 +182,7 @@ const brokenAudit = Layer.succeed(Audit, {
   record: () => Effect.die("no space left"),
 });
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect("a change without its event is undone", () =>
     Effect.gen(function* () {
       const environments = yield* Environments;

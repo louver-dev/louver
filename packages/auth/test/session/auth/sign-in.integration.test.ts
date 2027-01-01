@@ -1,7 +1,7 @@
 import { assert } from "@effect/vitest";
 import { Auth } from "@louver/auth/auth";
 import { EmailSchema } from "@louver/contracts/user/user";
-import { onEachDatabase } from "@louver/server/test-databases";
+import { onSqlite } from "@louver/server/test-databases";
 import { statementsOf } from "@louver/server/test-trace";
 import * as Arbitrary from "effect/Arbitrary";
 import * as Arr from "effect/Array";
@@ -53,7 +53,7 @@ const wrongSignIn = (email: string, headers = {}) =>
     method: "POST",
   });
 
-onEachDatabase(InstallationWithOwner, (it) => {
+onSqlite(InstallationWithOwner, (it) => {
   it.effect("each address gets three sign-ins in ten seconds", () =>
     Effect.gen(function* () {
       const { user } = yield* Owner;

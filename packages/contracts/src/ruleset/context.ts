@@ -14,7 +14,7 @@ export const ScalarSchema = Schema.Union([
   Schema.String,
 ]);
 
-/** A value in a rule. A `jsonb` column of Postgres refuses NUL characters and broken Unicode, so a rule cannot have them. An attribute of a user can. */
+/** A value in a rule. It cannot have NUL characters or broken Unicode. An attribute of a user can. */
 export const StoredScalarSchema = Schema.Union([
   Schema.Boolean,
   Schema.Finite,

@@ -7,7 +7,7 @@ import { MailNotSent } from "@louver/contracts/mail/not-sent";
 import { NewNameSchema } from "@louver/contracts/new-text";
 import { logoOf } from "@louver/contracts/test-logo";
 import { MailFailed } from "@louver/mail/mail-failed";
-import { onEachDatabase } from "@louver/server/test-databases";
+import { onSqlite } from "@louver/server/test-databases";
 import { outcomeOf } from "@louver/server/test-shop";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -61,7 +61,7 @@ const nextMail = Effect.gen(function* () {
   return yield* Queue.take(received);
 });
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect(
     "the mails have the name and the logos, saved one after the other",
     () =>

@@ -1,5 +1,5 @@
 import { assert } from "@effect/vitest";
-import { onEachDatabase } from "@louver/server/test-databases";
+import { onSqlite } from "@louver/server/test-databases";
 import {
   checkout,
   named,
@@ -103,7 +103,7 @@ const namesFor = Effect.fnUntraced(function* (
 
 const personOf = ({ id, name }: Work["maintainer"]) => ({ id, name });
 
-onEachDatabase(InstallationWithOwner, (it) => {
+onSqlite(InstallationWithOwner, (it) => {
   it.effect("whoever sees a project gets the names of the people in it", () =>
     Effect.gen(function* () {
       const work = yield* createWork;

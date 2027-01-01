@@ -5,7 +5,7 @@ import { NameSchema } from "@louver/contracts/text";
 import { EmailSchema } from "@louver/contracts/user/user";
 import type { UserSchema } from "@louver/contracts/user/user";
 import { Overtaking, overtake } from "@louver/db/test-overtake";
-import { onEachDatabase, onSqlite } from "@louver/server/test-databases";
+import { onSqlite } from "@louver/server/test-databases";
 import { outcomeOf } from "@louver/server/test-shop";
 import { recordSteps, step } from "@louver/server/test-trace";
 import * as Arr from "effect/Array";
@@ -124,7 +124,7 @@ onSqlite(InstallationWithOwner.pipe(Layer.provideMerge(Overtaking)), (it) => {
 
 const SlowWithList = UserList.layer.pipe(Layer.provideMerge(SlowSetup));
 
-onEachDatabase(SlowWithList, (it) => {
+onSqlite(SlowWithList, (it) => {
   it.effect("changes of owners at the same time follow the model", () =>
     Effect.gen(function* () {
       const users = yield* Users;

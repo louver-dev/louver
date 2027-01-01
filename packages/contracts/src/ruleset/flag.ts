@@ -89,7 +89,7 @@ const problemOfJson: (
   );
 };
 
-/** The value of a variant. It has at most 32 levels of objects and arrays, and only texts that a `jsonb` column of Postgres can store. */
+/** The value of a variant. It has at most 32 levels of objects and arrays, and its texts cannot have NUL characters or broken Unicode. */
 export const StoredJsonSchema = Schema.Json.check(
   Schema.makeFilter<Schema.Json>((value) =>
     Option.getOrElse(problemOfJson(value, maxLevels), () => true)

@@ -8,7 +8,7 @@ import * as Effect from "effect/Effect";
 import * as Struct from "effect/Struct";
 
 import { readChangingShop } from "#test/setup/changing-shop.ts";
-import { onEachDatabase } from "#test/setup/databases.ts";
+import { onSqlite } from "#test/setup/databases.ts";
 import {
   Services,
   checkout,
@@ -21,7 +21,7 @@ import {
   testers,
 } from "#test/setup/shop.ts";
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect("shows every flag in every environment of its project", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;

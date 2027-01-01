@@ -5,29 +5,33 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import type * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
-import type * as SqlClient from "effect/sql/SqlClient";
+import * as SqlClient from "effect/sql/SqlClient";
 import * as SqlError from "effect/sql/SqlError";
 
-import type { Queries, Tables } from "./database.ts";
+import type { Queries } from "./database.ts";
 import { Database } from "./database.ts";
+import { tables } from "./tables.ts";
 import { UniqueViolation, isUniqueViolation } from "./unique-violation.ts";
 
 const isQueryError: Predicate.Refinement<unknown, EffectDrizzleQueryError> =
   Schema.is(EffectDrizzleQueryError);
 
+const beginReading =
+  (client: SqlClient.SqlClient) =>
+  <A, E, R>(queries: Effect.Effect<A, E, R>) =>
+    queries.pipe(
+      client.withTransaction,
+      Effect.provideService(SqlClient.BeginTransaction, "BEGIN")
+    );
+
 export const databaseOf = ({
   addTables,
-  client,
   db: queries,
-  tables,
 }: Pick<(typeof Database)["Service"], "addTables"> & {
-  readonly client: Pick<
-    SqlClient.SqlClient,
-    "afterCommit" | "transactionService" | "withTransaction"
-  > & { readonly withSnapshot: SqlClient.SqlClient["withTransaction"] };
-  readonly db: Queries;
-  readonly tables: Tables;
+  readonly db: Queries & { readonly $client: SqlClient.SqlClient };
 }) => {
+  const client = queries.$client;
+
   const run = <A, E, R>(
     body: Effect.Effect<A, E, R>,
     begin: SqlClient.SqlClient["withTransaction"],
@@ -78,7 +82,7 @@ export const databaseOf = ({
       ),
     insert: queries.insert.bind(queries),
     select: queries.select.bind(queries),
-    snapshot: runQueries(client.withSnapshot),
+    snapshot: runQueries(beginReading(client)),
     transaction: runQueries(client.withTransaction),
     update: queries.update.bind(queries),
   });

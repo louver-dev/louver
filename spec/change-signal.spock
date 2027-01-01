@@ -1,12 +1,11 @@
 // A process keeps the ruleset of an environment current while somebody uses it. Each write
 // announces itself, but only to processes that listen at that moment. The process therefore
-// reads again after each announcement and each time it starts to listen. It listens while it
-// has a connection to Postgres, or on SQLite while somebody uses the rules. On SQLite, a write
-// of another process announces nothing: the process looks for it once a second if the file is
-// in WAL mode, and otherwise every 30 seconds. The model takes that for an announcement that
-// arrives late. The process reads the rules only if the database has other rules than the
-// process. A restored backup counts its versions from an older one, so the same number can
-// stand for other rules. Therefore each write also gives the rules a new id.
+// reads again after each announcement and each time it starts to listen. It listens while
+// somebody uses the rules. A write of another process announces nothing: the process looks for
+// it once a second if the file is in WAL mode, and otherwise every 30 seconds. The model takes
+// that for an announcement that arrives late. The process reads the rules only if the database
+// has other rules than the process. A restored backup counts its versions from an older one, so
+// the same number can stand for other rules. Therefore each write also gives the rules a new id.
 const ANNOUNCES_ON_COMMIT: Bool;
 const READS_AT_START: Bool;
 const COMPARES_IDS: Bool;

@@ -1,6 +1,6 @@
 import { assert } from "@effect/vitest";
 import { Database } from "@louver/db/database";
-import { onEachDatabase } from "@louver/server/test-databases";
+import { onSqlite } from "@louver/server/test-databases";
 import { and, eq } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
@@ -32,7 +32,7 @@ import { join, openBrowser, password } from "#test/setup/installation.ts";
 
 const badRequest = HttpStatus.fromLiteral("BadRequest");
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect("a code from before a new password connects nobody", () =>
     Effect.gen(function* () {
       const { changePassword, client: browser, rpc } = yield* join();

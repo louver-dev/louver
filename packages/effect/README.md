@@ -1,6 +1,6 @@
 # @louver/effect
 
-Feature flags for [Effect](https://effect.website) apps. Louver runs inside your app and keeps the flags in your database: SQLite or Postgres. You do not need a separate server.
+Feature flags for [Effect](https://effect.website) apps. Louver runs inside your app and keeps the flags in SQLite. You do not need a separate server.
 
 > [!WARNING]
 > Louver is in development and not on npm yet. An update can break your app, so use fixed versions.
@@ -65,7 +65,7 @@ A percentage below 100 needs a user with a key. Without one, the flag is `false`
 
 Each call replaces the last one, so pass `users` again if you still need them. If somebody set rules or exceptions for the flag in another way, for example with `saveConfig`, `turnOn` fails with `RulesWouldBeLost` and changes nothing. Change the flag with `saveConfig`, or pass `replace: true` to delete them.
 
-Running apps get a change without a restart. With SQLite, a change from another process arrives after about a second. To react to a change, use `Flags.changes(flag)`. This stream emits the current value and then each new value.
+Running apps get a change without a restart. A change from another process arrives after about a second. To react to a change, use `Flags.changes(flag)`. This stream emits the current value and then each new value.
 
 ## Use it in a web server
 
@@ -200,28 +200,20 @@ it.effect("shows the new checkout", () =>
 | `@louver/effect/sqlite/node` | SQLite in Node | `@effect/sql-sqlite-node` | `file` |
 | `@louver/effect/sqlite/bun` | SQLite in Bun | `@effect/sql-sqlite-bun` | `file` |
 | `@louver/effect/sqlite/durable-object` | Cloudflare Durable Object | `@effect/sql-sqlite-do` | `storage` |
-| `@louver/effect/postgres` | Postgres | `@effect/sql-pg` | `url` |
 
-For Postgres, pass the address as a `Config`:
-
-```ts
-import * as Louver from "@louver/effect/postgres";
-import * as Config from "effect/Config";
-
-const LouverLayer = Louver.layer({ url: Config.Redacted("DATABASE_URL") });
-```
-
-If your app already has an Effect SQL client, use `Louver.layerFromClient()`. All tables of Louver start with `louver_`.
+If your app already has one of these SQL clients, use `Louver.layerFromClient()`. All tables of Louver start with `louver_`.
 
 If you keep your own tables in the same Durable Object, change them with an Effect SQL client too. When a change in Louver fails, a direct call of `storage.sql.exec` that ran in between can be undone.
 
-If more than one process serves your app, use Postgres. Each process then gets a change immediately. With SQLite, another process gets it after about a second. If your own SQLite client sets `disableWAL: true`, it can take up to 30 seconds.
+If more than one process serves your app, all of them must use the same file on the same machine. Processes with a file each have separate flags.
+
+An app gets its own changes immediately, and those of another app or process after about a second. It can take up to 30 seconds if your own SQLite client sets `disableWAL: true`, or if two apps use the same client or the same Durable Object.
 
 `Louver.layer` also takes these settings:
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `project` | `"default"` | Separates the flags of apps that share a database |
+| `project` | `"default"` | The project whose flags the app uses |
 | `environment` | `"production"` | Separates environments, such as `staging` |
 | `audit` | `false` | Records each change in the table `louver_audit_log` |
 | `waitAtMost` | `"5 seconds"` | The time that a start waits for the flags |
@@ -487,7 +479,5 @@ Each change has a time, the `actorId` from `actAs`, and an `event`. For example,
 ## Run it in production
 
 - Each visible browser tab keeps one connection to `Louver.routes` open. Over HTTP/1.1, a browser allows six connections to one address. Serve the routes over HTTP/2.
-- On SQLite, stop the app before you restore a backup.
-- On Postgres, restore a backup in one transaction, for example with `pg_restore --single-transaction`. Without it, connected services can stop their updates until you restart them.
-- On Postgres, a read or a save fails if it takes longer than one minute, for example because the network dropped the connection. A failed save can still have reached the database, so look at the flag before you save again. Inside a transaction of your app, your app decides how long to wait. The migrations at the start have no limit.
+- Stop the app before you restore a backup.
 - Louver turns on `PRAGMA foreign_keys` for its SQLite connection. If your app deletes rows that other rows still use, do not share your client with Louver.

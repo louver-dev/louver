@@ -23,7 +23,7 @@ export default defineConfig({
   pack: {
     dts: { generator: "tsrs" },
     entry: [
-      "src/{errors,id,index,management,postgres,public-store,text,types}.ts",
+      "src/{errors,id,index,management,public-store,text,types}.ts",
       "src/sqlite/*.ts",
     ],
     fixedExtension: false,
@@ -165,7 +165,6 @@ export default defineConfig({
       {
         plugins: [spock({ rootDir: import.meta.dirname })],
         test: {
-          globalSetup: "packages/db/test/setup/start-postgres.ts",
           include: [
             "packages/**/*.integration.test.{ts,tsx}",
             "test/**/*.integration.test.ts",

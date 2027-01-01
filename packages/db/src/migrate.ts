@@ -8,8 +8,6 @@ import * as Migrator from "effect/sql/Migrator";
 import type * as SqlClient from "effect/sql/SqlClient";
 import * as Str from "effect/String";
 
-import { beginWith } from "./transaction/begin.ts";
-
 export type Migrations = Readonly<Record<string, string>>;
 
 const apply = Effect.fnUntraced(function* (
@@ -159,15 +157,3 @@ export const migrateSqlite = (
   migrations: Migrations,
   connection: WeakKey = thisProcess
 ) => lockOf(connection).withPermit(migrateConnection(sql, migrations));
-
-export const inReadCommitted = (sql: SqlClient.SqlClient) =>
-  beginWith(sql, "BEGIN ISOLATION LEVEL READ COMMITTED");
-
-export const migratePostgres = (
-  sql: SqlClient.SqlClient,
-  migrations: Migrations
-) =>
-  sql`SELECT pg_advisory_xact_lock(hashtext('louver_migrations'))`.pipe(
-    Effect.andThen(applyPending(sql, migrations)),
-    inReadCommitted(sql)
-  );

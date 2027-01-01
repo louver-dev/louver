@@ -1,16 +1,13 @@
 import * as SqliteClient from "@effect/sql-sqlite-node/SqliteClient";
-import { assert, it, layer as withLayer } from "@effect/vitest";
+import { assert, it } from "@effect/vitest";
 import { Database } from "@louver/db/database";
-import { PostgresDatabase } from "@louver/db/test-postgres";
 import { Flag, Flags } from "@louver/effect";
 import { Management } from "@louver/effect/management";
-import * as Louver from "@louver/effect/postgres";
 import * as Sqlite from "@louver/effect/sqlite/node";
 import { Name } from "@louver/effect/text";
 import { logTo } from "@louver/server/test-log";
 import * as Arr from "effect/Array";
 import * as Cause from "effect/Cause";
-import * as Config from "effect/Config";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -26,7 +23,6 @@ import {
   awaitValue,
   color,
   createColor,
-  shop,
   turnOnExceptForAda,
 } from "#test/setup/shop.ts";
 
@@ -259,48 +255,3 @@ it.effect.each([
     );
   })
 );
-
-withLayer(PostgresDatabase.layer, {
-  excludeTestServices: true,
-  timeout: "2 minutes",
-})((onServer) => {
-  onServer.effect("processes that start at once share one environment", () =>
-    Effect.gen(function* () {
-      const { url } = yield* PostgresDatabase;
-
-      const start = Effect.flatMap(Management, ({ environmentByKey }) =>
-        environmentByKey(shop)
-      ).pipe(
-        Effect.provide(Louver.layer({ ...shop, url: Config.succeed(url) }), {
-          local: true,
-        })
-      );
-
-      const found = yield* Effect.all([start, start, start, start], {
-        concurrency: "unbounded",
-      });
-
-      const ids = new Set(Arr.map(found, ({ environmentId }) => environmentId));
-
-      assert.strictEqual(ids.size, 1);
-    })
-  );
-
-  onServer.effect("calls at the same time all change the flag", () =>
-    Effect.gen(function* () {
-      const { url } = yield* PostgresDatabase;
-      const checkout = Flag.boolean("checkout");
-
-      yield* Effect.all(
-        Arr.map(Arr.range(1, 5), (percent) =>
-          Management.turnOn(checkout, { percent })
-        ),
-        { concurrency: "unbounded", discard: true }
-      ).pipe(
-        Effect.andThen(Management.turnOn(checkout)),
-        Effect.andThen(awaitValue(Flags.changes(checkout), true)),
-        Effect.provide(Louver.layer({ ...shop, url: Config.succeed(url) }))
-      );
-    })
-  );
-});

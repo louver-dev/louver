@@ -14,7 +14,7 @@ import * as Layer from "effect/Layer";
 import * as Order from "effect/Order";
 
 import { selectFrom, storeEntries } from "#test/setup/audit-entries.ts";
-import { onEachDatabase } from "#test/setup/databases.ts";
+import { onSqlite } from "#test/setup/databases.ts";
 import {
   Services,
   createProject,
@@ -30,7 +30,7 @@ type Entry = typeof AuditRecordSchema.Type;
 
 const name = NameSchema.make("New");
 
-onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
+onSqlite(Services.pipe(Layer.provide(databaseAudit)), (it) => {
   it.effect("shows the changes of one project, newest first and in pages", () =>
     Effect.gen(function* () {
       const log = yield* AuditLog;

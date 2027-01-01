@@ -1,7 +1,7 @@
 import { assert } from "@effect/vitest";
 import { AuthSecret } from "@louver/auth/auth-secret";
 import { Setup } from "@louver/auth/setup";
-import { onEachDatabase, onSqlite } from "@louver/server/test-databases";
+import { onSqlite } from "@louver/server/test-databases";
 import { outcomeOf } from "@louver/server/test-shop";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -30,7 +30,7 @@ const codeAfterStart = Effect.fnUntraced(
 
 const NewInstallation = Installation.pipe(Layer.provideMerge(Log.layer));
 
-onEachDatabase(NewInstallation, (it) => {
+onSqlite(NewInstallation, (it) => {
   it.effect("only the code from the log creates the first user, and once", () =>
     Effect.gen(function* () {
       const { rpc } = yield* openBrowser();

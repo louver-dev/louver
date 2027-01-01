@@ -1,5 +1,5 @@
 import { assert } from "@effect/vitest";
-import { onEachDatabase } from "@louver/server/test-databases";
+import { onSqlite } from "@louver/server/test-databases";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpStatus from "effect/http/HttpStatus";
@@ -12,7 +12,7 @@ import { isSignedIn, joinWithAuthenticator } from "#test/setup/two-factor.ts";
 const ok = HttpStatus.fromLiteral("Ok");
 const tooMany = HttpStatus.fromLiteral("TooManyRequests");
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect("many codes at the same time do not get past the limit", () =>
     Effect.gen(function* () {
       const { authenticator, user } = yield* joinWithAuthenticator;

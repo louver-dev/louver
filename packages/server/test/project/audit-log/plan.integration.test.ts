@@ -9,22 +9,15 @@ import {
 } from "@louver/contracts/id";
 import type { Forbidden } from "@louver/contracts/project/access";
 import type { ProjectNotFound } from "@louver/contracts/project/project";
-import { layerFromUrl } from "@louver/db/postgres";
-import { PostgresDatabase } from "@louver/db/test-postgres";
 import { AuditLog } from "@louver/server/audit-log";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
 import { storeEntries } from "#test/setup/audit-entries.ts";
 import { newId } from "#test/setup/shop.ts";
 import { withPlans } from "#test/setup/sqlite-plans.ts";
 import { statementsOf } from "#test/setup/trace.ts";
-
-const decodePlan = Schema.decodeUnknownEffect(
-  Schema.Array(Schema.Record(Schema.String, Schema.Unknown))
-);
 
 const manyActors = Arr.makeBy(1000, () => "ann");
 const someActors = Arr.take(manyActors, 50);
@@ -124,10 +117,10 @@ const pagesOfBigLog = Effect.gen(function* () {
           statement: Str.replaceAll(
             Arr.reduce(
               [...place, ...place, start],
-              Str.replace(statement, /(?:\?|\$\d+)$/u, "50"),
-              (text, value) => Str.replace(text, /\?|\$\d+/u, `'${value}'`)
+              Str.replace(statement, /\?$/u, "50"),
+              (text, value) => Str.replace(text, /\?/u, `'${value}'`)
             ),
-            /\?|\$\d+/gu,
+            /\?/gu,
             "'other'"
           ),
         }))
@@ -150,33 +143,4 @@ it.live("SQLite finds each page with the index of its filter", () =>
       ])
     );
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer))
-);
-
-it.live("Postgres finds each page with the index of its filter", () =>
-  Effect.gen(function* () {
-    const { execute, url } = yield* PostgresDatabase.make;
-    const pages = yield* Effect.provide(pagesOfBigLog, layerFromUrl(url));
-
-    yield* execute("ANALYZE louver_audit_log");
-
-    const plans = yield* Effect.forEach(
-      pages,
-      ({ statement }) =>
-        execute(`EXPLAIN (COSTS OFF) ${statement}`).pipe(
-          Effect.flatMap(decodePlan),
-          Effect.map((rows) =>
-            Arr.map(Arr.take(rows, 2), (row) => row["QUERY PLAN"])
-          )
-        ),
-      { concurrency: 1 }
-    );
-
-    assert.deepStrictEqual(
-      plans,
-      Arr.map(pages, ({ index }) => [
-        "Limit",
-        `  ->  Index Scan Backward using ${index} on louver_audit_log`,
-      ])
-    );
-  })
 );

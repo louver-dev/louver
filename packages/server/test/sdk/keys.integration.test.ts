@@ -13,7 +13,7 @@ import * as Record from "effect/Record";
 import * as Redacted from "effect/Redacted";
 import * as Str from "effect/String";
 
-import { onEachDatabase } from "#test/setup/databases.ts";
+import { onSqlite } from "#test/setup/databases.ts";
 import { Services, createShop, named, outcomeOf } from "#test/setup/shop.ts";
 
 const { name } = named("backend");
@@ -23,12 +23,14 @@ const runMigration = Effect.fnUntraced(function* (
   statement: string
 ) {
   const db = yield* Database;
-  const added = { migrations: { [migration]: statement }, tables: {} };
 
-  yield* db.addTables({ postgres: added, sqlite: added });
+  yield* db.addTables({
+    migrations: { [migration]: statement },
+    tables: {},
+  });
 });
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect("a secret opens its environment until one of them is deleted", () =>
     Effect.gen(function* () {
       const environments = yield* Environments;

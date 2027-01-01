@@ -17,7 +17,7 @@ import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 
 import { FlagLists } from "#server/flag/lists.ts";
-import { onEachDatabase, onSqlite } from "#test/setup/databases.ts";
+import { onSqlite } from "#test/setup/databases.ts";
 import {
   Services,
   checkout,
@@ -72,7 +72,7 @@ const askFor = Effect.fnUntraced(function* (
 
 const WithLists = FlagLists.layer.pipe(Layer.provideMerge(Services));
 
-onEachDatabase(WithLists, (it) => {
+onSqlite(WithLists, (it) => {
   it.effect("a page is never older than the last change", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;

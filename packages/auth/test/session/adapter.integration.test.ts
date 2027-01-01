@@ -1,5 +1,5 @@
 import { assert } from "@effect/vitest";
-import { onEachDatabase } from "@louver/server/test-databases";
+import { onSqlite } from "@louver/server/test-databases";
 import { isDefect } from "@louver/server/test-shop";
 import type { DBAdapter, DBTransactionAdapter } from "better-auth/adapters";
 import { memoryAdapter } from "better-auth/adapters/memory";
@@ -35,7 +35,7 @@ const newLimit = {
 const createTwice = (adapter: DBTransactionAdapter) =>
   Array.fromAsync([newLimit, newLimit], (limit) => adapter.create(limit));
 
-onEachDatabase(AuthTables.layer, (it) => {
+onSqlite(AuthTables.layer, (it) => {
   it.effect.prop(
     "changes the same rows as the reference adapter of Better Auth",
     { limits: LimitsCaseSchema },

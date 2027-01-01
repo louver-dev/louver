@@ -17,7 +17,7 @@ type Expected<E> = Exclude<
   { readonly _tag: EffectDrizzleQueryError["_tag"] }
 >;
 
-/** Runs a read again every second until the database answers. A read gets one minute, so that it can wait for a busy database but not forever for a dead connection. */
+/** Runs a read again every second until the database answers. A read gets one minute, so that it can wait for a busy database. */
 export const retryRead = <A, E extends { readonly _tag: string } = never>(
   read: Effect.Effect<A, E | EffectDrizzleQueryError>
 ) =>

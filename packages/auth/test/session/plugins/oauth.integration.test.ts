@@ -1,7 +1,7 @@
 import { assert, vi } from "@effect/vitest";
 import { Database } from "@louver/db/database";
 import { Secrets } from "@louver/server/secrets";
-import { onEachDatabase } from "@louver/server/test-databases";
+import { onSqlite } from "@louver/server/test-databases";
 import { outcomeOf } from "@louver/server/test-shop";
 import { eq } from "drizzle-orm";
 import * as Arr from "effect/Array";
@@ -40,7 +40,7 @@ const twoHoursLater = Effect.acquireRelease(
   () => Effect.sync(() => vi.useRealTimers())
 );
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect("the assistants of a removed user are out at once", () =>
     Effect.gen(function* () {
       const { rpc: askOwner } = yield* Owner;

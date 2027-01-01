@@ -46,14 +46,17 @@ export const environments = snakeCase.table(
   (table) => [unique().on(table.projectId, table.key)]
 );
 
+export const environmentId = () =>
+  text()
+    .$type<EnvironmentId>()
+    .notNull()
+    .references(() => environments.id, { onDelete: "cascade" });
+
 export const sdkKeys = snakeCase.table(
   "louver_sdk_keys",
   {
     id: id<typeof SdkKeyIdSchema.Type>(),
-    environmentId: text()
-      .$type<EnvironmentId>()
-      .notNull()
-      .references(() => environments.id, { onDelete: "cascade" }),
+    environmentId: environmentId(),
     kind: text().$type<SdkKeyKind>().notNull(),
     name: name(),
     secretHash: text().notNull().unique(),

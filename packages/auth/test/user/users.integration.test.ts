@@ -3,7 +3,7 @@ import type { FlagDetailsSchema } from "@louver/contracts/flag/flag";
 import { EntityKeySchema } from "@louver/contracts/key";
 import { EmailSchema, UserIdSchema } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
-import { onEachDatabase } from "@louver/server/test-databases";
+import { onSqlite } from "@louver/server/test-databases";
 import {
   checkout,
   details,
@@ -29,7 +29,7 @@ const usersFrom = (rpc: Owner["Service"]["rpc"]) =>
     (answer) => (Predicate.isTagged(answer, "Page") ? answer.rows : [])
   );
 
-onEachDatabase(InstallationWithOwner, (it) => {
+onSqlite(InstallationWithOwner, (it) => {
   it.effect("a user without a role sees no project, a member sees one", () =>
     Effect.gen(function* () {
       const { rpc: askOwner } = yield* Owner;
@@ -274,7 +274,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
   );
 });
 
-onEachDatabase(InstallationWithOwner, (it) => {
+onSqlite(InstallationWithOwner, (it) => {
   it.effect("an owner counts once they can sign in", () =>
     Effect.gen(function* () {
       const { createLink, rpc, user: owner } = yield* Owner;

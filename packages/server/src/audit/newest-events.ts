@@ -34,7 +34,7 @@ const subjectsOf = ({
     ? (["flag"] as const)
     : subjects;
 
-/** Reads one page of the stored events that match every filter, newest first. It reads with an index of one filter, so it does not read the whole log to find a few events. The filter by flags has no index: it reads all events of flags in the project, until the page is full. For an environment, Postgres expects that only a few events fit the other filters, and would sort all events of the environment first. `COALESCE` hides these filters from its estimate. */
+/** Reads one page of the stored events that match every filter, newest first. It reads with an index of one filter, so it does not read the whole log to find a few events. The filter by flags has no index: it reads all events of flags in the project, until the page is full. `COALESCE` keeps SQLite from the indexes of the other filters. It would sort all events of the project first. */
 export const newestEventsReader = Effect.gen(function* () {
   const db = yield* Database;
   const { auditEvents } = db.tables;

@@ -7,7 +7,7 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 
 import { readChangingTesters } from "#test/setup/changing-shop.ts";
-import { onEachDatabase } from "#test/setup/databases.ts";
+import { onSqlite } from "#test/setup/databases.ts";
 import {
   Services,
   createTesters,
@@ -41,7 +41,7 @@ const config = {
   ],
 } satisfies Segment;
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect("counts each key once and names the flags that use it", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;

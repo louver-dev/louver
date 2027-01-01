@@ -7,7 +7,7 @@ import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 
 import { FlagLists } from "#server/flag/lists.ts";
-import { onEachDatabase } from "#test/setup/databases.ts";
+import { onSqlite } from "#test/setup/databases.ts";
 import { Services, createShop, named } from "#test/setup/shop.ts";
 
 const environmentsOn = Effect.fnUntraced(function* (
@@ -22,7 +22,7 @@ const environmentsOn = Effect.fnUntraced(function* (
     : [];
 });
 
-onEachDatabase(FlagLists.layer.pipe(Layer.provideMerge(Services)), (it) => {
+onSqlite(FlagLists.layer.pipe(Layer.provideMerge(Services)), (it) => {
   it.effect("a page says which environments the project has now", () =>
     Effect.gen(function* () {
       const environments = yield* Environments;

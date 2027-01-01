@@ -3,7 +3,7 @@ import { NameSchema } from "@louver/contracts/text";
 import { noLimits } from "@louver/contracts/user/access-limits";
 import { Database } from "@louver/db/database";
 import { events } from "@louver/server/audit";
-import { onEachDatabase } from "@louver/server/test-databases";
+import { onSqlite } from "@louver/server/test-databases";
 import { outcomeOf } from "@louver/server/test-shop";
 import { and, eq } from "drizzle-orm";
 import * as Arr from "effect/Array";
@@ -33,7 +33,7 @@ const script = {
   name: NameSchema.make("A script"),
 };
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect("a user sees each connection and ends one of them", () =>
     Effect.gen(function* () {
       const { client: browser, rpc } = yield* connectUser();

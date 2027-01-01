@@ -10,7 +10,7 @@ import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Layer from "effect/Layer";
 
-import { onEachDatabase, onSqlite } from "#test/setup/databases.ts";
+import { onSqlite } from "#test/setup/databases.ts";
 import {
   Services,
   checkout,
@@ -47,7 +47,7 @@ const versionsOf = Effect.fnUntraced(function* (
   return Arr.map(lists.flat(), ({ version }) => version);
 });
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect("a write raises the version of what it changes, by one", () =>
     Effect.gen(function* () {
       const environments = yield* Environments;

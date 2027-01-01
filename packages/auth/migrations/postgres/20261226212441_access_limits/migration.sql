@@ -1,2 +1,0 @@
-ALTER TABLE "louver_assistants" ADD COLUMN "limits" json DEFAULT '{"projects":"all","readOnly":false}' NOT NULL;--> statement-breakpoint
-ALTER TABLE "louver_access_tokens" ADD COLUMN "limits" json DEFAULT '{"projects":"all","readOnly":false}' NOT NULL;

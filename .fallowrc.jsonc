@@ -46,10 +46,6 @@
           "pattern": "infra/test/setup/build-worker.ts",
           "exports": ["setup"],
         },
-        {
-          "pattern": "packages/db/test/setup/start-postgres.ts",
-          "exports": ["setup", "teardown"],
-        },
         // Varlock writes both exports.
         {
           "pattern": "apps/worker/src/env.gen.ts",
@@ -70,7 +66,7 @@
         },
         // The public API. Apps import it from npm.
         {
-          "pattern": "packages/{effect,js,react}/src/{errors,index,public-store,id,management,postgres,text,types}.ts",
+          "pattern": "packages/{effect,js,react}/src/{errors,index,public-store,id,management,text,types}.ts",
           "exports": ["*"],
         },
         { "pattern": "packages/effect/src/sqlite/*.ts", "exports": ["*"] },
@@ -169,47 +165,13 @@
     "@louver/js": { "severity": "off" },
     "@louver/effect": { "severity": "off" },
   },
-  // Drizzle needs one schema per database, so both schemas have the same columns.
   "duplication": {
     "mode": "structural",
     "ignoreSymlinks": false,
     "tests": { "ignore": false },
-    "ignore": [
-      "packages/{auth,db}/src/schema/{postgres,sqlite}/**",
-      "**/*.test.*",
-    ],
+    "ignore": ["**/*.test.*"],
   },
   "effect": { "schemaExportsAsTypes": true },
-  "ignoreExports": [
-    {
-      "file": "packages/db/src/schema/postgres/**",
-      "exports": [
-        "auditEvents",
-        "environments",
-        "flagConfigs",
-        "flagRevisions",
-        "flags",
-        "members",
-        "projectId",
-        "projects",
-        "sdkKeys",
-        "segmentConfigs",
-        "segmentRevisions",
-        "segments",
-      ],
-    },
-    {
-      "file": "packages/auth/src/schema/postgres/**",
-      "exports": [
-        "accessTokens",
-        "accounts",
-        "rateLimits",
-        "sessions",
-        "users",
-        "verifications",
-      ],
-    },
-  ],
   "security": { "candidates": ["security-sinks", "server-leaks"] },
   "lowSignalTests": {
     "categories": [

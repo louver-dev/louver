@@ -19,7 +19,7 @@ import * as Struct from "effect/Struct";
 import { createTrace } from "vitest-spock";
 
 import { backUp } from "#test/setup/backup.ts";
-import { onEachDatabase, onSqlite } from "#test/setup/databases.ts";
+import { onSqlite } from "#test/setup/databases.ts";
 import { WriteSchema, writerOf } from "#test/setup/random-writes.ts";
 import {
   checkout,
@@ -63,7 +63,7 @@ const watchedRules = Effect.fnUntraced(function* (
   return { isUpToDate };
 });
 
-onEachDatabase(Watching, (it) => {
+onSqlite(Watching, (it) => {
   it.effect.prop(
     "after any changes, a reader knows the same as a new one",
     [Schema.Array(WriteSchema).check(Schema.isMinLength(20))],

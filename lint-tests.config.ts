@@ -31,8 +31,6 @@ export const testRules: Rules = {
       allowedFunctionCalls: [
         "NodeRuntime.runMain",
         "layer",
-        "onEachDatabase",
-        "onPostgres",
         "onSqlite",
         "withLayer",
       ],

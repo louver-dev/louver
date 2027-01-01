@@ -1,7 +1,7 @@
 import { assert } from "@effect/vitest";
 import { NameSchema } from "@louver/contracts/text";
 import { noLimits } from "@louver/contracts/user/access-limits";
-import { onEachDatabase } from "@louver/server/test-databases";
+import { onSqlite } from "@louver/server/test-databases";
 import { outcomeOf } from "@louver/server/test-shop";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -18,7 +18,7 @@ import { invite } from "#test/setup/installation.ts";
 
 const name = NameSchema.make("laptop");
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect("a token works until it expires, and stays in the list", () =>
     Effect.gen(function* () {
       const { create, list } = yield* AccessTokens;

@@ -1,13 +1,13 @@
 import { assert } from "@effect/vitest";
 import { EntityKeySchema } from "@louver/contracts/key";
-import { onEachDatabase } from "@louver/server/test-databases";
+import { onSqlite } from "@louver/server/test-databases";
 import { outcomeOf } from "@louver/server/test-shop";
 import * as Effect from "effect/Effect";
 
 import { Owner, join, newUser } from "#test/setup/installation.ts";
 import { InstallationWithOwner } from "#test/setup/node.ts";
 
-onEachDatabase(InstallationWithOwner, (it) => {
+onSqlite(InstallationWithOwner, (it) => {
   it.effect("everybody learns their own role, an owner only as a member", () =>
     Effect.gen(function* () {
       const { rpc, user: owner } = yield* Owner;

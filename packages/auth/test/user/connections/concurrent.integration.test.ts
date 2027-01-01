@@ -1,6 +1,6 @@
 import { expect } from "@effect/vitest";
 import { Authentication } from "@louver/auth/authentication";
-import { onEachDatabase } from "@louver/server/test-databases";
+import { onSqlite } from "@louver/server/test-databases";
 import { recordSteps, step } from "@louver/server/test-trace";
 import * as Effect from "effect/Effect";
 import type * as HttpClientError from "effect/http/HttpClientError";
@@ -25,7 +25,7 @@ const noTokens = {
   token_type: "Bearer",
 } as const;
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect("requests at the same time follow the model", () =>
     Effect.gen(function* () {
       const { changePassword, client: browser } = yield* join();

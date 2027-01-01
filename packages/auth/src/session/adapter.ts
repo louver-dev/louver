@@ -262,7 +262,7 @@ const runJoined = <A>(
     Effect.scoped
   );
 
-/** The database adapter for Better Auth. It uses the connection and the transactions of Louver, and works with SQLite and Postgres. */
+/** The database adapter for Better Auth. It uses the connection and the transactions of Louver. */
 export const betterAuthDatabase = Effect.gen(function* () {
   const db = yield* Database;
   const adapter = yield* makeAdapter;

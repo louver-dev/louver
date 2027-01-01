@@ -3,7 +3,7 @@ import { AuthSecret } from "@louver/auth/auth-secret";
 import { Mails } from "@louver/auth/mails";
 import { Database } from "@louver/db/database";
 import { MailFailed } from "@louver/mail/mail-failed";
-import { onEachDatabase } from "@louver/server/test-databases";
+import { onSqlite } from "@louver/server/test-databases";
 import { eq, isNotNull, sql } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
@@ -49,7 +49,7 @@ const inviteInGerman = Effect.gen(function* () {
   return yield* rpc("users.create", { ...user, language: "de", owner: false });
 });
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect("an invited user signs in with the link from the mail", () =>
     Effect.gen(function* () {
       const { sendDue } = yield* Mails;

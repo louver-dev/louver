@@ -1,0 +1,27 @@
+import { auditEvents } from "#db/schema/sqlite/audit.ts";
+import { flagConfigs, flagRevisions, flags } from "#db/schema/sqlite/flags.ts";
+import {
+  environments,
+  members,
+  projects,
+  sdkKeys,
+} from "#db/schema/sqlite/projects.ts";
+import {
+  segmentConfigs,
+  segmentRevisions,
+  segments,
+} from "#db/schema/sqlite/segments.ts";
+
+export const tables = {
+  auditEvents,
+  environments,
+  flagConfigs,
+  flagRevisions,
+  flags,
+  members,
+  projects,
+  sdkKeys,
+  segmentConfigs,
+  segmentRevisions,
+  segments,
+};

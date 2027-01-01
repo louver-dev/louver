@@ -75,7 +75,7 @@ const flagsLayer = (options: AppOptions) =>
 /**
  * Runs Louver in an app that has the database. Two apps in one process share nothing, and an app that a program provides twice still starts once.
  *
- * @param database - Where Louver stores its flags, such as `Postgres.layer`.
+ * @param database - Where Louver stores its flags, such as `layerFromFile`.
  * @param options - The settings of the app.
  * @returns A layer that provides `Flags` and `Management`.
  */

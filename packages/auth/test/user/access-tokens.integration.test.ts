@@ -5,7 +5,7 @@ import { noLimits } from "@louver/contracts/user/access-limits";
 import { Database } from "@louver/db/database";
 import { Audit } from "@louver/server/audit";
 import { Secrets } from "@louver/server/secrets";
-import { onEachDatabase } from "@louver/server/test-databases";
+import { onSqlite } from "@louver/server/test-databases";
 import { isDefect, outcomeOf } from "@louver/server/test-shop";
 import { and, eq } from "drizzle-orm";
 import * as Arr from "effect/Array";
@@ -35,7 +35,7 @@ const newToken = {
 
 const readOnly = { projects: "all", readOnly: true } as const;
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect("a token acts as its user until the user deletes it", () =>
     Effect.gen(function* () {
       const { rpc, user } = yield* join();

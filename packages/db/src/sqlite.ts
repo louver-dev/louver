@@ -3,19 +3,6 @@ import * as Layer from "effect/Layer";
 import type * as SqlClient from "effect/sql/SqlClient";
 
 import { migrations } from "#db/migrations/sqlite.gen.ts";
-import { auditEvents } from "#db/schema/sqlite/audit.ts";
-import { flagConfigs, flagRevisions, flags } from "#db/schema/sqlite/flags.ts";
-import {
-  environments,
-  members,
-  projects,
-  sdkKeys,
-} from "#db/schema/sqlite/projects.ts";
-import {
-  segmentConfigs,
-  segmentRevisions,
-  segments,
-} from "#db/schema/sqlite/segments.ts";
 
 import { layerInProcess } from "./change-signal.ts";
 import type { Queries } from "./database.ts";
@@ -23,21 +10,6 @@ import { Database } from "./database.ts";
 import { migrateSqlite } from "./migrate.ts";
 import { onCommitOfOthers } from "./other-connections.ts";
 import { databaseOf } from "./service.ts";
-import { beginWith } from "./transaction/begin.ts";
-
-const tables = {
-  auditEvents,
-  environments,
-  flagConfigs,
-  flagRevisions,
-  flags,
-  members,
-  projects,
-  sdkKeys,
-  segmentConfigs,
-  segmentRevisions,
-  segments,
-};
 
 export const sqliteLayer = <R>(
   makeDrizzle: Effect.Effect<
@@ -66,19 +38,12 @@ export const sqliteLayer = <R>(
         ),
         Effect.map((db) =>
           databaseOf({
-            addTables: ({ sqlite }) =>
+            addTables: (added) =>
               Effect.as(
-                migrateSqlite(db.$client, sqlite.migrations, sharedConnection),
-                sqlite.tables
+                migrateSqlite(db.$client, added.migrations, sharedConnection),
+                added.tables
               ),
-            client: {
-              afterCommit: db.$client.afterCommit,
-              transactionService: db.$client.transactionService,
-              withSnapshot: beginWith(db.$client, "BEGIN"),
-              withTransaction: db.$client.withTransaction,
-            },
             db,
-            tables,
           })
         )
       )

@@ -12,7 +12,7 @@ import * as Effect from "effect/Effect";
 import * as Str from "effect/String";
 
 import { readChangingShop } from "#test/setup/changing-shop.ts";
-import { onEachDatabase } from "#test/setup/databases.ts";
+import { onSqlite } from "#test/setup/databases.ts";
 import {
   Services,
   checkout,
@@ -38,7 +38,7 @@ const keysOf = ({
 }: Effect.Success<ReturnType<(typeof Flags)["Service"]["page"]>>) =>
   Arr.map(flags, ({ key }) => String(key));
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect("the pages of a search show every match once, sorted by key", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;

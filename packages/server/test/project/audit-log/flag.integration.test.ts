@@ -8,7 +8,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
 import { selectFrom } from "#test/setup/audit-entries.ts";
-import { onEachDatabase } from "#test/setup/databases.ts";
+import { onSqlite } from "#test/setup/databases.ts";
 import {
   Services,
   checkout,
@@ -18,7 +18,7 @@ import {
   serveFirst,
 } from "#test/setup/shop.ts";
 
-onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
+onSqlite(Services.pipe(Layer.provide(databaseAudit)), (it) => {
   it.effect("selects the changes of one flag, also after its deletion", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;

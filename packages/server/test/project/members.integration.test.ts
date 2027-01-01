@@ -3,10 +3,10 @@ import { AlreadyMember } from "@louver/contracts/project/member";
 import { Members } from "@louver/server/members";
 import * as Effect from "effect/Effect";
 
-import { onEachDatabase } from "#test/setup/databases.ts";
+import { onSqlite } from "#test/setup/databases.ts";
 import { Services, createShop, newUser, outcomeOf } from "#test/setup/shop.ts";
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect("adding a member never changes the role that they have", () =>
     Effect.gen(function* () {
       const members = yield* Members;
