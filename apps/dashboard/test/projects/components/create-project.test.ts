@@ -1,4 +1,5 @@
 import { assert, layer } from "@effect/vitest";
+import { AuditEventSchema } from "@louver/contracts/audit/event";
 import * as Effect from "effect/Effect";
 import * as HttpClient from "effect/http/HttpClient";
 import * as Ref from "effect/Ref";
@@ -7,9 +8,10 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { leaveWhileSaving } from "#test/setup/away.ts";
+import { leaveFor, leaveWhileSaving } from "#test/setup/away.ts";
 import { alert, browserAt, openApp } from "#test/setup/browser.ts";
 import { bakery, kiosk, lena } from "#test/setup/kiosk.ts";
+import { entryOf, logOf } from "#test/setup/louver/audit-log.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import { heading } from "#test/setup/pages/by-name.ts";
 
@@ -242,6 +244,57 @@ layer(browserAt("/new-project", { isSignedIn: true }))(
 
         yield* app
           .expect(HtmlLocator.role("menuitem", { name: "Night shop" }))
+          .toExist();
+      })
+    );
+  }
+);
+
+const first = entryOf(
+  1,
+  AuditEventSchema.cases["project.created"].make({
+    key: kiosk.key,
+    projectId: kiosk.id,
+  })
+);
+
+const created = entryOf(
+  2,
+  AuditEventSchema.cases["project.created"].make({
+    key: bakery.key,
+    projectId: bakery.id,
+  })
+);
+
+const log = logOf([first]);
+
+layer(browserAt("/audit-log", { isSignedIn: true, log }))(
+  "the log of the installation after a new project",
+  (it) => {
+    it.effect("offers the new entry at once", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.expect(Locator.text(/created the project/u)).toExist();
+
+        yield* leaveFor("/new-project");
+
+        yield* Ref.set(log, [created, first]);
+
+        yield* app.type(name, bakery.name);
+
+        yield* app.click(submit);
+
+        yield* app.expect(heading("Flags")).toExist();
+
+        yield* leaveFor("/audit-log");
+
+        yield* app.click(
+          HtmlLocator.role("button", { name: "Show 1 new change" })
+        );
+
+        yield* app
+          .expect(HtmlLocator.role("link", { name: bakery.name }))
           .toExist();
       })
     );

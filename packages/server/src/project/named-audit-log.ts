@@ -1,4 +1,5 @@
 import type { AuditRecordSchema } from "@louver/contracts/audit/event";
+import type { ProjectId } from "@louver/contracts/id";
 import { Database } from "@louver/db/database";
 import {
   namedRecord,
@@ -25,6 +26,15 @@ type Reads = AuditLog["Service"];
 
 const shown = ["id", "key", "name", "projectId"] as const;
 
+const readSome = <Id, Row, E, R>(
+  ids: readonly (Id | undefined)[],
+  select: (some: readonly Id[]) => Effect.Effect<readonly Row[], E, R>
+) => {
+  const some = Arr.dedupe(Arr.filter(ids, (id) => id !== undefined));
+
+  return Arr.isReadonlyArrayEmpty(some) ? Effect.succeed([]) : select(some);
+};
+
 /** The `AuditLog` for a page that shows it: each entry has the current names of what it is about. */
 export class NamedAuditLog extends Context.Service<
   NamedAuditLog,
@@ -42,7 +52,7 @@ export class NamedAuditLog extends Context.Service<
     Effect.gen(function* () {
       const log = yield* AuditLog;
       const db = yield* Database;
-      const { environments, flags, segments } = db.tables;
+      const { environments, flags, projects, segments } = db.tables;
 
       const peopleIn = yield* mentionedPeople(
         (records: readonly AuditRecord[]) =>
@@ -58,16 +68,24 @@ export class NamedAuditLog extends Context.Service<
       >(
         table: Named,
         ids: readonly (Named["$inferSelect"]["id"] | undefined)[]
-      ) => {
-        const some = Arr.dedupe(Arr.filter(ids, (id) => id !== undefined));
+      ) =>
+        readSome(ids, (some) =>
+          db
+            .select(Struct.pick(table, shown))
+            .from(table)
+            .where(inArray(table.id, some))
+        );
 
-        return Arr.isReadonlyArrayEmpty(some)
-          ? Effect.succeed([])
-          : db
-              .select(Struct.pick(table, shown))
-              .from(table)
-              .where(inArray(table.id, some));
-      };
+      const readProjects = (ids: readonly (ProjectId | undefined)[]) =>
+        readSome(ids, (some) =>
+          db
+            .select({
+              ...Struct.pick(projects, ["id", "key", "name"]),
+              projectId: projects.id,
+            })
+            .from(projects)
+            .where(inArray(projects.id, some))
+        );
 
       const withNames = Effect.fnUntraced(function* (
         records: readonly AuditRecord[]
@@ -85,6 +103,7 @@ export class NamedAuditLog extends Context.Service<
               Arr.map(ids, ({ flag }) => flag)
             ),
             people: peopleIn(records),
+            project: readProjects(Arr.map(ids, ({ project }) => project)),
             segment: read(
               segments,
               Arr.map(ids, ({ segment }) => segment)

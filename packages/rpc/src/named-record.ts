@@ -14,22 +14,24 @@ const NamedSchema = Schema.Struct({
   name: NameSchema,
 });
 
-/** An entry of the audit log with the names of today: of its environment, flag and segment, of the `actor` who made the change, and of the `user` that it is about. What somebody deleted has none. */
+/** An entry of the audit log with the names of today: of its project, environment, flag and segment, of the `actor` who made the change, and of the `user` that it is about. What somebody deleted has none. */
 export const NamedRecordSchema = Schema.Struct({
   ...AuditRecordSchema.fields,
   names: Schema.Struct({
     actor: Schema.optionalKey(Schema.String),
     environment: Schema.optionalKey(NamedSchema),
     flag: Schema.optionalKey(NamedSchema),
+    project: Schema.optionalKey(NamedSchema),
     segment: Schema.optionalKey(NamedSchema),
     user: Schema.optionalKey(Schema.String),
   }),
 });
 
-/** The ids of the environment, flag and segment that an entry is about. */
+/** The ids of the project, environment, flag and segment that an entry is about. */
 export const thingsIn = ({ event }: typeof AuditRecordSchema.Type) => ({
   environment: "environmentId" in event ? event.environmentId : undefined,
   flag: "flagId" in event ? event.flagId : undefined,
+  project: "projectId" in event ? event.projectId : undefined,
   segment: "segmentId" in event ? event.segmentId : undefined,
 });
 
@@ -42,13 +44,13 @@ export const peopleInRecord = ({
   user: "userId" in event ? event.userId : undefined,
 });
 
-/** Something that exists now, and the project that it is in. */
+/** Something that exists now, and the project that it is in. A project is in itself. */
 export type ExistingThing = typeof NamedSchema.Type & {
   readonly id: string;
   readonly projectId: ProjectId;
 };
 
-/** Adds the names to an entry. `existing` has the environments, flags, segments and `people` that still exist. Things of another project than that of the entry do not count. */
+/** Adds the names to an entry. `existing` has the projects, environments, flags, segments and `people` that still exist. Things of another project than that of the entry do not count. */
 export const namedRecord = (
   record: typeof AuditRecordSchema.Type,
   existing: Readonly<

@@ -34,7 +34,7 @@ export const daysIn = (
       Arr.map(times, (time, index) =>
         namedRecord(
           entryOf(times.length - index, renamed, { createdAt: at(time) }),
-          { environment: [], flag: [], people: [], segment: [] }
+          { environment: [], flag: [], people: [], project: [], segment: [] }
         )
       ),
       { i18n: translator({ timeZone, language: "en" }), now: at(now) }

@@ -16,19 +16,13 @@ import { PageState } from "#dashboard/components/page-state/page-state.ts";
 import { FocusIfLost } from "#dashboard/components/page/focus-next.ts";
 import { LogSearchSchema } from "#dashboard/domain/log-search.ts";
 import { ListEnvironments } from "#dashboard/projects/queries/project/list-environments.ts";
-import { ListProjects } from "#dashboard/projects/queries/project/list-projects.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
+import { directoryOf } from "./directory.ts";
 import { ListEntries } from "./list-entries.ts";
 import { itemsOf, moreOf, newestOf } from "./loaded-entries.ts";
 import { logAddress } from "./log-address.ts";
-import {
-  isIncomplete,
-  isWithoutEntry,
-  knownIn,
-  logStatus,
-  pickedIn,
-} from "./log-data.ts";
+import { isWithoutEntry, logStatus, pickedIn } from "./log-data.ts";
 import { EntryDays, LogEnd, LogStart, NoEntries } from "./log-view.ts";
 
 const Events = UiSchema.TaggedEnum({ RequestedReset: {} });
@@ -54,8 +48,6 @@ const RetryEntries = loadAgain(
   ListEnvironments
 );
 
-const LoadProjects = loadAgain("projects/LoadProjects", ListProjects);
-
 const EntryIdSchema = Schema.Option(AuditRecordIdSchema);
 
 const ModelSchema = Schema.Struct({
@@ -63,7 +55,6 @@ const ModelSchema = Schema.Struct({
   isOnMore: Schema.Boolean,
   lastBeforeMore: EntryIdSchema,
   marked: EntryIdSchema,
-  projectsLoadedFor: EntryIdSchema,
   newestShown: EntryIdSchema,
 });
 
@@ -72,7 +63,6 @@ const start: typeof ModelSchema.Type = {
   isOnMore: false,
   lastBeforeMore: Option.none(),
   marked: Option.none(),
-  projectsLoadedFor: Option.none(),
   newestShown: Option.none(),
 };
 
@@ -116,7 +106,6 @@ const Definition = Html.component({
       args: ({ props: { project } }) => project && { projectId: project.id },
       query: ListEnvironments,
     },
-    projects: { args: () => ({}), query: ListProjects },
   },
   reads: { i18n: Texts },
   restore: (model) => ({ ...model, isOnMore: false }),
@@ -161,17 +150,10 @@ const showArrived = Definition.update("ArrivedEntries", (state) => {
     return state.model;
   }
 
-  const newest = newestOf(entries);
-
-  const arrived = state.evolve({
+  return state.evolve({
     isChanging: false,
-    newestShown: (shown) => Option.orElse(shown, () => newest),
+    newestShown: (shown) => Option.orElse(shown, () => newestOf(entries)),
   });
-
-  return !Equal.equals(newest, state.model.projectsLoadedFor) &&
-    isIncomplete(state.queries)
-    ? arrived.evolve({ projectsLoadedFor: newest }).run(LoadProjects.make())
-    : arrived;
 });
 
 const list = Definition.fragment(
@@ -206,7 +188,7 @@ const list = Definition.fragment(
         marked,
         now,
         search,
-        directory: knownIn(html.queries),
+        directory: directoryOf(items),
         entries: shown,
         markedRef: Marked,
       }),

@@ -64,11 +64,21 @@ const onlyIf = <A, E>(
     : AsyncResult.initial<A, E>(true);
 };
 
+const isAnswered = <A, E>(result: AsyncResult.AsyncResult<A, E>) =>
+  AsyncResult.isSuccess(result) && !result.waiting;
+
+const waitsForAnswer = <A, E>(
+  result: AsyncResult.AsyncResult<A, E>,
+  asked: { readonly isBack: boolean; readonly isSeeking: boolean }
+) => asked.isSeeking && !(asked.isBack && isAnswered(result));
+
 const RetryWorkspace = loadAgain(
   "workspace/RetryWorkspace",
   GetCurrentUser,
   ListProjects
 );
+
+const SeekProject = loadAgain("workspace/SeekProject", ListProjects);
 
 const hearLeft = hearTab(
   TabEvent.isAnyOf(["HiddenProject", "LeftProject"]),
@@ -79,7 +89,8 @@ const hearLeft = hearTab(
  * The navigation, and the page of the `route` beside it. Until `isSignedIn` is true, it shows
  * nothing of the user. After the server refused the project, it shows nothing of that until the
  * server says that the person can see it. Then the page opens again, as after every way back: it can
- * show what the tab still knows while it loads that again.
+ * show what the tab still knows while it loads that again. If the tab does not know the project of a new
+ * address, it loads the projects once more before it says that there is none.
  */
 export const WorkspacePages = Html.component({
   message: Message,
@@ -87,6 +98,8 @@ export const WorkspacePages = Html.component({
     attempt: Schema.Natural,
     crashedKey: Schema.String,
     hasLoadedFlags: Schema.Boolean,
+    isBack: Schema.Boolean,
+    isSeeking: Schema.Boolean,
     lastProjectKey: Schema.Option(EntityKeySchema),
   }),
   name: "WorkspacePages",
@@ -95,9 +108,7 @@ export const WorkspacePages = Html.component({
     projects: {
       args: () => ({}),
       onChange: (result) =>
-        AsyncResult.isSuccess(result) && !result.waiting
-          ? Message.ArrivedProjects()
-          : undefined,
+        isAnswered(result) ? Message.ArrivedProjects() : undefined,
       query: ListProjects,
     },
     user: {
@@ -106,11 +117,14 @@ export const WorkspacePages = Html.component({
     },
   },
   reads: { access: Access, signingOut: SigningOut },
+  restore: (model) => ({ ...model, isBack: true }),
 }).make({
   init: ({ props }) => ({
     attempt: 0,
     crashedKey: "",
     hasLoadedFlags: false,
+    isBack: false,
+    isSeeking: false,
     lastProjectKey: projectKeyOf(props.route),
   }),
   onPropsChange: (props, previous) => {
@@ -127,7 +141,7 @@ export const WorkspacePages = Html.component({
       const { projects } = state.queries;
 
       return AsyncResult.isSuccess(projects)
-        ? state.send(
+        ? state.evolve({ isSeeking: false }).send(
             Access,
             AccessNews.ArrivedProjects({
               at: projects.timestamp,
@@ -137,8 +151,22 @@ export const WorkspacePages = Html.component({
         : state.model;
     },
     CrashedPage: (state, { key }) => state.evolve({ crashedKey: key }),
-    EnteredProject: (state, { key }) =>
-      state.evolve({ lastProjectKey: Option.some(key) }),
+    EnteredProject: (state, { key }) => {
+      const isSeeking = state.queries.projects.pipe(
+        AsyncResult.value,
+        Option.exists(
+          (known) => !Arr.some(known, (project) => project.key === key)
+        )
+      );
+
+      const entered = state.evolve({
+        isSeeking,
+        isBack: false,
+        lastProjectKey: Option.some(key),
+      });
+
+      return isSeeking ? entered.run(SeekProject.make()) : entered;
+    },
     LeftProject: (state, { id }) => {
       const known = AsyncResult.value(state.queries.projects);
       const projects = Option.getOrElse(known, () => []);
@@ -156,7 +184,9 @@ export const WorkspacePages = Html.component({
     PressedSignOut: (state) =>
       state.send(SigningOut, SigningOutMessage.PressedSignOut()),
   },
-  view: (html, { attempt, crashedKey, hasLoadedFlags, lastProjectKey }) => {
+  view: (html, model) => {
+    const { attempt, crashedKey, hasLoadedFlags, lastProjectKey } = model;
+
     const { isSignedIn, route } = html.props;
     const { projects } = html.queries;
 
@@ -184,6 +214,7 @@ export const WorkspacePages = Html.component({
       waitsForFlags,
     } = accessTo(project, {
       access: html.reads.access,
+      isSeeking: waitsForAnswer(projects, model),
       route,
     });
 

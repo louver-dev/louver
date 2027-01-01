@@ -10,6 +10,7 @@ import {
   newestFirst,
 } from "@louver/contracts/audit/filter";
 import type { ProjectId } from "@louver/contracts/id";
+import type { CurrentUser } from "@louver/rpc/current-user";
 import { namedRecord } from "@louver/rpc/named-record";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
@@ -97,8 +98,12 @@ const pageOf = (
     )
   );
 
-/** The environments, flags, segments and people that exist. */
-export type Existing = Effect.Effect<Parameters<typeof namedRecord>[1]>;
+/** The projects, environments, flags, segments and people that exist. */
+export type Existing = Effect.Effect<
+  Parameters<typeof namedRecord>[1],
+  never,
+  CurrentUser
+>;
 
 /** The handlers for the audit log, which read `log` at every request. Its entries have the names of what is `existing`. */
 export const logHandlers = (

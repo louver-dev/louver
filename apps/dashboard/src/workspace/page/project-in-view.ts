@@ -43,17 +43,23 @@ const showsFlags = AppRoute.isAnyOf(["Flag", "Flags"]);
 const visitOf = (since: number | undefined) =>
   since === undefined ? "" : `#${since}`;
 
-/** What the workspace may show of a project, and what it has to wait for. `searched` and `linked` are missing if it may not search in the project or load a flag of it. */
+const isOnItsWay = (
+  project: ReturnType<typeof projectOf>,
+  { isSeeking }: { readonly isSeeking: boolean }
+) => isSeeking && project === undefined;
+
+/** What the workspace may show of a project, and what it has to wait for. While it `isSeeking`, a project that is missing can still be on its way. `searched` and `linked` are missing if it may not search in the project or load a flag of it. */
 export const accessTo = (
   project: ReturnType<typeof projectOf>,
   at: {
     readonly access: typeof ProjectAccessSchema.Type;
+    readonly isSeeking: boolean;
     readonly route: typeof WorkspaceRoute.Type;
   }
 ) => {
   const known = accessOf(at.access, project?.id);
   const isOfProject = Option.isSome(projectKeyOf(at.route));
-  const isShut = known.isClosed && isOfProject;
+  const isShut = isOfProject && (known.isClosed || isOnItsWay(project, at));
 
   return {
     isShut,

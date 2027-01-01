@@ -5,6 +5,7 @@ import { Audit, databaseAudit, events } from "@louver/server/audit";
 import { AuditLog } from "@louver/server/audit-log";
 import { Environments } from "@louver/server/environments";
 import { Flags } from "@louver/server/flags";
+import { Projects } from "@louver/server/projects";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -13,6 +14,7 @@ import { NamedAuditLog } from "#server/project/named-audit-log.ts";
 import { onSqlite } from "#test/setup/databases.ts";
 import {
   Services,
+  createProject,
   createTesters,
   editFlag,
   named,
@@ -32,7 +34,8 @@ onSqlite(WithNames, (it) => {
       const log = yield* AuditLog;
       const { ofInstallation, ofProject } = yield* NamedAuditLog;
 
-      const { flag, inProduction, inStaging, projectId } = yield* createTesters;
+      const { flag, inProduction, inStaging, projectId, projectKey } =
+        yield* createTesters;
 
       yield* serveFirst(inProduction, "on");
 
@@ -50,21 +53,25 @@ onSqlite(WithNames, (it) => {
 
       const production = named("production");
       const renamed = { key: flag.key, name };
+      const project = named(projectKey);
 
       const page = yield* ofProject({ projectId });
 
       assert.deepStrictEqual(
         Arr.map(page, ({ event, names }) => [event._tag, names] as const),
         [
-          ["environment.deleted", {}],
-          ["flag.updated", { flag: renamed }],
-          ["flagConfig.saved", { flag: renamed }],
-          ["flagConfig.saved", { environment: production, flag: renamed }],
-          ["segment.created", { segment: named("testers") }],
-          ["flag.created", { flag: renamed }],
-          ["environment.created", {}],
-          ["environment.created", { environment: production }],
-          ["project.created", {}],
+          ["environment.deleted", { project }],
+          ["flag.updated", { flag: renamed, project }],
+          ["flagConfig.saved", { flag: renamed, project }],
+          [
+            "flagConfig.saved",
+            { environment: production, flag: renamed, project },
+          ],
+          ["segment.created", { project, segment: named("testers") }],
+          ["flag.created", { flag: renamed, project }],
+          ["environment.created", { project }],
+          ["environment.created", { environment: production, project }],
+          ["project.created", { project }],
         ]
       );
 
@@ -87,9 +94,10 @@ onSqlite(WithNames, (it) => {
     Effect.gen(function* () {
       const { record } = yield* Audit;
       const { ofInstallation, ofProject } = yield* NamedAuditLog;
-      const { inProduction, projectId } = yield* createTesters;
+      const { inProduction, projectId, projectKey } = yield* createTesters;
       const other = yield* createTesters;
       const { flagId } = inProduction;
+      const project = named(projectKey);
 
       yield* Effect.forEach(
         [
@@ -121,7 +129,52 @@ onSqlite(WithNames, (it) => {
         Arr.map(ofEach, (page) =>
           Arr.map(Arr.take(page, 4), ({ names }) => names)
         ),
-        Arr.replicate([{ flag: named("checkout") }, {}, {}, {}], 2)
+        Arr.replicate(
+          [
+            { flag: named("checkout"), project },
+            { project },
+            { project },
+            { project },
+          ],
+          2
+        )
+      );
+
+      const ofBoth = yield* ofInstallation({ subjects: ["project"] });
+
+      assert.deepStrictEqual(
+        Arr.map(Arr.take(ofBoth, 2), ({ names }) => names),
+        [{ project: named(other.projectKey) }, { project }]
+      );
+    })
+  );
+
+  it.effect("a new project gives its name only to its own entries", () =>
+    Effect.gen(function* () {
+      const projects = yield* Projects;
+      const { ofInstallation } = yield* NamedAuditLog;
+      const gone = yield* createProject;
+      const { key } = gone;
+
+      yield* projects.delete(gone.id);
+
+      const { name } = yield* projects.create({
+        key,
+        name: NameSchema.make("New"),
+      });
+
+      const newest = yield* ofInstallation({ subjects: ["project"] });
+
+      assert.deepStrictEqual(
+        Arr.map(
+          Arr.take(newest, 3),
+          ({ event, names }) => [event._tag, names] as const
+        ),
+        [
+          ["project.created", { project: { key, name } }],
+          ["project.deleted", {}],
+          ["project.created", {}],
+        ]
       );
     })
   );
