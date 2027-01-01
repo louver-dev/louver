@@ -23,7 +23,7 @@ export default defineConfig({
   pack: {
     dts: { generator: "tsrs" },
     entry: [
-      "src/{id,index,management,postgres,store,text}.ts",
+      "src/{errors,id,index,management,postgres,public-store,text}.ts",
       "src/sqlite/*.ts",
     ],
     fixedExtension: false,

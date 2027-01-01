@@ -1,6 +1,7 @@
 "use client";
 
-import type { ClientOptions } from "@louver/js";
+import type { EvaluationContext } from "@louver/core/ruleset/context";
+import type { StoreOptions } from "@louver/js/store";
 import { createStore } from "@louver/js/store";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
@@ -8,6 +9,13 @@ import { useEffect, useState } from "react";
 import { StoreContext } from "./store-context.ts";
 
 const nobody = {};
+
+/** The settings of `FlagsProvider`. */
+export interface FlagsProviderProps extends StoreOptions {
+  readonly children: ReactNode;
+  /** The user to evaluate flags for, for example `{ user: { key: "u1", plan: "pro" } }`. */
+  readonly context?: EvaluationContext | undefined;
+}
 
 /**
  * Provides the flags to `useFlag`. When `context` changes, for example after a login, it loads the flags of the new user. It reads all other props only once.
@@ -18,7 +26,7 @@ export const FlagsProvider = ({
   children,
   context = nobody,
   ...options
-}: ClientOptions & { readonly children: ReactNode }) => {
+}: FlagsProviderProps) => {
   const [session, setSession] = useState(() => ({
     context,
     store: createStore(options),
