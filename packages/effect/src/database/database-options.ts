@@ -41,6 +41,10 @@ export interface DatabaseOptions<
 > {
   /** Where your app keeps the flags. */
   readonly database: Database<LoadError, LoadServices, SaveError, SaveServices>;
+  /** Leave it out if you pass `database`. */
+  readonly url?: never;
+  /** Leave it out if you pass `database`. */
+  readonly sdkKey?: never;
   /** After this time, the next `get` loads the flags again in the background. Defaults to 5. Anything but a number of 0 or more stops the layer with a `RangeError`. */
   readonly refreshSeconds?: number | undefined;
 }

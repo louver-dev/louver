@@ -4,6 +4,7 @@ import {
   InvalidChangeError,
   RulesWouldBeLostError,
 } from "@louver/js/errors";
+import type { Database } from "@louver/js/types";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
@@ -17,16 +18,21 @@ const ErrorOfJs = Schema.Union([
   Schema.instanceOf(RulesWouldBeLostError),
 ]);
 
+/** The same database for `@louver/js`. */
+export const forJs = ({
+  load,
+  save,
+}: ReturnType<typeof createMemory>["database"]) =>
+  ({
+    load: () => Effect.runPromise(load),
+    save: (next, change) => Effect.runPromise(save(next, change)),
+  }) satisfies Database;
+
 /** An app with `@louver/js`, to compare it. `call` returns the result or the error. */
 export const createJsApp = ({
-  database: { load, save },
+  database,
 }: Pick<ReturnType<typeof createMemory>, "database">) => {
-  const louver = createLouver({
-    database: {
-      load: () => Effect.runPromise(load),
-      save: (next, change) => Effect.runPromise(save(next, change)),
-    },
-  });
+  const louver = createLouver({ database: forJs(database) });
 
   return {
     call: (call: typeof Call.Type) =>

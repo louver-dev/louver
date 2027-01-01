@@ -23,6 +23,9 @@ const wrongUsers = Effect.gen(function* () {
 
   // @ts-expect-error No user has this plan.
   yield* forClient({ user: { key: "ada", plan: "pr0" } });
+
+  // @ts-expect-error No user has this plan.
+  Shop.withContext({ user: { key: "ada", plan: "pr0" } });
 });
 
 const wrongGroups = Effect.gen(function* () {

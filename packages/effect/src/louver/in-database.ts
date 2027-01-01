@@ -5,7 +5,6 @@ import type { DatabaseOptions, Person } from "#effect/database.ts";
 import { changeDatabase } from "./change-database.ts";
 import { editorOf } from "./editor.ts";
 import { followDatabase } from "./follow-database.ts";
-import { readerOf } from "./reader.ts";
 
 const defaultRefreshSeconds = 5;
 
@@ -40,6 +39,6 @@ export const inDatabase = Effect.fnUntraced(function* <
         }),
       refresh: followed.refresh,
     },
-    reader: readerOf(followed),
+    source: followed,
   };
 });

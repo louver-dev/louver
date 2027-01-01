@@ -103,7 +103,8 @@ If your assistant uses an MCP version before `2026-07-28`, it must connect again
 
    | Your app | Kind of key | SDK |
    | --- | --- | --- |
-   | A service, also with Effect | `server` | [`createLouver` with `url`](../packages/js/README.md#read-the-flags-of-a-server) |
+   | A service with Effect | `server` | [`Flags.layer` with `url`](../packages/effect/README.md#read-the-flags-of-a-server) |
+   | Another service | `server` | [`createLouver` with `url`](../packages/js/README.md#read-the-flags-of-a-server) |
    | React | `client` | [`@louver/react`](../packages/react/README.md) |
    | Other code in a browser | `client` | [`createClient`](../packages/js/README.md#read-flags-in-a-browser) |
 

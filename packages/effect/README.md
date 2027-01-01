@@ -1,8 +1,8 @@
 # @louver/effect
 
-[Louver](../../README.md) flags for [Effect](https://effect.website) apps. Your app keeps the flags in its own database. You do not need a separate server. Without Effect, use [`@louver/js`](../js/README.md).
+[Louver](../../README.md) flags for [Effect](https://effect.website) apps. Your app keeps the flags in its own database, so you do not need a separate server. It can also [read the flags of a server](#read-the-flags-of-a-server). Without Effect, use [`@louver/js`](../js/README.md).
 
-This package does not answer requests of browsers yet, and it cannot read the flags of a Louver server. For both, use `createLouver` of [`@louver/js`](../js/README.md).
+This package does not answer requests of browsers yet. For that, use `createLouver` of [`@louver/js`](../js/README.md).
 
 > [!WARNING]
 > Louver is in development and not on npm yet. An update can break your app, so use fixed versions.
@@ -99,6 +99,41 @@ Read a flag before you start a transaction, not in it. If your database has only
 
 Provide the layer once for the whole app. If you have several environments, such as staging and production, make a service for each, with its own row or its own database.
 
+## Name the user once
+
+In a web server, set the user for the whole request, for example in a middleware. `get`, `changes` and `forClient` use it if you do not name another one:
+
+```ts
+const handle = Effect.gen(function* () {
+  const { get } = yield* Flags;
+
+  return (yield* get(newCheckout)) ? "new checkout" : "old checkout";
+});
+
+const forRequest = (userId: string) =>
+  handle.pipe(Flags.withContext({ user: { key: userId } }));
+```
+
+A stream from `changes` reads the user when it runs. The body of a response runs after the middleware, so pass the user to `changes` there.
+
+## React to changes
+
+`changes` is a stream with the value of a flag, and then each new value:
+
+```ts
+import * as Stream from "effect/Stream";
+
+const program = Effect.gen(function* () {
+  const { changes } = yield* Flags;
+
+  yield* changes(newCheckout, { user: { key: "ada" } }).pipe(
+    Stream.runForEach((isOn) => Effect.log(`new checkout: ${isOn}`))
+  );
+});
+```
+
+Changes of the same process arrive at once. While somebody runs a stream, Louver loads the flags every 5 seconds, so changes of other processes arrive too. All streams share these loads. If your code is slower than the changes, it gets only the newest value.
+
 ## Change flags
 
 `Flags.Changes` is a service of its own, so the type of each effect shows if it can change flags. `as` takes the id of a person and the role. Your app checks who it is. A `viewer` can only use `read`. An `editor` also changes flags and segments. An `admin` can do everything.
@@ -136,6 +171,27 @@ If you raise `percent` and keep the other options, the users who have the flag k
 Do not change a flag inside a transaction of your app either. If the transaction is undone, Louver does not know that.
 
 If you want a history, store the second argument of `save` in a table of your own: `save(next, change)`. It has the id of the person, the time, and what changed. Write it in the same transaction as the flags, and only if `save` returns `true`.
+
+## Read the flags of a server
+
+The flags can also come from a Louver server, or from another app that serves its flags with `handler` of `@louver/js`. Then your app needs no database for them. Create an SDK key of the kind `server` in its dashboard, or with `createSdkKey`, and pass it with the address:
+
+```ts
+import * as Config from "effect/Config";
+
+export class Flags extends Louver.Service<Flags>()("app/Flags") {
+  static readonly live = Flags.layer({
+    sdkKey: Config.Redacted("LOUVER_KEY"),
+    url: "https://louver.example.com",
+  });
+}
+```
+
+`get`, `changes`, `forClient` and `withContext` work in the same way, and changes arrive at once. The layer does not provide `Flags.Changes`, because the flags belong to the server. It fails with a `ConfigError` if the key is not in the configuration. An address or a key that cannot be right is a mistake in the setup, so it stops the app with a `TypeError`, which is not in the types.
+
+The layer starts without an answer of the server. Until it answers, the first `get` takes up to 5 seconds, and you get the default values.
+
+The layer keeps one connection open. If the connection is lost, the flags keep their last values, the log has a warning, and Louver connects again. If the server rejects the key, the log says why, and Louver does not try again. Keep the key secret, because it can read all rules with the keys of users in them.
 
 ## Handle errors
 
@@ -227,4 +283,4 @@ canPayFaster.pipe(Effect.provide(Flags.layerTest([[newCheckout, true]]))); // tr
 
 ## Cloudflare Workers
 
-Workers end all work after the answer, also a load of the flags. Provide the layer to each request there, not once for the whole Worker. Each request then loads the flags when it reads the first one.
+Workers end all work after the answer, also a load of the flags. Provide the layer to each request there, not once for the whole Worker. Each request then loads the flags when it reads the first one. Do not use the layer with `url` there.

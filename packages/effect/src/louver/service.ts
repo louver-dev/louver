@@ -1,24 +1,34 @@
 import type { FlagDefinition } from "@louver/core/definition";
 import { fixedValue } from "@louver/core/definition";
-import type { DescribedBy } from "@louver/core/description/context-for";
+import type { AnyContext } from "@louver/core/description/any-context";
+import type {
+  ContextFor,
+  DescribedBy,
+} from "@louver/core/description/context-for";
 import type {
   DescribedContexts,
   Description,
   Descriptions,
 } from "@louver/core/description/description";
+import type { WrittenContext } from "@louver/core/ruleset/context";
 import * as Arr from "effect/Array";
+import type * as Config from "effect/Config";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
+import * as Stream from "effect/Stream";
 
 import type { DatabaseOptions } from "#effect/database.ts";
+import type { ServerOptions } from "#effect/server.ts";
 import type { FixedValues, FlagChanges } from "#effect/types.ts";
 
+import { followServer } from "./follow-server.ts";
 import { inDatabase } from "./in-database.ts";
 import type { FlagReader } from "./reader.ts";
+import { readerOf } from "./reader.ts";
 
 const isJson = Schema.is(Schema.Json);
 
@@ -40,18 +50,29 @@ export interface Changes<Self> {
 export interface FlagLayers<Self, Described extends Descriptions | undefined> {
   /** The service that changes the flags. `layer` provides it, and `layerTest` does not. */
   readonly Changes: Context.Service<Changes<Self>, FlagChanges<Described>>;
-  /** Reads and changes the flags in the database of your app. The layer needs the services that `load` and `save` use. */
-  readonly layer: <LoadError, LoadServices, SaveError, SaveServices>(
-    options: DatabaseOptions<LoadError, LoadServices, SaveError, SaveServices>
-  ) => Layer.Layer<
-    Changes<Self> | Self,
-    never,
-    Exclude<LoadServices | SaveServices, Scope.Scope>
-  >;
+  /** Says where the flags are. With `url` and `sdkKey`, they come from a Louver server, and nobody can change them here. With `database`, your app keeps them. */
+  readonly layer: {
+    /** Reads the flags of a Louver server over one connection, as long as the layer lives. Changes arrive at once. Use it in a process that keeps running, and not on Cloudflare Workers, because they end a connection after the answer. The layer does not wait for the server. Until the server answers, the first `get` takes up to 5 seconds, and you get the default values. If the connection is lost, the flags keep their last values. The log says why the server rejects the key, or why it does not answer. If it stays silent, this takes 45 seconds. */
+    (options: ServerOptions): Layer.Layer<Self, Config.ConfigError>;
+    /** Reads and changes the flags in the database of your app. The layer needs the services that `load` and `save` use. */
+    <LoadError, LoadServices, SaveError, SaveServices>(
+      options: DatabaseOptions<LoadError, LoadServices, SaveError, SaveServices>
+    ): Layer.Layer<
+      Changes<Self> | Self,
+      never,
+      Exclude<LoadServices | SaveServices, Scope.Scope>
+    >;
+  };
   /** Returns fixed values in tests, for example `layerTest([[newCheckout, true]])`. Pass the same flag objects that your code reads. All other flags have their default value. `forClient` leaves out values that are not JSON. */
   readonly layerTest: <Values extends readonly unknown[]>(
     values: FixedValues<Values>
   ) => Layer.Layer<Self>;
+  /** Sets the user for each `get`, `changes` and `forClient` in an effect that does not name one. Use it once for each request, for example in a middleware. A stream from `changes` reads the user when it runs. If it runs after the effect, such as the body of a response, pass the user to `changes`. */
+  readonly withContext: <
+    UserContext extends AnyContext<UserContext> = WrittenContext,
+  >(
+    context: ContextFor<Described, UserContext>
+  ) => <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
 }
 
 const fixedReader = <Values extends readonly unknown[]>(
@@ -64,6 +85,8 @@ const fixedReader = <Values extends readonly unknown[]>(
   );
 
   return {
+    changes: <Value>(flag: FlagDefinition<Value>) =>
+      Stream.concat(Stream.succeed(fixedValue(values, flag)), Stream.never),
     forClient: () => Effect.succeed({ flags }),
     get: <Value>(flag: FlagDefinition<Value>) =>
       Effect.succeed(fixedValue(values, flag)),
@@ -95,18 +118,47 @@ export const service =
       FlagChanges<Described>
     >()(`${id}/Changes`);
 
-    const layers: FlagLayers<Self, Described> = {
-      Changes: ChangesOfSelf,
-      layer: (options) =>
-        inDatabase(options).pipe(
-          Effect.map(({ changes, reader }) =>
-            Context.make(Reader, reader).pipe(
-              Context.add(ChangesOfSelf, changes)
-            )
-          ),
-          Layer.effectContext
+    const Visitor = Context.Reference<WrittenContext>(`${id}/Visitor`, {
+      defaultValue: () => ({}),
+    });
+
+    function layer(
+      options: ServerOptions
+    ): Layer.Layer<Self, Config.ConfigError>;
+    function layer<LoadError, LoadServices, SaveError, SaveServices>(
+      options: DatabaseOptions<LoadError, LoadServices, SaveError, SaveServices>
+    ): Layer.Layer<
+      Changes<Self> | Self,
+      never,
+      Exclude<LoadServices | SaveServices, Scope.Scope>
+    >;
+    function layer<LoadError, LoadServices, SaveError, SaveServices>(
+      options:
+        | DatabaseOptions<LoadError, LoadServices, SaveError, SaveServices>
+        | ServerOptions
+    ) {
+      if (options.database === undefined) {
+        return followServer(options).pipe(
+          Effect.map((source) => readerOf(source, Visitor)),
+          Layer.effect(Reader)
+        );
+      }
+
+      return inDatabase(options).pipe(
+        Effect.map(({ changes, source }) =>
+          Context.make(Reader, readerOf(source, Visitor)).pipe(
+            Context.add(ChangesOfSelf, changes)
+          )
         ),
+        Layer.effectContext
+      );
+    }
+
+    const layers: FlagLayers<Self, Described> = {
+      layer,
+      Changes: ChangesOfSelf,
       layerTest: (values) => Layer.succeed(Reader, fixedReader(values)),
+      withContext: (context) => Effect.provideService(Visitor, context),
     };
 
     return Object.assign(Reader, layers);
