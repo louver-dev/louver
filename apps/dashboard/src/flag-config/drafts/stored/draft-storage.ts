@@ -14,13 +14,15 @@ import * as Subscription from "effect/ui/Subscription";
 import { KeptDraftsSchema } from "#dashboard/flag-config/drafts/kept-drafts.ts";
 import {
   BrowserStorage,
-  StorageBlocked,
+  allKeys,
+  removeMatching,
+  useStorage,
 } from "#dashboard/session/browser-storage.ts";
 
+import { keysOf } from "./browser-drafts.ts";
 import {
   SignOutSchema,
   isForgotten,
-  keysOf,
   readDraft,
   writtenDraft,
 } from "./draft-text.ts";
@@ -29,43 +31,14 @@ const { value: StoredDraftSchema } = KeptDraftsSchema.fields.stored;
 
 const person = { userId: UserSchema.fields.id };
 
-const use = <A>(run: (storage: Storage) => A) =>
-  BrowserStorage.pipe(
-    Effect.flatMap(({ storage }) => storage),
-    Effect.flatMap((storage) =>
-      Effect.try({
-        catch: () => new StorageBlocked(),
-        try: () => run(storage),
-      })
-    )
-  );
-
-const allKeys = (storage: Storage) =>
-  Arr.flatMap(Arr.range(0, storage.length), (index) =>
-    Arr.fromNullishOr(storage.key(index))
-  );
-
 const remove = (key: string) =>
-  use((storage) => {
+  useStorage((storage) => {
     storage.removeItem(key);
   });
 
-const removeAll = (
-  isWanted: (stored: { readonly key: string; readonly text: string }) => boolean
-) =>
-  use((storage) => {
-    const wanted = Arr.filter(allKeys(storage), (key) =>
-      isWanted({ key, text: storage.getItem(key) ?? "" })
-    );
-
-    for (const key of wanted) {
-      storage.removeItem(key);
-    }
-  }).pipe(Effect.ignore);
-
 const readAt = Effect.fnUntraced(function* (key: string) {
   const now = yield* DateTime.now;
-  const text = yield* use((storage) => storage.getItem(key) ?? "");
+  const text = yield* useStorage((storage) => storage.getItem(key) ?? "");
 
   return readDraft(text, now);
 });
@@ -74,7 +47,7 @@ const readAll = Effect.fnUntraced(
   function* (userId: string) {
     const prefix = keysOf(userId).own;
 
-    const keys = yield* use((storage) =>
+    const keys = yield* useStorage((storage) =>
       Arr.filter(allKeys(storage), Str.startsWith(prefix))
     );
 
@@ -104,7 +77,7 @@ const writeAt = Effect.fnUntraced(function* (
 
   const text = yield* Effect.fromOption(writtenDraft(draft, changedAt));
 
-  yield* use((storage) => {
+  yield* useStorage((storage) => {
     storage.setItem(key, text);
   });
 });
@@ -119,7 +92,7 @@ export const ForgetDrafts = Command.make(
     },
   },
   ({ signOut, userId }) =>
-    removeAll((stored) =>
+    removeMatching((stored) =>
       Option.exists(userId, (owner) => isForgotten(stored, { owner, signOut }))
     ).pipe(Effect.as(Component.noop))
 );
@@ -177,7 +150,7 @@ export const keptDrafts = <M>(
         ),
         Stream.merge(
           Stream.fromEffect(
-            removeAll(({ key }) => keysOf(userId).isOfOthers(key))
+            removeMatching(({ key }) => keysOf(userId).isOfOthers(key))
           )
         )
       )

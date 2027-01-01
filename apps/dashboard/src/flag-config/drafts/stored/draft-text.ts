@@ -1,5 +1,4 @@
 import * as DateTime from "effect/DateTime";
-import * as Duration from "effect/Duration";
 import * as Option from "effect/Option";
 import * as Rec from "effect/Record";
 import * as Schema from "effect/Schema";
@@ -10,7 +9,8 @@ import {
   KeptDraftsSchema,
   wantsSame,
 } from "#dashboard/flag-config/drafts/kept-drafts.ts";
-import { AppRoute } from "#dashboard/routes.ts";
+
+import { isRecent, keysOf } from "./browser-drafts.ts";
 
 const { value: StoredDraftSchema } = KeptDraftsSchema.fields.stored;
 
@@ -20,26 +20,10 @@ const RecordSchema = Schema.Struct({
   isMissing: Schema.optionalKey(Schema.Boolean),
 }).pipe(Schema.toCodecJson, Schema.fromJsonString);
 
-const lifetime = Duration.fromInputUnsafe("30 days");
-
-/** Under which keys the browser keeps drafts in this installation. After `own` comes the name of the place. */
-export const keysOf = (owner: string) => {
-  const installation = `louver:draft:${AppRoute.Home.href()}:`;
-  const own = `${installation}${owner}:`;
-
-  return {
-    isOfOthers: (key: string) =>
-      Str.startsWith(installation)(key) && !Str.startsWith(own)(key),
-    own,
-  };
-};
-
 /** The draft in the `text` that the browser keeps, or nothing if this version cannot read it or nobody has changed it for 30 days. */
 export const readDraft = (text: string, now: DateTime.Utc) =>
   Schema.decodeOption(RecordSchema)(text).pipe(
-    Option.filter(({ changedAt }) =>
-      changedAt.pipe(DateTime.distance(now), Duration.isLessThan(lifetime))
-    ),
+    Option.filter((draft) => isRecent(draft, now)),
     Option.map(Struct.omit(["changedAt", "isMissing"]))
   );
 

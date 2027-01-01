@@ -1,3 +1,4 @@
+import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Predicate from "effect/Predicate";
@@ -28,3 +29,35 @@ export const BrowserStorage = Context.Reference<{
           storage: Effect.fail(new StorageBlocked()),
         },
 });
+
+/** Runs this with the storage of the browser. It fails if the browser blocks the storage, or if it is full. */
+export const useStorage = <A>(run: (storage: Storage) => A) =>
+  BrowserStorage.pipe(
+    Effect.flatMap(({ storage }) => storage),
+    Effect.flatMap((storage) =>
+      Effect.try({
+        catch: () => new StorageBlocked(),
+        try: () => run(storage),
+      })
+    )
+  );
+
+/** The keys of everything that the browser keeps. */
+export const allKeys = (storage: Storage) =>
+  Arr.flatMap(Arr.range(0, storage.length), (index) =>
+    Arr.fromNullishOr(storage.key(index))
+  );
+
+/** Removes each entry for which `isMatch` says yes. It does nothing if the browser blocks the storage. */
+export const removeMatching = (
+  isMatch: (stored: { readonly key: string; readonly text: string }) => boolean
+) =>
+  useStorage((storage) => {
+    const keys = Arr.filter(allKeys(storage), (key) =>
+      isMatch({ key, text: storage.getItem(key) ?? "" })
+    );
+
+    for (const key of keys) {
+      storage.removeItem(key);
+    }
+  }).pipe(Effect.ignore);
