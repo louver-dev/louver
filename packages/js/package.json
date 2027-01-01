@@ -43,6 +43,7 @@
   "devDependencies": {
     "@fast-check/vitest": "catalog:",
     "@louver/core": "workspace:*",
+    "miniflare": "catalog:",
     "vite-plus": "catalog:",
     "vitest-spock": "catalog:"
   }

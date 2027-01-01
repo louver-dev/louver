@@ -30,14 +30,14 @@ const pause = async (round: number) => {
   await promise;
 };
 
-const hasEnded = async (change: Promise<unknown>) => {
-  await Promise.allSettled([change]);
-
-  return true;
-};
-
 const olderFlags =
   "`load` returned older flags than before, and they already look like after this change. It reads a copy of the database that is behind, or somebody restored an older state. Louver saved nothing";
+
+interface Call {
+  readonly place: number;
+  readonly time: number;
+  readonly waitForEnd: () => Promise<void>;
+}
 
 interface Attempt {
   readonly saved: SavedFlags;
@@ -47,7 +47,7 @@ interface Attempt {
 }
 
 /**
- * Changes the flags in the database of an app. One change of a process waits for the one before it.
+ * Changes the flags in the database of an app. The changes run in the order of the calls, as long as each needs less than 30 seconds. Cloudflare Workers can stop a change that still waits. It then looks ready, although the changes before it are not, so a change waits for each one before it.
  *
  * @returns Makes a change, or the one that a function returns when it is its turn, and repeats it on newer flags while other processes are faster. It returns the flags after the change.
  */
@@ -61,7 +61,7 @@ export const changeDatabase = <Loaded>({
     "isBehind" | "loadSaved" | "remember"
   >;
 }) => {
-  let last: Promise<unknown> = Promise.resolve();
+  let calls: readonly Call[] = [];
 
   const isStored = async (next: SavedFlags, change: Change) => {
     const answer = await within<unknown>(
@@ -156,38 +156,60 @@ export const changeDatabase = <Loaded>({
     return await run(step, person, attempt);
   };
 
-  let calls = 0;
-  let lastTurn = { place: 0, time: Number.NEGATIVE_INFINITY };
+  let lastPlace = 0;
+  let lastTurnAt = Number.NEGATIVE_INFINITY;
 
-  const waitForTurn = async (
-    earlier: Promise<boolean>,
-    call: { readonly place: number; readonly time: number }
-  ) => {
-    const waitingAhead = call.place - lastTurn.place - 1;
-    const start = Math.max(call.time, lastTurn.time);
+  const callsBefore = ({ place }: Call) =>
+    calls.filter((other) => other.place < place);
+
+  const waitForEarlier = async (call: Call): Promise<boolean> => {
+    const before = callsBefore(call).at(-1);
+
+    if (before === undefined) {
+      return true;
+    }
+
+    await before.waitForEnd();
+
+    calls = calls.filter((other) => other !== before);
+
+    return await waitForEarlier(call);
+  };
+
+  const waitForTurn = async (call: Call, earlier = waitForEarlier(call)) => {
+    const waitingAhead = callsBefore(call).length;
+    const start = Math.max(call.time, lastTurnAt);
     const end = start + longestTurn + waitingAhead * headStart;
     const rest = end - performance.now();
 
     const isMyTurn = rest <= 0 || (await within(rest, earlier, () => false));
 
-    if (isMyTurn) {
-      lastTurn = { place: call.place, time: performance.now() };
+    if (!isMyTurn) {
+      await waitForTurn(call, earlier);
 
       return;
     }
 
-    await waitForTurn(earlier, call);
+    lastTurnAt = performance.now();
+
+    calls = calls.filter(({ place }) => place >= call.place);
   };
 
   return async (step: Step | (() => Promise<Step>), person: Person) => {
-    const earlier = hasEnded(last);
+    lastPlace += 1;
 
-    calls += 1;
+    const call = {
+      place: lastPlace,
+      time: performance.now(),
+      waitForEnd: async () => {
+        await Promise.allSettled([changed]);
+      },
+    };
 
-    const call = { place: calls, time: performance.now() };
+    calls = [...calls, call];
 
-    const runNext = async () => {
-      await waitForTurn(earlier, call);
+    const makeChange = async () => {
+      await waitForTurn(call);
 
       const ready = "next" in step ? step : await step();
 
@@ -201,10 +223,8 @@ export const changeDatabase = <Loaded>({
       });
     };
 
-    const next = runNext();
+    const changed = makeChange();
 
-    last = next;
-
-    return await next;
+    return await changed;
   };
 };
