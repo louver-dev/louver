@@ -13,6 +13,8 @@ export interface CallTransaction {
   readonly join: Effect.Effect<Context.Context<never>, APIError>;
   /** Commits if `isSaved` is `true`, and rolls back otherwise. */
   readonly end: (isSaved: boolean) => Effect.Effect<void, APIError>;
+  /** Whether it also commits what a refused call wrote, such as the count of wrong codes. */
+  readonly savesRefused: boolean;
 }
 
 /** Each write is saved on its own. */
@@ -20,6 +22,7 @@ export const noTransaction: CallTransaction = {
   end: () => Effect.void,
   join: Effect.succeed(Context.empty()),
   joined: Effect.succeed(Context.empty()),
+  savesRefused: false,
 };
 
 /** The call of Better Auth that runs now. A call inside another one belongs to the outer one. */

@@ -13,7 +13,7 @@ import * as Str from "effect/String";
 interface Stop {
   readonly before: string;
   readonly goOn: Deferred.Deferred<undefined>;
-  readonly reached: Deferred.Deferred<undefined>;
+  readonly reached: Deferred.Deferred<{ readonly isInTransaction: boolean }>;
 }
 
 const IsInTransaction = Context.Reference<boolean>(
@@ -36,17 +36,13 @@ const waitBefore = (stop: Ref.Ref<Option.Option<Stop>>, write: string) =>
     const isInTransaction = yield* IsInTransaction;
     const next = yield* Ref.get(stop);
 
-    if (
-      isInTransaction ||
-      Option.isNone(next) ||
-      !Str.startsWith(next.value.before)(write)
-    ) {
+    if (Option.isNone(next) || !Str.startsWith(next.value.before)(write)) {
       return;
     }
 
     yield* Ref.set(stop, Option.none());
 
-    yield* Deferred.succeed(next.value.reached, undefined);
+    yield* Deferred.succeed(next.value.reached, { isInTransaction });
 
     yield* Deferred.await(next.value.goOn);
   });
@@ -84,7 +80,15 @@ export const Overtaking = DatabaseThatStops.pipe(
   Layer.provideMerge(NextStop.layer)
 );
 
-/** Stops `first` right before it writes, runs `second` from its start to its end, and then lets `first` go on. So `first` writes with what it read before `second` changed it. `before` is `"transaction"`, or the start of an `INSERT` that can hit a unique row. Nothing else may write meanwhile: the stop takes the first write that fits, no matter whose it is. So the test must check the outcomes of both requests. */
+/**
+ * Stops `first` right before it writes, runs `second` from its start to its end, and then lets `first`
+ * go on. So `first` writes with what it read before `second` changed it. `before` is `"transaction"`,
+ * or the start of an `INSERT` that can hit a unique row. If that `INSERT` is a part of a transaction,
+ * `second` has to wait for the end of it, so it only starts before `first` goes on.
+ *
+ * Nothing else may write meanwhile: the stop takes the first write that fits, no matter whose it is.
+ * So the test must check the outcomes of both requests.
+ */
 export const overtake = Effect.fnUntraced(function* <A, B, E, F, R, S>({
   before,
   first,
@@ -96,7 +100,7 @@ export const overtake = Effect.fnUntraced(function* <A, B, E, F, R, S>({
 }) {
   const nextStop = yield* NextStop;
   const goOn = yield* Deferred.make<undefined>();
-  const reached = yield* Deferred.make<undefined>();
+  const reached = yield* Deferred.make<{ readonly isInTransaction: boolean }>();
 
   yield* Ref.set(nextStop, Option.some({ before, goOn, reached }));
 
@@ -107,11 +111,20 @@ export const overtake = Effect.fnUntraced(function* <A, B, E, F, R, S>({
     Effect.andThen(Effect.die(`The first request has no ${before}`))
   );
 
-  yield* reached.pipe(Deferred.await, Effect.raceFirst(neverReached));
+  const { isInTransaction } = yield* reached.pipe(
+    Deferred.await,
+    Effect.raceFirst(neverReached)
+  );
 
-  const doneSecond = yield* second;
+  const overtaking = yield* Effect.forkChild(second, {
+    startImmediately: true,
+  });
+
+  if (!isInTransaction) {
+    yield* Fiber.join(overtaking);
+  }
 
   yield* Deferred.succeed(goOn, undefined);
 
-  return [yield* Fiber.join(running), doneSecond] as const;
+  return [yield* Fiber.join(running), yield* Fiber.join(overtaking)] as const;
 });
