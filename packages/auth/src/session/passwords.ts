@@ -3,7 +3,7 @@ import { Database } from "@louver/db/database";
 import { Actor } from "@louver/server/actor";
 import { Audit, events } from "@louver/server/audit";
 import { APIError } from "better-auth/api";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
@@ -13,7 +13,6 @@ import { hasPassword } from "#auth/has-password.ts";
 import { Mails } from "#auth/mails/mails.ts";
 import type { LocalizedRequest } from "#auth/mails/request-language.ts";
 import { requestLanguage } from "#auth/mails/request-language.ts";
-import { PasswordLinks } from "#auth/password-links.ts";
 import { passwords } from "#auth/user/passwords.ts";
 
 import {
@@ -33,12 +32,11 @@ const verifiedNow = () => verified.get(currentCall()) ?? "";
  * - `verify` reads the hash again.
  * - `checkSignIn` runs in the transaction of a sign-in, after the session is stored. If the password
  *   changed, it fails, and nothing of the sign-in is saved.
- * - `checkChange` runs in the transaction that saves another password. It locks the user and then the
- *   old password until the end of the transaction, records the change and mails it to the user, or
- *   fails if the old password changed. The removal of a user locks the user first too.
+ * - `checkChange` runs in the transaction that saves another password. It records the change and mails
+ *   it to the user, or fails if the old password changed.
  * - `recordLink` runs in the transaction that uses up a link, before Better Auth saves the password.
- *   It ends the other links of the user, and mails the change, except for a first password. If the
- *   link expired in the meantime, Better Auth refuses the request, and nothing of it is saved.
+ *   It mails the change, except for a first password. If the link ended in the meantime, Better Auth
+ *   refuses the request, and nothing of it is saved.
  */
 export const betterAuthPasswords = Effect.fnUntraced(function* (
   baseUrl: string
@@ -49,7 +47,6 @@ export const betterAuthPasswords = Effect.fnUntraced(function* (
   const canSignIn = yield* hasPassword;
   const { hash, verify } = yield* passwords;
   const audit = yield* Audit;
-  const links = yield* PasswordLinks;
   const mails = yield* Mails;
   const runPromise = yield* requestRunner();
 
@@ -74,29 +71,12 @@ export const betterAuthPasswords = Effect.fnUntraced(function* (
     );
 
   const checkChange = (request?: LocalizedRequest) => {
-    const stored = verifiedNow();
+    const changing = db
+      .select({ userId: accounts.userId })
+      .from(accounts)
+      .where(eq(accounts.password, verifiedNow()));
 
-    const lockUser = db
-      .update(users)
-      .set({ owner: sql`${users.owner}` })
-      .where(
-        inArray(
-          users.id,
-          db
-            .select({ userId: accounts.userId })
-            .from(accounts)
-            .where(eq(accounts.password, stored))
-        )
-      );
-
-    return lockUser.pipe(
-      Effect.andThen(
-        db
-          .update(accounts)
-          .set({ password: stored })
-          .where(eq(accounts.password, stored))
-          .returning({ userId: accounts.userId })
-      ),
+    return changing.pipe(
       Effect.orDie,
       Effect.flatMap(
         Arr.match({
@@ -123,13 +103,11 @@ export const betterAuthPasswords = Effect.fnUntraced(function* (
   };
 
   const recordLink = (
-    link: { readonly id: string; readonly value: string },
+    link: { readonly value: string },
     request?: LocalizedRequest
   ) =>
     Effect.gen(function* () {
       const userId = UserIdSchema.make(link.value);
-
-      yield* links.keepOnly({ id: link.id, userId });
 
       yield* audit
         .record(events["user.passwordLinkUsed"].make({ userId }))

@@ -2,7 +2,7 @@ import type { PasswordLinkSchema } from "@louver/contracts/user/credentials";
 import type { UserId } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
 import { Secrets } from "@louver/server/secrets";
-import { and, eq, gt, ne, sql } from "drizzle-orm";
+import { and, eq, gt } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -27,10 +27,6 @@ export class PasswordLinks extends Context.Service<
     readonly replace: (userId: UserId) => Effect.Effect<Link>;
     /** Creates one more link, which is valid for 1 hour. The earlier links keep working, so nobody can end the link of somebody else with it. */
     readonly add: (userId: UserId) => Effect.Effect<Link>;
-    /** Ends all links of the user except one. Run it in the transaction that uses up that one, so that two links never both set a password. */
-    readonly keepOnly: (
-      link: Pick<Link, "id"> & { readonly userId: UserId }
-    ) => Effect.Effect<void>;
     /** Loads a link, as long as it works. */
     readonly load: (id: string) => Effect.Effect<Option.Option<Link>>;
     /** Ends all links of the user, and each permission for a browser to sign in without a code. */
@@ -41,7 +37,7 @@ export class PasswordLinks extends Context.Service<
     this,
     Effect.gen(function* () {
       const db = yield* Database;
-      const { users, verifications } = yield* AuthTables;
+      const { verifications } = yield* AuthTables;
       const { hash } = yield* Secrets;
       const { sign } = yield* AuthSecret;
       const { uuidV7 } = yield* SecureRandom.SecureRandom;
@@ -61,22 +57,6 @@ export class PasswordLinks extends Context.Service<
           .delete(verifications)
           .where(eq(verifications.value, userId))
           .pipe(Effect.orDie, Effect.asVoid);
-
-      const keepOnly = Effect.fn("PasswordLinks.keepOnly")(function* ({
-        id,
-        userId,
-      }: Pick<Link, "id"> & { readonly userId: UserId }) {
-        yield* db
-          .update(users)
-          .set({ owner: sql`${users.owner}` })
-          .where(eq(users.id, userId));
-
-        yield* db
-          .delete(verifications)
-          .where(
-            and(eq(verifications.value, userId), ne(verifications.id, id))
-          );
-      }, Effect.orDie);
 
       const insert = Effect.fnUntraced(function* (
         userId: UserId,
@@ -131,7 +111,6 @@ export class PasswordLinks extends Context.Service<
       });
 
       return {
-        keepOnly,
         load,
         revoke,
         add: Effect.fn("PasswordLinks.add")((userId) =>

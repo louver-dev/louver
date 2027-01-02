@@ -1,7 +1,8 @@
 // Only owners change the list of users, so one who can sign in has to stay. An invited
 // user can sign in after they set a password. Somebody who takes an owner away first
-// looks for another one who can sign in. All changes of users share one lock, which keeps
-// what it saw true. Setting a password needs no lock, because it only adds a way in.
+// looks for another one who can sign in. The database runs one such change at a time, which
+// keeps what it saw true. The model lets a password come in between, although the database
+// does not, because it only adds a way in.
 type User;
 
 const LOCKS: Bool;

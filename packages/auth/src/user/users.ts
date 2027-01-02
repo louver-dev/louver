@@ -24,7 +24,7 @@ import { Audit, events } from "@louver/server/audit";
 import { requireSession } from "@louver/server/caller-session";
 import type { HoldUser } from "@louver/server/members";
 import { Members } from "@louver/server/members";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
@@ -184,16 +184,11 @@ export class Users extends Context.Service<
         }),
 
         hold: Effect.fn("Users.hold")(function* (userId) {
-          const held = yield* db
-            .update(users)
-            .set({ owner: sql`${users.owner}` })
-            .where(eq(users.id, userId))
-            .returning({ id: users.id })
+          const count = yield* db
+            .$count(users, eq(users.id, userId))
             .pipe(Effect.orDie);
 
-          return yield* held.length > 0
-            ? Effect.void
-            : new UserNotFound({ userId });
+          return yield* count > 0 ? Effect.void : new UserNotFound({ userId });
         }),
 
         rename: Effect.fn("Users.rename")((userId, name) =>
