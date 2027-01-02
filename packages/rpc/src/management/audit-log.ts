@@ -7,7 +7,7 @@ import * as Rpc from "effect/rpc/Rpc";
 import * as RpcGroup from "effect/rpc/RpcGroup";
 import * as Schema from "effect/Schema";
 
-import { NamedRecordSchema } from "./named-record.ts";
+import { NamedRecordSchema } from "#rpc/named-record.ts";
 
 const page = {
   ...AuditFilterSchema.fields,

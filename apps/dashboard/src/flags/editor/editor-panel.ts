@@ -6,12 +6,12 @@ import type * as View from "effect/ui/View";
 
 import { WhenChanged } from "#dashboard/components/page-state/when-changed.ts";
 import { ConfigEdit } from "#dashboard/flag-config/config-edit.ts";
-import type { EditableConfig } from "#dashboard/flag-config/editable/config.ts";
 import { everybodyRow } from "#dashboard/flag-config/rows.ts";
 import { everybodyText } from "#dashboard/flags/condition-words.ts";
 import { RulesFrame } from "#dashboard/flags/rules/rules-frame.ts";
 import { Step, decides } from "#dashboard/flags/rules/step.ts";
 import { variantItems } from "#dashboard/flags/variant-words.ts";
+import { KeptCurrent } from "#dashboard/projects/components/kept-current.ts";
 import { editorTexts } from "#dashboard/texts/areas/editor/editor-texts.ts";
 
 import { AddRows, exceptionForm } from "./add-rows.ts";
@@ -26,37 +26,28 @@ import { TargetRows } from "./target-rows.ts";
 const edited = (edit: typeof ConfigEdit.Type) =>
   EditorMessage.EditedConfig({ edit });
 
-const Suggestions = (html: EditorHtml, { config, used }: EditorView) => {
-  const conditions = Arr.flatMap(config.rules, (rule) =>
-    Arr.filter(rule.conditions, (condition) => condition.type === "attribute")
-  );
+const Kinds = (html: EditorHtml, { config, known, used }: EditorView) => {
+  const { fallthrough, rules, targets } = config;
 
-  const kindsOf = ({ fallthrough, rules, targets }: EditableConfig) => [
+  const kinds = Arr.dedupe([
     "user",
     ...Arr.map(targets, ({ kind }) => kind),
-    ...Arr.map(conditions, ({ kind }) => kind),
+    ...Arr.flatMap(rules, ({ conditions }) =>
+      Arr.flatMap(conditions, (condition) =>
+        condition.type === "attribute" ? [condition.kind] : []
+      )
+    ),
     ...Arr.flatMap([...rules, { serve: fallthrough }], ({ serve }) =>
       serve.type === "rollout" ? [serve.kind] : []
     ),
-    ...Arr.map(used, ({ kind }) => kind),
-  ];
+    ...Arr.map([...known, ...used], ({ kind }) => kind),
+  ]);
 
-  const List = (id: string, values: readonly string[]) =>
-    html.datalist
-      .id(id)
-      .children(
-        Arr.map(Arr.dedupe(values), (value) =>
-          html.option.key(value).attr("value", value)
-        )
-      );
-
-  return html.div.class("hidden").children(
-    List("known-kinds", kindsOf(config)),
-    List(
-      "known-attributes",
-      Arr.map([...conditions, ...used], ({ attribute }) => attribute)
-    )
-  );
+  return html.datalist
+    .id("known-kinds")
+    .children(
+      Arr.map(kinds, (kind) => html.option.key(kind).attr("value", kind))
+    );
 };
 
 const Everybody = (html: EditorHtml, view: EditorView) => {
@@ -98,7 +89,12 @@ export const EditorFrame = <C extends View.Children<typeof EditorMessage.Type>>(
       onEmit: { ChangedValue: () => EditorMessage.AskedToComplete() },
       props: { value: view.asks },
     }),
-    Suggestions(html, view),
+    KeptCurrent(html, {
+      newest: view.answers.version,
+      onOutdated: EditorMessage.FoundOldAttributes(),
+      shown: view.answers.attributes,
+    }),
+    Kinds(html, view),
     panel
   );
 

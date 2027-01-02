@@ -46,6 +46,7 @@
     "./share-bar": "./src/share-bar.ts",
     "./sortable-rows": "./src/rows/sortable-rows.ts",
     "./styles.css": "./src/styles.css",
+    "./suggest-field": "./src/popup/suggest-field.ts",
     "./switch": "./src/choices/switch.ts",
     "./switch-links": "./src/links/switch-links.ts",
     "./tab-links": "./src/links/tab-links.ts",

@@ -22,12 +22,13 @@ import {
   contextOf,
   kindsWithoutKey,
   textIn,
-} from "#dashboard/flag-config/check-context.ts";
+} from "#dashboard/flag-config/attributes/check-context.ts";
 import {
   CheckFieldSchema,
   checkFields,
   keyAttribute,
-} from "#dashboard/flag-config/check-fields.ts";
+} from "#dashboard/flag-config/attributes/check-fields.ts";
+import { attributeName } from "#dashboard/flag-config/attributes/known.ts";
 import { withoutNobody } from "#dashboard/flag-config/editable/config.ts";
 import {
   EvaluateFlag,
@@ -69,14 +70,12 @@ const PropsSchema = Schema.Struct({
   segmentsFailed: Schema.Boolean,
 });
 
-const labelOf = (i18n: Translator, { attribute, kind }: CheckField) => {
-  const isUser = kind === "user";
-
-  if (attribute === keyAttribute) {
-    return isUser ? i18n.text("rules.person") : kind;
+const labelOf = (i18n: Translator, field: CheckField) => {
+  if (field.attribute !== keyAttribute) {
+    return attributeName(field);
   }
 
-  return isUser ? attribute : `${kind}.${attribute}`;
+  return field.kind === "user" ? i18n.text("rules.person") : field.kind;
 };
 
 const segmentsByKey = (

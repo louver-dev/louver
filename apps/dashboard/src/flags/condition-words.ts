@@ -6,8 +6,10 @@ import * as Str from "effect/String";
 import {
   readTexts,
   readValues,
+  writeTexts,
   writeValue,
 } from "#dashboard/domain/written-values.ts";
+import { attributeName } from "#dashboard/flag-config/attributes/known.ts";
 import type { EditableCondition } from "#dashboard/flag-config/editable/condition.ts";
 import { hasOnlyFallthrough } from "#dashboard/flag-config/rows.ts";
 import type { ListedRows } from "#dashboard/flag-config/rows.ts";
@@ -36,14 +38,16 @@ const partsOf = (
     Match.when("in", () =>
       Arr.map(readValues(text), (value) => writeValue(value))
     ),
-    Match.whenOr("contains", "endsWith", "startsWith", () => readTexts(text)),
+    Match.whenOr("contains", "endsWith", "startsWith", () =>
+      Arr.map(readTexts(text), (part) => writeTexts([part]))
+    ),
     Match.orElse(() => [Str.trim(text)])
   );
 
   return {
     operator,
     values,
-    subject: kind === "user" ? attribute : `${kind}.${attribute}`,
+    subject: attributeName({ attribute, kind }),
   };
 };
 

@@ -6,7 +6,7 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
-import type { CheckFieldSchema } from "#dashboard/flag-config/check-fields.ts";
+import type { CheckFieldSchema } from "#dashboard/flag-config/attributes/check-fields.ts";
 import { ConfigEdit } from "#dashboard/flag-config/config-edit.ts";
 import { draftOf } from "#dashboard/flag-config/draft.ts";
 import type { Draft } from "#dashboard/flag-config/draft.ts";

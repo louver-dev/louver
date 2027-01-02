@@ -1,143 +1,23 @@
 import { IconButton } from "@louver/ui/button";
-import { SelectField, TextAreaField, TextField } from "@louver/ui/field";
+import { SelectField } from "@louver/ui/field";
 import { TextLink } from "@louver/ui/text-link";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 
-import { ConfigEdit } from "#dashboard/flag-config/config-edit.ts";
-import {
-  conditionField,
-  partOfGap,
-} from "#dashboard/flag-config/editable/broken-fields.ts";
-import type { ConditionPart } from "#dashboard/flag-config/editable/broken-fields.ts";
-import { gapOf } from "#dashboard/flag-config/editable/condition.ts";
 import type { EditableCondition } from "#dashboard/flag-config/editable/condition.ts";
-import { ruleRow } from "#dashboard/flag-config/rows.ts";
+import { EditorMessage } from "#dashboard/flags/editor/editor-message.ts";
+import type {
+  EditorHtml,
+  EditorView,
+} from "#dashboard/flags/editor/editor-view.ts";
 import { SegmentPicker } from "#dashboard/flags/rules/segment-picker.ts";
 import { editorTexts } from "#dashboard/texts/areas/editor/editor-texts.ts";
 
-import { EditorMessage } from "./editor-message.ts";
-import { emailNote } from "./editor-view.ts";
-import type { EditorHtml, EditorView } from "./editor-view.ts";
-import { nextField } from "./next-focus.ts";
-import type { AttributeCondition } from "./operator-choices.ts";
-import {
-  operatorItems,
-  operatorOf,
-  takesSeveral,
-  withOperator,
-} from "./operator-choices.ts";
-
-interface ConditionOptions<C extends EditableCondition> {
-  readonly condition: C;
-  readonly index: number;
-  readonly rule: string;
-}
+import { AttributeFields } from "./attribute-fields.ts";
+import { changeTo, fieldFor } from "./condition-part.ts";
+import type { ConditionOptions } from "./condition-part.ts";
 
 type Segment = Extract<EditableCondition, { readonly type: "segment" }>;
-
-const changeTo = (
-  { index, rule }: Omit<ConditionOptions<EditableCondition>, "condition">,
-  condition: EditableCondition
-) =>
-  EditorMessage.EditedConfig({
-    edit: ConfigEdit.ChangedCondition({ condition, index, rule }),
-  });
-
-const partOf =
-  (
-    { i18n, model }: EditorView,
-    { condition, index, rule }: ConditionOptions<EditableCondition>
-  ) =>
-  (name: ConditionPart) => {
-    const field = conditionField({ index, rule }, name);
-
-    return {
-      error: gapOf(condition).pipe(
-        Option.filter(
-          (found) =>
-            partOfGap(found) === name && Arr.contains(model.left, field)
-        ),
-        Option.map((found) => editorTexts(i18n).text(`gap.${found}`)),
-        Option.getOrUndefined
-      ),
-      isLabelHidden: index > 0,
-      key: name,
-      place: { field, row: ruleRow(rule) },
-    };
-  };
-
-const AttributeFields = (
-  html: EditorHtml,
-  view: EditorView,
-  options: ConditionOptions<AttributeCondition>
-) => {
-  const { i18n } = view;
-  const { condition } = options;
-  const { attribute, kind, operator, text } = condition;
-  const part = partOf(view, options);
-  const isLabelHidden = options.index > 0;
-
-  const kindPart = part("kind");
-  const attributePart = part("attribute");
-
-  const valuePart = {
-    ...part("value"),
-    onUpdate: (value: string) =>
-      changeTo(options, { ...condition, text: value }),
-    value: text,
-  };
-
-  return [
-    TextField(html, {
-      ...kindPart,
-      element: nextField(html, view, kindPart.place).input.attr(
-        "list",
-        "known-kinds"
-      ),
-      label: editorTexts(i18n).text("kind"),
-      onUpdate: (value) => changeTo(options, { ...condition, kind: value }),
-      value: kind,
-    }),
-    TextField(html, {
-      ...attributePart,
-      element: nextField(html, view, attributePart.place).input.attr(
-        "list",
-        "known-attributes"
-      ),
-      label: editorTexts(i18n).text("attribute"),
-      onUpdate: (value) =>
-        changeTo(options, { ...condition, attribute: value }),
-      value: attribute,
-    }),
-    SelectField(html, {
-      isLabelHidden,
-      items: operatorItems(i18n),
-      key: "operator",
-      label: editorTexts(i18n).text("operator"),
-      onPick: (picked) => changeTo(options, withOperator(condition, picked)),
-      value: operatorOf(condition),
-    }),
-    operator !== "exists" &&
-      (takesSeveral(operator)
-        ? TextAreaField(html, {
-            ...valuePart,
-            element: nextField(html, view, valuePart.place).area,
-            hint: editorTexts(i18n).text("valueHint"),
-            isLow: true,
-            label: editorTexts(i18n).text("values"),
-            ...emailNote(view, text),
-          })
-        : TextField(html, {
-            ...valuePart,
-            element: nextField(html, view, valuePart.place).input.attr(
-              "inputmode",
-              "decimal"
-            ),
-            label: editorTexts(i18n).text("value"),
-          })),
-  ];
-};
 
 const SegmentLinks = (
   html: EditorHtml,
@@ -178,7 +58,7 @@ const SegmentFields = (
   const { flag, i18n, segmentScope: scope, segments } = view;
   const { condition, index, rule } = options;
   const { negate, segment } = condition;
-  const { error, isLabelHidden, place } = partOf(view, options)("segment");
+  const { error, isLabelHidden, place } = fieldFor(view, options)("segment");
 
   return [
     SelectField(html, {
@@ -227,11 +107,7 @@ const SegmentFields = (
 export const ConditionFields = (
   html: EditorHtml,
   view: EditorView,
-  options: {
-    readonly condition: EditableCondition;
-    readonly index: number;
-    readonly rule: string;
-  }
+  options: ConditionOptions<EditableCondition>
 ) => {
   const { condition, index, rule } = options;
   const { i18n } = view;

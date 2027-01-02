@@ -98,6 +98,15 @@ describe(conditionsText, () => {
     ]);
   });
 
+  it("puts quotes around a part of a text that has a comma or a space at its edge", () => {
+    expect(
+      inBoth({ ...country, operator: "contains", text: '"a, b", " c", d' })
+    ).toStrictEqual([
+      'country contains "a, b", " c", or d',
+      'country enthält "a, b", " c" oder d',
+    ]);
+  });
+
   it("puts a dot where something is missing", () => {
     expect(inBoth({ ...country, attribute: "", text: "" })).toStrictEqual([
       "… is …",

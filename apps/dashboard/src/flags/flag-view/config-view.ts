@@ -10,7 +10,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { guardedSection } from "#dashboard/components/page-state/guarded-section.ts";
 import { WhenChanged } from "#dashboard/components/page-state/when-changed.ts";
-import { checkFields } from "#dashboard/flag-config/check-fields.ts";
+import { checkFields } from "#dashboard/flag-config/attributes/check-fields.ts";
 import { Drafts, hasDraft } from "#dashboard/flag-config/drafts/drafts.ts";
 import { QuestionSchema } from "#dashboard/flags/queries/evaluate-flag.ts";
 import { usedSegmentConfigs } from "#dashboard/flags/queries/used-segments.ts";

@@ -77,7 +77,13 @@ layer(signedIn, { buildPerTest: true })("the editor of a flag", (it) => {
 
       yield* app.expect(suggested("known-kinds", "organization")).toExist();
 
-      yield* app.expect(suggested("known-attributes", "plan")).toExist();
+      yield* app.click(button("Add rule"));
+
+      yield* app.click(label("Attribute"));
+
+      yield* app
+        .expect(role("option", { name: "plan organization" }))
+        .toExist();
     })
   );
 

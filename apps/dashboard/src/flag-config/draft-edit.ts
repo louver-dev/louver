@@ -46,7 +46,7 @@ export const editDraft = (
     return draft;
   }
 
-  const field = fieldOf(draft.config, edit);
+  const field = fieldOf(edit);
   const isSameField = Option.isSome(field) && Equal.equals(field, draft.field);
 
   return {

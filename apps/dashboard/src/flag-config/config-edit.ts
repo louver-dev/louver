@@ -6,7 +6,6 @@ import * as Schema from "effect/Schema";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { EditableConditionSchema } from "#dashboard/flag-config/editable/condition.ts";
-import type { EditableCondition } from "#dashboard/flag-config/editable/condition.ts";
 import { editable } from "#dashboard/flag-config/editable/config.ts";
 import type { EditableConfig } from "#dashboard/flag-config/editable/config.ts";
 import {
@@ -23,7 +22,7 @@ type EditableRule = EditableConfig["rules"][number];
 
 const PlaceSchema = Schema.Option(Schema.String);
 
-/** Everything that a person can change in the configuration of a flag. A `place` is the id of a rule, or nothing for everybody else. */
+/** Everything that a person can change in the configuration of a flag. A `place` is the id of a rule, or nothing for everybody else. `typed` is the field of a condition that the person types in, and it is missing if they picked something. */
 export const ConfigEdit = UiSchema.TaggedEnum({
   AddedCondition: { condition: EditableConditionSchema, rule: Schema.String },
   AddedRule: { condition: EditableConditionSchema, id: Schema.String },
@@ -36,6 +35,7 @@ export const ConfigEdit = UiSchema.TaggedEnum({
     condition: EditableConditionSchema,
     index: Schema.Natural,
     rule: Schema.String,
+    typed: Schema.optionalKey(Schema.Literals(["attribute", "kind", "value"])),
   },
   ChangedShare: {
     place: PlaceSchema,
@@ -184,42 +184,17 @@ export const editConfig = (
   return next;
 };
 
-const partThatChanged = (
-  config: EditableConfig,
-  {
-    condition,
-    index,
-    rule,
-  }: {
-    readonly condition: EditableCondition;
-    readonly index: number;
-    readonly rule: string;
-  }
-) =>
-  Arr.findFirst(config.rules, ({ id }) => id === rule).pipe(
-    Option.flatMap(({ conditions }) => Arr.get(conditions, index)),
-    Option.flatMap((known) =>
-      known.type === "attribute" && condition.type === "attribute"
-        ? Arr.findFirst(
-            ["operator", "negate", "kind", "attribute", "text"] as const,
-            (part) => known[part] !== condition[part]
-          )
-        : Option.none()
-    ),
-    Option.filter((part) => part !== "operator" && part !== "negate")
-  );
-
 const named = (place: typeof PlaceSchema.Type, ...parts: readonly string[]) =>
   Arr.join([...parts, ...Option.toArray(place)], " ");
 
-/** Where a person types, so that all letters in one field are one step for "undo". Every other edit of `config` is a step of its own. */
-export const fieldOf = (config: EditableConfig, edit: typeof ConfigEdit.Type) =>
+/** Where a person types, so that all letters in one field are one step for "undo". Every other edit is a step of its own. */
+export const fieldOf = (edit: typeof ConfigEdit.Type) =>
   ConfigEdit.matchOrElse(
     edit,
     {
-      ChangedCondition: (changed) =>
-        Option.map(partThatChanged(config, changed), (part) =>
-          named(Option.some(changed.rule), part, `${changed.index}`)
+      ChangedCondition: ({ index, rule, typed }) =>
+        Option.map(Option.fromUndefinedOr(typed), (part) =>
+          named(Option.some(rule), part, `${index}`)
         ),
       ChangedShare: ({ place, variant }) =>
         Option.some(named(place, "share", variant)),

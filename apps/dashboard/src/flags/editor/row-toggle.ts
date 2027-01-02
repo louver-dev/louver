@@ -4,9 +4,11 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import type * as View from "effect/ui/View";
 
+import { unknownPart } from "#dashboard/flag-config/attributes/unknown-part.ts";
 import { ruleRow } from "#dashboard/flag-config/rows.ts";
 import type { RuleMark } from "#dashboard/flag-config/rule-marks.ts";
 import { ConditionLine } from "#dashboard/flags/rules/condition-line.ts";
+import { unknownText } from "#dashboard/flags/rules/unknown-text.ts";
 import { editorTexts } from "#dashboard/texts/areas/editor/editor-texts.ts";
 import { namedValues } from "#dashboard/texts/short-list.ts";
 
@@ -55,21 +57,40 @@ export const RowToggle = <C extends View.Children<typeof EditorMessage.Type>>(
     );
 };
 
-/** The sentence of a rule, which opens its fields. */
+/** The sentence of a rule, which opens its fields. While they are closed, it also says what the rule asks for although no app describes it. */
 export const RuleToggle = (
   html: EditorHtml,
   view: EditorView,
   { conditions, id }: EditorView["config"]["rules"][number]
-) =>
-  RowToggle(html, view, {
-    names: [ruleRow(id)],
-    children: [
-      ConditionLine(html, {
-        conditions,
-        i18n: view.i18n,
-        limit: namedValues,
-        segmentName: view.segmentName,
-      }),
-    ],
-    mark: view.markOf(Option.some(id)),
-  });
+) => {
+  const { i18n, known, open } = view;
+  const row = ruleRow(id);
+
+  const unknown = Arr.contains(open, row)
+    ? []
+    : Arr.getSomes(
+        Arr.map(conditions, (condition) => unknownPart(known, condition))
+      );
+
+  return html.div.children(
+    RowToggle(html, view, {
+      names: [row],
+      children: [
+        ConditionLine(html, {
+          conditions,
+          i18n,
+          limit: namedValues,
+          segmentName: view.segmentName,
+        }),
+      ],
+      mark: view.markOf(Option.some(id)),
+    }),
+    Arr.isReadonlyArrayNonEmpty(unknown) &&
+      html.p.class("pt-1 text-sm text-pretty text-soft").children(
+        Arr.join(
+          Arr.map(unknown, (part) => unknownText(i18n, part)),
+          " "
+        )
+      )
+  );
+};

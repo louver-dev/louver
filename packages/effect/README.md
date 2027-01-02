@@ -446,7 +446,7 @@ flags.get(newCheckout, { user: { key: "4711", plan: "pr0" } });
 
 If your app also has teams or devices, write `contexts: { user: { … }, team: { … } }` instead of `user`.
 
-If your flags come from a Louver server, the app also sends this description to it: the name of each attribute, its type, and all texts of a list. Louver keeps it for the project until no app sent it for 30 days. So write no names, emails or keys of users in it. This app never sends the users themselves.
+If your flags come from a Louver server, the app also sends this description to it: the name of each attribute, its type, and all texts of a list. The dashboard then offers these attributes and values for rules, and marks a rule with another one. Louver keeps it for the project until no app sent it for 30 days. So write no names, emails or keys of users in it. This app never sends the users themselves.
 
 ## Use flags with other values
 

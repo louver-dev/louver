@@ -99,6 +99,13 @@ export const editorTextsDe: Translation<typeof editorTextsEn> = {
     value: "Gib einen Wert ein.",
   },
   inSegment: "ist im Segment",
+  attributeList: {
+    close: "Liste schließen",
+    label: "Vorschläge",
+    no: "Nein",
+    values: "Werte, die Apps beschreiben",
+    yes: "Ja",
+  },
   keys: {
     all: "Alle {{count}} Schlüssel",
     found_one: "{{count}} Schlüssel gefunden",
@@ -147,6 +154,15 @@ export const editorTextsDe: Translation<typeof editorTextsEn> = {
   targetMissing: "Gib mindestens einen Schlüssel ein.",
   targetVariant: "Bekommt",
   theyGet: "Dann bekommen sie",
+  unknown: {
+    attribute:
+      "Keine App beschreibt „{{name}}“. Prüf, ob es richtig geschrieben ist.",
+    operator:
+      "So wie Apps „{{name}}“ beschreiben, passt dieser Vergleich nie. Wähl einen anderen.",
+    quotes:
+      "Apps beschreiben „{{name}}“ als Text. Schreib {{values}}, mit Anführungszeichen.",
+    values: "Keine App beschreibt den Wert {{values}} für „{{name}}“.",
+  },
   value: "Wert",
   valueHint: "mit Kommas",
   values: "Werte",

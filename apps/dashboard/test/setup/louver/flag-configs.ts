@@ -3,6 +3,7 @@ import {
   FlagRevisionSchema,
   RevisionConflict,
 } from "@louver/contracts/flag/config";
+import type { KnownAttributeSchema } from "@louver/contracts/sdk/known-attributes";
 import { flagOf, serves } from "@louver/contracts/test-overview";
 import { evaluate } from "@louver/core/evaluate";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
@@ -21,7 +22,7 @@ import type { HandlersOf } from "./calls.ts";
 import { startContextKeys } from "./context-keys.ts";
 import { listHandlers } from "./flags.ts";
 import type { ListStart } from "./flags.ts";
-import { historyPage, liveRoute } from "./live-server.ts";
+import { historyPage, liveRoute, versionOf } from "./live-server.ts";
 import type { Flags } from "./live-server.ts";
 
 /** The configuration of a flag of `flagOf` that nobody has configured. */
@@ -70,7 +71,13 @@ const isFirst = ({
 }: Pick<typeof FlagConfigRefSchema.Type, "environmentId" | "flagId">) =>
   flagId === flagOf(1).id && environmentId === production.id;
 
+/** What the apps of Kiosk describe. A test can add something while the page is open. */
+export const attributesOf = (
+  attributes: readonly (typeof KnownAttributeSchema.Type)[]
+) => Ref.makeUnsafe(attributes);
+
 export interface FlagsStart extends ListStart, SegmentsStart {
+  readonly attributes?: ReturnType<typeof attributesOf>;
   /** What the page "Delete a key" finds in the flags and segments. */
   readonly contextKeys?: Parameters<typeof startContextKeys>[0];
   readonly flags?: Flags;
@@ -90,6 +97,8 @@ export const startFlags = Effect.fnUntraced(function* (
   const flags = yield* SubscriptionRef.make(start.flags ?? []);
   const revisions = yield* Ref.make(start.revisions ?? []);
   const rival = yield* Ref.make(Option.fromUndefinedOr(start.rival));
+
+  const attributes = start.attributes ?? attributesOf([]);
 
   const contextKeys = yield* startContextKeys(start.contextKeys ?? {});
 
@@ -147,6 +156,14 @@ export const startFlags = Effect.fnUntraced(function* (
     ...listHandlers(flags, around, start),
     ...contextKeys,
     ...segments.handlers,
+    "attributes.list": Effect.fnUntraced(function* () {
+      const flagsNow = yield* SubscriptionRef.get(flags);
+
+      return {
+        attributes: yield* Ref.get(attributes),
+        version: versionOf(flagsNow),
+      };
+    }),
     "flags.evaluate": Effect.fnUntraced(function* ({ context, ...ref }) {
       const { config } = yield* configOf(ref);
       const { variants } = flagOf(1);
@@ -195,7 +212,7 @@ export const startFlags = Effect.fnUntraced(function* (
 
       return yield* save(lena.id, config);
     }),
-  } satisfies HandlersOf<"flags" | "segments">;
+  } satisfies HandlersOf<"attributes" | "flags" | "segments">;
 
   return {
     handlers,
