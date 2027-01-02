@@ -15,6 +15,7 @@ import type { AuditRecord } from "./directory.ts";
 const icons = {
   accessToken: "assistant",
   assistant: "assistant",
+  attribute: "settings",
   environment: "settings",
   flag: "flag",
   mail: "mail",

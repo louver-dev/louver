@@ -66,13 +66,18 @@ const Entry = Schema.Struct({
   ...Struct.map(
     {
       ...Struct.pick(MemberSchema.fields, ["userId", "role"]),
-      ...Struct.pick(SdkKeySchema.fields, ["kind", "lastCharacters"]),
+      ...Struct.pick(SdkKeySchema.fields, ["lastCharacters"]),
       ...Struct.pick(AuditEventSchema.cases["contextKey.deleted"].fields, [
         "flags",
         "olderVersions",
         "segments",
       ]),
       adminsOnly: Schema.Boolean,
+      attribute: Schema.String,
+      kind: Schema.String.annotate({
+        description:
+          'Of an SDK key, "client" or "server". Of an attribute, who has it, such as "user" or "team".',
+      }),
       revision: Schema.Natural,
     },
     Schema.optionalKey
@@ -177,7 +182,7 @@ const toolkit = Toolkit.make(
       }),
       subjects: AuditFilterSchema.fields.subjects.annotateKey({
         description:
-          'Returns only changes of these things. The configuration of a flag counts as "flag", and who is in a segment as "segment". "user", "signIn", "accessToken" and "assistant" belong to no project, so they find nothing here.',
+          'Returns only changes of these things. The configuration of a flag counts as "flag", and who is in a segment as "segment". "attribute" is what a person entered or deleted by hand, not what apps describe. "user", "signIn", "accessToken" and "assistant" belong to no project, so they find nothing here.',
       }),
       project,
     }),

@@ -1,4 +1,4 @@
-import { attributes } from "#db/schema/sqlite/attributes.ts";
+import { attributes, enteredAttributes } from "#db/schema/sqlite/attributes.ts";
 import { auditEvents } from "#db/schema/sqlite/audit.ts";
 import { flagConfigs, flagRevisions, flags } from "#db/schema/sqlite/flags.ts";
 import {
@@ -16,6 +16,7 @@ import {
 export const tables = {
   attributes,
   auditEvents,
+  enteredAttributes,
   environments,
   flagConfigs,
   flagRevisions,

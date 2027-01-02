@@ -1,4 +1,10 @@
 import type { EnvironmentId, ProjectId } from "@louver/contracts/id";
+import type { SamePageSchema } from "@louver/contracts/list/answer";
+import type {
+  AttributesPageSchema,
+  AttributesQuestionSchema,
+} from "@louver/contracts/list/attributes/answer";
+import type { Forbidden } from "@louver/contracts/project/access";
 import type { ProjectNotFound } from "@louver/contracts/project/project";
 import type {
   AttributeDescriptionSchema,
@@ -11,48 +17,26 @@ import { and, eq, lt } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as Cache from "effect/Cache";
 import * as Context from "effect/Context";
+import * as Digest from "effect/crypto/Digest";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as Predicate from "effect/Predicate";
-import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 
 import { ProjectRows } from "#server/project/rows.ts";
 
+import { enteredAttributes } from "./entered-attributes.ts";
+import type { AttributeOfProject } from "./entered-attributes.ts";
 import { knownAttributesReader } from "./known-attributes.ts";
+import { identityOf, mostRows, rowsAtOnce, rowsOf } from "./rows.ts";
+import type { AttributeRow as Row } from "./rows.ts";
 
-const mostRows = 2000;
-const rowsAtOnce = 16;
 const mostInMemory = 100;
 
-const typesIn = (description: typeof AttributeDescriptionSchema.Type) =>
-  Predicate.isString(description)
-    ? { type: description, values: [""] }
-    : { type: "value" as const, values: Arr.dedupe(description) };
-
-const rowsOf = (contexts: typeof DescribedContextsSchema.Type) =>
-  Arr.flatMap(Record.toEntries(contexts), ([kind, described]) =>
-    Arr.flatMap(Record.toEntries(described), ([attribute, description]) => {
-      const { type, values } = typesIn(description);
-
-      return Arr.map(values, (value) => ({ attribute, kind, type, value }));
-    })
-  );
-
-type Row = ReturnType<typeof rowsOf>[number];
-
-const identityOf = ({ attribute, kind, type, value }: Row) => [
-  kind,
-  attribute,
-  type,
-  value,
-];
-
-/** What the apps of a project say about the attributes of their users. Two apps, or two versions of one, add up. */
+/** What the apps of a project say about the attributes of their users, and what people entered about them. Two apps, or two versions of one, add up. */
 export class Attributes extends Context.Service<
   Attributes,
   {
@@ -61,10 +45,30 @@ export class Attributes extends Context.Service<
       environmentId: EnvironmentId,
       contexts: typeof DescribedContextsSchema.Type
     ) => Effect.Effect<void, TooManyAttributes>;
-    /** Returns what the apps of a project say about each attribute, sorted by kind and name. It fails with `ProjectNotFound` if the caller has no role in the project. */
-    readonly list: (project: {
+    /** Returns what apps and people say about each attribute of a project, sorted by kind and name. It fails with `ProjectNotFound` if the caller has no role in the project. */
+    readonly list: (at: {
       readonly projectId: ProjectId;
     }) => Effect.Effect<typeof KnownAttributesSchema.Type, ProjectNotFound>;
+    /** The first `rows` of the attributes that fit the search. In a search, the best matches come before the others. Pass the digest of the page that you have as `known`, and you get `Same` if it is still right. */
+    readonly page: (
+      question: typeof AttributesQuestionSchema.Type & {
+        readonly known?: string;
+        readonly rows: number;
+      }
+    ) => Effect.Effect<
+      typeof AttributesPageSchema.Type | typeof SamePageSchema.Type,
+      ProjectNotFound
+    >;
+    /** Adds what a person says about an attribute to what Louver knows. It stays until somebody deletes it. It fails with `TooManyAttributes` if people entered too many in this project, and stores nothing then. */
+    readonly enter: (
+      described: AttributeOfProject & {
+        readonly description: typeof AttributeDescriptionSchema.Type;
+      }
+    ) => Effect.Effect<void, Forbidden | ProjectNotFound | TooManyAttributes>;
+    /** Deletes everything that Louver knows about an attribute. Rules that use it stay. If a running app still describes the attribute, it comes back within a day. */
+    readonly delete: (
+      attribute: AttributeOfProject
+    ) => Effect.Effect<void, Forbidden | ProjectNotFound>;
     /** Deletes what no app said for about 30 days. */
     readonly deleteOld: Effect.Effect<void>;
   }
@@ -75,7 +79,8 @@ export class Attributes extends Context.Service<
       const db = yield* Database;
       const { renewProject } = yield* ProjectRows;
       const { attributes, environments } = db.tables;
-      const readKnown = yield* knownAttributesReader;
+      const people = yield* enteredAttributes;
+      const reader = yield* knownAttributesReader;
 
       const compare = Effect.fnUntraced(function* (
         projectId: ProjectId,
@@ -231,9 +236,15 @@ export class Attributes extends Context.Service<
       });
 
       return Attributes.of({
-        list: Effect.fn("Attributes.list")(({ projectId }) =>
-          readKnown(projectId)
-        ),
+        ...reader,
+        ...people,
+        delete: (attribute) =>
+          db.transaction(
+            Effect.andThen(
+              db.afterCommit(Cache.invalidateAll(described)),
+              people.delete(attribute)
+            )
+          ),
         deleteOld: Effect.orDie(deleteOld),
         describe: (...asked) => {
           const [, contexts] = asked;
@@ -244,5 +255,5 @@ export class Attributes extends Context.Service<
         },
       });
     })
-  ).pipe(Layer.provide(ProjectRows.layer));
+  ).pipe(Layer.provide([Digest.layerWebCrypto, ProjectRows.layer]));
 }

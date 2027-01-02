@@ -8,6 +8,7 @@ You manage the flags in the dashboard or with an AI assistant, such as Claude.
 
 - Create projects and flags, and change or delete them. A flag has at most 50 variants
 - Turn a flag on or off in each environment, choose who gets which variant, and see what a user gets and why
+- Pick the attributes of your users and their values from a list, such as the plan `pro`. Your apps [describe them in their code](../packages/js/README.md#describe-your-users), or a person enters them in the settings of the project
 - Put groups of users into segments, and use a segment in the rules of many flags
 - Add environments to a project, and limit the changes in one of them to admins
 - Create and delete the SDK keys of your apps
@@ -313,6 +314,7 @@ All of this is in the database of Louver:
 - **Mails**: the name and the logos that your mails show. Until a mail is delivered, also for which user it is and in which language, but not its text.
 - **The audit log**: who signed in, and who changed what. It keeps the name of a person whom you remove. An owner can take the name out, either when they remove the person or later in the audit log of the installation. The entries stay, with the ID of the person but without the name. Nobody can undo this, but a backup from before still has the name.
 - **The attributes that your apps describe in their code**, such as `plan` with the texts `free` and `pro`, and the day when an app last sent them. Write no data of a user into such a description. Louver deletes what no app sent for about 30 days.
+- **The attributes that somebody entered in the settings of a project.** They stay until somebody deletes them there. So enter no data of a user, such as an email.
 
 Louver does not store who uses your apps. It gets the key and the attributes of a user to find the values of the flags, and keeps them only as long as the app is connected.
 
@@ -323,6 +325,7 @@ If a user of your app wants their data deleted, an owner opens the page "Delete 
 Some of it stays:
 
 - **What you did not pick**: rules about other attributes, and keys with another kind or spelling, such as `Ada@example.com`. The page shows them after the deletion.
+- **Attributes that somebody entered by hand.** If one of their values is the key, delete the attribute in the settings of the project.
 - **Names, descriptions, tags and variants.** Louver does not change them. The page shows the flags and segments, and you change them by hand. Their older versions keep it.
 - **Parts of a longer value.** If a rule has `user:4711`, a search for `4711` does not find it. Search for the whole value.
 - **The file of the database.** No query finds the key any more, but the file can still have it in space that is free now. SQLite writes over it at some time. To clear it at once with Docker, run `VACUUM;` in [the database](#if-no-owner-can-sign-in).

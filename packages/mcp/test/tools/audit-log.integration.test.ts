@@ -221,6 +221,27 @@ const WithNames = appWithRecords((record) => ({
   }),
 }));
 
+const WithAttribute = appWithRecords((record) => ({
+  ...record,
+  event: AuditEventSchema.cases["attribute.entered"].make({
+    attribute: "plan",
+    kind: "team",
+    projectId: ProjectIdSchema.make("019c0000-0000-7000-8000-000000000001"),
+  }),
+}));
+
+it.live("the assistant gets the attribute that a person entered", () =>
+  Effect.gen(function* () {
+    const { entries } = yield* connectWithChanges;
+    const log = yield* entries({ subjects: ["project"] });
+
+    assert.deepStrictEqual(
+      Arr.map(log, Struct.pick(["attribute", "kind", "type"])),
+      [{ attribute: "plan", kind: "team", type: "attribute.entered" }]
+    );
+  }).pipe(Effect.scoped, Effect.provide(WithAttribute))
+);
+
 it.live("the assistant gets the key of an environment that is gone", () =>
   Effect.gen(function* () {
     const { entries } = yield* connectWithChanges;

@@ -42,7 +42,7 @@ const Cell = <M, R>(html: Html.H<M>, column: string, cell: TableCell<M, R>) => {
           cn(
             cellLook,
             columnName,
-            "text-balance @max-2xl:col-start-1 @max-2xl:text-sm @max-2xl:text-soft"
+            "text-balance wrap-anywhere @max-2xl:col-start-1 @max-2xl:text-sm @max-2xl:text-soft"
           )
         )
         .children(

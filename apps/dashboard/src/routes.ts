@@ -82,7 +82,7 @@ export const AppRoute = Route.union({
       env: Schema.optionalKey(EntityKeySchema),
       query: ListSearchSchema.fields.query,
       view: Schema.optionalKey(
-        Schema.Literals(["members", "project", "sdk-keys"])
+        Schema.Literals(["attributes", "members", "project", "sdk-keys"])
       ),
     },
   }),

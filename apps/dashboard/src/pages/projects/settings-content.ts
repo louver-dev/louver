@@ -9,6 +9,7 @@ import type * as View from "effect/ui/View";
 
 import { guardedSection } from "#dashboard/components/page-state/guarded-section.ts";
 import { Page } from "#dashboard/components/page.ts";
+import { AttributesPart } from "#dashboard/projects/attributes/attributes-part.ts";
 import { ProjectPart } from "#dashboard/projects/details/project-part.ts";
 import { EnvironmentsPart } from "#dashboard/projects/environments/environments-part.ts";
 import { MembersPart } from "#dashboard/projects/members/members-part.ts";
@@ -20,13 +21,20 @@ import type { Translator } from "#dashboard/texts/i18n.ts";
 import { ProjectContents } from "./project-contents.ts";
 
 const searchOf = {
+  attributes: { view: "attributes" },
   environments: {},
   members: { view: "members" },
   project: { view: "project" },
   "sdk-keys": { view: "sdk-keys" },
 } as const;
 
-const parts = ["environments", "sdk-keys", "members", "project"] as const;
+const parts = [
+  "environments",
+  "sdk-keys",
+  "attributes",
+  "members",
+  "project",
+] as const;
 
 /** What stands in `SettingsPage` when its data is there: links to the parts, and the part of the address. */
 export const SettingsContent = <M>(
@@ -34,6 +42,7 @@ export const SettingsContent = <M>(
   options: {
     /** Counts up when the person tries again after a crash of a part. */
     readonly attempt: number;
+    readonly canEdit: boolean;
     readonly canManage: boolean;
     readonly environments: readonly (typeof EnvironmentSchema.Type)[];
     readonly i18n: Translator;
@@ -43,7 +52,8 @@ export const SettingsContent = <M>(
     readonly user: typeof UserSchema.Type;
   }
 ) => {
-  const { attempt, canManage, i18n, onRetry, project, route } = options;
+  const { attempt, canEdit, canManage, i18n, onRetry, project, route } =
+    options;
 
   const { params, search } = route;
   const { view = "environments" } = search;
@@ -53,6 +63,13 @@ export const SettingsContent = <M>(
     guardedSection(html, section, { attempt, onRetry });
 
   const part = {
+    attributes: () =>
+      guarded(
+        AttributesPart(html, {
+          key: view,
+          props: { canEdit, project, route },
+        })
+      ),
     environments: () =>
       guarded(
         EnvironmentsPart(html, {
@@ -102,10 +119,14 @@ export const SettingsContent = <M>(
         })),
         label: texts.text("parts"),
       }),
-      !canManage &&
+      !(view === "attributes" ? canEdit : canManage) &&
         html.p
           .class("mt-5 max-w-[68ch] text-pretty text-soft")
-          .children(texts.text("readOnly")),
+          .children(
+            texts.text(
+              view === "attributes" ? "attributes.readOnly" : "readOnly"
+            )
+          ),
       part(),
     ],
     title: texts.text("title"),

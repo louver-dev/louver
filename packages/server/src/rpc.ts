@@ -46,7 +46,10 @@ export const ManagementHandlers = ManagementRpcs.toLayer(
     const segmentUses = yield* SegmentUses;
 
     return ManagementRpcs.of({
+      "attributes.delete": attributes.delete,
+      "attributes.enter": attributes.enter,
       "attributes.list": attributes.list,
+      "attributes.page": attributes.page,
       "auditLog.ofInstallation": auditLog.ofInstallation,
       "auditLog.ofProject": auditLog.ofProject,
       "environments.create": environments.create,

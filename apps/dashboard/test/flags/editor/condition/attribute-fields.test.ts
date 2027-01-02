@@ -5,7 +5,7 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, openApp } from "#test/setup/browser.ts";
-import { attributesOf } from "#test/setup/louver/flag-configs.ts";
+import { attributesOf } from "#test/setup/louver/rules/attributes.ts";
 import {
   createCanary,
   flagPage,
@@ -152,7 +152,7 @@ layer(
       yield* app
         .expect(
           Locator.text(
-            'Apps describe “level” as text. Write "1" and "2", with quotes.'
+            '“level” is known as text. Write "1" and "2", with quotes.'
           )
         )
         .toExist();
@@ -176,7 +176,11 @@ layer(
       yield* app.type(attribute, "plan");
 
       yield* app
-        .expect(Locator.text(/^This comparison never fits “team.plan”/u))
+        .expect(
+          Locator.text(
+            /^This comparison never fits what is known about “team.plan”/u
+          )
+        )
         .toExist();
     })
   );

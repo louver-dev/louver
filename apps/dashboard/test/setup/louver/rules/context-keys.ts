@@ -7,7 +7,7 @@ import type {
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 
-import type { HandlersOf } from "./calls.ts";
+import type { HandlersOf } from "#test/setup/louver/calls.ts";
 
 export interface ContextKeysStart {
   /** How each deletion of a key ends. Without it, the key is gone. */

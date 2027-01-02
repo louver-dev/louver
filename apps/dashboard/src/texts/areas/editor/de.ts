@@ -158,9 +158,9 @@ export const editorTextsDe: Translation<typeof editorTextsEn> = {
     attribute:
       "Keine App beschreibt „{{name}}“. Prüf, ob es richtig geschrieben ist.",
     operator:
-      "So wie Apps „{{name}}“ beschreiben, passt dieser Vergleich nie. Wähl einen anderen.",
+      "Dieser Vergleich passt nie zu dem, was über „{{name}}“ bekannt ist. Wähl einen anderen.",
     quotes:
-      "Apps beschreiben „{{name}}“ als Text. Schreib {{values}}, mit Anführungszeichen.",
+      "„{{name}}“ ist als Text bekannt. Schreib {{values}}, mit Anführungszeichen.",
     values: "Keine App beschreibt den Wert {{values}} für „{{name}}“.",
   },
   value: "Wert",

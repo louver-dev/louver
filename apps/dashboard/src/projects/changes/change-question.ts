@@ -3,6 +3,7 @@ import {
   MemberRefSchema,
   MemberSchema,
 } from "@louver/contracts/project/member";
+import { AttributeRefSchema } from "@louver/contracts/sdk/contexts";
 import { SdkKeyRefSchema } from "@louver/contracts/sdk/key";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -11,11 +12,13 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { whenOpened } from "#dashboard/components/form/dialog-form.ts";
 import { KeyQuestion } from "#dashboard/components/form/key-question.ts";
 import { Question } from "#dashboard/components/question.ts";
 import { changeLayer } from "#dashboard/session/change-layer.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
+import { RunDeleteAttribute } from "./attribute.ts";
 import { ChangeProblemSchema, answer } from "./change-problem.ts";
 import { RunDeleteEnvironment } from "./environment.ts";
 import { RunGiveUpRole } from "./give-up-role.ts";
@@ -29,6 +32,10 @@ const { projectId } = EnvironmentRefSchema.fields;
 
 /** A change of the settings that needs a question first. The `name` is that of the thing or the person. */
 export const Change = UiSchema.TaggedEnum({
+  DeleteAttribute: {
+    name: Schema.String,
+    ref: Schema.Struct({ ...AttributeRefSchema.fields, projectId }),
+  },
   DeleteEnvironment: { name: Schema.String, ref: EnvironmentRefSchema },
   DeleteProject: { name: Schema.String, ref: Schema.Struct({ projectId }) },
   DeleteSdkKey: { name: Schema.String, ref: SdkKeyRefSchema },
@@ -48,6 +55,7 @@ const Events = UiSchema.TaggedEnum({
 const Message = UiSchema.TaggedEnum({
   ConfirmedChange: {},
   FailedChange: { change: Change, problem: ChangeProblemSchema },
+  Opened: {},
   RequestedClose: {},
   SucceededChange: { change: Change },
 });
@@ -92,6 +100,7 @@ const ChangeQuestionNoDeps = Html.component({
   slots: ["note"],
 }).make({
   init: () => ({ isLeaving: false, problem: Option.none() }),
+  onPropsChange: whenOpened(() => Message.Opened()),
   update: {
     ConfirmedChange: (state) => {
       const { change } = state.props;
@@ -99,6 +108,8 @@ const ChangeQuestionNoDeps = Html.component({
 
       return state.evolve({ problem: Option.none() }).run(
         Change.match(change, {
+          DeleteAttribute: ({ ref }) =>
+            RunDeleteAttribute.make(ref).pipe(answered),
           DeleteEnvironment: ({ ref }) =>
             RunDeleteEnvironment.make(ref).pipe(answered),
           DeleteProject: ({ ref }) => RunDeleteProject.make(ref).pipe(answered),
@@ -113,8 +124,8 @@ const ChangeQuestionNoDeps = Html.component({
       isAsking(state.props, change)
         ? state.evolve({ problem: Option.some(problem) })
         : state.emit(Events.RefusedChange({ name: change.name, problem })),
-    RequestedClose: (state) =>
-      state.evolve({ problem: Option.none() }).emit(Events.RequestedClose()),
+    Opened: (state) => state.evolve({ problem: Option.none() }),
+    RequestedClose: (state) => state.emit(Events.RequestedClose()),
     SucceededChange: (state, { change }) =>
       losesProject(change)
         ? state.evolve({ isLeaving: true })
@@ -132,6 +143,7 @@ const ChangeQuestionNoDeps = Html.component({
     const isBusy =
       model.isLeaving ||
       Change.match(change, {
+        DeleteAttribute: ({ ref }) => html.isRunning(RunDeleteAttribute, ref),
         DeleteEnvironment: ({ ref }) =>
           html.isRunning(RunDeleteEnvironment, ref),
         DeleteProject: ({ ref }) => html.isRunning(RunDeleteProject, ref),
@@ -194,6 +206,7 @@ export const ChangeQuestion = ChangeQuestionNoDeps.pipe(
       RunDeleteSdkKey.live,
       RunGiveUpRole.live,
       RunRemoveMember.live,
+      changeLayer(RunDeleteAttribute),
       changeLayer(RunSetRole)
     )
   )

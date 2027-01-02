@@ -1,6 +1,6 @@
 import * as Schema from "effect/Schema";
 
-import { recordByKey } from "#contracts/key.ts";
+import { KeySchema, recordByKey } from "#contracts/key.ts";
 import { StoredTextSchema, isStorable } from "#contracts/text/text.ts";
 
 const longestText = 256;
@@ -28,10 +28,18 @@ export const AttributeDescriptionSchema = Schema.Union([
   ),
 ]);
 
+const AttributeNameSchema = StoredTextSchema.check(isShort, isNotKey);
+
+/** An attribute and the kind that has it, such as the `plan` of a `user`. */
+export const AttributeRefSchema = Schema.Struct({
+  attribute: AttributeNameSchema,
+  kind: KeySchema,
+});
+
 /** The attributes of each kind, such as `user` and `team`. An app sends this to Louver. It has names from the code of the app, and no data of a user. */
 export const DescribedContextsSchema = recordByKey(
   Schema.Record(Schema.String, AttributeDescriptionSchema).check(
-    Schema.isPropertyNames(StoredTextSchema.check(isShort, isNotKey))
+    Schema.isPropertyNames(AttributeNameSchema)
   )
 );
 

@@ -9,7 +9,7 @@ import { SearchedRows } from "#dashboard/components/filters/searched-rows.ts";
 import { Page } from "#dashboard/components/page.ts";
 import { Drafts, hasDraft } from "#dashboard/flag-config/drafts/drafts.ts";
 import { LinkSearchSchema } from "#dashboard/projects/environment-at.ts";
-import { EnvironmentLinks } from "#dashboard/projects/environment-links.ts";
+import { EnvironmentLinks } from "#dashboard/projects/environments/environment-links.ts";
 import { AnswerSchema } from "#dashboard/projects/queries/paged/loaded.ts";
 import { ShownSegmentsSchema } from "#dashboard/projects/queries/segments/list-segments.ts";
 import { AppRoute } from "#dashboard/routes.ts";

@@ -74,6 +74,12 @@ export const auditLogTextsEn = {
     title: "Filter",
   },
   installation: {
+    attribute: {
+      deleted:
+        "{{person}} deleted the attribute <attribute/> of <kind/> <project/>.",
+      entered:
+        "{{person}} entered the attribute <attribute/> of <kind/> <project/>.",
+    },
     contextKey: {
       deleted:
         "{{person}} deleted a key <project/>. Changed with it: flags: {{flags}}, segments: {{segments}}, older versions: {{olderVersions}}.",
@@ -187,6 +193,10 @@ export const auditLogTextsEn = {
     },
   },
   project: {
+    attribute: {
+      deleted: "{{person}} deleted the attribute <attribute/> of <kind/>.",
+      entered: "{{person}} entered the attribute <attribute/> of <kind/>.",
+    },
     contextKey: {
       deleted:
         "{{person}} deleted a key. Changed with it: flags: {{flags}}, segments: {{segments}}, older versions: {{olderVersions}}.",
@@ -249,6 +259,7 @@ export const auditLogTextsEn = {
   subject: {
     accessToken: "Tokens",
     assistant: "Assistants",
+    attribute: "Attributes",
     environment: "Environments",
     flag: "Flags",
     mail: "Mails",

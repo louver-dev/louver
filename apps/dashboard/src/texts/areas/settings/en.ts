@@ -5,6 +5,7 @@ export const settingsTextsEn = {
   createdAt: "Created",
   delete: "Delete",
   deleted: "“{{name}}” is deleted.",
+  gone: "“{{name}}” is not in this list any more.",
   nameMissing: "Enter a name.",
   nameTooLong: "Use at most 100 characters.",
   notCreated: "“{{name}}” was not created. {{problem}}",
@@ -13,10 +14,66 @@ export const settingsTextsEn = {
     "You can only read these settings. Admins of the project and owners can change them.",
   rename: "Rename",
   save: "Save name",
+  saved: "“{{name}}” is saved.",
   title: "Settings",
   unanswered:
     "Louver did not answer. Your change for “{{name}}” may still have arrived.",
   unchanged: "“{{name}}” is unchanged. {{problem}}",
+  attributes: {
+    attribute: "Attribute",
+    attributeHint: "as your app sends it",
+    attributeInvalid:
+      "Use at most 256 characters, and another name than “key”, which every user has.",
+    attributeMissing: "Enter the name of the attribute.",
+    countOf_one: "{{shown}} of {{count}} attribute",
+    countOf_other: "{{shown}} of {{count}} attributes",
+    deleteTitle: "Delete “{{name}}” of {{kind}}?",
+    enter: "New attribute",
+    enterLead:
+      "For what no app describes yet. If the attribute is here already, this adds to it. Everybody in this project can read it, so enter no data of a real person.",
+    kind: "Kind",
+    kindHint: "who has it, such as user or team",
+    kindInvalid:
+      "Use at most 128 letters, digits, dots, underscores and hyphens. Start with a letter or a digit.",
+    kindMissing: "Enter a kind.",
+    lead: "The editor offers them for rules. Your apps describe most of them by themselves.",
+    more: "Show more attributes",
+    mostShown:
+      "This list ends after {{rows}} attributes. Search to find the others.",
+    noHits: "“{{query}}” is not in a name, a kind or a value.",
+    noHitsTitle: "No attribute found",
+    none: "No app has described the attributes of its users yet. Enter one here, and rules can use it without typing.",
+    noneToRead: "No app has described the attributes of its users yet.",
+    readOnly:
+      "You can only read the attributes. Editors and admins of the project and owners can change them.",
+    search: "Search attributes",
+    source: "From",
+    submit: "Save attribute",
+    title: "Attributes",
+    type: "What it can be",
+    values: "Values",
+    valuesHint: "with commas",
+    valuesMissing: "Enter at least one value.",
+    valueTooLong: "A value can have at most 256 characters.",
+    deleteTexts: {
+      app: "Rules that use it stay. If a running app still describes it, it comes back within a day.",
+      both: "Rules that use it stay. If a running app still describes it, it comes back within a day, but without what people entered.",
+      person: "Rules that use it stay.",
+    },
+    sources: { app: "Apps", both: "Apps and people", person: "People" },
+    typeHints: {
+      boolean: "For example, whether somebody is a tester.",
+      number: "For example, an age.",
+      text: "For example, a city.",
+      values: "For example, free or pro.",
+    },
+    types: {
+      boolean: "Yes or no",
+      number: "Any number",
+      text: "Any text",
+      values: "One of a few values",
+    },
+  },
   environments: {
     adminsOnly: "Only admins make changes",
     adminsOnlyIn: "Only admins change flags and segments in {{name}}",
@@ -98,6 +155,7 @@ export const settingsTextsEn = {
     roles: { admin: "Admin", editor: "Editor", viewer: "Viewer" },
   },
   part: {
+    attributes: "Attributes",
     environments: "Environments",
     members: "Members",
     project: "Project",
@@ -105,7 +163,10 @@ export const settingsTextsEn = {
   },
   problem: {
     forbidden: "Only admins of the project and owners can change this.",
+    full: "People entered too many attributes and values in this project. Delete some of these first.",
     missing: "Somebody else deleted it in the meantime.",
+    notEditor:
+      "Only editors and admins of the project and owners can change this.",
   },
   project: {
     confirmDelete: "Delete project",
