@@ -66,6 +66,22 @@ describe(serve, () => {
     ]);
   });
 
+  it("keeps the value that it gives everyone, even if that is the oldest", () => {
+    const withoutGrey = changeFlag(color, (flag) => ({
+      ...flag,
+      offVariant: "red",
+      variants: [...flag.variants.slice(1), ...numbered(most - 1, "old")],
+    }))("color");
+
+    const full = savedAfter(serveColor("red"), withoutGrey);
+
+    expect(idsOf(after(full, serveColor("red")))).toStrictEqual([
+      "red",
+      ...idsOf(full).slice(2),
+      "grey",
+    ]);
+  });
+
   it.each([most - 3, most - 10])(
     "keeps every value while the flag has room, with %i old ones",
     (count) => {
