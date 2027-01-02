@@ -14,6 +14,7 @@ You manage the flags in the dashboard or with an AI assistant, such as Claude.
 - Invite users, also [by mail](#send-mails), and give them a role in each project
 - Read who changed what and when, in the audit log and in the history of each flag and segment. For owners, the audit log also shows who signed in and who set a new password. It keeps the names of people after you remove them
 - Connect assistants, and create access tokens for scripts
+- As an owner, delete the key of a user from all flags and segments, [also from older versions](#delete-the-key-of-a-user)
 
 It works on a phone too, in English and German, with a light and a dark look.
 
@@ -307,13 +308,25 @@ To keep more or less:
 All of this is in the database of Louver:
 
 - **The people who use the dashboard**: their names and emails, and what they need to sign in. Louver stores only a hash of a password. To slow down somebody who tries many passwords, it also counts the attempts of an IP address, and deletes old counts once a day.
-- **Your flags**: projects, environments, flags and segments, with all older versions. A flag and a segment can have keys of the users of your apps, if somebody puts them there.
+- **Your flags**: projects, environments, flags and segments, with all older versions. A flag and a segment can have keys of the users of your apps, if somebody puts them there. An owner can [delete such a key everywhere](#delete-the-key-of-a-user).
 - **Access**: hashes of the SDK keys and access tokens, and the connected assistants.
 - **Mails**: the name and the logos that your mails show. Until a mail is delivered, also for which user it is and in which language, but not its text.
 - **The audit log**: who signed in, and who changed what.
 - **The attributes that your apps describe in their code**, such as `plan` with the texts `free` and `pro`, and the day when an app last sent them. Write no data of a user into such a description. Louver deletes what no app sent for about 30 days.
 
 Louver does not store who uses your apps. It gets the key and the attributes of a user to find the values of the flags, and keeps them only as long as the app is connected.
+
+### Delete the key of a user
+
+If a user of your app wants their data deleted, an owner opens the page "Delete a key" and searches for the ID or the email of this user. The page shows each flag and segment that loses it, in all projects. If rules about attributes such as `email` have it too, you pick which of these rules lose it. "Delete everywhere" takes it out of the versions in use, so your apps follow, and out of all older versions. The history still shows who changed something and when.
+
+Some of it stays:
+
+- **What you did not pick**: rules about other attributes, and keys with another kind or spelling, such as `Ada@example.com`. The page shows them after the deletion.
+- **Names, descriptions, tags and variants.** Louver does not change them. The page shows the flags and segments, and you change them by hand. Their older versions keep it.
+- **Parts of a longer value.** If a rule has `user:4711`, a search for `4711` does not find it. Search for the whole value.
+- **The file of the database.** No query finds the key any more, but the file can still have it in space that is free now. SQLite writes over it at some time. To clear it at once with Docker, run `VACUUM;` in [the database](#if-no-owner-can-sign-in).
+- **Your backups.** On Cloudflare, you can also take the database back to any time of the past 30 days, so Cloudflare keeps the key that long.
 
 ## Update and back up
 

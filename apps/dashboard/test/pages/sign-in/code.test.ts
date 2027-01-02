@@ -9,14 +9,14 @@ import { lena } from "#test/setup/kiosk.ts";
 import { signedQuery } from "#test/setup/louver/consent.ts";
 import { lateAnswer } from "#test/setup/louver/late-answer.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
-import { assistant, passphrase } from "#test/setup/louver/session.ts";
+import { assistant, passphrase } from "#test/setup/louver/session/session.ts";
 import {
   appCode,
   backupCodes,
   lateCode,
   lockingCode,
   uselessCode,
-} from "#test/setup/louver/two-factor.ts";
+} from "#test/setup/louver/session/two-factor.ts";
 import { button, heading } from "#test/setup/pages/by-name.ts";
 import { signInAs } from "#test/setup/pages/sign-in.ts";
 

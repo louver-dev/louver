@@ -79,6 +79,7 @@ export const en = {
     auditLog: "Audit log",
     chosenProject: "Project",
     closeMenu: "Close menu",
+    deleteKey: "Delete a key",
     flags: "Flags",
     home: "Louver, all flags",
     label: "Sections",

@@ -87,6 +87,8 @@ export const EditorPropsSchema = Schema.Struct({
   decidingRow: Schema.Option(Schema.String),
   draft: Schema.Option(DraftSchema),
   flag: OwnerSchema,
+  /** Whether the person is an owner of Louver, who can delete a key everywhere. */
+  isOwner: Schema.Boolean,
   /** Where the configuration belongs. */
   place: DraftPlaceSchema,
   /** Where a flag finds segments for its rules. Without it, a rule cannot ask for one. */

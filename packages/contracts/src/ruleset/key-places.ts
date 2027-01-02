@@ -35,7 +35,7 @@ export const ThingSchema = Schema.Struct({
 export const PlacesSchema = Schema.Struct({
   /** The attributes that have the same text in a rule. Pass the ones that mean the key as `attributes`. */
   attributes: Schema.Array(AttributeSchema),
-  /** The same key of another kind, and other spellings such as `Ada@Example.com`. They stay. */
+  /** The same key of another kind, and other spellings such as `Ada@Example.com`, or the key with a space or a line break around it. They stay. */
   similar: Schema.Array(ContextKeySchema),
   /** Changes with every change in a project, and belongs to this key with these attributes. */
   state: Schema.String,

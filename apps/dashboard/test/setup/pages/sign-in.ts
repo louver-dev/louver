@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 
 import type { openApp } from "#test/setup/browser.ts";
-import { passphrase } from "#test/setup/louver/session.ts";
+import { passphrase } from "#test/setup/louver/session/session.ts";
 
 const { label, role } = HtmlLocator;
 

@@ -49,6 +49,7 @@ export const ConfigPropsSchema = Schema.Struct({
   environment: EnvironmentSchema,
   environments: Schema.Array(EnvironmentSchema),
   flag: FlagOverviewSchema,
+  isOwner: EditorPropsSchema.fields.isOwner,
   place: FlagConfigRefSchema,
   rights: RightsSchema,
   route: AppRoute.subset(["Flag"]),
@@ -118,7 +119,7 @@ export const ConfigParts = Html.component({
     const { current, environment, flag, place, rights, route } = html.props;
 
     const { decidingRow, environments, goneSegments, hasSegments } = html.props;
-    const { segments, used } = html.props;
+    const { isOwner, segments, used } = html.props;
 
     const { drafts, i18n } = html.reads;
     const entry = entryAt(drafts, place);
@@ -154,6 +155,7 @@ export const ConfigParts = Html.component({
           decidingRow,
           flag,
           i18n,
+          isOwner,
           open,
           place,
           segments,

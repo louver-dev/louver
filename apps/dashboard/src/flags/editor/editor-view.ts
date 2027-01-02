@@ -5,6 +5,7 @@ import * as Option from "effect/Option";
 import * as Rec from "effect/Record";
 import type * as Html from "effect/ui/html/Html";
 
+import { hasEmail } from "#dashboard/domain/has-email.ts";
 import type { CheckFieldSchema } from "#dashboard/flag-config/check-fields.ts";
 import { keyOf } from "#dashboard/flag-config/drafts/all-drafts.ts";
 import type { AllDraftsSchema } from "#dashboard/flag-config/drafts/all-drafts.ts";
@@ -15,6 +16,7 @@ import { ruleMarks } from "#dashboard/flag-config/rule-marks.ts";
 import type { TargetSchema } from "#dashboard/flag-config/targets/targets.ts";
 import { segmentNameOf } from "#dashboard/projects/name-of.ts";
 import { AppRoute } from "#dashboard/routes.ts";
+import { editorTexts } from "#dashboard/texts/areas/editor/editor-texts.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
 
 import type {
@@ -34,6 +36,7 @@ export interface EditorView {
   readonly decidingRow: Option.Option<string>;
   readonly flag: Owner;
   readonly i18n: Translator;
+  readonly isOwner: boolean;
   readonly markOf: ReturnType<typeof ruleMarks>;
   readonly model: typeof EditorModelSchema.Type;
   /** The keys to add to the exceptions, while the form for them is open. */
@@ -101,12 +104,13 @@ export const viewOf = (options: {
 }) => {
   const { drafts, i18n, model, props } = options;
 
-  const { asked, decidingRow, draft, flag, open, scope, segments, used } =
-    props;
+  const { asked, decidingRow, draft, flag, isOwner } = props;
+  const { open, scope, segments, used } = props;
 
   return {
     flag,
     i18n,
+    isOwner,
     model,
     open,
     segments,
@@ -122,4 +126,21 @@ export const viewOf = (options: {
     segmentName: segmentNameOf(segments),
     ...(scope && { segmentScope: scopeOf(scope) }),
   } satisfies EditorView;
+};
+
+/** Advises against an email in a field for keys or values, and leads an owner to the page that deletes one. */
+export const emailNote = (
+  { i18n, isOwner }: Pick<EditorView, "i18n" | "isOwner">,
+  written: string
+) => {
+  const { text } = editorTexts(i18n);
+
+  return hasEmail(written)
+    ? {
+        note: text("emailNote"),
+        noteLink: isOwner
+          ? { href: AppRoute.DeleteKey.href(), text: text("deleteKey") }
+          : undefined,
+      }
+    : { note: "" };
 };

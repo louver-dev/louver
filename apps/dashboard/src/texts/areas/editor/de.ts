@@ -79,6 +79,7 @@ export const editorTextsDe: Translation<typeof editorTextsEn> = {
   addTarget: "Ausnahme hinzufügen",
   attribute: "Merkmal",
   conditions: "Wenn alles davon passt",
+  deleteKey: "Eine E-Mail überall löschen",
   distribution: "Verteilung",
   distributionHint: "Die Anteile stellst du oben in der Zeile ein.",
   distributionStays: {

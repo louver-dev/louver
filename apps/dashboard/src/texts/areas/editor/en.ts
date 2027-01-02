@@ -73,6 +73,7 @@ export const editorTextsEn = {
   addTarget: "Add exception",
   attribute: "Attribute",
   conditions: "When all of this fits",
+  deleteKey: "Delete an email everywhere",
   distribution: "Distribution",
   distributionHint: "Set the shares in the row above.",
   distributionStays: {

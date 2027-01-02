@@ -10,6 +10,7 @@ import { AppRoute, WorkspaceRoute } from "#dashboard/routes.ts";
 import { Late } from "./late-pages.ts";
 
 const isForOwners = AppRoute.isAnyOf([
+  "DeleteKey",
   "InstallationLog",
   "Mails",
   "NewProject",
@@ -97,6 +98,8 @@ export const WorkspacePage = <M>(
         onEmit: { PressedSignOut: () => onSignOut },
         props: { user },
       }),
+    DeleteKey: (at) =>
+      Late.DeleteKeyPage(html, { key, props: { user, route: at } }),
     Mails: (at) => Late.MailsPage(html, { key, props: { user, route: at } }),
     Segment: (at) =>
       project === undefined

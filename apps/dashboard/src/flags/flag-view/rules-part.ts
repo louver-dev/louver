@@ -33,6 +33,7 @@ export const RulesPart = <M>(
     readonly environments: readonly (typeof EnvironmentSchema.Type)[];
     readonly flag: typeof FlagOverviewSchema.Type;
     readonly i18n: Translator;
+    readonly isOwner: boolean;
     readonly onEdit: (edit: typeof ConfigEdit.Type) => M;
     /** The names of the rows whose fields are open now. */
     readonly onOpen: (open: readonly string[]) => M;
@@ -52,6 +53,7 @@ export const RulesPart = <M>(
     environments,
     flag,
     i18n,
+    isOwner,
     open,
     place,
     scope,
@@ -81,6 +83,7 @@ export const RulesPart = <M>(
         decidingRow,
         draft,
         flag,
+        isOwner,
         open,
         place,
         scope,
