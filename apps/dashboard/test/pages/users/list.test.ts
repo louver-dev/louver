@@ -7,7 +7,6 @@ import * as Stream from "effect/Stream";
 import * as Struct from "effect/Struct";
 import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
-import * as HtmlPlay from "effect/ui/html/testing/HtmlPlay";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
@@ -17,99 +16,35 @@ import {
   alert,
   browserAt,
   openApp,
-  openAppIn,
   openUsers,
   savedPage,
 } from "#test/setup/browser.ts";
 import { jonas, lena, personOf } from "#test/setup/kiosk.ts";
-import { EndOfList } from "#test/setup/list-stories.ts";
-import { ServerCalls, ServerMood } from "#test/setup/louver/server-mood.ts";
+import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import { button, heading, menuItem } from "#test/setup/pages/by-name.ts";
-import { askTwiceForMore, scrollThrough } from "#test/setup/pages/long-list.ts";
+import { lists } from "#test/setup/pages/long-list.ts";
 import { asSomebodyElse } from "#test/setup/segment-config.ts";
 import { english } from "#test/setup/translators.ts";
 
 const { role } = HtmlLocator;
 
-const person = (number: number) => button(`Actions for Person ${number}`);
+const person = (number: number) => lists.users.row(number + 1);
 const more = button("Show more users");
 const search = role("searchbox", { name: "Search users" });
-const clear = button("Clear the search").pipe(Locator.inside(role("search")));
 const notice = Locator.text(english.text("connection.cannotSearch"));
 
-const everyone = [lena, ...Arr.makeBy(120, (index) => personOf(index + 1))];
-const many = { isSignedIn: true, people: everyone };
-
-layer(browserAt("/"))("the end of a list of too many users", (it) => {
-  it.effect.each([
-    ["en", "This list ends after 50 users. Search to find the others."],
-    [
-      "de",
-      "Die Liste endet nach 50 Nutzern. Die übrigen findest du mit der Suche.",
-    ],
-  ] as const)("says how to find the rest in %s", ([language, text]) =>
-    Effect.gen(function* () {
-      const play = yield* HtmlPlay.make(EndOfList, { language, of: "users" });
-
-      yield* play.expect(Locator.text(text)).toExist();
-
-      yield* play.expect(more).toBeAbsent();
-    })
-  );
-});
+const many = lists.users.withRows(121);
 
 layer(browserAt("/users", many), { buildPerTest: true })(
   "a long list of users",
   (it) => {
-    it.effect("draws the first users, and more as a person scrolls on", () =>
-      Effect.gen(function* () {
-        const app = yield* openUsers;
-
-        yield* app.expect(heading("All users 121")).toExist();
-
-        yield* scrollThrough(app, { more, ends: [49, 99, 120], row: person });
-      })
-    );
-
-    it.effect("tells a screen reader how long the whole list is", () =>
+    it.effect("has the email of each user", () =>
       Effect.gen(function* () {
         const app = yield* openUsers;
 
         yield* app
-          .expect(role("table"))
-          .toHaveAttribute("aria-rowcount", "122");
-      })
-    );
-
-    it.effect(
-      "goes on with a button, and leads the keyboard to the next user",
-      () =>
-        Effect.gen(function* () {
-          const app = yield* openUsers;
-
-          yield* askTwiceForMore(app, {
-            more,
-            row: (number) => person(number - 1),
-          });
-        })
-    );
-
-    it.effect("is as long as before when a person comes back much later", () =>
-      Effect.gen(function* () {
-        const app = yield* openUsers;
-        const router = yield* Router.Router;
-
-        yield* app.click(more);
-
-        yield* app.expect(person(99)).toExist();
-
-        yield* leaveFor("/profile");
-
-        yield* TestClock.adjust("10 minutes");
-
-        yield* router.back;
-
-        yield* app.expect(person(99)).toExist();
+          .expect(role("row", { name: /person-2@kiosk\.example/u }))
+          .toExist();
       })
     );
 
@@ -190,122 +125,6 @@ layer(browserAt("/users", many), { buildPerTest: true })(
         yield* app.expect(person(3)).toBeAbsent();
 
         yield* app.expect(person(50)).toExist();
-      })
-    );
-  }
-);
-
-layer(browserAt("/users", many), { buildPerTest: true })(
-  "the search for a user",
-  (it) => {
-    it.effect(
-      "finds one that is not on the page, and stays in the address",
-      () =>
-        Effect.gen(function* () {
-          const app = yield* openUsers;
-          const router = yield* Router.Router;
-
-          yield* app.type(search, "person 117");
-
-          yield* app.expect(person(117)).toExist();
-
-          yield* app.expect(person(2)).toBeAbsent();
-
-          expect(router.location().url).toBe("/users?query=person+117");
-
-          yield* visitProfile(app);
-
-          yield* app.expect(person(117)).toExist();
-
-          yield* app.expect(search).toHaveValue("person 117");
-        })
-    );
-
-    it.effect("says that nobody fits, and shows everyone again", () =>
-      Effect.gen(function* () {
-        const app = yield* openUsers;
-
-        yield* app.type(search, "nobody");
-
-        yield* app.expect(heading("No user found")).toExist();
-
-        yield* app.expect(heading("All users 121")).toExist();
-
-        yield* app.click(clear);
-
-        yield* app.expect(person(2)).toExist();
-
-        yield* app.expect(search).toBeFocused();
-      })
-    );
-
-    it.effect("keeps the users and the text without a connection", () =>
-      Effect.gen(function* () {
-        const app = yield* openUsers;
-        const server = yield* ServerMood;
-
-        yield* app.expect(person(2)).toExist();
-
-        yield* Ref.set(server, "gone");
-
-        yield* app.type(search, "117");
-
-        yield* app.expect(notice).toExist();
-
-        yield* app.expect(person(2)).toExist();
-
-        yield* Ref.set(server, "well");
-
-        yield* TestClock.adjust("1 minute");
-
-        yield* app.expect(person(2)).toBeAbsent();
-
-        yield* app.expect(person(117)).toExist();
-
-        yield* app.expect(notice).toBeAbsent();
-      })
-    );
-
-    it.effect("asks the server once for each text", () =>
-      Effect.gen(function* () {
-        const app = yield* openUsers;
-        const calls = yield* ServerCalls;
-
-        yield* app.expect(person(2)).toExist();
-
-        yield* Ref.set(calls, []);
-
-        yield* app.type(search, "117");
-
-        yield* app.expect(person(117)).toExist();
-
-        const all = yield* Ref.get(calls);
-
-        expect(all).toStrictEqual(["users.page"]);
-      })
-    );
-  }
-);
-
-layer(browserAt("/users?query=PERSON-11", many), { buildPerTest: true })(
-  "a link to a search for users",
-  (it) => {
-    it.effect.each([
-      ["en", "11 of 121 users"],
-      ["de", "11 von 121 Nutzern"],
-    ] as const)("shows whose email fits in %s", ([language, count]) =>
-      Effect.gen(function* () {
-        const app = yield* openAppIn(language);
-
-        yield* app.expect(Locator.text(count)).toExist();
-
-        yield* app
-          .expect(role("row", { name: /person-110@kiosk\.example/u }))
-          .toExist();
-
-        yield* app
-          .expect(role("row", { name: /person-2@kiosk\.example/u }))
-          .toBeAbsent();
       })
     );
   }

@@ -1,22 +1,15 @@
 import type { SdkKeySchema } from "@louver/contracts/sdk/key";
 import { Button } from "@louver/ui/button";
-import { Table } from "@louver/ui/table";
 import * as Arr from "effect/Array";
-import * as Command from "effect/ui/Command";
-import * as Html from "effect/ui/html/Html";
-import * as HtmlCommand from "effect/ui/html/HtmlCommand";
+import type * as Html from "effect/ui/html/Html";
 
-import { MoreRows } from "#dashboard/projects/components/more-rows.ts";
+import {
+  NextRow,
+  PagedRows,
+} from "#dashboard/projects/components/paged-rows.ts";
 import type { ShownSdkKeysSchema } from "#dashboard/projects/queries/project/list-sdk-keys.ts";
 import { settingsTexts } from "#dashboard/texts/areas/settings/settings-texts.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
-
-const NextKey = Html.ref("NextSdkKey", "th");
-
-/** Moves the focus to the SDK key at `firstNew`. */
-export const focusSdkKey = HtmlCommand.Focus.make({ ref: NextKey }).pipe(
-  Command.asNoop
-);
 
 /**
  * The SDK keys of an environment. With `onDelete`, each has a button that asks to delete it. The `page`
@@ -25,7 +18,7 @@ export const focusSdkKey = HtmlCommand.Focus.make({ ref: NextKey }).pipe(
 export const SdkKeyTable = <M>(
   html: Html.H<M>,
   options: {
-    /** Which of all keys in the table the focus goes to with `focusSdkKey`. */
+    /** Which of all keys in the table the focus goes to with `focusRow`. */
     readonly firstNew: number | undefined;
     readonly i18n: Translator;
     readonly labelledBy: string;
@@ -40,14 +33,15 @@ export const SdkKeyTable = <M>(
   const { firstNew, i18n, labelledBy, onDelete, onFocus, onMore, page } =
     options;
 
-  const { count, question, rows } = page;
+  const { question, rows } = page;
   const texts = settingsTexts(i18n);
   const remove = texts.text("delete");
 
   return html.div.class("@container kept-height").children(
-    Table(html, {
-      count,
+    ...PagedRows(html, {
       labelledBy,
+      onFocus,
+      onMore,
       actionColumn: onDelete === undefined ? undefined : remove,
       columns: [
         texts.text("sdkKeys.key"),
@@ -70,16 +64,12 @@ export const SdkKeyTable = <M>(
           { text: i18n.date(sdkKey.createdAt) },
         ],
         key: sdkKey.id,
-        nameRef: place === firstNew ? NextKey : undefined,
+        nameRef: place === firstNew ? NextRow : undefined,
         note: texts.text("sdkKeys.lastCharacters", {
           characters: sdkKey.lastCharacters,
         }),
         title: sdkKey.name,
       })),
-    }),
-    MoreRows(html, {
-      onFocus,
-      onMore,
       end: texts.text("sdkKeys.mostShown", { rows: i18n.number(rows.length) }),
       more: texts.text("sdkKeys.more"),
       page: {

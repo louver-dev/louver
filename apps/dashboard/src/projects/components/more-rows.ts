@@ -134,8 +134,10 @@ const RowsToCome = Html.component({
 
 /**
  * What stands below the first rows of a list that goes on: room for the rows that are still to come,
- * and a button for the keyboard. So the scroll bar and a saved place stay right. When the page can
- * not get more rows, it says how to find the rest. `page` is what the server answered.
+ * so that the scroll bar and a saved place stay right, and a button for the keyboard. When the page
+ * can not get more rows, it says how to find the rest. `page` is what the server answered.
+ *
+ * Take `PagedRows` for a list in a `Table`, which has it already.
  */
 export const MoreRows = <M>(
   html: Html.H<M>,

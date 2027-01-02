@@ -5,7 +5,6 @@ import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
-import * as HtmlPlay from "effect/ui/html/testing/HtmlPlay";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
@@ -17,100 +16,22 @@ import {
   savedPage,
 } from "#test/setup/browser.ts";
 import { kiosk, production, staging } from "#test/setup/kiosk.ts";
-import { EndOfList } from "#test/setup/list-stories.ts";
-import { segmentOf } from "#test/setup/louver/segments/known.ts";
 import { ServerCalls, ServerMood } from "#test/setup/louver/server-mood.ts";
 import { createCanary } from "#test/setup/new-checkout.ts";
 import { createItem } from "#test/setup/pages/details-form.ts";
-import { askTwiceForMore, scrollThrough } from "#test/setup/pages/long-list.ts";
+import { lists } from "#test/setup/pages/long-list.ts";
 import { english, german } from "#test/setup/translators.ts";
 
 const { role } = HtmlLocator;
 
-const list = "/projects/kiosk/segments";
-const segment = (number: number) => role("link", { name: `Segment ${number}` });
-const more = role("button", { name: "Show more segments" });
+const { address: list, row: segment, withRows } = lists.segments;
 const search = role("searchbox", { name: "Search segments" });
-const auditLog = role("heading", { name: "Audit log" });
 
-const many = {
-  isSignedIn: true,
-  moreSegments: Arr.makeBy(119, (index) => segmentOf(index + 2)),
-};
-
-layer(browserAt("/"))("the end of a list of too many segments", (it) => {
-  it.effect.each([
-    ["en", "This list ends after 50 segments. Search to find the others."],
-    [
-      "de",
-      "Die Liste endet nach 50 Segmenten. Die übrigen findest du mit der Suche.",
-    ],
-  ] as const)("says how to find the rest in %s", ([language, text]) =>
-    Effect.gen(function* () {
-      const play = yield* HtmlPlay.make(EndOfList, {
-        language,
-        of: "segments",
-      });
-
-      yield* play.expect(Locator.text(text)).toExist();
-
-      yield* play.expect(more).toBeAbsent();
-    })
-  );
-});
+const many = withRows(120);
 
 layer(browserAt(list, many), { buildPerTest: true })(
   "a long list of segments",
   (it) => {
-    it.effect("draws the first segments, and more as a person scrolls on", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-
-        yield* scrollThrough(app, { more, ends: [50, 100, 120], row: segment });
-      })
-    );
-
-    it.effect("tells a screen reader how long the whole list is", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-
-        yield* app
-          .expect(role("table"))
-          .toHaveAttribute("aria-rowcount", "121");
-      })
-    );
-
-    it.effect(
-      "goes on with a button, and leads the keyboard to the next segment",
-      () =>
-        Effect.gen(function* () {
-          const app = yield* openApp;
-
-          yield* askTwiceForMore(app, { more, row: segment });
-        })
-    );
-
-    it.effect("is as long as before when a person comes back much later", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-        const router = yield* Router.Router;
-
-        yield* app.click(more);
-
-        yield* app.expect(segment(100)).toExist();
-
-        yield* goToAuditLog(kiosk);
-
-        yield* app.expect(auditLog).toExist();
-
-        yield* TestClock.adjust("10 minutes");
-
-        yield* router.back;
-
-        yield* app.expect(segment(100)).toExist();
-      })
-    );
-
     it.effect("is not kept for the way back", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
@@ -145,61 +66,6 @@ layer(browserAt(list, many), { buildPerTest: true })(
 layer(browserAt(list, many), { buildPerTest: true })(
   "the search for a segment",
   (it) => {
-    it.effect(
-      "finds one that is not on the page, and stays in the address",
-      () =>
-        Effect.gen(function* () {
-          const app = yield* openApp;
-          const router = yield* Router.Router;
-
-          yield* app.type(search, "segment 117");
-
-          yield* app.expect(segment(117)).toExist();
-
-          yield* app.expect(segment(2)).toBeAbsent();
-
-          expect(router.location().url).toBe(`${list}?query=segment+117`);
-
-          yield* goToAuditLog(kiosk);
-
-          yield* app.expect(auditLog).toExist();
-
-          yield* router.back;
-
-          yield* app.expect(segment(117)).toExist();
-
-          yield* app.expect(search).toHaveValue("segment 117");
-        })
-    );
-
-    it.effect("keeps the segments and the text without a connection", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-        const server = yield* ServerMood;
-        const notice = Locator.text(english.text("connection.cannotSearch"));
-
-        yield* app.expect(segment(2)).toExist();
-
-        yield* Ref.set(server, "gone");
-
-        yield* app.type(search, "117");
-
-        yield* app.expect(notice).toExist();
-
-        yield* app.expect(segment(2)).toExist();
-
-        yield* Ref.set(server, "well");
-
-        yield* TestClock.adjust("1 minute");
-
-        yield* app.expect(segment(2)).toBeAbsent();
-
-        yield* app.expect(segment(117)).toExist();
-
-        yield* app.expect(notice).toBeAbsent();
-      })
-    );
-
     it.effect("asks only for what the address says when it tries again", () =>
       Effect.gen(function* () {
         const app = yield* openApp;

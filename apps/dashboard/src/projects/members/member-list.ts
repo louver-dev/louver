@@ -1,4 +1,3 @@
-import { isSearch } from "@louver/contracts/list/search";
 import { MemberRowSchema } from "@louver/contracts/list/users/members";
 import type { MemberRow } from "@louver/contracts/list/users/members";
 import { ProjectRoleSchema } from "@louver/contracts/project/access";
@@ -8,14 +7,8 @@ import * as Schema from "effect/Schema";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import {
-  hasSearch,
-  typeSearch,
-} from "#dashboard/components/filters/list-search.ts";
-import {
-  NoHits,
-  SearchedRows,
-} from "#dashboard/components/filters/searched-rows.ts";
+import { ListWithSearch } from "#dashboard/projects/components/list-with-search.ts";
+import { focusRow } from "#dashboard/projects/components/paged-rows.ts";
 import { AnswerSchema } from "#dashboard/projects/queries/paged/loaded.ts";
 import { ShownMembersSchema } from "#dashboard/projects/queries/project/list-members.ts";
 import { AppRoute } from "#dashboard/routes.ts";
@@ -23,7 +16,7 @@ import { settingsTexts } from "#dashboard/texts/areas/settings/settings-texts.ts
 import { Texts } from "#dashboard/texts/i18n.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
 
-import { MemberTable, focusMember, personName } from "./member-table.ts";
+import { MemberTable, personName } from "./member-table.ts";
 
 /** Whose role somebody wants to change, with the name that the list shows. */
 export const PickedSchema = Schema.Struct({
@@ -41,11 +34,8 @@ const Message = UiSchema.TaggedEnum({
   FocusedMember: { place: Schema.Natural },
   PickedRole: { person: MemberRowSchema, role: ProjectRoleSchema },
   PressedRemove: { person: MemberRowSchema },
-  TypedQuery: { query: Schema.String },
   WantedMore: {},
 });
-
-const SearchInput = Html.ref("MemberSearch", "input");
 
 const pickedOf = (i18n: Translator, person: MemberRow) => ({
   name: personName(i18n, person),
@@ -63,7 +53,6 @@ export const MemberList = Html.component({
   message: Message,
   model: Schema.Struct({
     firstNew: Schema.optional(Schema.Natural),
-    hasSearched: Schema.Boolean,
   }),
   name: "MemberList",
   props: Schema.Struct({
@@ -83,77 +72,59 @@ export const MemberList = Html.component({
   reads: { i18n: Texts },
   restore: false,
 }).make({
-  init: () => ({ hasSearched: false }),
+  init: () => ({}),
   update: {
     FocusedMember: (state, { place }) =>
-      state.evolve({ firstNew: place }).run(focusMember),
+      state.evolve({ firstNew: place }).run(focusRow),
     PickedRole: (state, { person, role }) =>
       state.emit(
         Events.PickedRole({ ...pickedOf(state.reads.i18n, person), role })
       ),
     PressedRemove: (state, { person }) =>
       state.emit(Events.PressedRemove(pickedOf(state.reads.i18n, person))),
-    TypedQuery: (state, { query }) =>
-      state
-        .evolve({ hasSearched: true })
-        .run(...typeSearch(state.props.route, query, SearchInput)),
     WantedMore: (state) => state.emit(Events.WantedMore()),
   },
-  view: (html, { firstNew, hasSearched }) => {
+  view: (html, { firstNew }) => {
     const { answer, busyIds, canManage, labelledBy, page, route } = html.props;
     const { ownRole, userId } = html.props;
     const { i18n } = html.reads;
     const { text } = settingsTexts(i18n);
-    const { count, question, total } = page;
-    const { query } = route.search;
 
-    const isSearchable = hasSearch({ hasSearched, query, total });
-
-    return html.div.children(
-      ...SearchedRows(html, {
+    return ListWithSearch(html, {
+      props: {
         answer,
-        rows:
-          count === 0
-            ? NoHits(html, {
-                i18n,
-                lead: text("members.noHits", { query: question.query }),
-                onClear: Message.TypedQuery({ query: "" }),
-                title: text("members.noHitsTitle"),
-              })
-            : MemberTable(html, {
-                firstNew,
-                i18n,
-                labelledBy,
-                ownRole,
-                page,
-                userId,
-                controls: canManage
-                  ? {
-                      isBusy: ({ id }) => Arr.contains(busyIds, id),
-                      onPick: (person, role) =>
-                        Message.PickedRole({ person, role }),
-                      onRemove: (person) => Message.PressedRemove({ person }),
-                    }
-                  : undefined,
-                onFocus: (place) => Message.FocusedMember({ place }),
-                onMore: Message.WantedMore(),
-              }),
-        search: isSearchable
-          ? {
-              i18n,
-              label: text("members.search"),
-              onUpdate: (typed) => Message.TypedQuery({ query: typed }),
-              ref: SearchInput,
-              value: query,
-            }
-          : undefined,
-        status: isSearch(question.query)
-          ? text("members.countOf", {
-              count: total,
-              shown: i18n.number(count),
-            })
-          : undefined,
-      })
-    );
+        page,
+        route,
+        hasAlways: false,
+        texts: {
+          countOf: text("members.countOf", {
+            count: page.total,
+            shown: i18n.number(page.count),
+          }),
+          noHits: text("members.noHits", { query: page.question.query }),
+          noHitsTitle: text("members.noHitsTitle"),
+          search: text("members.search"),
+        },
+      },
+      slots: {
+        rows: MemberTable(html, {
+          firstNew,
+          i18n,
+          labelledBy,
+          ownRole,
+          page,
+          userId,
+          controls: canManage
+            ? {
+                isBusy: ({ id }) => Arr.contains(busyIds, id),
+                onPick: (person, role) => Message.PickedRole({ person, role }),
+                onRemove: (person) => Message.PressedRemove({ person }),
+              }
+            : undefined,
+          onFocus: (place) => Message.FocusedMember({ place }),
+          onMore: Message.WantedMore(),
+        }),
+      },
+    });
   },
 });

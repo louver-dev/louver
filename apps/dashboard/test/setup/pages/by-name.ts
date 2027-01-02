@@ -18,3 +18,6 @@ export const link = (name: Name) => role("link", { name });
 
 /** The entry of an open menu with this name. */
 export const menuItem = (name: Name) => role("menuitem", { name });
+
+/** The cell that names a row of a table. */
+export const rowheader = (name: Name) => role("rowheader", { name });

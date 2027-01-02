@@ -1,85 +1,33 @@
 import { expect, layer } from "@effect/vitest";
-import { MemberSchema } from "@louver/contracts/project/member";
-import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
-import * as HtmlPlay from "effect/ui/html/testing/HtmlPlay";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { leaveFor, visitProfile } from "#test/setup/away.ts";
 import { browserAt, openApp, openAppIn } from "#test/setup/browser.ts";
-import { jonas, kiosk, lena, personOf } from "#test/setup/kiosk.ts";
-import { EndOfList } from "#test/setup/list-stories.ts";
+import { jonas, kiosk } from "#test/setup/kiosk.ts";
 import { ServerCalls, ServerMood } from "#test/setup/louver/server-mood.ts";
 import { button, heading } from "#test/setup/pages/by-name.ts";
-import { askTwiceForMore, scrollThrough } from "#test/setup/pages/long-list.ts";
+import { lists } from "#test/setup/pages/long-list.ts";
 import { asSomebodyElse } from "#test/setup/segment-config.ts";
 
 const { label, role } = HtmlLocator;
 
-const address = "/projects/kiosk/settings?view=members";
+const { address, withRows } = lists.members;
 
-const member = (number: number) =>
-  role("rowheader", { name: new RegExp(`person-${number}@`, "u") });
+const member = (number: number) => lists.members.row(number + 2);
 
 const own = (lastName: string) =>
   role("rowheader", { name: new RegExp(`${lastName} \\(you\\)`, "u") });
 
-const more = button("Show more members");
 const search = role("searchbox", { name: "Search members" });
-const clear = button("Clear the search").pipe(Locator.inside(role("search")));
 
-const memberOf = ({ id }: typeof jonas, as: "admin" | "viewer" = "viewer") =>
-  MemberSchema.make({ projectId: kiosk.id, role: as, userId: id });
+const many = withRows(122);
 
-const crowdOf = (size: number) =>
-  Arr.makeBy(size, (index) => personOf(index + 1));
-
-const teamOf = (size: number) => ({
-  isSignedIn: true,
-  members: [
-    ...Arr.map(crowdOf(size), (person) => memberOf(person)),
-    memberOf(jonas),
-  ],
-  people: [lena, jonas, ...crowdOf(size)],
-});
-
-const many = teamOf(120);
-
-layer(browserAt("/"))("the end of a list of too many members", (it) => {
-  it.effect.each([
-    ["en", "This list ends after 50 members. Search to find the others."],
-    [
-      "de",
-      "Die Liste endet nach 50 Mitgliedern. Die übrigen findest du mit der Suche.",
-    ],
-  ] as const)("says how to find the rest in %s", ([language, text]) =>
-    Effect.gen(function* () {
-      const play = yield* HtmlPlay.make(EndOfList, { language, of: "members" });
-
-      yield* play.expect(Locator.text(text)).toExist();
-    })
-  );
-});
-
-layer(browserAt(address, teamOf(8)))("a list of ten members", (it) => {
-  it.effect("shows all of them, without a number or a search", () =>
-    Effect.gen(function* () {
-      const app = yield* openApp;
-
-      yield* app.expect(member(8)).toExist();
-
-      yield* app.expect(heading("Members")).toExist();
-
-      yield* app.expect(search).toBeAbsent();
-    })
-  );
-});
-
-layer(browserAt(address, teamOf(8)))(
+layer(browserAt(address, withRows(10)))(
   "a list of members after a change on another page",
   (it) => {
     it.effect("has the new name of the person", () =>
@@ -104,63 +52,9 @@ layer(browserAt(address, teamOf(8)))(
   }
 );
 
-layer(browserAt(`${address}&query=person-8`, teamOf(8)))(
-  "a link to a search in ten members",
-  (it) => {
-    it.effect("has the search, also after somebody clears it", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-
-        yield* app.expect(member(8)).toExist();
-
-        yield* app.expect(member(1)).toBeAbsent();
-
-        yield* app.click(clear);
-
-        yield* app.expect(member(1)).toExist();
-
-        yield* app.expect(search).toBeFocused();
-      })
-    );
-  }
-);
-
 layer(browserAt(address, many), { buildPerTest: true })(
   "a long list of members",
   (it) => {
-    it.effect("draws the first members, and more as a person scrolls on", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-
-        yield* app.expect(heading("Members 122")).toExist();
-
-        yield* app
-          .expect(role("table"))
-          .toHaveAttribute("aria-rowcount", "123");
-
-        yield* scrollThrough(app, { more, ends: [48, 98, 120], row: member });
-      })
-    );
-
-    it.effect("is as long as before when a person comes back much later", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-        const router = yield* Router.Router;
-
-        yield* app.click(more);
-
-        yield* app.expect(member(98)).toExist();
-
-        yield* leaveFor("/profile");
-
-        yield* TestClock.adjust("10 minutes");
-
-        yield* router.back;
-
-        yield* app.expect(member(98)).toExist();
-      })
-    );
-
     it.effect("still has the next member after one is removed", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
@@ -202,43 +96,6 @@ layer(browserAt(address, many), { buildPerTest: true })(
         yield* app.expect(roleOf117).toHaveValue("editor");
 
         yield* app.expect(search).toHaveValue("PERSON-117@");
-      })
-    );
-
-    it.effect("says that nobody fits, and shows everybody again", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-
-        yield* app.type(search, "nobody");
-
-        yield* app.expect(heading("No member found")).toExist();
-
-        yield* app.expect(heading("Members 122")).toExist();
-
-        yield* app.click(clear);
-
-        yield* app.expect(member(2)).toExist();
-
-        yield* app.expect(search).toBeFocused();
-      })
-    );
-
-    it.effect("asks the server once for each text", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-        const calls = yield* ServerCalls;
-
-        yield* app.expect(member(2)).toExist();
-
-        yield* Ref.set(calls, []);
-
-        yield* app.type(search, "117");
-
-        yield* app.expect(member(117)).toExist();
-
-        const all = yield* Ref.get(calls);
-
-        expect(all).toStrictEqual(["users.ofProject"]);
       })
     );
 
@@ -287,19 +144,6 @@ layer(browserAt("/projects/kiosk/settings", many))(
     );
   }
 );
-
-layer(browserAt(address, many))("a list of members with the keyboard", (it) => {
-  it.effect("goes on with a button, and leads to the next member", () =>
-    Effect.gen(function* () {
-      const app = yield* openApp;
-
-      yield* askTwiceForMore(app, {
-        more,
-        row: (number) => member(number - 2),
-      });
-    })
-  );
-});
 
 const forViewer = { ...many, user: jonas };
 

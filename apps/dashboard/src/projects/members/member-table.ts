@@ -4,24 +4,17 @@ import { ProjectRoleSchema } from "@louver/contracts/project/access";
 import type { UserId } from "@louver/contracts/user/user";
 import { Button } from "@louver/ui/button";
 import { SelectField } from "@louver/ui/field";
-import { Table } from "@louver/ui/table";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
-import * as Command from "effect/ui/Command";
-import * as Html from "effect/ui/html/Html";
-import * as HtmlCommand from "effect/ui/html/HtmlCommand";
+import type * as Html from "effect/ui/html/Html";
 
-import { MoreRows } from "#dashboard/projects/components/more-rows.ts";
+import {
+  NextRow,
+  PagedRows,
+} from "#dashboard/projects/components/paged-rows.ts";
 import type { ShownMembersSchema } from "#dashboard/projects/queries/project/list-members.ts";
 import { settingsTexts } from "#dashboard/texts/areas/settings/settings-texts.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
-
-const NextMember = Html.ref("NextMember", "th");
-
-/** Moves the focus to the member at `firstNew`. */
-export const focusMember = HtmlCommand.Focus.make({ ref: NextMember }).pipe(
-  Command.asNoop
-);
 
 /** What a person can do with a member. Only people who may change the settings get it. */
 export interface MemberControls<M> {
@@ -46,7 +39,7 @@ export const MemberTable = <M>(
   html: Html.H<M>,
   options: {
     readonly controls: MemberControls<M> | undefined;
-    /** Which of all people in the table the focus goes to with `focusMember`. */
+    /** Which of all people in the table the focus goes to with `focusRow`. */
     readonly firstNew: number | undefined;
     readonly i18n: Translator;
     readonly labelledBy: string;
@@ -64,7 +57,7 @@ export const MemberTable = <M>(
   const { controls, firstNew, i18n, labelledBy, ownRole, page, userId } =
     options;
 
-  const { count, rows } = page;
+  const { rows } = page;
   const texts = settingsTexts(i18n);
   const remove = texts.text("members.remove");
 
@@ -96,9 +89,9 @@ export const MemberTable = <M>(
     });
 
   return html.div.class("@container kept-height").children(
-    Table(html, {
-      count,
+    ...PagedRows(html, {
       labelledBy,
+      page,
       actionColumn: controls === undefined ? undefined : remove,
       columns: [texts.text("members.person"), texts.text("members.role")],
       rows: Arr.map(rows, (person, place) => {
@@ -121,14 +114,11 @@ export const MemberTable = <M>(
             onNone: () => texts.text("members.removedPersonNote"),
             onSome: ({ email }) => email,
           }),
-          nameRef: place === firstNew ? NextMember : undefined,
+          nameRef: place === firstNew ? NextRow : undefined,
           title:
             person.id === userId ? texts.text("members.you", { name }) : name,
         };
       }),
-    }),
-    MoreRows(html, {
-      page,
       end: texts.text("members.mostShown", { rows: i18n.number(rows.length) }),
       more: texts.text("members.more"),
       onFocus: options.onFocus,
