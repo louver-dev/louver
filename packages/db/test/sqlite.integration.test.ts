@@ -122,6 +122,33 @@ withLayer(EmbeddedDatabase, { excludeTestServices: true })("Node", (it) => {
     })
   );
 
+  it.effect("nobody else writes from the start of a transaction", () =>
+    Effect.gen(function* () {
+      const filename = yield* newFile;
+
+      const { reason } = yield* Effect.gen(function* () {
+        const db = yield* Database;
+        const other = yield* SqlClient.SqlClient;
+        const write = other`CREATE TABLE notes (id text)`;
+        const refusal = yield* db.transaction(Effect.flip(write));
+
+        yield* write;
+
+        return refusal;
+      }).pipe(
+        Effect.provide(
+          Layer.merge(
+            layerFromFile(filename),
+            SqliteClient.layer({ busyTimeout: "10 millis", filename })
+          ),
+          { local: true }
+        )
+      );
+
+      assert.strictEqual(reason._tag, "LockTimeoutError");
+    })
+  );
+
   it.effect("does not check a file without WAL mode", () =>
     Effect.gen(function* () {
       const filename = yield* newFile;

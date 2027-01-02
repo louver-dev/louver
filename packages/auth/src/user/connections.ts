@@ -164,68 +164,62 @@ export class Connections extends Context.Service<
             )
         ),
 
-        end: Effect.fn("Connections.end")(
-          function* ({ assistantId, userId }) {
-            yield* hold(userId);
-
-            yield* db
-              .delete(assistants)
-              .where(
-                and(
-                  eq(assistants.userId, userId),
-                  hasNoToken,
-                  assistantId &&
-                    inArray(
-                      assistants.clientId,
-                      db
-                        .select({ clientId: assistants.clientId })
-                        .from(assistants)
-                        .where(eq(assistants.id, assistantId))
-                    )
-                )
-              );
-
-            const ended = yield* db
-              .delete(assistants)
-              .where(
-                and(
-                  eq(assistants.userId, userId),
-                  assistantId && eq(assistants.id, assistantId)
-                )
+        end: Effect.fn("Connections.end")(function* ({ assistantId, userId }) {
+          yield* db
+            .delete(assistants)
+            .where(
+              and(
+                eq(assistants.userId, userId),
+                hasNoToken,
+                assistantId &&
+                  inArray(
+                    assistants.clientId,
+                    db
+                      .select({ clientId: assistants.clientId })
+                      .from(assistants)
+                      .where(eq(assistants.id, assistantId))
+                  )
               )
-              .returning({ id: assistants.id });
-
-            yield* Effect.forEach(
-              tokenTables,
-              (table) =>
-                db
-                  .delete(table)
-                  .where(
-                    and(
-                      eq(table.userId, userId),
-                      assistantId && eq(table.authorizationCodeId, assistantId)
-                    )
-                  ),
-              { concurrency: 1, discard: true }
             );
 
-            yield* Effect.forEach(
-              ended,
-              ({ id }) =>
-                audit.record(
-                  events["assistant.disconnected"].make({
-                    assistantId: AssistantIdSchema.make(id),
-                    userId,
-                  })
+          const ended = yield* db
+            .delete(assistants)
+            .where(
+              and(
+                eq(assistants.userId, userId),
+                assistantId && eq(assistants.id, assistantId)
+              )
+            )
+            .returning({ id: assistants.id });
+
+          yield* Effect.forEach(
+            tokenTables,
+            (table) =>
+              db
+                .delete(table)
+                .where(
+                  and(
+                    eq(table.userId, userId),
+                    assistantId && eq(table.authorizationCodeId, assistantId)
+                  )
                 ),
-              { concurrency: 1, discard: true }
-            );
+            { concurrency: 1, discard: true }
+          );
 
-            return ended;
-          },
-          Effect.catchTag("UserNotFound", () => Effect.succeed([])),
-          Effect.orDie
-        ),
+          yield* Effect.forEach(
+            ended,
+            ({ id }) =>
+              audit.record(
+                events["assistant.disconnected"].make({
+                  assistantId: AssistantIdSchema.make(id),
+                  userId,
+                })
+              ),
+            { concurrency: 1, discard: true }
+          );
+
+          return ended;
+        }, Effect.orDie),
       });
     })
   ).pipe(Layer.provide([AuthTables.layer, Secrets.layer, Users.layer]));

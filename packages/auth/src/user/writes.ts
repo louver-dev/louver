@@ -6,7 +6,7 @@ import type { TransactionError } from "@louver/db/database";
 import { Database } from "@louver/db/database";
 import { requireOwner } from "@louver/server/access";
 import { requireSession } from "@louver/server/caller-session";
-import { and, eq, getColumns, inArray, ne, sql } from "drizzle-orm";
+import { and, eq, getColumns, ne } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import type { EffectDrizzleQueryError as QueryFailed } from "drizzle-orm/effect-core/errors";
 import * as Context from "effect/Context";
@@ -74,30 +74,9 @@ export class UserWrites extends Context.Service<
           Effect.orDie
         );
 
-      const oldest = db
-        .select({ id: users.id })
-        .from(users)
-        .orderBy(users.createdAt, users.id)
-        .limit(1);
-
-      const lockUsers = db
-        .update(users)
-        .set({ owner: sql`${users.owner}` })
-        .where(inArray(users.id, oldest))
-        .returning({ id: users.id })
-        .pipe(
-          Effect.repeat({
-            while: (locked) =>
-              locked.length === 0 ? isSetUp : Effect.succeed(false),
-          })
-        );
-
       const write = <A, E, R>(body: Effect.Effect<A, E, R>) =>
         db.transaction(
-          lockUsers.pipe(
-            Effect.andThen(
-              requireSession(() => new Forbidden({ needs: "owner" }))
-            ),
+          requireSession(() => new Forbidden({ needs: "owner" })).pipe(
             Effect.andThen(requireOwner),
             Effect.andThen(body)
           )
