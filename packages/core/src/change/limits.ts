@@ -4,6 +4,7 @@ import {
   maxNameLength,
   maxTagLength,
   maxTags,
+  mostVariants,
 } from "#core/saved/limits.ts";
 
 /** The texts of a flag, a segment or an SDK key that people write. An SDK key only has a name, and only a flag has tags. */
@@ -53,3 +54,21 @@ export const findLongTexts = (
       )),
   ...problemsOfTags(`${at}.tags`, after.tags ?? [], new Set(before?.tags)),
 ];
+
+/** Finds too many variants in the flag at this place. The flag that is saved now can have more already. */
+export const findManyVariants = (
+  at: string,
+  { variants }: Pick<SavedFlag, "variants">,
+  before: Pick<SavedFlag, "variants"> | undefined
+) => {
+  const most = mostVariants(before?.variants.length ?? 0);
+
+  return variants.length > most
+    ? [
+        {
+          at: `${at}.variants`,
+          problem: `has more than ${most} variants. Use \`changeFlag\` to remove those that nothing uses`,
+        },
+      ]
+    : [];
+};

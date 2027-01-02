@@ -6,7 +6,7 @@ You manage the flags in the dashboard or with an AI assistant, such as Claude.
 
 ## What the dashboard can do
 
-- Create projects and flags, and change or delete them
+- Create projects and flags, and change or delete them. A flag has at most 50 variants
 - Turn a flag on or off in each environment, choose who gets which variant, and see what a user gets and why
 - Put groups of users into segments, and use a segment in the rules of many flags
 - Add environments to a project, and limit the changes in one of them to admins

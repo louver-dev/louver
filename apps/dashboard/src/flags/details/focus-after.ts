@@ -8,6 +8,11 @@ import type { FlagFormState } from "#dashboard/flags/flag-form.ts";
 import { TagsInput } from "./tags-field.ts";
 import { AddVariantButton, VariantNameInput } from "./variant-fields.ts";
 
+/** Moves the focus to the button below the variants, which also says if there are too many. */
+export const focusAddVariant = HtmlCommand.Focus.make({
+  ref: AddVariantButton,
+}).pipe(Command.asNoop);
+
 /**
  * Where the focus goes when an edit adds or takes away what had it: into a new variant, beside the
  * variants after one is gone, and back to the tags after a suggestion. After every other edit it
@@ -31,9 +36,7 @@ export const focusAfter = (
           ),
         ];
       },
-      RemovedVariant: () => [
-        HtmlCommand.Focus.make({ ref: AddVariantButton }).pipe(Command.asNoop),
-      ],
+      RemovedVariant: () => [focusAddVariant],
       TookTag: () => [
         HtmlCommand.Focus.make({ ref: TagsInput }).pipe(Command.asNoop),
       ],

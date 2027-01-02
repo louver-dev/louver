@@ -19,7 +19,7 @@ import { SayUnsaved } from "#dashboard/session/take-back.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
 import { DetailsFields, showNotes } from "./details-fields.ts";
-import { focusAfter } from "./focus-after.ts";
+import { focusAddVariant, focusAfter } from "./focus-after.ts";
 import {
   RefreshTags,
   RetriedTags,
@@ -40,6 +40,7 @@ import {
   refuseForm,
 } from "./refusal.ts";
 import { RunUpdateFlag } from "./run-update-flag.ts";
+import { spareVariants } from "./variant-fields.ts";
 
 const { uses } = VariantInUse.fields;
 
@@ -162,6 +163,10 @@ const EditDetailsNoDeps = Html.component({
         refusal: Option.none(),
         uses: [],
       });
+
+      if (spareVariants(form, FlagForm.open(base)) > 0) {
+        return next.run(focusAddVariant);
+      }
 
       return Option.match(FlagForm.details(form), {
         onNone: () => next,

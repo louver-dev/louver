@@ -4,8 +4,9 @@ import type { FlagDefinition } from "#core/definition/definition.ts";
 import { isSame } from "#core/is-same.ts";
 import type { Json } from "#core/json.ts";
 import { own } from "#core/own.ts";
+import { findVariantUses } from "#core/saved/broken-rules.ts";
 import type { SavedFlag } from "#core/saved/flags.ts";
-import { maxNameLength } from "#core/saved/limits.ts";
+import { maxNameLength, mostVariants } from "#core/saved/limits.ts";
 import { isBoolean, isNumber, isText } from "#core/scalar.ts";
 
 import { assertJson, takeDefault } from "./assert-json.ts";
@@ -49,6 +50,28 @@ export const withValue = (flag: SavedFlag, value: Json) => {
   const id = newVariantId(value, flag.variants);
 
   return { flag: { ...flag, variants: [...flag.variants, { id, value }] }, id };
+};
+
+const numberedId = /^value-[1-9]\d*$/u;
+
+const isFromServe = ({ id, value }: SavedFlag["variants"][number]) =>
+  id === textOf(value) || numberedId.test(id);
+
+/** Takes away the oldest variants if `flag` has more than it can have after `before`, and only as many as it has to. A variant stays if something in the flag uses it, or if its id is not one that `serve` gives: the value itself, `on` or `off`, or `value-` and a number. */
+export const dropUnusedVariants = (flag: SavedFlag, before: SavedFlag) => {
+  const used = new Set(findVariantUses(flag).map(({ id }) => id));
+  const tooMany = flag.variants.length - mostVariants(before.variants.length);
+
+  const old = new Set(
+    flag.variants
+      .filter((variant) => isFromServe(variant) && !used.has(variant.id))
+      .slice(0, Math.max(0, tooMany))
+  );
+
+  return {
+    ...flag,
+    variants: flag.variants.filter((variant) => !old.has(variant)),
+  };
 };
 
 /** What everyone else gets while some users get `value`: `false` instead of `true`, and the default value of the flag instead of any other value. If the flag does not accept `false`, it is the default value too, unless that is `true`. */

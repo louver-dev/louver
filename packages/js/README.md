@@ -377,6 +377,10 @@ const theme = Flag.oneOf("theme", {
 
 For other types, pass a [Standard Schema](https://standardschema.dev), for example from Zod or Valibot, to `Flag.make`. The schema must validate synchronously. If a value does not match, you get the default value.
 
+A flag has at most 50 values. A flag that already has more keeps them, but gets no more.
+
+If there is no room for a new value, `serve` removes the oldest values that nothing uses. It removes only values with an id that it can give itself: the value, such as `blue` for `"blue"`, `on` and `off` for `true` and `false`, or `value-` and a number. Such a number can stand for another value later. To keep a value that nothing uses, give it another id with `changeFlag`, such as `winter` for `"blue"`.
+
 ## Show the correct values immediately
 
 Your server can send the values with the page:

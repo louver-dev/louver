@@ -1,3 +1,4 @@
+import { maxVariants, mostVariants } from "@louver/core/saved/limits";
 import { Button, IconButton } from "@louver/ui/button";
 import { SelectField, TextField } from "@louver/ui/field";
 import { Icon } from "@louver/ui/icon";
@@ -21,10 +22,21 @@ const { Edit } = FlagForm;
 
 const hintId = "variants-hint";
 
+const limitId = "variants-limit";
+
 const fewestRows = 2;
 
 const rowLook =
   "grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)_2.25rem] gap-2 pointer-coarse:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_2.75rem]";
+
+const mostRows = (now: FlagFormState | undefined) =>
+  mostVariants(now?.variants.rows.length ?? 0);
+
+/** How many variants have to go before the server takes the flag. `now` is what the server has. */
+export const spareVariants = (
+  { kind, variants }: FlagFormState,
+  now: FlagFormState
+) => (kind === "own" ? Math.max(0, variants.rows.length - mostRows(now)) : 0);
 
 /** The fields for the variants of a flag, and which one the flag serves when it is on or off. */
 export const VariantFields = <M>(
@@ -32,11 +44,32 @@ export const VariantFields = <M>(
   options: {
     readonly form: FlagFormState;
     readonly i18n: Translator;
+    /** What the server has, for a flag that is there. */
+    readonly now?: FlagFormState | undefined;
     readonly onEdit: (edit: typeof Edit.Type) => M;
   }
 ) => {
-  const { form, i18n, onEdit } = options;
+  const { form, i18n, now, onEdit } = options;
   const { rows } = form.variants;
+  const most = mostRows(now);
+  const spare = rows.length - most;
+  const isFull = spare >= 0;
+
+  const limitText = () => {
+    if (spare > 0) {
+      return i18n.text("createFlag.variantsSpare", {
+        most: `${most}`,
+        spare: `${spare}`,
+      });
+    }
+
+    return most > maxVariants
+      ? i18n.text("createFlag.variantsKept", {
+          kept: `${most}`,
+          most: `${maxVariants}`,
+        })
+      : i18n.text("createFlag.variantsFull", { most: `${most}` });
+  };
 
   const plain = html.input
     .attrs({
@@ -118,12 +151,16 @@ export const VariantFields = <M>(
           })
         ),
         Button(html, {
-          element: html.button.ref(AddVariantButton),
+          element: html.button
+            .ref(AddVariantButton)
+            .attr("aria-describedby", isFull ? limitId : undefined),
+          isDisabled: isFull,
           onPress: onEdit(Edit.AddedVariant()),
           variant: "quiet",
         })
           .class("mt-2 -ms-2.5")
-          .children(Icon(html, "plus"), i18n.text("createFlag.addVariant"))
+          .children(Icon(html, "plus"), i18n.text("createFlag.addVariant")),
+        isFull && html.p.id(limitId).class("text-soft").children(limitText())
       ),
     html.div
       .class("grid grid-cols-2 gap-3")
