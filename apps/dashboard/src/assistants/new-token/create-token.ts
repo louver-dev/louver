@@ -51,11 +51,12 @@ const Definition = Html.component({
   name: "CreateToken",
   queries: limitsQueries(
     ({
-      form,
-      isOpen,
+      model: { form, isOpen },
     }: {
-      readonly form: TokenFormState;
-      readonly isOpen: boolean;
+      readonly model: {
+        readonly form: TokenFormState;
+        readonly isOpen: boolean;
+      };
     }) => Option.liftPredicate(form.limits, () => isOpen)
   ),
   reads: { i18n: Texts },

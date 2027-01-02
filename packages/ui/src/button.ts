@@ -42,11 +42,21 @@ export const buttonLook = ({
     isDanger === true && "text-danger"
   );
 
+const clickable = <M, R = never>(button: KitButton.ButtonElement<M, R>) =>
+  button.forward((node) =>
+    node.elementAttrs["tabindex"] === undefined
+      ? node.attr("tabindex", "0")
+      : node
+  );
+
 /**
  * A button with a text. Chain the text and the attributes: `Button(html, { onPress }).children("Save")`.
  *
  * A `busy` button ignores presses and keeps the focus, for a request that is running. Pass
  * `element` to put the button on the trigger or the close button of a popup.
+ *
+ * It has a `tabindex`, because Safari gives a clicked button the focus only with one. So a dialog
+ * can give the focus back to the button that opened it. A `tabindex` of your own stays.
  */
 export const Button = <M, R = never>(
   html: Html.H<M>,
@@ -58,7 +68,7 @@ export const Button = <M, R = never>(
   }
 ) =>
   KitButton.Button(html, {
-    element: options.element,
+    element: clickable<M, R>(options.element ?? html.button),
     onPress: options.onPress,
     props: {
       disabled: options.busy,
@@ -87,7 +97,10 @@ export const IconButton = <M, R = never>(
     readonly onPress?: M | undefined;
   }
 ) =>
-  KitButton.Button(html, { element: options.element, onPress: options.onPress })
+  KitButton.Button(html, {
+    element: clickable<M, R>(options.element ?? html.button),
+    onPress: options.onPress,
+  })
     .class(iconLook)
     .attrs({ "aria-label": options.label, title: options.label })
     .children(Icon(html, options.icon));
@@ -104,7 +117,10 @@ export const ThemeButton = <M>(
     readonly onPress: M;
   }
 ) =>
-  KitButton.Button(html, { onPress: options.onPress })
+  KitButton.Button(html, {
+    element: clickable(html.button),
+    onPress: options.onPress,
+  })
     .class(iconLook)
     .children(
       html.span

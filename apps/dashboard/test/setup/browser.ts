@@ -44,7 +44,7 @@ export class PageLoads extends Context.Service<
   }
 >()("@louver/dashboard/test/setup/browser/PageLoads") {}
 
-/** What the browser history keeps of the page that the person is at, as JSON. */
+/** What the router saves of the page that the person is at, as JSON. The real page keeps it only in memory. */
 export const savedPage = PageLoads.pipe(
   Effect.map(({ current }) => current().state),
   Effect.flatMap(Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown)))
@@ -98,14 +98,6 @@ export const appProps = AppRoute.pipe(
 export const openApp = appProps.pipe(
   Effect.flatMap((props) => HtmlPlay.make(App, props))
 );
-
-/** Opens the dashboard at another address of the same browser, in a tab with a history of its own. */
-export const openTab = (url: string) =>
-  openApp.pipe(
-    Effect.provide(
-      Router.memory({ history: Router.memoryHistory(url), routes: AppRoute })
-    )
-  );
 
 const { label, role } = HtmlLocator;
 

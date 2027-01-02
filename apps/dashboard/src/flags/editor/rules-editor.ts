@@ -6,6 +6,7 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 
 import { ConfigEdit } from "#dashboard/flag-config/config-edit.ts";
+import { Drafts, DraftsMessage } from "#dashboard/flag-config/drafts/drafts.ts";
 import {
   brokenFields,
   conditionField,
@@ -18,6 +19,7 @@ import {
   withMoreKeys,
 } from "#dashboard/flag-config/targets/listed-keys.ts";
 import { withoutTarget } from "#dashboard/flag-config/targets/targets.ts";
+import type { TargetSchema } from "#dashboard/flag-config/targets/targets.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
 import { submitTargetForm, targetField } from "./add-rows.ts";
@@ -29,7 +31,7 @@ import {
   EditorPropsSchema,
 } from "./editor-message.ts";
 import { EditorPanel } from "./editor-panel.ts";
-import { configIn, viewOf } from "./editor-view.ts";
+import { configIn, newTargetIn, viewOf } from "./editor-view.ts";
 import {
   buttonNames,
   focusNextButton,
@@ -41,6 +43,11 @@ import { isRowOpen } from "./row-toggle.ts";
 const emitEdit = (edit: typeof ConfigEdit.Type) =>
   EditorEvents.EditedConfig({ edit });
 
+const keepTarget = (
+  { place }: Pick<typeof EditorPropsSchema.Type, "place">,
+  target: Option.Option<typeof TargetSchema.Type>
+) => DraftsMessage.TypedTarget({ place, target });
+
 const fieldsToFill = (props: typeof EditorPropsSchema.Type) =>
   brokenFields(configIn(props), props.asked.row);
 
@@ -49,14 +56,14 @@ const firstPartOf = ({ type }: EditableCondition) =>
 
 const isIn = (row: string) => Str.startsWith(`${row}/`);
 
-/** Changes who gets what. It shows the draft, or the saved configuration without one, and keeps neither. A component from it draws its panel with `viewOf`. */
+/** Changes who gets what. It shows the draft, or the saved configuration without one, and keeps neither. What the person types into the form for new exceptions stays in `Drafts`, so it is still there when they come back. A component from it draws its panel with `viewOf`. */
 export const EditorLogic = Component.define({
   events: EditorEvents,
   message: EditorMessage,
   model: EditorModelSchema,
   name: "RulesEditor",
   props: EditorPropsSchema,
-  reads: { i18n: Texts },
+  reads: { drafts: Drafts, i18n: Texts },
 }).logic({
   init: ({ props }) => {
     const missing = fieldsToFill(props);
@@ -64,7 +71,6 @@ export const EditorLogic = Component.define({
     return {
       keySearches: {},
       left: missing,
-      newTarget: Option.none(),
       next: missing[0] ?? "",
     };
   },
@@ -225,11 +231,9 @@ export const EditorLogic = Component.define({
         onNone: () => state.evolve({ left: Arr.append(targetField) }),
         onSome: (added) =>
           state
-            .evolve({
-              newTarget: Option.none(),
-              next: buttonNames.addTarget,
-            })
+            .evolve({ next: buttonNames.addTarget })
             .emit(emitEdit(added))
+            .send(Drafts, keepTarget(state.props, Option.none()))
             .run(focusNextButton),
       }),
 
@@ -248,30 +252,35 @@ export const EditorLogic = Component.define({
     ToggledTarget: (state) => {
       const { on: variant } = state.props.flag.defaultVariants;
 
-      return Option.match(state.model.newTarget, {
+      return Option.match(newTargetIn(state.reads.drafts, state.props), {
         onNone: () =>
-          state.evolve({
-            left: Arr.filter((field: string) => field !== targetField),
-            newTarget: Option.some({ key: "", kind: "user", variant }),
-            next: targetField,
-          }),
+          state
+            .evolve({
+              left: Arr.filter((field: string) => field !== targetField),
+              next: targetField,
+            })
+            .send(
+              Drafts,
+              keepTarget(
+                state.props,
+                Option.some({ key: "", kind: "user", variant })
+              )
+            ),
         onSome: () =>
           state
-            .evolve({ newTarget: Option.none(), next: buttonNames.addTarget })
+            .evolve({ next: buttonNames.addTarget })
+            .send(Drafts, keepTarget(state.props, Option.none()))
             .run(focusNextButton),
       });
     },
 
     TypedTarget: (state, { target }) =>
-      state.evolve({ newTarget: Option.some(target) }),
+      state.send(Drafts, keepTarget(state.props, Option.some(target))),
   },
 });
 
 /** Changes who gets what from a flag. */
 export const RulesEditor = Html.component(EditorLogic).make({
   view: (html, model) =>
-    EditorPanel(
-      html,
-      viewOf({ model, i18n: html.reads.i18n, props: html.props })
-    ),
+    EditorPanel(html, viewOf({ ...html.reads, model, props: html.props })),
 });

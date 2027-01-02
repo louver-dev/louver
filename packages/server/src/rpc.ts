@@ -51,7 +51,6 @@ export const ManagementHandlers = ManagementRpcs.toLayer(
       "flags.create": flags.create,
       "flags.delete": flags.delete,
       "flags.evaluate": flags.evaluate,
-      "flags.existing": lists.existing,
       "flags.filterOptions": lists.options,
       "flags.get": flags.get,
       "flags.getConfig": flags.getConfig,
@@ -79,7 +78,6 @@ export const ManagementHandlers = ManagementRpcs.toLayer(
       "segments.byKeys": segmentLists.byKeys,
       "segments.create": segments.create,
       "segments.delete": segments.delete,
-      "segments.existing": segmentLists.existing,
       "segments.get": segments.get,
       "segments.getConfig": segments.getConfig,
       "segments.history": (place) =>

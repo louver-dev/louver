@@ -155,6 +155,7 @@ export const ConfigParts = Html.component({
           flag,
           i18n,
           open,
+          place,
           segments,
           used,
           draft: entry.draft,

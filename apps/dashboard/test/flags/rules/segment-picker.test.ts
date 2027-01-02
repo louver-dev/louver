@@ -6,6 +6,7 @@ import * as HtmlMount from "effect/ui/html/HtmlMount";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
+import { visitProfile } from "#test/setup/away.ts";
 import { browserAt, openApp, saveDraft } from "#test/setup/browser.ts";
 import { segmentOf } from "#test/setup/louver/segments/known.ts";
 import { ServerCalls, ServerMood } from "#test/setup/louver/server-mood.ts";
@@ -333,6 +334,24 @@ layer(browserAt(flagPage, many), { buildPerTest: true })(
     );
   }
 );
+
+layer(browserAt(flagPage, many))("a segment in a draft", (it) => {
+  it.effect("still has its name after another page", () =>
+    Effect.gen(function* () {
+      const app = yield* openList;
+
+      yield* app.type(search, "segment 117");
+
+      yield* app.keydown(search, "Enter");
+
+      yield* visitProfile(app);
+
+      yield* app
+        .expect(Locator.text("Segment is Segment 117", { exact: false }))
+        .toExist();
+    })
+  );
+});
 
 layer(browserAt(flagPage, many), { buildPerTest: true })(
   "the segment of a saved rule",

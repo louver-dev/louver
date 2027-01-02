@@ -62,7 +62,7 @@ layer(browserAt(flagPage, start), { buildPerTest: true })(
   (it) => {
     const heading = role("heading", { name: "New checkout" });
 
-    it.effect("saves only its own flag in the browser history", () =>
+    it.effect("keeps only its own flag for the way back", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
         const router = yield* Router.Router;

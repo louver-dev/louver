@@ -17,7 +17,7 @@ You manage the flags in the dashboard or with an AI assistant, such as Claude.
 
 It works on a phone too, in English and German, with a light and a dark look.
 
-The dashboard keeps a change to the rules of a flag or to a segment as a draft until you save it. A draft can have the keys of real users, and it stays in your browser. On a computer that you share, sign out when you are done. This deletes your drafts. If you forget it, Louver deletes each draft that nobody has changed for 30 days, the next time somebody opens the sign-in or the dashboard in this browser.
+The dashboard keeps a change to the rules of a flag or to a segment as a draft until you save it. A draft can have the keys of real users, so it exists only in the open tab. If you reload or close the tab, or sign out, the draft is gone. The dashboard asks you first.
 
 ## Start it on your computer
 

@@ -18,7 +18,6 @@ import {
 } from "#dashboard/components/page-state/load.ts";
 import { PageState } from "#dashboard/components/page-state/page-state.ts";
 import { NoticeSchema } from "#dashboard/domain/session/notice.ts";
-import { forgetOldDrafts } from "#dashboard/flag-config/drafts/stored/browser-drafts.ts";
 import {
   AskedPage,
   AskedSchema,
@@ -86,7 +85,6 @@ export const SignInPage = Html.component({
       unopened: Option.none(),
     }),
     subscriptions: ({ queries }) => [
-      forgetOldDrafts,
       queries.isSetUp.pipe(AsyncResult.value, Option.isSome) && prepareNextPage,
     ],
     update: {

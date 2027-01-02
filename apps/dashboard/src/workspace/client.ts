@@ -21,6 +21,7 @@ import { AppRoute } from "#dashboard/routes.ts";
 import { RightAddress } from "#dashboard/session/right-address.ts";
 
 import { App, loadFirstPage } from "./app.ts";
+import { keepPagesOutOf } from "./browser-history.ts";
 import { thisPage } from "./this-page.ts";
 
 const StateSchema = Schema.fromJsonString(
@@ -54,6 +55,8 @@ const rightAddress = (appOrigin: string) =>
   });
 
 const Dashboard = Effect.gen(function* () {
+  yield* keepPagesOutOf(history);
+
   const container = yield* elementOf("#app");
   const { textContent } = yield* elementOf("#state");
   const state = yield* Schema.decodeEffect(StateSchema)(textContent);

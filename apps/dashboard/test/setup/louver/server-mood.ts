@@ -62,10 +62,17 @@ export const ServerCalls = Context.Reference<Ref.Ref<readonly string[]>>(
   { defaultValue: () => Ref.makeUnsafe<readonly string[]>([]) }
 );
 
+/** What each request to the server sends, as text, the first one first. */
+export const ServerRequests = Context.Reference<Ref.Ref<readonly string[]>>(
+  "@louver/dashboard/test/setup/server-mood/ServerRequests",
+  { defaultValue: () => Ref.makeUnsafe<readonly string[]>([]) }
+);
+
 /** A server of its own, which feels well at first. */
 export const serverMood = Layer.mergeAll(
   Layer.effect(ServerMood, Ref.make<Mood>("well")),
-  Layer.effect(ServerCalls, Ref.make<readonly string[]>([]))
+  Layer.effect(ServerCalls, Ref.make<readonly string[]>([])),
+  Layer.effect(ServerRequests, Ref.make<readonly string[]>([]))
 );
 
 /** Loses a request on its way. */
@@ -95,7 +102,7 @@ const callOf = (request: HttpClientRequest.HttpClientRequest) =>
   );
 
 const isSave = (request: HttpClientRequest.HttpClientRequest) =>
-  /\.(?:delete|saveConfig|update)$/u.test(callOf(request));
+  /\.(?:delete|limit|saveConfig|update)$/u.test(callOf(request));
 
 /** The answer to a call, whose `exit` is JSON. */
 export const answered = (
@@ -153,7 +160,7 @@ const asksForKiosk = (request: HttpClientRequest.HttpClientRequest) =>
   request.pipe(textOf, Str.includes(`"projectId":"${kiosk.id}"`));
 
 const loadsFlags = (request: HttpClientRequest.HttpClientRequest) =>
-  /"(?:flags\.(?:byKey|existing|page)|segments\.uses)"/u.test(textOf(request));
+  /"(?:flags\.(?:byKey|page)|segments\.uses)"/u.test(textOf(request));
 
 const loadsEnvironments = (request: HttpClientRequest.HttpClientRequest) =>
   request.pipe(textOf, Str.includes('"environments.list"'));
@@ -296,6 +303,7 @@ export const moodyClient = Effect.gen(function* () {
   const calmClient = yield* HttpClient.HttpClient;
   const mood = yield* ServerMood;
   const calls = yield* ServerCalls;
+  const requests = yield* ServerRequests;
 
   return HttpClient.transform(
     calmClient,
@@ -303,6 +311,8 @@ export const moodyClient = Effect.gen(function* () {
       const now = yield* Ref.get(mood);
 
       yield* Ref.update(calls, Arr.append(callOf(request)));
+
+      yield* Ref.update(requests, Arr.append(textOf(request)));
 
       return yield* answers[now]({ mood, request, response });
     })

@@ -147,7 +147,6 @@ export const FlagInEnvironment = Html.component({
       {
         attempt,
         place,
-        drafts: html.reads.drafts,
         loaded: config,
         onNews: Message.ArrivedConfig(),
         onRetry: Message.PressedRetry(),

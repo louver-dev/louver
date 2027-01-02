@@ -1,4 +1,3 @@
-import type { ExistingSegmentsSchema } from "@louver/contracts/flag/list/existing";
 import type { ProjectId } from "@louver/contracts/id";
 import { SamePageSchema } from "@louver/contracts/list/answer";
 import type { KnownItems } from "@louver/contracts/list/known";
@@ -32,19 +31,6 @@ import { beta } from "./known.ts";
 
 const usesOf = ({ details }: KnownSegment, uses: Uses) =>
   details.id === beta.id ? uses : [];
-
-const existingIn =
-  (places: (typeof ExistingSegmentsSchema.Type)["places"]) =>
-  (
-    segments: readonly KnownSegment[],
-    environments: Parameters<typeof usesAnswer>[0]["environments"]
-  ) =>
-    Arr.filter(
-      places,
-      ({ environmentId, segmentId }) =>
-        Arr.some(segments, ({ details }) => details.id === segmentId) &&
-        Arr.some(environments, ({ id }) => id === environmentId)
-    );
 
 /** What the server says about the lists of segments. `usesNow` has the flags that use the first one, and `changes` has all segments at the start and after every change of the project. */
 export const segmentReads = ({
@@ -141,12 +127,6 @@ export const segmentReads = ({
           version: versionOf(flagsNow),
         };
       }),
-      "segments.existing": ({ places }) =>
-        Effect.zipWith(
-          SubscriptionRef.get(segments),
-          environments,
-          existingIn(places)
-        ),
       "segments.page": ({ known: before, ...question }) =>
         Effect.map(pageFor(question), (page) =>
           page.digest === before

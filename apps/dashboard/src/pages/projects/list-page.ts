@@ -20,7 +20,6 @@ import {
 } from "#dashboard/components/page-state/guarded-page.ts";
 import { PageState } from "#dashboard/components/page-state/page-state.ts";
 import { NoEnvironment } from "#dashboard/flags/components/no-environment.ts";
-import { CheckedDrafts } from "#dashboard/flags/drafts/checked-drafts.ts";
 import { InEnvironment } from "#dashboard/projects/components/in-environment.ts";
 import { KeptList } from "#dashboard/projects/components/kept-list.ts";
 import type {
@@ -259,10 +258,6 @@ export const listPage = <
               onOtherEnvironments: Message.FoundOtherEnvironments(),
               onOutdated: Message.FoundOutdated(),
               projectId: project.id,
-            }),
-            CheckedDrafts(html, {
-              projectId: project.id,
-              version: loaded.version,
             }),
           ],
         },

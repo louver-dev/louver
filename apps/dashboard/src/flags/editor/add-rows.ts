@@ -164,7 +164,7 @@ export const AddRows = (
   options: { readonly form: TargetFormOptions; readonly standsInFor?: string }
 ) => {
   const { form, standsInFor } = options;
-  const { i18n, model } = view;
+  const { i18n } = view;
 
   const first =
     standsInFor === undefined
@@ -172,7 +172,7 @@ export const AddRows = (
       : nextButton(html, view, standsInFor);
 
   return html.div.class("border-b border-line px-4 py-2.5").children(
-    Option.match(model.newTarget, {
+    Option.match(view.newTarget, {
       onNone: () =>
         html.div.class("-ms-3 flex flex-wrap gap-1.5").children(
           Button(html, {

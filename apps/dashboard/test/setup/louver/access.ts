@@ -22,7 +22,6 @@ import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as Ref from "effect/Ref";
 import * as Str from "effect/String";
-import * as Struct from "effect/Struct";
 
 import { kiosk } from "#test/setup/kiosk.ts";
 
@@ -74,15 +73,25 @@ export interface AccessStart {
   readonly tokens?: readonly (typeof AccessTokenSchema.Type)[];
 }
 
-const limitOne =
-  <Item extends { readonly id: string; readonly limits: AccessLimits }>(
-    id: Item["id"],
-    limits: AccessLimits
-  ) =>
-  (items: readonly Item[]) =>
-    Arr.map(items, (item) =>
-      item.id === id ? Struct.assign(item, { limits }) : item
-    );
+const limitOne = <
+  Item extends { readonly id: string; readonly limits: AccessLimits },
+  E,
+>(
+  items: Ref.Ref<readonly Item[]>,
+  { id, limits }: Pick<Item, "id"> & { readonly limits: AccessLimits },
+  notFound: E
+) =>
+  Ref.get(items).pipe(
+    Effect.filterOrFail(
+      (all) => Arr.some(all, (item) => item.id === id),
+      () => notFound
+    ),
+    Effect.andThen(
+      Ref.update(items, (all) =>
+        Arr.map(all, (item) => (item.id === id ? { ...item, limits } : item))
+      )
+    )
+  );
 
 const withReach =
   (projects: readonly (typeof ProjectSchema.Type)[]) =>
@@ -149,7 +158,11 @@ export const startAccess = Effect.fnUntraced(function* (
       return yield* Ref.set(tokens, others);
     }),
     "accessTokens.limit": ({ accessTokenId, limits }) =>
-      Ref.update(tokens, limitOne(accessTokenId, limits)),
+      limitOne(
+        tokens,
+        { id: accessTokenId, limits },
+        new AccessTokenNotFound({ accessTokenId })
+      ),
     "accessTokens.list": () => listed(tokens),
     "assistants.disconnect": Effect.fnUntraced(function* (ref) {
       const all = yield* Ref.get(assistants);
@@ -162,7 +175,11 @@ export const startAccess = Effect.fnUntraced(function* (
       return yield* Ref.set(assistants, others);
     }),
     "assistants.limit": ({ assistantId: id, limits }) =>
-      Ref.update(assistants, limitOne(id, limits)),
+      limitOne(
+        assistants,
+        { id, limits },
+        new AssistantNotFound({ assistantId: id })
+      ),
     "assistants.list": () => listed(assistants),
   } satisfies HandlersOf<"accessTokens" | "assistants">;
 

@@ -9,35 +9,30 @@ import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
+import {
+  connected,
+  field,
+  inDialog,
+  ofClaude,
+  ofRelease,
+  save,
+} from "#test/assistants/limits-choice.ts";
 import { changeElsewhere } from "#test/setup/away.ts";
 import { alert, browserAt, openAssistants } from "#test/setup/browser.ts";
 import { arcadeOf, bakery, jonas, kiosk } from "#test/setup/kiosk.ts";
-import { claudeTwice, releaseToken } from "#test/setup/louver/access.ts";
+import { releaseToken } from "#test/setup/louver/access.ts";
+import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
-import { button } from "#test/setup/pages/by-name.ts";
+import { button, heading } from "#test/setup/pages/by-name.ts";
 import { withArcades } from "#test/setup/pages/project-list.ts";
-
-const dialog = HtmlLocator.role("dialog");
-const inDialog = Locator.inside(dialog);
-const save = inDialog(button("Save"));
-
-const field = (label: string) =>
-  inDialog(HtmlLocator.label(label, { exact: false }));
-
-const connected = browserAt("/assistants", {
-  access: { assistants: claudeTwice, tokens: [releaseToken] },
-  isSignedIn: true,
-  projects: [kiosk, bakery],
-});
+import { asSomebodyElse } from "#test/setup/segment-config.ts";
 
 layer(connected, { buildPerTest: true })("the access of an assistant", (it) => {
   it.effect("changes to fewer rights and projects", () =>
     Effect.gen(function* () {
       const app = yield* openAssistants;
 
-      yield* app.click(
-        button("Change what Claude Code 1 can do: Read and change")
-      );
+      yield* app.click(ofClaude("1", "Read and change"));
 
       yield* app.expect(field("Read and change")).toBeChecked();
 
@@ -55,7 +50,7 @@ layer(connected, { buildPerTest: true })("the access of an assistant", (it) => {
 
       yield* app.click(save);
 
-      yield* app.expect(dialog).toBeAbsent();
+      yield* app.expect(HtmlLocator.role("dialog")).toBeAbsent();
 
       yield* app
         .expect(
@@ -117,6 +112,117 @@ layer(connected, { buildPerTest: true })("the access of an assistant", (it) => {
 
         yield* app.expect(field("Read only")).toBeChecked();
       })
+  );
+
+  it.effect.each([
+    { isLost: false, notices: 0 },
+    { isLost: true, notices: 1 },
+  ])(
+    "closes the form only with the answer for its own assistant, lost: $isLost",
+    ({ isLost, notices }) =>
+      Effect.gen(function* () {
+        const app = yield* openAssistants;
+
+        yield* Effect.addFinalizer(() => TestClock.adjust("1 minute"));
+
+        const mood = yield* ServerMood;
+
+        yield* app.click(ofRelease("Read and change"));
+
+        yield* app.change(field("Read only"), { checked: true });
+
+        yield* closeEarly(app, save, { isLost });
+
+        yield* TestClock.adjust("5 seconds");
+
+        yield* app.click(ofClaude("1", "Read and change"));
+
+        yield* Ref.set(mood, "late");
+
+        yield* app.click(save);
+
+        yield* Ref.set(mood, "well");
+
+        yield* TestClock.adjust("6 seconds");
+
+        yield* app.expect(field("Read and change")).toBeChecked();
+
+        yield* app
+          .expect(Locator.text(/^Louver did not confirm/u))
+          .toHaveCount(notices);
+
+        yield* app.expect(ofRelease("Read only")).toHaveCount(isLost ? 0 : 1);
+
+        yield* TestClock.adjust("5 seconds");
+
+        yield* app.expect(save).toBeAbsent();
+      })
+  );
+
+  it.effect("says that a token is gone if somebody deleted it meanwhile", () =>
+    Effect.gen(function* () {
+      const app = yield* openAssistants;
+
+      yield* app.click(ofRelease("Read and change"));
+
+      yield* asSomebodyElse((louver) =>
+        louver["accessTokens.delete"]({ accessTokenId: releaseToken.id })
+      );
+
+      yield* app.click(save);
+
+      yield* app.expect(save).toBeAbsent();
+
+      yield* app.expect(Locator.text("“Release script” is deleted.")).toExist();
+
+      yield* app.expect(heading("Personal tokens")).toBeFocused();
+    })
+  );
+
+  it.effect("keeps the form open when the answer to a removal comes", () =>
+    Effect.gen(function* () {
+      const app = yield* openAssistants;
+
+      const disconnect = button("Disconnect").pipe(
+        Locator.inside(HtmlLocator.role("alertdialog"))
+      );
+
+      yield* app.click(button("Disconnect: Claude Code 1"));
+
+      yield* closeEarly(app, disconnect);
+
+      yield* app.click(ofRelease("Read and change"));
+
+      yield* lateAnswer;
+
+      yield* app
+        .expect(Locator.text("Claude Code 1 is disconnected."))
+        .toExist();
+
+      yield* app.expect(HtmlLocator.role("alertdialog")).toBeAbsent();
+
+      yield* app.expect(field("Read and change")).toBeChecked();
+    })
+  );
+
+  it.effect("stays open when the token is deleted elsewhere", () =>
+    Effect.gen(function* () {
+      const app = yield* openAssistants;
+
+      yield* app.click(ofRelease("Read and change"));
+
+      yield* changeElsewhere((louver) =>
+        louver["accessTokens.delete"]({ accessTokenId: releaseToken.id })
+      );
+
+      yield* app.expect(ofRelease("Read and change")).toBeAbsent();
+
+      yield* app.expect(field("Read and change")).toBeChecked();
+
+      yield* app.click(inDialog(button("Cancel")));
+
+      yield* app.expect(heading("Personal tokens")).toBeFocused();
+    })
   );
 });
 

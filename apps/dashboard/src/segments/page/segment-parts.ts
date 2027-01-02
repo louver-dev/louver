@@ -148,6 +148,7 @@ export const SegmentParts = Html.component({
           canEdit,
           i18n,
           draft: entry.draft,
+          place,
           onEdit: (edit) => Message.EditedConfig({ edit }),
           onOpen: (open) => Message.ChangedOpenRows({ open }),
         }),

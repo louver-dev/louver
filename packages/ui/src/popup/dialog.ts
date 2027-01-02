@@ -29,7 +29,8 @@ const popupLook = cn(
  * `children` gets the part of the button that closes the dialog, for `Button` or `IconButton`:
  * `Button(html, { element: close }).children("Cancel")`. Put the buttons into `DialogActions`.
  * Leave `trigger` out if the button that opens the dialog is somewhere else. The focus goes back
- * to it either way.
+ * to it either way. Without `trigger`, a button that opens it has to be a `Button` or an
+ * `IconButton` for that in Safari.
  *
  * The content stays as it was until the dialog is out of sight. So empty a form, or forget a secret,
  * in the same step that closes the dialog. The components in it run until then too: put one that acts

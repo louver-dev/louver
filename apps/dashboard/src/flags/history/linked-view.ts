@@ -28,7 +28,7 @@ export const MissingRevision = <M>(
   });
 };
 
-/** The `region` around the versions. A draft changes nothing in it, so it shows before the drafts of the browser are there. If they begin at the version of the address, pass `wholeHref`. `whole` is the link to all of them, for the start of the region. */
+/** The `region` around the versions. If they begin at the version of the address, pass `wholeHref`. `whole` is the link to all of them, for the start of the region. */
 export const HistoryRegion = <M>(
   html: Html.H<M>,
   options: {

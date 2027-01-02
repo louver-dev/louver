@@ -237,7 +237,7 @@ layer(segments, { buildPerTest: true })("the search beside a page", (it) => {
     })
   );
 
-  it.effect("keeps the flags that it knows out of the browser history", () =>
+  it.effect("does not keep the flags that it knows for the way back", () =>
     Effect.gen(function* () {
       const app = yield* openApp;
       const router = yield* Router.Router;

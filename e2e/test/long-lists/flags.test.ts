@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 import type { Page, Route } from "@playwright/test";
 
+import { reload } from "#test/setup/late-code.ts";
 import { nextKey } from "#test/setup/next-key.ts";
 import { callOf, calls, shopTest as test } from "#test/setup/shop.ts";
 
@@ -91,6 +92,53 @@ test.describe("a long list of flags", () => {
     await scrollToEnd(page);
 
     await expect(linkTo(page, "Part 1")).toBeInViewport();
+  });
+
+  test("a user is at the same place after a reload and Back, also if the list is late", async ({
+    page,
+    shop: _shop,
+  }) => {
+    await openList(page);
+
+    await scrollToEnd(page);
+
+    await linkTo(page, "Part 25").scrollIntoViewIfNeeded();
+
+    const place = await placeAtPart25(page);
+
+    await linkTo(page, "Part 25").click();
+
+    const title = page.getByRole("heading", { name: "Part 25 of" });
+
+    await expect(title).toBeVisible();
+
+    await page.getByRole("link", { exact: true, name: "Segments" }).click();
+
+    await expect(
+      page.getByRole("heading", { exact: true, name: "Segments" })
+    ).toBeVisible();
+
+    await reload(page);
+
+    await page.goBack();
+
+    await expect(title).toBeVisible();
+
+    const isLate = Promise.withResolvers<undefined>();
+
+    await page.route(calls, async (route) => {
+      await isLate.promise;
+
+      await route.continue();
+    });
+
+    await page.goBack();
+
+    await expect(page.getByText("Loading", { exact: true })).toBeVisible();
+
+    isLate.resolve(undefined);
+
+    await expect.poll(() => placeAtPart25(page)).toBe(place);
   });
 
   test("another search after a reload makes the page shorter", async ({

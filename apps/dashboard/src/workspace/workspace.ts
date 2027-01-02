@@ -83,10 +83,7 @@ const WorkspaceNoDeps = Html.component({
           )
         ),
       changed: () =>
-        next.send(
-          Drafts,
-          DraftsMessage.ForgotDrafts({ href: address, signOut: Option.none() })
-        ),
+        next.send(Drafts, DraftsMessage.ForgotDrafts({ href: address })),
       over: () =>
         next.run(
           Router.replace(
@@ -96,15 +93,7 @@ const WorkspaceNoDeps = Html.component({
             })
           ).pipe(Command.asNoop)
         ),
-      signedIn: () =>
-        heard.value.userId.pipe(
-          Option.filter(() => Option.isNone(state.model.userId)),
-          Option.match({
-            onNone: () => next,
-            onSome: (userId) =>
-              next.send(Drafts, DraftsMessage.SignedIn({ userId })),
-          })
-        ),
+      signedIn: () => next,
       silent: () => next,
     }[heard.value.stage]();
   },

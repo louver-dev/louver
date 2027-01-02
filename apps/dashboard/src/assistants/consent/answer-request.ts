@@ -31,7 +31,11 @@ import { SendAnswer } from "./send-answer.ts";
 import { ConsentServices, RetryRequest } from "./services.ts";
 
 const projectQueries = limitsQueries(
-  ({ limits }: { readonly limits: LimitsFormState }) => Option.some(limits)
+  ({
+    model: { limits },
+  }: {
+    readonly model: { readonly limits: LimitsFormState };
+  }) => Option.some(limits)
 );
 
 const AnswerRequestNoDeps = Html.component({

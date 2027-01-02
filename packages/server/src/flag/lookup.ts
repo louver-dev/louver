@@ -11,11 +11,11 @@ import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
 import * as Layer from "effect/Layer";
 
-import { itemByKey } from "#server/watch/visible-items.ts";
+import { itemByKey, visibleItems } from "#server/watch/visible-items.ts";
 
 import { peopleInFlag } from "./overview.ts";
 import type { FlagOverview } from "./overview.ts";
-import { FlagOverviews, visibleOverviewReader } from "./overviews.ts";
+import { FlagOverviews } from "./overviews.ts";
 
 /** Answers questions about the flags of a project, without a list. Everything fails with `ProjectNotFound` if the caller has no role in the project. */
 export class FlagLookup extends Context.Service<
@@ -41,7 +41,7 @@ export class FlagLookup extends Context.Service<
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
-      const overviewOf = yield* visibleOverviewReader;
+      const overviewOf = yield* Effect.map(FlagOverviews, visibleItems);
 
       const byKey = yield* itemByKey({
         found: (flag, about) => FoundFlagSchema.make({ ...about, flag }),
