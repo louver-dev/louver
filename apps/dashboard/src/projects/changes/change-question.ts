@@ -5,6 +5,7 @@ import {
 } from "@louver/contracts/project/member";
 import { AttributeRefSchema } from "@louver/contracts/sdk/contexts";
 import { SdkKeyRefSchema } from "@louver/contracts/sdk/key";
+import * as Equivalence from "effect/Equivalence";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -44,7 +45,10 @@ export const Change = UiSchema.TaggedEnum({
   SetRole: { name: Schema.String, ref: MemberSchema },
 });
 
-const isSame = Schema.toEquivalence(Change);
+const isSame = Equivalence.mapInput(
+  Schema.toEquivalence(Change),
+  (change: typeof Change.Type) => ({ ...change, name: "" })
+);
 
 const Events = UiSchema.TaggedEnum({
   MadeChange: { change: Change, isAsking: Schema.Boolean },
@@ -193,10 +197,10 @@ const ChangeQuestionNoDeps = Html.component({
  * `needsKey`, the person has to enter a key first, and the `note` stands above it.
  *
  * The person can close the question while the server works, and open another one. So `MadeChange` names
- * the change, and only with `isAsking` its question is still open: close it then. It does not come after
- * the person deleted or left the project: the question waits until the workspace opens the start
- * page. `RefusedChange` comes instead of a problem in the question. Use one for all changes of a part,
- * and keep it on the page.
+ * the change, and only with `isAsking` its question is still open: close it then. This also holds if the
+ * thing got another name in the meantime. `MadeChange` does not come after the person deleted or left
+ * the project: the question waits until the workspace opens the start page. `RefusedChange` comes
+ * instead of a problem in the question. Use one for all changes of a part, and keep it on the page.
  */
 export const ChangeQuestion = ChangeQuestionNoDeps.pipe(
   Component.provide(

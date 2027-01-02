@@ -37,6 +37,12 @@ import { Texts } from "#dashboard/texts/i18n.ts";
 
 import { CreateEnvironment } from "./create-environment.ts";
 import { EnvironmentDialogs } from "./environment-dialogs.ts";
+import {
+  listedName,
+  newsAfterList,
+  newsAfterSave,
+  withSavedNames,
+} from "./environment-names.ts";
 import { EnvironmentTable } from "./environment-table.ts";
 import { NextStep, NextStepText } from "./next-step.ts";
 import { RunSetAdminsOnly } from "./run-set-admins-only.ts";
@@ -44,7 +50,10 @@ import { RunSetAdminsOnly } from "./run-set-admins-only.ts";
 const DialogSchema = Schema.Literals(["create", "delete", "none", "rename"]);
 
 const Message = UiSchema.TaggedEnum({
-  ArrivedEnvironments: { ids: Schema.Array(EnvironmentIdSchema) },
+  ArrivedEnvironments: {
+    environments: Schema.Array(EnvironmentSchema),
+    loadedAt: Schema.Finite,
+  },
   CreatedEnvironment: {
     environment: EnvironmentSchema,
     isAsking: Schema.Boolean,
@@ -62,8 +71,14 @@ const Message = UiSchema.TaggedEnum({
   PressedCreate: {},
   PressedRetry: {},
   RefusedChange: { name: Schema.String, problem: ChangeProblemSchema },
+  RefusedName: {
+    id: EnvironmentIdSchema,
+    name: Schema.String,
+    problem: ChangeProblemSchema,
+  },
   RefusedEnvironment: { name: Schema.String, problem: ChangeProblemSchema },
   RequestedCloseDialog: {},
+  SavedName: { id: EnvironmentIdSchema, name: EnvironmentSchema.fields.name },
   SwitchedAdminsOnly: { environment: EnvironmentSchema, isOn: Schema.Boolean },
   ToggledMenu: { environmentId: EnvironmentIdSchema, isOpen: Schema.Boolean },
 });
@@ -75,8 +90,10 @@ const Definition = Html.component({
   model: Schema.Struct({
     created: Schema.Option(EnvironmentSchema),
     dialog: DialogSchema,
+    loadedAt: Schema.Finite,
     news: Schema.Option(ChangeNews),
     openMenu: Schema.Option(EnvironmentIdSchema),
+    savedNames: Schema.Record(Schema.String, EnvironmentSchema.fields.name),
     subject: Schema.Option(EnvironmentSchema),
   }),
   name: "EnvironmentsPart",
@@ -87,32 +104,45 @@ const Definition = Html.component({
       onChange: (result) =>
         AsyncResult.isSuccess(result) && !result.waiting
           ? Message.ArrivedEnvironments({
-              ids: Arr.map(result.value, ({ id }) => id),
+              environments: result.value,
+              loadedAt: result.timestamp,
             })
           : undefined,
       query: ListEnvironments,
     },
   },
   reads: { i18n: Texts },
-  restore: (model) => ({ ...whenBack(model), openMenu: Option.none() }),
+  restore: (model) => ({
+    ...whenBack(model),
+    openMenu: Option.none(),
+  }),
 });
 
 const EnvironmentsPartNoDeps = Definition.make({
   init: () => ({
     created: Option.none(),
     dialog: "none",
+    loadedAt: 0,
     news: Option.none(),
     openMenu: Option.none(),
+    savedNames: {},
     subject: Option.none(),
   }),
   onPropsChange: ({ canManage }, previous) =>
     canManage === previous.canManage ? undefined : Message.LostMenu(),
   subscriptions: () => [afterBack(Message.LostMenu())],
   update: {
-    ArrivedEnvironments: (state, { ids }) =>
-      state.evolve({
-        created: Option.filter(({ id }) => Arr.contains(ids, id)),
-      }),
+    ArrivedEnvironments: (state, { environments, loadedAt }) =>
+      loadedAt === state.model.loadedAt
+        ? state.model
+        : state.evolve({
+            loadedAt,
+            created: Option.filter((created) =>
+              Arr.some(environments, ({ id }) => id === created.id)
+            ),
+            news: (news) => newsAfterList(news, environments),
+            savedNames: {},
+          }),
     CreatedEnvironment: (state, { environment, isAsking }) => {
       const next = state.evolve({ created: Option.some(environment) });
 
@@ -122,7 +152,14 @@ const EnvironmentsPartNoDeps = Definition.make({
             .run(HtmlCommand.focus(NextStepText, () => Component.noop))
         : next;
     },
-    DeletedEnvironment: (state, { id, isAsking, name }) => {
+    DeletedEnvironment: (state, { id, isAsking, name: oldName }) => {
+      const name = state.queries.environments.pipe(
+        AsyncResult.value,
+        Option.getOrElse(() => []),
+        (known) => withSavedNames(known, state.model.savedNames),
+        (known) => listedName(known, { id, name: oldName })
+      );
+
       const next = state.evolve({
         created: Option.filter((created) => created.id !== id),
         dialog: (dialog) => (isAsking ? "none" : dialog),
@@ -144,10 +181,21 @@ const EnvironmentsPartNoDeps = Definition.make({
       state.evolve({ news: Option.some(ChangeNews.Unchanged(about)) }),
     RefusedEnvironment: (state, about) =>
       state.evolve({ news: Option.some(ChangeNews.NotCreated(about)) }),
+    RefusedName: (state, about) =>
+      state.evolve({
+        news: Option.some(
+          ChangeNews.NameRefused({ ...about, isListed: false })
+        ),
+      }),
     RequestedCloseDialog: (state) =>
       state
         .evolve({ dialog: "none" })
         .run(...focusAfterClose(Title, "none", state.props)),
+    SavedName: (state, { id, name }) =>
+      state.evolve({
+        news: (news) => newsAfterSave(news, id),
+        savedNames: (saved) => ({ ...saved, [id]: name }),
+      }),
     SwitchedAdminsOnly: (state, { environment, isOn }) => {
       const { id: environmentId, name, projectId } = environment;
 
@@ -167,20 +215,22 @@ const EnvironmentsPartNoDeps = Definition.make({
     ToggledMenu: (state, { environmentId, isOpen }) =>
       state.evolve({ openMenu: oneOpen(environmentId, isOpen) }),
   },
-  view: (html, { created, dialog, news, openMenu, subject }) => {
+  view: (html, { created, dialog, news, openMenu, savedNames, subject }) => {
     const { canManage, project } = html.props;
-    const { environments } = html.queries;
     const { i18n } = html.reads;
     const texts = settingsTexts(i18n);
 
+    const environments = AsyncResult.map(html.queries.environments, (listed) =>
+      withSavedNames(listed, savedNames)
+    );
+
     const known = AsyncResult.value(environments);
 
-    const ready = Option.map(created, (environment) =>
+    const asListed = (environment: typeof EnvironmentSchema.Type) =>
       known.pipe(
         Option.flatMap(Arr.findFirst(({ id }) => id === environment.id)),
         Option.getOrElse(() => environment)
-      )
-    );
+      );
 
     return html.div.children(
       ListSection(html, {
@@ -218,9 +268,14 @@ const EnvironmentsPartNoDeps = Definition.make({
         title: texts.text("environments.title"),
         titleRef: Title,
       }),
-      Option.match(ready, {
+      Option.match(created, {
         onNone: () => false,
-        onSome: (environment) => NextStep(html, { environment, i18n, project }),
+        onSome: (environment) =>
+          NextStep(html, {
+            i18n,
+            project,
+            environment: asListed(environment),
+          }),
       }),
       CreateEnvironment(html, {
         onEmit: {
@@ -234,11 +289,13 @@ const EnvironmentsPartNoDeps = Definition.make({
         onNone: () => false,
         onSome: (environment) =>
           EnvironmentDialogs(html, {
-            environment,
             i18n,
+            environment: asListed(environment),
             onClose: Message.RequestedCloseDialog(),
             onDeleted: (about) => Message.DeletedEnvironment(about),
             onRefused: (about) => Message.RefusedChange(about),
+            onRefusedName: (about) => Message.RefusedName(about),
+            onSavedName: (about) => Message.SavedName(about),
             open: dialog,
           }),
       })

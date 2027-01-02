@@ -1,5 +1,7 @@
 import { layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Ref from "effect/Ref";
+import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
@@ -7,6 +9,7 @@ import * as Locator from "effect/ui/testing/Locator";
 import { visitProfile } from "#test/setup/away.ts";
 import { alert, browserAt, openApp } from "#test/setup/browser.ts";
 import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
+import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import { button } from "#test/setup/pages/by-name.ts";
 import { chooseAction } from "#test/setup/pages/environment-menu.ts";
 import { nameNewKey } from "#test/setup/pages/sdk-keys.ts";
@@ -41,6 +44,27 @@ const renameEarly = Effect.fnUntraced(function* (
 
 const staging = { key: "staging", name: "Staging" };
 
+const deleteDuringRename = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openApp>,
+  answer: "fading" | "late"
+) {
+  const mood = yield* ServerMood;
+
+  yield* renameEarly(app);
+
+  yield* chooseAction(app, "Staging", "Delete");
+
+  yield* app.type(label("Enter staging to delete it"), "staging");
+
+  yield* TestClock.adjust("5 seconds");
+
+  yield* Ref.set(mood, answer);
+
+  yield* app.click(button("Delete environment"));
+
+  yield* Ref.set(mood, "well");
+});
+
 layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
   "an environment that goes away after its question closed",
   (it) => {
@@ -65,6 +89,38 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
         yield* app
           .expect(role("heading", { name: "Environments" }))
           .toBeFocused(false);
+      })
+    );
+
+    it.effect("closes its question, also if it got another name", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* deleteDuringRename(app, "late");
+
+        yield* lateAnswer;
+
+        yield* app.expect(Locator.text("“Rehearsal” is deleted.")).toExist();
+
+        yield* app.expect(row("Rehearsal")).toBeAbsent();
+
+        yield* app.expect(role("dialog")).toBeAbsent();
+      })
+    );
+
+    it.effect("says in its question that the answer got lost", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* deleteDuringRename(app, "fading");
+
+        yield* lateAnswer;
+
+        yield* app.expect(dialog("Delete Rehearsal?")).toExist();
+
+        yield* app
+          .expect(role("alert").pipe(inDialog))
+          .toHaveText(/^Louver did not answer/u);
       })
     );
 
@@ -188,7 +244,7 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
 
         yield* app.expect(row("Rehearsal")).toExist();
 
-        yield* app.expect(dialog("Delete Staging?")).toExist();
+        yield* app.expect(dialog("Delete Rehearsal?")).toExist();
       })
     );
   }

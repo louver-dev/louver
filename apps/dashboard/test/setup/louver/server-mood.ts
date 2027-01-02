@@ -103,7 +103,7 @@ const callOf = (request: HttpClientRequest.HttpClientRequest) =>
   );
 
 const isSave = (request: HttpClientRequest.HttpClientRequest) =>
-  /\.(?:delete|limit|saveConfig|update)$/u.test(callOf(request));
+  /\.(?:delete|limit|rename|saveConfig|update)$/u.test(callOf(request));
 
 /** The answer to a call, whose `exit` is JSON. */
 export const answered = (
