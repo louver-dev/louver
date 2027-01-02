@@ -1,14 +1,24 @@
-import { layer } from "@effect/vitest";
+import { expect, layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
+import * as Stream from "effect/Stream";
+import * as Str from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as HtmlPlay from "effect/ui/html/testing/HtmlPlay";
+import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 import * as TestHost from "effect/ui/testing/TestHost";
 
-import { browserAt, goToSignIn, openApp } from "#test/setup/browser.ts";
+import {
+  browserAt,
+  goToAuditLog,
+  goToSignIn,
+  openApp,
+} from "#test/setup/browser.ts";
 import { SwitchedSection, switchTo } from "#test/setup/component-stories.ts";
+import { kiosk } from "#test/setup/kiosk.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import type { Mood } from "#test/setup/louver/server-mood.ts";
 import { heading } from "#test/setup/pages/by-name.ts";
@@ -126,6 +136,27 @@ layer(signedIn, { buildPerTest: true })("PageState", (it) => {
       yield* app.expect(heading("Sign in")).toExist();
 
       yield* app.expect(problem).toBeAbsent();
+    })
+  );
+
+  it.effect("does not hold up a link, so a person can scroll meanwhile", () =>
+    Effect.gen(function* () {
+      const { server } = yield* openWith("well");
+      const router = yield* Router.Router;
+
+      yield* Ref.set(server, "silent");
+
+      yield* goToAuditLog(kiosk);
+
+      yield* TestHost.settle;
+
+      const url = yield* router.settled.pipe(
+        Stream.map(({ location }) => location.url),
+        Stream.filter(Str.includes("audit-log")),
+        Stream.runHead
+      );
+
+      expect(Option.isSome(url)).toBe(true);
     })
   );
 

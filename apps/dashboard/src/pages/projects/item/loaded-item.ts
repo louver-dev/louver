@@ -64,7 +64,7 @@ export interface ItemSource<
  * What the page of one thing needs to load it and to keep it.
  *
  * Put `model`, `init` and `queries` into the component of the page, and call `heard` after every
- * answer. The browser history then keeps the thing: Back shows it at once, with everything that the
+ * answer. The open tab then keeps the thing: Back shows it at once, with everything that the
  * person typed there, and the answer of the server may come later.
  *
  * `read` says what to draw. `status` is the one of the page, and `itemStatus` is only

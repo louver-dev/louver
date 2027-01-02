@@ -1,8 +1,8 @@
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
+import { keptByBrowser } from "#test/setup/history.ts";
 import {
   callOf,
   calls,
@@ -62,25 +62,6 @@ const questionsAt = (page: Pick<Page, "on">) => {
   });
 
   return questions;
-};
-
-const encode = Schema.encodePromise(Schema.fromJsonString(Schema.Unknown));
-
-const keptByBrowser = async (page: Pick<Page, "context" | "evaluate">) => {
-  const inTab = await page.evaluate(async () => {
-    const lastPage: unknown = history.state;
-
-    const items = Array.from(
-      { length: sessionStorage.length },
-      (_item, index) => sessionStorage.getItem(sessionStorage.key(index) ?? "")
-    );
-
-    return [lastPage, items, await caches.keys()];
-  });
-
-  const shared = await page.context().storageState({ indexedDB: true });
-
-  return await encode([inTab, shared]);
 };
 
 test.describe("the drafts of a user", () => {

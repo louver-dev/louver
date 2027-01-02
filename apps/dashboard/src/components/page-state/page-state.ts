@@ -9,6 +9,7 @@ import * as Component from "effect/ui/Component";
 import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
+import * as Router from "effect/ui/Router";
 import * as Subscription from "effect/ui/Subscription";
 import * as UiSchema from "effect/ui/UiSchema";
 
@@ -32,12 +33,14 @@ const Message = UiSchema.TaggedEnum({
   CompletedStraighten: {},
   FinishedOpening: {},
   PressedRetry: {},
+  NoticedArrival: { isReturn: Schema.Boolean },
   ProlongedWait: { wait: Schema.Literals(["late", "long"]) },
 });
 
 const ModelSchema = Schema.Struct({
   failedAgainAt: Schema.optional(Schema.DateTimeUtc),
   hasPressed: Schema.Boolean,
+  isReturn: Schema.optional(Schema.Boolean),
   phase: PhaseSchema,
   problem: ProblemSchema,
   wait: Schema.Literals(["late", "long", "short"]),
@@ -182,6 +185,16 @@ const windows = {
   straightening: "loading",
 } as const;
 
+const arrival = Subscription.make(
+  "Arrival",
+  Router.Router.pipe(
+    Effect.map(({ location }) =>
+      Message.NoticedArrival({ isReturn: location().action === "pop" })
+    ),
+    Stream.fromEffect
+  )
+);
+
 const waits = Subscription.make(
   "Wait",
   Stream.make(
@@ -196,7 +209,8 @@ const waits = Subscription.make(
 
 /**
  * The content of a page, or why it is not there. Leave the slot `page` empty until the `status` is
- * `ready`, and load the data again on `Retried`. The size `full` is for a page without navigation.
+ * `ready`, and load the data again on `Retried`. Back ends only when the page is there or cannot
+ * load, so it finds the place where the person was. The size `full` is for a page without navigation.
  */
 export const PageState = Definition.make({
   head: ({ model, reads }) =>
@@ -211,7 +225,11 @@ export const PageState = Definition.make({
   }),
   onPropsChange: (props, previous) =>
     props.status === previous.status ? undefined : Message.ChangedStatus(),
-  subscriptions: ({ model }) => [isWaiting(model.phase) && waits],
+  subscriptions: ({ model: { isReturn, phase } }) => [
+    isWaiting(phase) && waits,
+    isReturn === undefined && arrival,
+    isWaiting(phase) && isReturn !== false && Router.unsettled,
+  ],
   update: {
     ChangedStatus: changeStatus,
     CompletedReadClock: fail,
@@ -228,6 +246,7 @@ export const PageState = Definition.make({
       state.evolve({
         phase: (phase) => (phase === "opening" ? "gone" : phase),
       }),
+    NoticedArrival: (state, { isReturn }) => state.evolve({ isReturn }),
     PressedRetry: (state) =>
       state
         .evolve({ hasPressed: true, phase: "straightening", wait: "short" })

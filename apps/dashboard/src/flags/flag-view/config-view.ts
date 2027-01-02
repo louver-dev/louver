@@ -29,7 +29,7 @@ const Message = UiSchema.TaggedEnum({
   PressedRetry: {},
 });
 
-/** What a flag serves in an environment, with the check for one person beside it, which lights up the rule that decided. The browser history gets nothing of it, because the question has the key of a user. */
+/** What a flag serves in an environment, with the check for one person beside it, which lights up the rule that decided. */
 export const ConfigView = Html.component({
   message: Message,
   model: Schema.Struct({
@@ -46,7 +46,6 @@ export const ConfigView = Html.component({
   }),
   queries: { segmentConfigs: usedSegmentConfigs },
   reads: { drafts: Drafts, i18n: Texts },
-  restore: false,
 }).make({
   init: () => ({
     attempts: 0,

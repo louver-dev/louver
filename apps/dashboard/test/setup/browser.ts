@@ -44,7 +44,7 @@ export class PageLoads extends Context.Service<
   }
 >()("@louver/dashboard/test/setup/browser/PageLoads") {}
 
-/** What the browser history keeps of the page that the person is at, as JSON. */
+/** What the router saves of the page that the person is at, as JSON. The real page keeps it only in memory. */
 export const savedPage = PageLoads.pipe(
   Effect.map(({ current }) => current().state),
   Effect.flatMap(Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown)))

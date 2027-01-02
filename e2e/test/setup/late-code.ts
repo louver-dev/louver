@@ -73,7 +73,12 @@ export const markStart = async (page: Pick<Page, "addInitScript">) => {
   await page.addInitScript(noteStart);
 };
 
-const hasStarted = () => document.documentElement.matches(".started");
+/** Waits until the code of the page works, in a tab with `markStart`. */
+export const waitForStart = async (page: Pick<Page, "waitForFunction">) => {
+  await page.waitForFunction(() =>
+    document.documentElement.matches(".started")
+  );
+};
 
 /** Opens the `address`, and waits until the code of the page works. A key that a test presses before that gets lost. */
 export const visit = async (
@@ -84,7 +89,7 @@ export const visit = async (
 
   await page.goto(address);
 
-  await page.waitForFunction(hasStarted);
+  await waitForStart(page);
 };
 
 /** Loads the page again, and waits until its code works. Back does not give the focus before that. */
@@ -95,7 +100,7 @@ export const reload = async (
 
   await page.reload();
 
-  await page.waitForFunction(hasStarted);
+  await waitForStart(page);
 };
 
 /** Opens the flags of the kiosk while the `files` with code hang, until the caller calls the result. The document gets the class `started` as soon as the code of the page works. */

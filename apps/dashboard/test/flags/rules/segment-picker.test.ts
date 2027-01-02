@@ -7,12 +7,7 @@ import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { visitProfile } from "#test/setup/away.ts";
-import {
-  browserAt,
-  openApp,
-  saveDraft,
-  savedPage,
-} from "#test/setup/browser.ts";
+import { browserAt, openApp, saveDraft } from "#test/setup/browser.ts";
 import { segmentOf } from "#test/setup/louver/segments/known.ts";
 import { ServerCalls, ServerMood } from "#test/setup/louver/server-mood.ts";
 import { flagPage, withNewCheckout } from "#test/setup/new-checkout.ts";
@@ -341,7 +336,7 @@ layer(browserAt(flagPage, many), { buildPerTest: true })(
 );
 
 layer(browserAt(flagPage, many))("a segment in a draft", (it) => {
-  it.effect("is not in the browser history", () =>
+  it.effect("still has its name after another page", () =>
     Effect.gen(function* () {
       const app = yield* openList;
 
@@ -354,10 +349,6 @@ layer(browserAt(flagPage, many))("a segment in a draft", (it) => {
       yield* app
         .expect(Locator.text("Segment is Segment 117", { exact: false }))
         .toExist();
-
-      const saved = yield* savedPage;
-
-      expect(saved).not.toMatch(/segment.117/iu);
     })
   );
 });

@@ -56,7 +56,7 @@ const firstPartOf = ({ type }: EditableCondition) =>
 
 const isIn = (row: string) => Str.startsWith(`${row}/`);
 
-/** Changes who gets what. It shows the draft, or the saved configuration without one, and keeps neither. What the person types into the form for new exceptions stays in `Drafts`, so it is still there when they come back. The browser history gets nothing of it, because a person can type the keys of users. A component from it draws its panel with `viewOf`. */
+/** Changes who gets what. It shows the draft, or the saved configuration without one, and keeps neither. What the person types into the form for new exceptions stays in `Drafts`, so it is still there when they come back. A component from it draws its panel with `viewOf`. */
 export const EditorLogic = Component.define({
   events: EditorEvents,
   message: EditorMessage,
@@ -64,7 +64,6 @@ export const EditorLogic = Component.define({
   name: "RulesEditor",
   props: EditorPropsSchema,
   reads: { drafts: Drafts, i18n: Texts },
-  restore: false,
 }).logic({
   init: ({ props }) => {
     const missing = fieldsToFill(props);
