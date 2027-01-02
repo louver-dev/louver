@@ -11,22 +11,6 @@ import * as Router from "effect/ui/Router";
 import { AppRoute } from "#dashboard/routes.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
 
-const mostWithoutSearch = 10;
-
-/** Whether a list of so many things has a search and says how long it is. A person sees all of a shorter one at once. */
-export const isLongList = (total: number) => total > mostWithoutSearch;
-
-/** Whether a list has its search. A short one has none, unless the address has a text for it or the person has searched here before. */
-export const hasSearch = ({
-  hasSearched,
-  query,
-  total,
-}: {
-  readonly hasSearched: boolean;
-  readonly query: string;
-  readonly total: number;
-}) => hasSearched || isLongList(total) || !Str.isEmpty(query);
-
 /** Where the address of a page has the text of a search. The page with the assistants and the tokens has a `field` for each of its two lists. */
 export const SearchPlaceSchema = Schema.Union([
   Schema.Struct({

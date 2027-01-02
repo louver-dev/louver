@@ -71,7 +71,6 @@ export const UserList = Html.component({
       props: {
         answer,
         page,
-        hasAlways: true,
         place: { field: "query", route },
         texts: {
           countOf: text("list.countOf", {

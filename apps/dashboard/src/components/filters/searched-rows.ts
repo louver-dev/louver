@@ -34,7 +34,7 @@ export const NoHits = <M>(
  * A list with its search above it, for a list that shows something of its own beside the search.
  * Take `ListWithSearch` for another list on the page `Assistants`, `Settings` or `Users`.
  *
- * `status` says how many things the list has. Without the `search`, the rows stand alone. While
+ * Every list that has something shows its search. `status` says how many things the list has. While
  * `answer` says that the rows do not belong to the text of the search yet, they are paler.
  */
 export const SearchedRows = <M, R, E extends View.Children<M> = []>(
@@ -44,24 +44,23 @@ export const SearchedRows = <M, R, E extends View.Children<M> = []>(
     /** Stands at the end of the line with the search, such as the button for a new thing. */
     readonly end?: E;
     readonly rows: View.Content<M, R>;
-    readonly search: Parameters<typeof ListSearch<M>>[1] | undefined;
+    readonly search: Parameters<typeof ListSearch<M>>[1];
     readonly status: string | undefined;
   }
 ) => {
   const { answer, end, rows, search, status } = options;
 
   return [
-    search !== undefined &&
-      html.div
-        .class("mb-4 flex flex-wrap items-center gap-x-4 gap-y-3")
-        .children(
-          ListSearch(html, search),
-          html.p
-            .attr("role", "status")
-            .class("me-auto text-soft tabular-nums empty:absolute")
-            .children(status),
-          ...(end ?? [])
-        ),
+    html.div
+      .class("mb-4 flex flex-wrap items-center gap-x-4 gap-y-3")
+      .children(
+        ListSearch(html, search),
+        html.p
+          .attr("role", "status")
+          .class("me-auto text-soft tabular-nums empty:absolute")
+          .children(status),
+        ...(end ?? [])
+      ),
     html.div
       .attr("aria-busy", answer === "answered" ? undefined : "true")
       .class(

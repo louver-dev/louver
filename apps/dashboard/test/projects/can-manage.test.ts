@@ -47,7 +47,7 @@ layer(browserAt(members, ownerWithRole))(
 
         yield* leaveFor(members);
 
-        yield* app.expect(heading("Members")).toExist();
+        yield* app.expect(heading("Members 2")).toExist();
 
         yield* app.expect(button("Add member")).toBeAbsent();
       })

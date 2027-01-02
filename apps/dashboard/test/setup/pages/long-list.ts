@@ -87,12 +87,8 @@ export interface ListStory {
   readonly headings: {
     /** Its title with 120 rows, which also names the table. */
     readonly all: string;
-    /** Its title with eleven rows. */
-    readonly eleven: string;
     /** What it says when a search finds nothing. */
     readonly none: string;
-    /** Its title with ten rows. */
-    readonly ten: string;
   };
   /** A link to a search that finds the rows with the numbers 2 and 20 to 29. */
   readonly link: {
@@ -110,8 +106,6 @@ export interface ListStory {
   readonly row: Row;
   /** The name of its search. */
   readonly search: string;
-  /** Whether it has its search with ten rows. */
-  readonly searchOfTen: "toBeAbsent" | "toExist";
   /** Whether its title stays when a search finds nothing. */
   readonly titleOfNone: "toBeAbsent" | "toExist";
   /** A server that has so many rows for it. */
@@ -138,9 +132,7 @@ export const lists = {
     found: "/assistants?assistants=ASSISTANT+117",
     headings: {
       all: "Connected 120",
-      eleven: "Connected 11",
       none: "No assistant found",
-      ten: "Connected 10",
     },
     link: {
       address: "/assistants?assistants=ASSISTANT+2",
@@ -151,7 +143,6 @@ export const lists = {
     query: "ASSISTANT 117",
     row: (place) => rowheader(new RegExp(`^Assistant ${place}(?!\\d)`, "u")),
     search: "Search assistants",
-    searchOfTen: "toBeAbsent",
     titleOfNone: "toExist",
     withRows: (assistants) => withAccess({ assistants, tokens: 3 }),
   },
@@ -165,9 +156,7 @@ export const lists = {
     found: "/projects/kiosk/settings?query=PERSON-115%40&view=members",
     headings: {
       all: "Members 120",
-      eleven: "Members 11",
       none: "No member found",
-      ten: "Members",
     },
     link: {
       address: "/projects/kiosk/settings?query=PERSON-2&view=members",
@@ -178,7 +167,6 @@ export const lists = {
     query: "PERSON-115@",
     row: (place) => rowheader(new RegExp(`person-${place - 2}@`, "u")),
     search: "Search members",
-    searchOfTen: "toBeAbsent",
     titleOfNone: "toExist",
     withRows: (size) => ({
       isSignedIn: true,
@@ -198,9 +186,7 @@ export const lists = {
     found: "/projects/kiosk/settings?query=Q117&view=sdk-keys",
     headings: {
       all: "SDK keys 120",
-      eleven: "SDK keys 11",
       none: "No SDK key found",
-      ten: "SDK keys",
     },
     link: {
       address: "/projects/kiosk/settings?query=APP+2&view=sdk-keys",
@@ -211,7 +197,6 @@ export const lists = {
     query: "Q117",
     row: (place) => rowheader(new RegExp(`^App ${place}(?!\\d)`, "u")),
     search: "Search SDK keys",
-    searchOfTen: "toBeAbsent",
     titleOfNone: "toExist",
     withRows: (size) => ({
       isSignedIn: true,
@@ -231,9 +216,7 @@ export const lists = {
     found: "/projects/kiosk/segments?query=segment+117",
     headings: {
       all: segmentsTitle,
-      eleven: segmentsTitle,
       none: "No segment found",
-      ten: segmentsTitle,
     },
     link: {
       address: "/projects/kiosk/segments?query=SEGMENT+2",
@@ -244,7 +227,6 @@ export const lists = {
     query: "segment 117",
     row: (place) => link(`Segment ${place}`),
     search: "Search segments",
-    searchOfTen: "toExist",
     titleOfNone: "toBeAbsent",
     withRows: (size) => ({
       isSignedIn: true,
@@ -261,9 +243,7 @@ export const lists = {
     found: "/assistants?tokens=TOKEN+117",
     headings: {
       all: "Personal tokens 120",
-      eleven: "Personal tokens 11",
       none: "No token found",
-      ten: "Personal tokens",
     },
     link: {
       address: "/assistants?tokens=TOKEN+2",
@@ -274,7 +254,6 @@ export const lists = {
     query: "TOKEN 117",
     row: (place) => rowheader(new RegExp(`^Token ${place}(?!\\d)`, "u")),
     search: "Search tokens",
-    searchOfTen: "toBeAbsent",
     titleOfNone: "toExist",
     withRows: (tokens) => withAccess({ tokens, assistants: 3 }),
   },
@@ -288,9 +267,7 @@ export const lists = {
     found: "/users?query=PERSON-116%40",
     headings: {
       all: "All users 120",
-      eleven: "All users 11",
       none: "No user found",
-      ten: "All users 10",
     },
     link: {
       address: "/users?query=PERSON-2",
@@ -301,7 +278,6 @@ export const lists = {
     query: "PERSON-116@",
     row: (place) => button(`Actions for Person ${place - 1}`),
     search: "Search users",
-    searchOfTen: "toExist",
     titleOfNone: "toExist",
     withRows: (size) => ({
       isSignedIn: true,
