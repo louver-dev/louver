@@ -4,15 +4,15 @@ import type { LouverClient } from "#dashboard/api/services/louver-client.ts";
 import { loadAgain } from "#dashboard/components/page-state/load.ts";
 
 import { CheckProjects } from "./check-projects.ts";
-import { askForProjects, projectsPage } from "./projects-page.ts";
+import { projectsPage } from "./projects-page.ts";
 
 /** The first `rows` of the projects that the signed-in user can see and that fit a search. */
 export class FindProjects extends Query.Service<FindProjects>()(
   "projects/FindProjects",
-  projectsPage
+  projectsPage.definition
 ) {
   static readonly layer = this.toLayer<never, LouverClient, Query.Cache>(
-    askForProjects((asked) => FindProjects.peek(asked))
+    projectsPage.fetcher(this)
   );
 }
 
