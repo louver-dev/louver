@@ -6,8 +6,8 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, openApp } from "#test/setup/browser.ts";
-import { kiosk } from "#test/setup/kiosk.ts";
-import { releaseToken } from "#test/setup/louver/access.ts";
+import { bakery, kiosk } from "#test/setup/kiosk.ts";
+import { claudeTwice, releaseToken } from "#test/setup/louver/access.ts";
 import { button } from "#test/setup/pages/by-name.ts";
 import { withArcades } from "#test/setup/pages/project-list.ts";
 import { asSomebodyElse } from "#test/setup/segment-config.ts";
@@ -33,13 +33,31 @@ export const search = inDialog(role("searchbox", { name: "Search projects" }));
 /** The button that saves the limits. */
 export const save = inDialog(button("Save"));
 
+/** A field of the form, whose label has this text. */
+export const field = (label: string) =>
+  inDialog(HtmlLocator.label(label, { exact: false }));
+
+/** The button that opens the limits of the release token, which says what it can do. */
+export const ofRelease = (access: string) =>
+  button(`Change what Release script can do: ${access}`);
+
+/** The same for one of two connections of Claude Code. */
+export const ofClaude = (number: "1" | "2", access: string) =>
+  button(`Change what Claude Code ${number} can do: ${access}`);
+
+/** The page of a person with two projects, two assistants and a token. */
+export const connected = browserAt("/assistants", {
+  access: { assistants: claudeTwice, tokens: [releaseToken] },
+  isSignedIn: true,
+  projects: [kiosk, bakery],
+});
+
 /** The project with this `name`. */
 export const named = (name: string) =>
   inDialog(role("checkbox", { name: new RegExp(`^${name}(?: |$)`, "u") }));
 
 /** The button that opens the limits of the token, which says what it can `reach`. */
-export const change = (reach: string) =>
-  button(`Change what Release script can do: Read only, ${reach}`);
+export const change = (reach: string) => ofRelease(`Read only, ${reach}`);
 
 /** Opens the limits of a token that can use Kiosk. */
 export const openChoice = Effect.tap(openApp, (app) =>
