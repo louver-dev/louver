@@ -104,6 +104,25 @@ export const withoutDeletesIn =
       () => migrate("DROP TRIGGER louver_kept").pipe(Effect.orDie)
     );
 
+/** Runs an effect while no transaction that adds to the audit log can commit. */
+export const withoutCommits = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+  Effect.acquireUseRelease(
+    Effect.andThen(
+      migrate(
+        "CREATE TABLE louver_unfinished (user_id TEXT REFERENCES louver_users (id) DEFERRABLE INITIALLY DEFERRED)"
+      ),
+      migrate(
+        "CREATE TRIGGER louver_never_done AFTER INSERT ON louver_audit_log BEGIN INSERT INTO louver_unfinished VALUES ('nobody'); END"
+      )
+    ),
+    () => effect,
+    () =>
+      Effect.andThen(
+        migrate("DROP TRIGGER louver_never_done"),
+        migrate("DROP TABLE louver_unfinished")
+      ).pipe(Effect.orDie)
+  );
+
 /** Runs an effect while `table` is missing, so that nothing can be saved in it. */
 export const withoutTable =
   (table: string) =>

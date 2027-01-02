@@ -15,13 +15,14 @@ import * as Schema from "effect/Schema";
 import { AuthTables } from "#auth/auth-tables.ts";
 import { PasswordLinks } from "#auth/password-links.ts";
 import { sessionCheck } from "#auth/session-check.ts";
+import { cleanUp } from "#auth/session/clean-up.ts";
+import { Agreed, codeIn, consentPath } from "#auth/session/consent.ts";
 import { AccessTokens } from "#auth/user/access-tokens.ts";
 import { Connections } from "#auth/user/connections.ts";
 import { TwoFactor } from "#auth/user/two-factor.ts";
 import { Users } from "#auth/user/users.ts";
 
-import { cleanUp } from "./clean-up.ts";
-import { Agreed, codeIn, consentPath } from "./consent.ts";
+import { SignIn, signInRecorder } from "./sign-ins.ts";
 
 const TokensSent = Schema.Struct({
   body: Schema.Struct({
@@ -81,12 +82,15 @@ const Handled = Schema.Union([
   Agreed,
   BackupCodesRenewed,
   PasswordChanged,
+  SignIn,
   TokensSent,
   TwoFactorTurnedOff,
   TwoFactorTurnedOn,
 ]);
 
 type FollowedUp = typeof Handled.Type;
+
+const isSignIn = Schema.is(SignIn);
 
 /** Whether Louver has something to do after Better Auth answered the request. */
 export const needsFollowUp = Schema.is(Handled);
@@ -104,7 +108,7 @@ export class FollowUps extends Context.Service<
       request: FollowedUp
     ) => Effect.Effect<void, Unauthorized, AuthTables | LouverDatabase>;
   }
->()("@louver/auth/session/follow-ups/FollowUps") {
+>()("@louver/auth/session/follow-ups/follow-ups/FollowUps") {
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
@@ -115,6 +119,7 @@ export class FollowUps extends Context.Service<
       const links = yield* PasswordLinks;
       const twoFactor = yield* TwoFactor;
       const checkSession = yield* sessionCheck;
+      const recordSignIn = yield* signInRecorder;
 
       const passwordChanged = (userId: UserId, keptToken = "") =>
         db
@@ -138,7 +143,22 @@ export class FollowUps extends Context.Service<
           )
           .pipe(Effect.provideService(Actor, userId));
 
+      const tokensSent = Effect.fnUntraced(function* ({
+        code,
+        grant_type: grantType,
+      }: (typeof TokensSent.Type)["body"]) {
+        if (grantType === "authorization_code" && code !== undefined) {
+          yield* connections.start(code);
+        }
+
+        return yield* cleanUp;
+      });
+
       const run = Effect.fnUntraced(function* (request: FollowedUp) {
+        if (isSignIn(request)) {
+          return yield* recordSignIn(request);
+        }
+
         if (request.path === "/change-password") {
           const { returned, session } = request.context;
 
@@ -178,22 +198,16 @@ export class FollowUps extends Context.Service<
           );
         }
 
-        if (request.path !== "/oauth2/token") {
-          const { id: userId, twoFactorEnabled } = request.context.session.user;
-
-          return yield* twoFactor.changed({
-            enabled: !twoFactorEnabled,
-            userId,
-          });
+        if (request.path === "/oauth2/token") {
+          return yield* tokensSent(request.body);
         }
 
-        const { code, grant_type: grantType } = request.body;
+        const { id: userId, twoFactorEnabled } = request.context.session.user;
 
-        if (grantType === "authorization_code" && code !== undefined) {
-          yield* connections.start(code);
-        }
-
-        return yield* cleanUp;
+        return yield* twoFactor.changed({
+          enabled: !twoFactorEnabled,
+          userId,
+        });
       });
 
       return { passwordChanged, run };

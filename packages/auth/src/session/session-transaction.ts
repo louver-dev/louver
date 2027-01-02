@@ -18,11 +18,15 @@ import { sessionCheck } from "#auth/session-check.ts";
 import { OuterCall, inOpenTransaction, noTransaction } from "./outer-call.ts";
 import { callBetterAuth } from "./request-context.ts";
 
+/** The path of a sign-in with a password. */
+export const passwordSignIn = "/sign-in/email";
+
 const linkPath = "/reset-password";
 
 const savesTogether = (path: string) =>
   path === "/change-password" ||
   path === linkPath ||
+  path === passwordSignIn ||
   Str.startsWith("/two-factor/")(path);
 
 const sessionEnded = () =>
@@ -42,10 +46,11 @@ const sessionEnded = () =>
  * sign-in. The code uses up the started sign-in and stores the session, and a new password deletes
  * both. Because that is one transaction, a new password comes before all of it or after all of it.
  * A link for a password works with and without a session. If saving fails, the link stays unused.
+ * A sign-in with a password ignores the session that the browser had before.
  *
  * `end` runs the last effect of the request as a part of the transaction, and then commits. It must
  * run outside the transaction. It rolls back if the effect failed, or if Better Auth refused the
- * request. What a refused sign-in wrote stays, such as the count of wrong codes. If the call ends
+ * request. Only what a refused code wrote stays, such as the count of wrong codes. If the call ends
  * without `end`, for example after an error or during a shutdown, nothing is saved.
  */
 export const sessionTransactions = Effect.gen(function* () {
@@ -86,9 +91,10 @@ export const sessionTransactions = Effect.gen(function* () {
       return;
     }
 
-    const hasLink = request.path === linkPath;
+    const ignoresSession =
+      request.path === linkPath || request.path === passwordSignIn;
 
-    const session = hasLink
+    const session = ignoresSession
       ? undefined
       : yield* callBetterAuth(() => getSessionFromCtx(request));
 
@@ -128,7 +134,7 @@ export const sessionTransactions = Effect.gen(function* () {
           onSome: ({ joined }) => joined,
         })
       ),
-      savesRefused: !hasLink && Predicate.isNullish(session),
+      savesRefused: !ignoresSession && Predicate.isNullish(session),
     });
   });
 

@@ -19,11 +19,11 @@ import type { AuthTables } from "#auth/auth-tables.ts";
 import { isCodeSignIn, requireNewCode } from "./code-sign-in.ts";
 import { consentPath, lacksLimits } from "./consent.ts";
 import { betterAuthDatabase } from "./database/adapter.ts";
-import { FollowUps, needsFollowUp } from "./follow-ups.ts";
+import { FollowUps, needsFollowUp } from "./follow-ups/follow-ups.ts";
 import { betterAuthPasswords } from "./passwords.ts";
 import { betterAuthPlugins } from "./plugins/plugins.ts";
 import { inRequest, requestRunner, separateRunner } from "./request-context.ts";
-import { sessionTransactions } from "./session-transaction.ts";
+import { passwordSignIn, sessionTransactions } from "./session-transaction.ts";
 import { startTurn } from "./turns.ts";
 
 export const basePath = "/louver/auth";
@@ -35,8 +35,6 @@ export interface AuthConfig {
   /** The request header that contains the IP address of the client, for example `cf-connecting-ip`. Your proxy must set it on every request, to one address. Without this option, Louver uses the address of the connection. Cloudflare Workers do not have that address, so set the header there. Louver allows three sign-ins in ten seconds for each address. */
   readonly clientIpHeader?: string;
 }
-
-const passwordSignIn = "/sign-in/email";
 
 const logLevels = {
   debug: "Debug",
@@ -81,6 +79,13 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
     AuthTables | LouverDatabase | Secrets
   >();
 
+  const endRequest = createAuthMiddleware((request) =>
+    end(
+      isAPIError(request.context.returned),
+      needsFollowUp(request) ? followUp(request) : Effect.void
+    ).pipe(runSeparately)
+  );
+
   const auth = betterAuth({
     basePath,
     advanced: {
@@ -100,9 +105,9 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
       },
       session: {
         create: {
-          after: ({ id }, request) =>
+          after: (_session, request) =>
             request?.path === passwordSignIn
-              ? checkSignIn("sessions", id)
+              ? checkSignIn()
               : Promise.resolve(),
           before: (session, request) =>
             isCodeSignIn(request)
@@ -113,12 +118,6 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
         },
       },
       verification: {
-        create: {
-          after: ({ id }, request) =>
-            request?.path === passwordSignIn
-              ? checkSignIn("verifications", id)
-              : Promise.resolve(),
-        },
         delete: {
           before: (verification, request) =>
             request?.path === "/reset-password"
@@ -142,12 +141,6 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
         request.path === consentPath && lacksLimits(request)
           ? Promise.reject(new APIError("BAD_REQUEST"))
           : runPromise(startTurn(request).pipe(Effect.andThen(begin(request))))
-      ),
-      after: createAuthMiddleware((request) =>
-        end(
-          isAPIError(request.context.returned),
-          needsFollowUp(request) ? followUp(request) : Effect.void
-        ).pipe(runSeparately)
       ),
     },
     logger: {
@@ -174,7 +167,10 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
       },
     },
     onAPIError: { throw: true },
-    plugins: yield* betterAuthPlugins(baseUrl),
+    plugins: yield* betterAuthPlugins(baseUrl, {
+      hooks: { after: [{ handler: endRequest, matcher: () => true }] },
+      id: "louver-end",
+    }),
     rateLimit: {
       customRules: { "/get-session": false, "/sign-out": false },
       enabled: true,

@@ -31,8 +31,8 @@ const verifiedNow = () => verified.get(currentCall()) ?? "";
  * writes after the answer. A password that somebody changes in between counts as wrong:
  *
  * - `verify` reads the hash again.
- * - `checkSignIn` runs after a sign-in stored something. If the password changed, it deletes that
- *   again and fails.
+ * - `checkSignIn` runs in the transaction of a sign-in, after the session is stored. If the password
+ *   changed, it fails, and nothing of the sign-in is saved.
  * - `checkChange` runs in the transaction that saves another password. It locks the user and then the
  *   old password until the end of the transaction, records the change and mails it to the user, or
  *   fails if the old password changed. The removal of a user locks the user first too.
@@ -45,7 +45,7 @@ export const betterAuthPasswords = Effect.fnUntraced(function* (
 ) {
   const languageOf = requestLanguage(baseUrl);
   const db = yield* Database;
-  const { accounts, sessions, users, verifications } = yield* AuthTables;
+  const { accounts, users } = yield* AuthTables;
   const canSignIn = yield* hasPassword;
   const { hash, verify } = yield* passwords;
   const audit = yield* Audit;
@@ -59,28 +59,19 @@ export const betterAuthPasswords = Effect.fnUntraced(function* (
       Effect.orDie
     );
 
-  const checkSignIn = (table: "sessions" | "verifications", id: string) => {
-    const added = { sessions, verifications }[table];
-
-    const refuse = db
-      .delete(added)
-      .where(eq(added.id, id))
-      .pipe(
-        Effect.orDie,
-        Effect.andThen(
-          Effect.fail(
-            new APIError("UNAUTHORIZED", {
-              message: "The password changed during the sign-in",
-            })
-          )
-        )
-      );
-
-    return isStillStored(verifiedNow()).pipe(
-      Effect.flatMap((isCurrent) => (isCurrent ? Effect.void : refuse)),
+  const checkSignIn = () =>
+    isStillStored(verifiedNow()).pipe(
+      Effect.flatMap((isCurrent) =>
+        isCurrent
+          ? Effect.void
+          : Effect.fail(
+              new APIError("UNAUTHORIZED", {
+                message: "The password changed during the sign-in",
+              })
+            )
+      ),
       runPromise
     );
-  };
 
   const checkChange = (request?: LocalizedRequest) => {
     const stored = verifiedNow();
