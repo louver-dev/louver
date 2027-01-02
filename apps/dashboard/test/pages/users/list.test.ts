@@ -11,7 +11,13 @@ import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { KeepRoom } from "#dashboard/projects/components/keep-room.ts";
-import { leaveFor, retryWhenWell, visitProfile } from "#test/setup/away.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import {
+  changeElsewhere,
+  leaveFor,
+  retryWhenWell,
+  visitProfile,
+} from "#test/setup/away.ts";
 import {
   alert,
   browserAt,
@@ -206,6 +212,75 @@ layer(browserAt("/users", twoOwners))(
         yield* TestClock.adjust("1 minute");
 
         yield* app.expect(heading("This page does not exist")).toExist();
+      })
+    );
+  }
+);
+
+const setOwner = (owner: boolean) =>
+  changeElsewhere((louver) =>
+    louver["users.setOwner"]({ owner, userId: jonas.id })
+  );
+
+layer(browserAt("/users", twoOwners), { buildPerTest: true })(
+  "an open menu of a user",
+  (it) => {
+    it.effect.each(["lena", "nobody"])(
+      "is closed when the user comes back after a search for %s",
+      (query) =>
+        Effect.gen(function* () {
+          const app = yield* openUsers;
+          const router = yield* Router.Router;
+          const menu = button("Actions for Jonas Öztürk");
+
+          yield* app.click(menu);
+
+          yield* app.expect(menuItem("Remove")).toExist();
+
+          yield* router.push(AppRoute.Users({ search: { query } }));
+
+          yield* app.expect(menu).toBeAbsent();
+
+          yield* router.back;
+
+          yield* app.expect(menu).toExist();
+
+          yield* app.expect(menuItem("Remove")).toBeAbsent();
+        })
+    );
+
+    it.effect("is closed when the user has actions again", () =>
+      Effect.gen(function* () {
+        const app = yield* openUsers;
+        const menu = button("Actions for Lena Hofmann");
+
+        yield* app.click(menu);
+
+        yield* app.expect(menuItem("Remove")).toExist();
+
+        yield* setOwner(false);
+
+        yield* app.expect(menu).toBeAbsent();
+
+        yield* setOwner(true);
+
+        yield* app.expect(menu).toExist();
+
+        yield* app.expect(menuItem("Remove")).toBeAbsent();
+      })
+    );
+
+    it.effect("stays open when only the actions in it change", () =>
+      Effect.gen(function* () {
+        const app = yield* openUsers;
+
+        yield* app.click(button("Actions for Jonas Öztürk"));
+
+        yield* app.expect(menuItem("Take owner rights away")).toExist();
+
+        yield* setOwner(false);
+
+        yield* app.expect(menuItem("Make owner")).toExist();
       })
     );
   }
