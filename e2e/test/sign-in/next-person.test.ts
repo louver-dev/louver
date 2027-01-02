@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test";
 import * as Arr from "effect/Array";
 
 import { keptByBrowser, readHistory } from "#test/setup/history.ts";
+import { markStart, waitForStart } from "#test/setup/late-code.ts";
 import { inviteNora, signInAsNora, startAsNora } from "#test/setup/nora.ts";
 import { shopTest as test } from "#test/setup/shop.ts";
 
@@ -57,7 +58,7 @@ const goBackToFlag = async (
 
   await page.goBack();
 
-  await page.waitForLoadState();
+  await waitForStart(page);
 
   const entry = await readHistory(page);
 
@@ -104,6 +105,8 @@ test.describe("the next person in a tab", () => {
     shop: _shop,
     visitor,
   }) => {
+    await markStart(page);
+
     const link = await inviteNora(page);
 
     await startAsNora(visitor, link);

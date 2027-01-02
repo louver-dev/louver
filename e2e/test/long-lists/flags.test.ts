@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 import type { Page, Route } from "@playwright/test";
 
+import { reload } from "#test/setup/late-code.ts";
 import { nextKey } from "#test/setup/next-key.ts";
 import { callOf, calls, shopTest as test } from "#test/setup/shop.ts";
 
@@ -117,7 +118,7 @@ test.describe("a long list of flags", () => {
       page.getByRole("heading", { exact: true, name: "Segments" })
     ).toBeVisible();
 
-    await page.reload();
+    await reload(page);
 
     await page.goBack();
 
