@@ -19,6 +19,7 @@ const fewestRevisions = 2;
 export const revisionPage = <Config>(
   select: Queries["select"],
   revisions: RevisionTables<string, Config>["revisions"] & {
+    readonly keyDeletedAt: AnySQLiteColumn<{ data: Date; notNull: false }>;
     readonly revision: AnySQLiteColumn<{ data: number; notNull: true }>;
   },
   {
@@ -26,7 +27,7 @@ export const revisionPage = <Config>(
     saved,
   }: { readonly before?: number | undefined; readonly saved: SQL | undefined }
 ) => {
-  const { actorId, config, createdAt, revision } = revisions;
+  const { actorId, config, createdAt, keyDeletedAt, revision } = revisions;
   const isOlder = and(saved, lt(revision, before));
 
   const newest = select({
@@ -55,7 +56,7 @@ export const revisionPage = <Config>(
       or(lte(counted.place, fewestRevisions), lte(counted.bytes, mostBytes))
     );
 
-  return select({ actorId, config, createdAt, revision })
+  return select({ actorId, config, createdAt, keyDeletedAt, revision })
     .from(revisions)
     .where(and(isOlder, gte(revision, oldest)))
     .orderBy(desc(revision));

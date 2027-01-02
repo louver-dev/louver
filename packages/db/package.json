@@ -16,6 +16,7 @@
     "./louver-database": "./src/louver-database.ts",
     "./sqlite-columns": "./src/schema/sqlite/columns.ts",
     "./test-durable-object": "./test/setup/in-durable-object.ts",
+    "./test-find-text": "./test/setup/find-text.ts",
     "./test-node": "./test/setup/node.ts",
     "./test-overtake": "./test/setup/overtake.ts",
     "./test-sqlite": "./test/setup/sqlite-file.ts",

@@ -10,14 +10,13 @@ import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 
 import { onSqlite } from "#test/setup/databases.ts";
-import { loseSignals } from "#test/setup/lost-signals.ts";
 import {
   Services,
   checkout,
   createShop,
   serveFirst,
 } from "#test/setup/shop.ts";
-import { versionsOf } from "#test/setup/versions.ts";
+import { loseSignals, versionsOf } from "#test/setup/signals.ts";
 
 const withoutSignals = Fn.flow(
   Effect.provide(Rulesets.layer.pipe(Layer.provide(loseSignals)), {

@@ -48,6 +48,7 @@ export const flagPageTextsEn = {
     failed: "The history does not load.",
     first: "First configuration",
     from: "Before:",
+    keyDeleted: "A key was deleted from this version on {{day}}.",
     missing: {
       lead: "The newest one in {{environment}} is version {{newest}}.",
       title: "Version {{revision}} does not exist",
@@ -56,6 +57,7 @@ export const flagPageTextsEn = {
     revision: "Version {{revision}}",
     restore: "Put version {{revision}} into the draft",
     same: "Saved without a change",
+    sameWithoutKey: "Took out a key that is deleted now",
     to: "After:",
     whole: "Show the whole history",
   },

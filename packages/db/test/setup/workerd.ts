@@ -23,7 +23,7 @@ const bundle = (entry: string) =>
     })
   ).pipe(Effect.flatMap(Schema.decodeUnknownEffect(Bundle)));
 
-/** Runs a test by its name in a new Durable Object. Returns an empty string, or the error if the test fails. */
+/** Runs a test by its name in a new Durable Object. Returns an empty string, or the error if the test fails. To run it in the Durable Object of another test, pass the name of that one as `object`. */
 export class Workerd extends Context.Service<Workerd>()(
   "@louver/db/test/setup/workerd",
   {
@@ -55,16 +55,16 @@ export class Workerd extends Context.Service<Workerd>()(
         miniflare.getDurableObjectNamespace("LOUVER")
       );
 
-      return (test: string) =>
-        Effect.promise(() =>
-          objects
-            .getByName(test)
-            .fetch(
-              `https://louver/?${new URLSearchParams({ test }).toString()}`
-            )
+      return (test: string, object = test) => {
+        const target = objects.getByName(object);
+        const parameters = new URLSearchParams({ test }).toString();
+
+        return Effect.promise(() =>
+          target.fetch(`https://louver/?${parameters}`)
         ).pipe(
           Effect.flatMap((response) => Effect.promise(() => response.text()))
         );
+      };
     }),
   }
 ) {

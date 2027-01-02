@@ -2,9 +2,13 @@ import { isList } from "#core/check/plain.ts";
 import { isSame } from "#core/is-same.ts";
 import { mapValues } from "#core/map-values.ts";
 import type { AttributeCondition, Condition } from "#core/ruleset/condition.ts";
-import type { Scalar } from "#core/ruleset/context.ts";
-import type { KeyList } from "#core/ruleset/segment.ts";
-import type { SavedFlag, SavedFlags, SavedSegment } from "#core/saved/flags.ts";
+import type { UnwantedKey } from "#core/ruleset/without-key.ts";
+import {
+  flagWithoutKey,
+  isKey,
+  segmentWithoutKey,
+} from "#core/ruleset/without-key.ts";
+import type { SavedFlags } from "#core/saved/flags.ts";
 import { isText } from "#core/scalar.ts";
 
 import { checkOptions, failAt } from "./check-options.ts";
@@ -30,10 +34,6 @@ export interface Lookalike {
   /** The kind in the context, such as `user`. */
   readonly kind: string;
   readonly attribute: string;
-}
-
-interface RuleWith<Tested> {
-  readonly conditions: readonly Tested[];
 }
 
 const isFilledText = (value: string) => isText(value) && value !== "";
@@ -71,87 +71,18 @@ export const readDeletedUser = (
   return { attributes: names, key, kind } satisfies DeletedUser;
 };
 
-const means = (value: Scalar, key: string) => String(value) === key;
+const unwantedKey = ({ attributes, key, kind }: DeletedUser) =>
+  ({
+    isMeant: ({ attribute, kind: kindInRule, test }) =>
+      kindInRule === kind &&
+      test.operator === "in" &&
+      (attribute === "key" || attributes.includes(attribute)),
+    key,
+    kind,
+  }) satisfies UnwantedKey;
 
-const withoutKey = <List extends KeyList>(
-  lists: readonly List[],
-  { key, kind }: DeletedUser
-) =>
-  lists.flatMap((list) => {
-    if (list.kind !== kind || !list.keys.includes(key)) {
-      return [list];
-    }
-
-    const keys = list.keys.filter((other) => other !== key);
-
-    return keys.length === 0 ? [] : [{ ...list, keys }];
-  });
-
-const withoutValue = (
-  condition: AttributeCondition,
-  { attributes, key, kind }: DeletedUser
-) => {
-  const { attribute, negate, test } = condition;
-  const holdsKeys = attribute === "key" || attributes.includes(attribute);
-
-  if (condition.kind !== kind || !holdsKeys || test.operator !== "in") {
-    return condition;
-  }
-
-  const values = test.values.filter((value) => !means(value, key));
-
-  if (values.length === test.values.length) {
-    return condition;
-  }
-
-  if (values.length > 0) {
-    return {
-      ...condition,
-      test: { operator: "in", values },
-    } satisfies AttributeCondition;
-  }
-
-  return negate
-    ? ({
-        ...condition,
-        negate: false,
-        test: { operator: "exists" },
-      } satisfies AttributeCondition)
-    : undefined;
-};
-
-const withoutValues = <Tested extends Condition, Rule extends RuleWith<Tested>>(
-  rules: readonly Rule[],
-  clean: (condition: Tested) => Tested | undefined
-) =>
-  rules.flatMap((rule) => {
-    const conditions = rule.conditions
-      .map(clean)
-      .filter((condition) => condition !== undefined);
-
-    return conditions.length < rule.conditions.length
-      ? []
-      : [{ ...rule, conditions }];
-  });
-
-const cleanFlag = (flag: SavedFlag, user: DeletedUser) => ({
-  ...flag,
-  maintainer:
-    user.kind === "user" && flag.maintainer === user.key ? "" : flag.maintainer,
-  rules: withoutValues(flag.rules, (condition: Condition) =>
-    condition.type === "segment" ? condition : withoutValue(condition, user)
-  ),
-  targets: withoutKey(flag.targets, user),
-});
-
-const cleanSegment = (segment: SavedSegment, user: DeletedUser) => ({
-  ...segment,
-  excluded: withoutKey(segment.excluded, user),
-  included: withoutKey(segment.included, user),
-  rules: withoutValues(segment.rules, (condition: AttributeCondition) =>
-    withoutValue(condition, user)
-  ),
-});
+const maintainerWithout = (maintainer: string, { key, kind }: DeletedUser) =>
+  kind === "user" && maintainer === key ? "" : maintainer;
 
 /**
  * Takes a user out of the exceptions, the segments and the rules. Nobody else gets another value, as long as `attributes` only names attributes with the user's own key.
@@ -161,13 +92,20 @@ const cleanSegment = (segment: SavedSegment, user: DeletedUser) => ({
 export const deleteUser = (user: DeletedUser) =>
   ({
     needs: "admin",
-    next: (saved) => ({
-      ...saved,
-      flags: mapValues(saved.flags, (flag) => cleanFlag(flag, user)),
-      segments: mapValues(saved.segments, (segment) =>
-        cleanSegment(segment, user)
-      ),
-    }),
+    next: (saved) => {
+      const unwanted = unwantedKey(user);
+
+      return {
+        ...saved,
+        flags: mapValues(saved.flags, (flag) => ({
+          ...flagWithoutKey(flag, unwanted),
+          maintainer: maintainerWithout(flag.maintainer, user),
+        })),
+        segments: mapValues(saved.segments, (segment) =>
+          segmentWithoutKey(segment, unwanted)
+        ),
+      };
+    },
   }) satisfies Step;
 
 const isLookalike = (
@@ -176,12 +114,19 @@ const isLookalike = (
 ) =>
   (attribute !== "key" || kind === user.kind) &&
   "values" in test &&
-  test.values.some((value) => means(value, user.key));
+  test.values.some((value) => isKey(value, user.key));
 
 const lookalikesIn = (
   what: Lookalike["what"],
   entries: Readonly<
-    Record<string, { readonly rules: readonly RuleWith<Condition>[] }>
+    Record<
+      string,
+      {
+        readonly rules: readonly {
+          readonly conditions: readonly Condition[];
+        }[];
+      }
+    >
   >,
   user: Pick<DeletedUser, "key" | "kind">
 ) =>

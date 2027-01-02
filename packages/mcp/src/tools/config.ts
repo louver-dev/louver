@@ -106,7 +106,7 @@ export const Config = Schema.Struct({
     Schema.Struct({
       id: Schema.String.annotate({
         description:
-          'Any text that no other rule of this configuration has, for example "germany".',
+          'Any text that no other rule of this configuration has, for example "germany". Do not put the id, name or email of a user in it.',
       }),
       conditions,
       serve,

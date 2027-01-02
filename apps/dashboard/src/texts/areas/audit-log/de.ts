@@ -78,6 +78,10 @@ export const auditLogTextsDe: Translation<typeof auditLogTextsEn> = {
     title: "Filtern",
   },
   installation: {
+    contextKey: {
+      deleted:
+        "{{person}} hat <project/> einen Schlüssel gelöscht. Dabei geändert: Flags: {{flags}}, Segmente: {{segments}}, ältere Stände: {{olderVersions}}.",
+    },
     environment: {
       adminsOnlySet: {
         off: "{{person}} lässt <project/> in <environment/> wieder alle Editoren etwas ändern.",
@@ -192,6 +196,10 @@ export const auditLogTextsDe: Translation<typeof auditLogTextsEn> = {
     },
   },
   project: {
+    contextKey: {
+      deleted:
+        "{{person}} hat einen Schlüssel gelöscht. Dabei geändert: Flags: {{flags}}, Segmente: {{segments}}, ältere Stände: {{olderVersions}}.",
+    },
     environment: {
       adminsOnlySet: {
         off: "{{person}} lässt in <environment/> wieder alle Editoren etwas ändern.",

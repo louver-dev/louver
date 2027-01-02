@@ -7,7 +7,7 @@ import type { PasswordLinkSchema } from "@louver/contracts/user/credentials";
 import type { UserId } from "@louver/contracts/user/user";
 import { EmailSchema } from "@louver/contracts/user/user";
 import { AppRpcs } from "@louver/rpc/app";
-import { ManagementHandlers } from "@louver/server/rpc";
+import { ContextKeyHandlers, ManagementHandlers } from "@louver/server/rpc";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
@@ -29,7 +29,12 @@ export const Routes = Layer.merge(
   AuthRoutes,
   RpcServer.layerHttp({ group: AppRpcs, path: "/rpc", protocol: "http" })
 ).pipe(
-  Layer.provide([ManagementHandlers, UserHandlers, AuthenticatedLayer]),
+  Layer.provide([
+    ContextKeyHandlers,
+    ManagementHandlers,
+    UserHandlers,
+    AuthenticatedLayer,
+  ]),
   Layer.provide(RpcSerialization.layerNdjson)
 );
 

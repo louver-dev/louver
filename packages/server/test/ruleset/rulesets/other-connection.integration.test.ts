@@ -10,7 +10,7 @@ import * as TestClock from "effect/testing/TestClock";
 import { createTrace } from "vitest-spock";
 
 import { Services, createShop, serving } from "#test/setup/shop.ts";
-import { versionsOf } from "#test/setup/versions.ts";
+import { versionsOf } from "#test/setup/signals.ts";
 
 const nextOf = (versions: Queue.Queue<number>) =>
   Queue.take(versions).pipe(

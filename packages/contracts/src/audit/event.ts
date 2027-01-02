@@ -49,7 +49,7 @@ const aboutEnvironment = { ...environment, ...withKey };
 const aboutFlag = { ...flag, ...withKey };
 const aboutSegment = { ...segment, ...withKey };
 
-/** What somebody changed. `key` is the key of the project, environment, flag, or segment that the event is about, so you can name it after somebody deleted it. `environmentKey` and `userName` do the same for the environment and the person of an event. Old events do not have all of these fields. If your app has its own users, no event has a `userName`. */
+/** What somebody changed. `key` is the key of the project, environment, flag, or segment that the event is about, so you can name it after somebody deleted it. `environmentKey` and `userName` do the same for the environment and the person of an event. Old events do not have all of these fields. If your app has its own users, no event has a `userName`. `contextKey.deleted` says in how many flags, segments and older versions of the project somebody deleted a key that an app sends, but not which key. */
 export const AuditEventSchema = Schema.TaggedUnion({
   "project.created": aboutProject,
   "project.renamed": aboutProject,
@@ -73,6 +73,12 @@ export const AuditEventSchema = Schema.TaggedUnion({
   "segment.updated": aboutSegment,
   "segment.deleted": aboutSegment,
   "segmentConfig.saved": { ...inEnvironment, ...aboutSegment, ...revision },
+  "contextKey.deleted": {
+    ...aboutProject,
+    flags: Schema.Natural,
+    olderVersions: Schema.Natural,
+    segments: Schema.Natural,
+  },
   "user.created": user,
   "user.renamed": user,
   "user.ownerSet": { ...user, owner: Schema.Boolean },
@@ -132,6 +138,7 @@ const subjects = {
   "segment.updated": "segment",
   "segment.deleted": "segment",
   "segmentConfig.saved": "segment",
+  "contextKey.deleted": "project",
   "user.created": "user",
   "user.renamed": "user",
   "user.ownerSet": "user",

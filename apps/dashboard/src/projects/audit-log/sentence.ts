@@ -181,6 +181,21 @@ const personIn = (texts: LogTexts, actorId: string | null, actor: Found) => {
   });
 };
 
+const countsIn = (event: AuditEvent, i18n: Translator) => {
+  const { flags, olderVersions, segments } = Predicate.isTagged(
+    event,
+    "contextKey.deleted"
+  )
+    ? event
+    : { flags: 0, olderVersions: 0, segments: 0 };
+
+  return {
+    flags: i18n.number(flags),
+    olderVersions: i18n.number(olderVersions),
+    segments: i18n.number(segments),
+  };
+};
+
 /** Says in one sentence who changed what. The name of what it is about leads there, if it still exists. */
 export const sentenceOf = <M>(
   html: Html.H<M>,
@@ -259,7 +274,10 @@ export const sentenceOf = <M>(
       theUser: name("theUser", "user"),
       user: name("user", "user"),
     },
-    { person: personIn(texts, actorId, things.actor) }
+    {
+      ...countsIn(event, i18n),
+      person: personIn(texts, actorId, things.actor),
+    }
   );
 
   return Arr.flatMap(parts, (one) => (Predicate.isString(one) ? [one] : one));

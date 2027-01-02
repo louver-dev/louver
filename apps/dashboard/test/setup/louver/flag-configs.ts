@@ -42,6 +42,7 @@ export const savedByJonas = (configs: readonly FlagConfig[]) =>
         DateTime.add({ hours: index }),
         DateTime.toDateUtc
       ),
+      keyDeletedAt: null,
       revision: index + 1,
     })
   );
@@ -109,6 +110,7 @@ export const startFlags = Effect.fnUntraced(function* (
       actorId,
       config,
       createdAt: yield* DateTime.nowAsDate,
+      keyDeletedAt: null,
       revision: (yield* revisionNow) + 1,
     };
 

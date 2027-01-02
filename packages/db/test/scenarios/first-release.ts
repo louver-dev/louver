@@ -10,7 +10,7 @@ const named = (key: string, name: string) => ({ key, name });
 const created = { created_at: Date.UTC(2026, 11, 24, 12) };
 const saved = { environment_id: environmentId, flag_id: flagId, revision };
 
-/** One row for every table of the first release. A row comes after the rows that it points to. */
+/** One row for every table of the first release, with all of its columns. A row comes after the rows that it points to. */
 export const rowsOfFirstRelease = {
   louver_projects: { id: projectId, ...named("kiosk", "Kiosk"), ...created },
   louver_environments: {
@@ -18,6 +18,7 @@ export const rowsOfFirstRelease = {
     project_id: projectId,
     ...named("production", "Production"),
     version: 2,
+    admins_only: 1,
     ...created,
   },
   louver_members: { project_id: projectId, user_id: userId, role: "editor" },

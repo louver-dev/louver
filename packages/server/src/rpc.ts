@@ -1,3 +1,4 @@
+import { ContextKeyRpcs } from "@louver/rpc/context-keys";
 import { CurrentUser } from "@louver/rpc/current-user";
 import { LiveRpcs } from "@louver/rpc/live";
 import { ManagementRpcs } from "@louver/rpc/management";
@@ -5,6 +6,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
 import { namedRevisions } from "#server/audit/named-revisions.ts";
+import { ContextKeys } from "#server/context-key/context-keys.ts";
 import { Flags } from "#server/flag/flags.ts";
 import { FlagLists } from "#server/flag/lists.ts";
 import { FlagLookup } from "#server/flag/lookup.ts";
@@ -105,6 +107,15 @@ export const ManagementHandlers = ManagementRpcs.toLayer(
     SegmentUses.layer,
   ])
 );
+
+export const ContextKeyHandlers = ContextKeyRpcs.toLayer(
+  Effect.map(ContextKeys, (contextKeys) =>
+    ContextKeyRpcs.of({
+      "contextKeys.delete": contextKeys.delete,
+      "contextKeys.search": contextKeys.search,
+    })
+  )
+).pipe(Layer.provide(ContextKeys.layer));
 
 export const LiveHandlers = LiveRpcs.toLayer(
   Effect.map(LiveVersions, ({ follow }) =>

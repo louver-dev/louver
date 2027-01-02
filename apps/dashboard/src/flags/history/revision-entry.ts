@@ -18,6 +18,8 @@ import { ChangeList } from "./change-list.ts";
 export interface RevisionEntryOptions<M> extends ChangeWordsOptions {
   /** The configuration before this one. */
   readonly before: FlagConfig;
+  /** Whether the configuration before this one had a key that somebody deleted everywhere. */
+  readonly hadKey: boolean;
   /** Leads to this entry. */
   readonly href: string;
   readonly isCurrent: boolean;
@@ -38,6 +40,15 @@ const headingOf = <M>(
   return isLinked ? heading.onMount(FocusLinked()) : heading;
 };
 
+const withoutChange = <M>({
+  hadKey,
+  i18n,
+  revision: { keyDeletedAt, revision },
+}: Pick<RevisionEntryOptions<M>, "hadKey" | "i18n" | "revision">) =>
+  revision > 1 &&
+  keyDeletedAt === null &&
+  i18n.text(hadKey ? "history.sameWithoutKey" : "history.same");
+
 /** One saved configuration: when, by whom, and what it changed. */
 export const RevisionEntry = <M>(
   html: Html.H<M>,
@@ -46,10 +57,18 @@ export const RevisionEntry = <M>(
   const { before, href, i18n, isCurrent, isLinked } = options;
   const { onRestore, revision } = options;
 
-  const { actorId, config, createdAt, revision: number } = revision;
+  const {
+    actorId,
+    config,
+    createdAt,
+    keyDeletedAt,
+    revision: number,
+  } = revision;
+
   const changes = changesBetween(before, config);
   const personOf = nameOf(savedBy([revision]), i18n);
 
+  const same = Arr.isReadonlyArrayEmpty(changes) && withoutChange(options);
   const title = headingOf(html, options);
 
   return html.li
@@ -94,13 +113,17 @@ export const RevisionEntry = <M>(
       html.div.children(
         number === 1 &&
           html.p.class("mb-2 text-soft").children(i18n.text("history.first")),
-        number > 1 &&
-          Arr.isReadonlyArrayEmpty(changes) &&
-          html.p.class("text-soft").children(i18n.text("history.same")),
         ChangeList(html, {
           changes: Arr.map(changes, (change) => changeWords(change, options)),
           i18n,
         }),
+        same !== false && html.p.class("text-soft").children(same),
+        keyDeletedAt !== null &&
+          html.p
+            .class("text-soft")
+            .children(
+              i18n.text("history.keyDeleted", { day: i18n.date(keyDeletedAt) })
+            ),
         onRestore !== undefined &&
           html.div
             .class("-ms-3 mt-1.5")

@@ -1,6 +1,7 @@
 import * as Schema from "effect/Schema";
 
 import { EnvironmentIdSchema } from "#contracts/id.ts";
+import { KeyDeletedAtSchema } from "#contracts/ruleset/key-places.ts";
 import { SegmentSchema } from "#contracts/ruleset/segment.ts";
 
 import { SegmentRefSchema } from "./segment.ts";
@@ -19,4 +20,5 @@ export const SegmentRevisionSchema = Schema.Struct({
   ...CurrentSegmentConfigSchema.fields,
   actorId: Schema.NullOr(Schema.String),
   createdAt: Schema.Date,
+  keyDeletedAt: KeyDeletedAtSchema,
 });

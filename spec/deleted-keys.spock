@@ -1,0 +1,296 @@
+// An owner deletes a key from all versions of all flags and segments, in several steps. Other
+// people save and delete in between. The owner confirmed only the versions that were there
+// when it began. At the end, a search looks at one flag or segment after the other. If it finds
+// nothing, but a project changed meanwhile, it starts again, or it gives up. How often it starts
+// again does not matter for the answer, so the model leaves that out.
+type Thing;
+
+// How a later step knows which versions the owner confirmed.
+type Bound =
+    | ByNumber
+    | ByRow
+    | ByNothing
+
+const NOTICES_CHANGES: Bool;
+const BOUND: Bound;
+const MOST: Nat;
+
+type Outcome =
+    | Success
+    | Gone
+    | SavedAgain
+
+type Phase =
+    | Waiting
+    | Cleaning
+    | Searching
+    | Done
+
+struct Version {
+    thing: Thing,
+    number: Nat,
+    // The database gives a version the next number after the highest row that it has now.
+    row: Nat,
+    has_key: Bool,
+    is_confirmed: Bool,
+}
+
+struct State {
+    // Whether the version in use has the key, and whether an older one has it.
+    now: Map<Thing, Bool>,
+    older: Map<Thing, Bool>,
+    outcome: Outcome,
+    phase: Phase,
+    versions: Set<Version>,
+    // What the deletion notes when it begins.
+    last_number: Map<Thing, Nat>,
+    last_row: Nat,
+    unseen: Map<Thing, Bool>,
+    has_found: Bool,
+    has_changed: Bool,
+    // Whether the key was nowhere at some moment since the owner confirmed.
+    was_gone: Bool,
+    has_changed_others: Bool,
+}
+
+impl State {
+    action init() -> State {
+        State {
+            now: {thing -> false for thing: Thing},
+            older: {thing -> false for thing: Thing},
+            outcome: Success,
+            phase: Waiting,
+            versions: {},
+            last_number: {thing -> 0 for thing: Thing},
+            last_row: 0,
+            unseen: {thing -> true for thing: Thing},
+            has_found: false,
+            has_changed: false,
+            was_gone: false,
+            has_changed_others: false,
+        }
+    }
+
+    action save(self, thing: Thing, has_key: Bool) -> State {
+        let version = Version {
+            thing,
+            number: self.newest(thing) + 1,
+            row: self.highest_row() + 1,
+            has_key,
+            is_confirmed: false,
+        };
+        Self {
+            ..self,
+            versions: self.versions | {version},
+            outcome: Success,
+            has_changed: self.has_changed || self.phase == Searching,
+        }.noted()
+    }
+
+    // Who creates it again gets another id, so the deletion knows no version of it.
+    action remove(self, thing: Thing) -> State {
+        Self {
+            ..self,
+            versions: {version for version in self.versions if version.thing != thing},
+            last_number: self.last_number.update(thing, 0),
+            outcome: Success,
+            has_changed: self.has_changed || self.phase == Searching,
+        }.noted()
+    }
+
+    action begin(self) -> State {
+        require self.phase == Waiting;
+        Self {
+            ..self,
+            versions:
+                {
+                    Version {
+                        ..version,
+                        has_key: version.has_key && !self.is_in_use(version),
+                        is_confirmed: true,
+                    } for version in self.versions
+                },
+            last_number: {thing -> self.newest(thing) for thing: Thing},
+            last_row: self.highest_row(),
+            outcome: Success,
+            phase: Cleaning,
+        }.noted()
+    }
+
+    action clean(self) -> State {
+        require self.phase == Cleaning;
+        Self {
+            ..self,
+            versions:
+                {
+                    Version {
+                        ..version,
+                        has_key: version.has_key && !self.is_cleaned(version),
+                    } for version in self.versions
+                },
+            outcome: Success,
+            phase: Searching,
+            has_changed_others:
+                exists version in self.versions {
+                    version.has_key && self.is_cleaned(version) && !version.is_confirmed
+                },
+        }.noted()
+    }
+
+    action look(self, thing: Thing) -> State {
+        require self.phase == Searching && self.unseen[thing];
+        Self {
+            ..self,
+            unseen: self.unseen.update(thing, false),
+            has_found:
+                self.has_found
+                || exists version in self.versions {
+                    version.has_key && version.thing == thing
+                },
+        }
+    }
+
+    action look_again(self) -> State {
+        require self.phase == Searching && self.has_seen_all();
+        require self.has_changed && !self.has_found;
+        Self {
+            ..self,
+            unseen: {thing -> true for thing: Thing},
+            has_changed: false,
+        }
+    }
+
+    action answer(self) -> State {
+        require self.phase == Searching && self.has_seen_all();
+        Self {
+            ..self,
+            outcome:
+                if self.has_found || NOTICES_CHANGES && self.has_changed {
+                    SavedAgain
+                } else {
+                    Gone
+                },
+            phase: Done,
+        }
+    }
+
+    fn has_seen_all(self) -> Bool {
+        all thing: Thing {
+            !self.unseen[thing]
+        }
+    }
+
+    fn newest(self, thing: Thing) -> Nat {
+        ({0} | {version.number for version in self.versions if version.thing == thing}).max()
+    }
+
+    fn highest_row(self) -> Nat {
+        ({0} | {version.row for version in self.versions}).max()
+    }
+
+    fn is_in_use(self, version: Version) -> Bool {
+        version.number == self.newest(version.thing)
+    }
+
+    fn is_cleaned(self, version: Version) -> Bool {
+        !self.is_in_use(version)
+        && match BOUND {
+            ByNumber => version.number <= self.last_number[version.thing],
+            ByRow => version.row <= self.last_row,
+            ByNothing => true,
+        }
+    }
+
+    fn noted(self) -> State {
+        Self {
+            ..self,
+            now:
+                {
+                    thing -> exists version in self.versions {
+                        version.thing == thing && version.has_key && self.is_in_use(version)
+                    } for thing: Thing
+                },
+            older:
+                {
+                    thing -> exists version in self.versions {
+                        version.thing == thing && version.has_key && !self.is_in_use(version)
+                    } for thing: Thing
+                },
+            was_gone:
+                self.was_gone
+                || (
+                    self.phase != Waiting
+                    && all version in self.versions {
+                        !version.has_key
+                    }
+                ),
+        }
+    }
+
+    action next(self) -> State {
+        any {
+            any thing: Thing {
+                any has_key: Bool { self.save(thing, has_key), },
+                self.remove(thing),
+                self.look(thing),
+            },
+            self.begin(),
+            self.clean(),
+            self.look_again(),
+            self.answer(),
+        }
+    }
+
+    fn says_gone_only_if_it_was(self) -> Bool {
+        self.outcome == Gone ==> self.was_gone
+    }
+
+    fn changes_only_what_was_confirmed(self) -> Bool {
+        !self.has_changed_others
+    }
+
+    fn is_small(self) -> Bool {
+        self.highest_row() <= MOST
+    }
+}
+
+model steps {
+    type Thing = {one, other};
+    const NOTICES_CHANGES = true;
+    const BOUND = ByNumber;
+    const MOST = 4;
+    init = State::init;
+    next = State::next;
+    deadlock = false;
+    hidden = [
+        State::look,
+        State::look_again,
+    ];
+    constraints = [State::is_small];
+    invariants = [
+        State::says_gone_only_if_it_was,
+        State::changes_only_what_was_confirmed,
+    ];
+}
+
+model overlooks_changes {
+    ..steps;
+    const NOTICES_CHANGES = false;
+    invariants = [State::says_gone_only_if_it_was];
+    expect = invariant(State::says_gone_only_if_it_was);
+}
+
+// The row of a deleted version goes to the next one.
+model knows_a_version_by_its_row {
+    ..steps;
+    const BOUND = ByRow;
+    invariants = [State::changes_only_what_was_confirmed];
+    expect = invariant(State::changes_only_what_was_confirmed);
+}
+
+model cleans_everything {
+    ..steps;
+    const BOUND = ByNothing;
+    invariants = [State::changes_only_what_was_confirmed];
+    expect = invariant(State::changes_only_what_was_confirmed);
+}

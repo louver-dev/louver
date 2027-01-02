@@ -17,25 +17,25 @@ import { rowsOfFirstRelease } from "./first-release.ts";
 
 const isInFirstRelease = (_: string, name: string) => name < "20261224";
 
-const { louver_audit_events: _oldEvents, ...keptTables } = rowsOfFirstRelease;
+const rows: Record.ReadonlyRecord<
+  string,
+  Record.ReadonlyRecord<string, unknown>
+> = rowsOfFirstRelease;
 
-const readRows = Effect.gen(function* () {
+const keptRows = Record.remove(rows, "louver_audit_events");
+
+const readColumnsOfFirstRelease = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
 
   return yield* Effect.all(
-    Record.map(keptTables, (_, table) => sql`SELECT * FROM ${sql(table)}`),
+    Record.map(keptRows, (row, table) => {
+      const columns = Arr.map(Record.keys(row), (name) => sql`${sql(name)}`);
+
+      return sql`SELECT ${sql.csv(columns)} FROM ${sql(table)}`;
+    }),
     { concurrency: 1 }
   );
 });
-
-const withoutVersionIds = Record.map(
-  Arr.map(
-    ({
-      version_id: _versionId,
-      ...row
-    }: Record.ReadonlyRecord<string, unknown>) => row
-  )
-);
 
 const readWithLouver = Effect.gen(function* () {
   const db = yield* Database;
@@ -79,26 +79,17 @@ export const keepsRowsOfFirstRelease = Effect.fnUntraced(function* <E, R>(
   yield* migrateSqlite(sql, Record.filter(migrations, isInFirstRelease));
 
   yield* Effect.forEach(
-    Record.toEntries<string, Record.ReadonlyRecord<string, unknown>>(
-      rowsOfFirstRelease
-    ),
+    Record.toEntries(rows),
     ([table, row]) => sql`INSERT INTO ${sql(table)} ${sql.insert(row)}`,
     { concurrency: 1, discard: true }
   );
 
-  const { louver_flags: oldFlags, ...oldOthers } = yield* readRows;
-
   const read = yield* Effect.provide(readWithLouver, start, { local: true });
-  const { louver_flags: flags, ...others } = yield* readRows;
-
-  assert.deepEqual(withoutVersionIds(others), withoutVersionIds(oldOthers));
+  const kept = yield* readColumnsOfFirstRelease;
 
   assert.deepEqual(
-    Arr.map(
-      flags,
-      ({ maintainer_id: _maintainer, tags: _tags, ...flag }) => flag
-    ),
-    Arr.map(oldFlags, (flag) => ({ ...flag }))
+    Record.map(kept, (found) => Arr.map(found, (row) => Record.toEntries(row))),
+    Record.map(keptRows, (row) => [Record.toEntries(row)])
   );
 
   assert.deepEqual(read, {
