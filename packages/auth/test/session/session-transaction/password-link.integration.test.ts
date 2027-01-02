@@ -1,6 +1,4 @@
 import { assert } from "@effect/vitest";
-import { auditWithNames } from "@louver/auth/audit";
-import { Mails } from "@louver/auth/mails";
 import { NameSchema } from "@louver/contracts/text";
 import { noLimits } from "@louver/contracts/user/access-limits";
 import { Database } from "@louver/db/database";
@@ -19,31 +17,16 @@ import { PasswordLinks } from "#auth/password-links.ts";
 import { connectUser } from "#test/setup/connected-user.ts";
 import { savedAccess, withoutDeletesIn } from "#test/setup/endings.ts";
 import { Owner, join } from "#test/setup/installation.ts";
-import { MailServer } from "#test/setup/mails/mail-server.ts";
-import { Server } from "#test/setup/node.ts";
-import { baseUrl, servicesWith } from "#test/setup/services.ts";
+import { InstallationWithMails } from "#test/setup/mails/installation-with-mails.ts";
 
 const internalServerError = HttpStatus.fromLiteral("InternalServerError");
 const ok = HttpStatus.fromLiteral("Ok");
 
 const latest = Redacted.make("another good password");
 
-const Installation = Owner.layer.pipe(
-  Layer.provideMerge(Server),
-  Layer.provideMerge(
-    servicesWith(
-      Mails.layer({ baseUrl, wakeAt: () => Effect.void }).pipe(
-        Layer.provide(MailServer.mailer())
-      )
-    )
-  ),
-  Layer.provide(MailServer.layer)
-);
-
 const Services = PasswordLinks.layer.pipe(
   Layer.provideMerge(AuthTables.layer),
-  Layer.provideMerge(Installation),
-  Layer.provide(auditWithNames),
+  Layer.provideMerge(InstallationWithMails),
   Layer.provideMerge(Overtaking)
 );
 

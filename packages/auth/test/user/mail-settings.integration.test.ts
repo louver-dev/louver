@@ -1,14 +1,14 @@
 import { assert } from "@effect/vitest";
-import { auditWithNames } from "@louver/auth/audit";
 import { Mails } from "@louver/auth/mails";
 import { LogoSchema, defaultMailBrand } from "@louver/contracts/mail/brand";
 import { BrandChangesSchema } from "@louver/contracts/mail/brand-changes";
 import { MailNotSent } from "@louver/contracts/mail/not-sent";
 import { NewNameSchema } from "@louver/contracts/new-text";
 import { logoOf } from "@louver/contracts/test-logo";
+import { Overtaking, overtake } from "@louver/db/test-overtake";
 import { MailFailed } from "@louver/mail/mail-failed";
 import { onSqlite } from "@louver/server/test-databases";
-import { outcomeOf } from "@louver/server/test-shop";
+import { isDefect, outcomeOf } from "@louver/server/test-shop";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -16,23 +16,10 @@ import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
 import * as Record from "effect/Record";
 
+import { withoutTable } from "#test/setup/endings.ts";
 import { Owner, invite, join } from "#test/setup/installation.ts";
+import { InstallationWithMails } from "#test/setup/mails/installation-with-mails.ts";
 import { MailServer } from "#test/setup/mails/mail-server.ts";
-import { Server } from "#test/setup/node.ts";
-import { baseUrl, servicesWith } from "#test/setup/services.ts";
-
-const Services = Owner.layer.pipe(
-  Layer.provideMerge(Server),
-  Layer.provideMerge(
-    servicesWith(
-      Mails.layer({ baseUrl, wakeAt: () => Effect.void }).pipe(
-        Layer.provide(MailServer.mailer())
-      )
-    )
-  ),
-  Layer.provideMerge(MailServer.layer),
-  Layer.provide(auditWithNames)
-);
 
 const logos = {
   dark: LogoSchema.make(logoOf(200, 100)),
@@ -50,6 +37,15 @@ const noLogos = BrandChangesSchema.make({
   logos: { dark: Option.none(), light: Option.none() },
 });
 
+const otherName = NewNameSchema.make("Another name");
+
+const newOtherName = BrandChangesSchema.make({ logos: {}, name: otherName });
+
+const lostName = BrandChangesSchema.make({
+  logos: {},
+  name: NewNameSchema.make("A lost name"),
+});
+
 const nextMail = Effect.gen(function* () {
   const { sendDue } = yield* Mails;
   const { answer, received } = yield* MailServer;
@@ -61,7 +57,7 @@ const nextMail = Effect.gen(function* () {
   return yield* Queue.take(received);
 });
 
-onSqlite(Services, (it) => {
+onSqlite(InstallationWithMails, (it) => {
   it.effect(
     "the mails have the name and the logos, saved one after the other",
     () =>
@@ -105,12 +101,16 @@ onSqlite(Services, (it) => {
         assert.deepStrictEqual(withoutLogos.pictures, []);
       })
   );
+});
 
+onSqlite(InstallationWithMails.pipe(Layer.provideMerge(Overtaking)), (it) => {
   it.effect("a dark logo without a light one is not kept", () =>
     Effect.gen(function* () {
       const { rpc } = yield* Owner;
       const dark = Option.some(logos.dark);
       const light = Option.some(logos.light);
+
+      yield* rpc("mails.saveBrand", noLogos);
 
       yield* rpc("mails.saveBrand", { logos: { dark } });
 
@@ -121,6 +121,44 @@ onSqlite(Services, (it) => {
       assert.strictEqual(brand.logos?.light, logos.light);
 
       assert.isUndefined(brand.logos?.dark);
+    })
+  );
+
+  it.effect("a name that is not in the audit log is not saved", () =>
+    Effect.gen(function* () {
+      const { rpc } = yield* Owner;
+      const before = yield* rpc("mails.settings", undefined);
+
+      const hasFailed = yield* rpc("mails.saveBrand", lostName).pipe(
+        isDefect,
+        withoutTable("louver_audit_log")
+      );
+
+      const after = yield* rpc("mails.settings", undefined);
+
+      assert.isTrue(hasFailed);
+
+      assert.deepStrictEqual(after, before);
+    })
+  );
+
+  it.effect("a name and logos at the same time are both saved", () =>
+    Effect.gen(function* () {
+      const { rpc } = yield* Owner;
+
+      yield* rpc("mails.saveBrand", noLogos);
+
+      const outcomes = yield* overtake({
+        before: "transaction",
+        first: outcomeOf(rpc("mails.saveBrand", newOtherName)),
+        second: outcomeOf(rpc("mails.saveBrand", newLogos)),
+      });
+
+      const { brand } = yield* rpc("mails.settings", undefined);
+
+      assert.deepStrictEqual(outcomes, ["Success", "Success"]);
+
+      assert.deepStrictEqual(brand, { logos, name: otherName });
     })
   );
 

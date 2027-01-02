@@ -1,6 +1,5 @@
 import { assert } from "@effect/vitest";
 import { SegmentIdSchema } from "@louver/contracts/segment/id";
-import type { FlagConfig } from "@louver/core/ruleset/flag";
 import { Database } from "@louver/db/database";
 import { Access } from "@louver/server/access";
 import { Environments } from "@louver/server/environments";
@@ -15,6 +14,7 @@ import * as Ref from "effect/Ref";
 import * as Struct from "effect/Struct";
 
 import { SegmentUses } from "#server/flag/segment-uses.ts";
+import { projectVersionReader } from "#server/watch/project-version.ts";
 import { withoutRole } from "#test/flag/without-role.ts";
 import { onSqlite } from "#test/setup/databases.ts";
 import { readWhileWriting } from "#test/setup/read-while-writing.ts";
@@ -67,6 +67,63 @@ const createUses = Effect.gen(function* () {
   };
 });
 
+const afterReadingSegments = 2;
+const afterReadingTogether = 10;
+
+const findWhileSaving = Effect.fnUntraced(function* (
+  placesOfSaves: readonly number[]
+) {
+  const db = yield* Database;
+  const flags = yield* Flags;
+  const { inProduction, projectId, segment } = yield* createTesters;
+  const versionOf = yield* projectVersionReader;
+  const places = yield* Ref.make(0);
+
+  const save = (expectedRevision: number) =>
+    flags
+      .saveConfig({
+        ...inProduction,
+        config:
+          expectedRevision % 2 === 0
+            ? servingSegment(segment.key)
+            : serving("on"),
+        expectedRevision,
+      })
+      .pipe(Effect.orDie);
+
+  const saveAtPlace = Ref.updateAndGet(places, Num.increment).pipe(
+    Effect.flatMap((place) => {
+      const index = placesOfSaves.indexOf(place);
+
+      return Effect.when(save(index + 1), Effect.succeed(index !== -1));
+    })
+  );
+
+  const Interrupted = Layer.succeed(Database, {
+    ...db,
+    snapshot: (queries) =>
+      saveAtPlace.pipe(
+        Effect.andThen(db.snapshot(queries)),
+        Effect.tap(saveAtPlace)
+      ),
+  });
+
+  yield* save(0);
+
+  const uses = yield* foundPlaces({
+    projectId,
+    onlyOn: false,
+    rows: 50,
+    segmentId: segment.id,
+  }).pipe(
+    Effect.provide(SegmentUses.layer.pipe(Layer.provide(Interrupted)), {
+      local: true,
+    })
+  );
+
+  return { newestVersion: yield* versionOf(projectId), uses };
+});
+
 const WithUses = SegmentUses.layer.pipe(Layer.provideMerge(Services));
 
 onSqlite(WithUses, (it) => {
@@ -75,12 +132,16 @@ onSqlite(WithUses, (it) => {
       const flags = yield* Flags;
       const { find } = yield* SegmentUses;
 
-      const { first, inProduction, inStaging, question, second } =
+      const { first, inProduction, inStaging, projectId, question, second } =
         yield* createUses;
 
       const { environmentId } = inProduction;
       const { environmentId: stagingId } = inStaging;
       const all = yield* foundPlaces(question);
+      const versionOf = yield* projectVersionReader;
+      const version = yield* versionOf(projectId);
+
+      assert.strictEqual(all.version, version);
 
       assert.deepStrictEqual<unknown>(all.places, [
         { environmentId, count: 2, flags: [first, second], total: 2 },
@@ -116,7 +177,11 @@ onSqlite(WithUses, (it) => {
 
       assert.strictEqual(same._tag, "Same");
 
-      assert.notStrictEqual(same.version, all.version);
+      const newVersion = yield* versionOf(projectId);
+
+      assert.notStrictEqual(newVersion, version);
+
+      assert.strictEqual(same.version, newVersion);
 
       yield* flags.saveConfig({
         ...inProduction,
@@ -161,50 +226,29 @@ onSqlite(WithUses, (it) => {
   );
 
   it.effect.each([
-    { place: 2, when: "after the segments are read" },
+    { place: afterReadingSegments, when: "after the segments are read" },
     { place: 3, when: "right before the flags are read" },
     { place: 4, when: "after the flags are read" },
   ])("a save $when is in the answer", ({ place }) =>
     Effect.gen(function* () {
-      const db = yield* Database;
-      const flags = yield* Flags;
-      const { inProduction, projectId, segment } = yield* createTesters;
-      const places = yield* Ref.make(0);
-
-      const save = (config: FlagConfig, expectedRevision: number) =>
-        flags
-          .saveConfig({ ...inProduction, config, expectedRevision })
-          .pipe(Effect.orDie);
-
-      const saveAtPlace = Ref.updateAndGet(places, Num.increment).pipe(
-        Effect.flatMap((current) =>
-          Effect.when(save(serving("on"), 1), Effect.succeed(current === place))
-        )
-      );
-
-      const Interrupted = Layer.succeed(Database, {
-        ...db,
-        snapshot: (queries) =>
-          saveAtPlace.pipe(
-            Effect.andThen(db.snapshot(queries)),
-            Effect.tap(saveAtPlace)
-          ),
-      });
-
-      yield* save(servingSegment(segment.key), 0);
-
-      const uses = yield* foundPlaces({
-        projectId,
-        onlyOn: false,
-        rows: 50,
-        segmentId: segment.id,
-      }).pipe(
-        Effect.provide(SegmentUses.layer.pipe(Layer.provide(Interrupted)), {
-          local: true,
-        })
-      );
+      const { newestVersion, uses } = yield* findWhileSaving([place]);
 
       assert.deepStrictEqual(uses.places, []);
+
+      assert.strictEqual(uses.version, newestVersion);
+    })
+  );
+
+  it.effect("an answer from before a save does not have its version", () =>
+    Effect.gen(function* () {
+      const { newestVersion, uses } = yield* findWhileSaving([
+        afterReadingSegments,
+        afterReadingTogether,
+      ]);
+
+      assert.deepStrictEqual(uses.places, []);
+
+      assert.notStrictEqual(uses.version, newestVersion);
     })
   );
 
