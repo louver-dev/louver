@@ -26,6 +26,9 @@
         "$ref": "#/$defs/Key"
       }
     },
+    "problem": {
+      "type": "string"
+    },
     "removed": {
       "type": "object",
       "properties": {

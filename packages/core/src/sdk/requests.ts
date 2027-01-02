@@ -19,7 +19,7 @@ const refusals = {
     status: 503,
   },
   NotFound: {
-    message: `Louver has no such address. Use POST at …${sdkPath}/flags or GET at …${sdkPath}/rulesets`,
+    message: `Louver has no such address. Use GET or POST at …${sdkPath}/rulesets, or POST at …${sdkPath}/flags`,
     status: 404,
   },
   SdkKeyRejected: {
@@ -84,7 +84,8 @@ export const subjectOf = ({
     return "flags";
   }
 
-  return method === "GET" && path.endsWith(`${sdkPath}/rulesets`)
+  return (method === "GET" || method === "POST") &&
+    path.endsWith(`${sdkPath}/rulesets`)
     ? "rulesets"
     : "nothing";
 };

@@ -16,6 +16,8 @@ import * as Schema from "effect/Schema";
 
 import type { CurrentSdkKey } from "./current-key.ts";
 
+const serverOnly = ServerKeyRequired.pipe(HttpApiSchema.status("Forbidden"));
+
 const rejected = SdkKeyRejected.pipe(HttpApiSchema.status("Unauthorized"));
 
 export class SdkKeyAuth extends HttpApiMiddleware.Service<
@@ -39,17 +41,21 @@ export const FlagsRequestSchema = Schema.Struct({
   sdkKey: Schema.RedactedFromValue(Schema.String),
 });
 
-/** The HTTP API for the SDKs. A browser sends its key in a body of plain text, so it does not have to ask first if it may send the request. Both streams start with the current state and end when somebody deletes the SDK key. After a change, a stream sends only what is different from the event before. Such an event has the property `removed`, with the keys of what is gone. An event without `removed` always has everything, also in the middle of a stream. */
+const rules = {
+  error: serverOnly,
+  success: HttpApiSchema.StreamSse({ data: RulesetUpdateSchema, keepAlive }),
+};
+
+/** The HTTP API for the SDKs. A browser sends its key in a body of plain text, so it does not have to ask first if it may send the request. Both streams start with the current state and end when somebody deletes the SDK key. After a change, a stream sends only what is different from the event before. Such an event has the property `removed`, with the keys of what is gone. An event without `removed` always has everything, also in the middle of a stream. An app that describes its users sends the description as the body of a `POST` for the rules. This API does not check it, so the app gets its rules in any case. */
 export const SdkApi = HttpApi.make("louver-sdk").add(
   HttpApiGroup.make("sdk", { topLevel: true })
     .add(
-      HttpApiEndpoint.get("rulesets", "/rulesets", {
-        error: ServerKeyRequired.pipe(HttpApiSchema.status("Forbidden")),
-        success: HttpApiSchema.StreamSse({
-          data: RulesetUpdateSchema,
-          keepAlive,
-        }),
-      }).middleware(SdkKeyAuth),
+      HttpApiEndpoint.get("rulesets", "/rulesets", rules).middleware(
+        SdkKeyAuth
+      ),
+      HttpApiEndpoint.post("describedRulesets", "/rulesets", rules).middleware(
+        SdkKeyAuth
+      ),
       HttpApiEndpoint.post("flags", "/flags", {
         error: rejected,
         payload: Schema.fromJsonString(FlagsRequestSchema).pipe(

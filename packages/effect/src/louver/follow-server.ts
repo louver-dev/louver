@@ -2,10 +2,11 @@ import { readUpdate } from "@louver/core/ruleset/read-update";
 import { applyUpdate } from "@louver/core/ruleset/update";
 import { nothingSaved, rulesetOf } from "@louver/core/saved";
 import { missingServer } from "@louver/core/sdk/address";
-import { refusals, rulesRequest } from "@louver/core/sdk/rules-request";
+import { rulesRequest } from "@louver/core/sdk/rules-request";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
+import * as HashSet from "effect/HashSet";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
@@ -39,9 +40,6 @@ class ConnectionLost extends Schema.TaggedError<
 const lost = (message: string, cause?: unknown) =>
   new ConnectionLost({ cause, message, isFinal: false });
 
-const isRefusal = (status: number): status is keyof typeof refusals =>
-  status in refusals;
-
 const messageFor = (status: number) =>
   status === HttpStatus.fromLiteral("NotFound")
     ? missingServer
@@ -59,28 +57,31 @@ const reconnects = Schedule.min([
   Schedule.while(({ input }) => !input.isFinal)
 );
 
-const receive = ({
-  key,
-  url,
-}: Pick<ReturnType<typeof rulesRequest>, "key" | "url">) =>
+type RulesRequest = ReturnType<typeof rulesRequest>["request"];
+
+const requestOf = ({ body, headers }: RulesRequest["init"], url: string) =>
+  body === undefined
+    ? HttpClientRequest.get(url, { headers })
+    : HttpClientRequest.post(url, { headers }).pipe(
+        HttpClientRequest.bodyText(body, headers["content-type"])
+      );
+
+const receive = ({ init, refusals }: RulesRequest, url: string) =>
   HttpClient.HttpClient.pipe(
     Effect.map(HttpClient.withScope),
-    Effect.flatMap(({ execute }) =>
-      HttpClientRequest.get(url).pipe(
-        HttpClientRequest.bearerToken(key),
-        execute
-      )
-    ),
+    Effect.flatMap(({ execute }) => execute(requestOf(init, url))),
     Effect.map(HttpClientResponse.toWeb),
     Effect.flatMap(Effect.fromOption),
     Effect.mapError(({ cause }) => lost("Louver does not answer", cause)),
     Effect.provideService(HttpClient.TracerDisabledWhen, Fn.constTrue),
-    (request) =>
-      openAnswer(request, (cause) => lost("The connection broke", cause)),
+    (answer) =>
+      openAnswer(answer, (cause) => lost("The connection broke", cause)),
     Effect.flatMap(({ bytes, status }) => {
-      if (isRefusal(status)) {
+      const refusal = refusals[status];
+
+      if (refusal !== undefined) {
         return Effect.fail(
-          new ConnectionLost({ isFinal: true, message: refusals[status] })
+          new ConnectionLost({ isFinal: true, message: refusal })
         );
       }
 
@@ -98,37 +99,68 @@ const receive = ({
     Stream.concat(Stream.fail(lost("Louver closed the connection")))
   );
 
+const updatesFrom = (request: RulesRequest, url: string) =>
+  Stream.mapEffect(receive(request, url), (data) =>
+    Effect.try({
+      catch: (cause) =>
+        lost("Louver cannot use an answer of the server", cause),
+      try: () => readUpdate(data),
+    })
+  );
+
+const makeReports = Effect.gen(function* () {
+  const last = yield* Ref.make(Option.none<string>());
+  const told = yield* Ref.make(HashSet.empty<string>());
+
+  return {
+    forget: Ref.set(last, Option.none()),
+    report: Effect.fnUntraced(function* (problem: ConnectionLost) {
+      const text = withCauses(problem);
+      const before = yield* Ref.getAndSet(last, Option.some(text));
+
+      if (!Option.contains(before, text)) {
+        yield* Effect.logWarning(
+          "Louver has a problem with its server. The flags keep their last values",
+          problem
+        );
+      }
+    }),
+    tellOnce: Effect.fnUntraced(function* (problem: string) {
+      const before = yield* Ref.getAndUpdate(told, HashSet.add(problem));
+
+      if (!HashSet.has(before, problem)) {
+        yield* Effect.logWarning(problem);
+      }
+    }),
+  };
+});
+
 /**
  * Keeps the newest rules from a server over one connection, as long as the scope is open. It connects again until the server rejects the SDK key.
  *
+ * @param options - Where the server is.
+ * @param described - What the app says about its users. The server gets it with each new connection.
  * @returns `ready` waits for the first rules, for at most 5 seconds after the first call. `rulesets` emits the rules after `ready`, and then each new version. A reader that is slow gets only the last one.
  */
-export const followServer = Effect.fnUntraced(function* ({
-  sdkKey,
-  url,
-}: ServerOptions) {
+export const followServer = Effect.fnUntraced(function* (
+  { sdkKey, url }: ServerOptions,
+  described: Pick<Parameters<typeof rulesRequest>[0], "contexts" | "user">
+) {
   const secret = yield* sdkKey;
 
-  const request = yield* Effect.sync(() =>
-    rulesRequest({ sdkKey: Redacted.value(secret), url })
+  const {
+    fallback,
+    request,
+    url: address,
+    warnings,
+  } = yield* Effect.sync(() =>
+    rulesRequest({ ...described, sdkKey: Redacted.value(secret), url })
   );
 
   const newest = yield* SubscriptionRef.make(rulesetOf(nothingSaved));
   const first = yield* Deferred.make();
 
-  const reported = yield* Ref.make(Option.none<string>());
-
-  const report = Effect.fnUntraced(function* (problem: ConnectionLost) {
-    const text = withCauses(problem);
-    const last = yield* Ref.getAndSet(reported, Option.some(text));
-
-    if (!Option.contains(last, text)) {
-      yield* Effect.logWarning(
-        "Louver has a problem with its server. The flags keep their last values",
-        problem
-      );
-    }
-  });
+  const { forget, report, tellOnce } = yield* makeReports;
 
   const finish = Deferred.succeed(first, undefined);
 
@@ -143,22 +175,33 @@ export const followServer = Effect.fnUntraced(function* ({
 
   const ready = Effect.andThen(limitWait, Deferred.await(first));
 
-  if (request.warning !== undefined) {
-    yield* Effect.logWarning(request.warning);
-  }
+  yield* Effect.forEach(warnings, (warning) => tellOnce(warning), {
+    concurrency: 1,
+    discard: true,
+  });
 
-  yield* receive(request).pipe(
-    Stream.mapEffect((data) =>
-      SubscriptionRef.updateEffect(newest, (before) =>
-        Effect.try({
-          catch: (cause) =>
-            lost("Louver cannot use an answer of the server", cause),
-          try: () => applyUpdate(before, readUpdate(data)),
-        })
-      )
+  const rules =
+    fallback === undefined
+      ? updatesFrom(request, address)
+      : updatesFrom(request, address).pipe(
+          Stream.catchIf(
+            ({ isFinal }) => isFinal,
+            ({ message }) =>
+              updatesFrom(fallback, address).pipe(
+                Stream.tap(() => tellOnce(message))
+              )
+          )
+        );
+
+  yield* rules.pipe(
+    Stream.tap(() => forget),
+    Stream.tap((update) =>
+      update.problem === undefined
+        ? SubscriptionRef.update(newest, (before) =>
+            applyUpdate(before, update)
+          ).pipe(Effect.andThen(finish))
+        : tellOnce(update.problem)
     ),
-    Stream.tap(() => Ref.set(reported, Option.none())),
-    Stream.tap(() => finish),
     Stream.tapError(report),
     Stream.retry(reconnects),
     Stream.provide(FetchHttpClient.layer),

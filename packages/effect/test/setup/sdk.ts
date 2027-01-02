@@ -43,6 +43,17 @@ export const askForFlags = (sdkKey: string) =>
 export const askForRules = (sdkKey: string) =>
   requestTo("rulesets", { headers: { authorization: `Bearer ${sdkKey}` } });
 
+/** Makes the request of a service that describes its users. */
+export const sendDescription = (sdkKey: string) =>
+  requestTo("rulesets", {
+    body: '{"user":{"plan":["free","pro"]}}',
+    headers: {
+      authorization: `Bearer ${sdkKey}`,
+      "content-type": "application/json",
+    },
+    method: "POST",
+  });
+
 /** Reads one event after the other. After the last one, `next` returns "the end". */
 export const eventsOf = ({ body }: Response) => {
   const reader = body?.getReader();

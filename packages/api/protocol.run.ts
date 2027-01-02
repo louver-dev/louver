@@ -13,6 +13,10 @@ import {
   SegmentSchema,
 } from "@louver/contracts/ruleset/segment";
 import { ServeSchema } from "@louver/contracts/ruleset/serve";
+import {
+  AttributeDescriptionSchema,
+  DescribedContextsSchema,
+} from "@louver/contracts/sdk/contexts";
 import { ServedUpdateSchema } from "@louver/contracts/sdk/served-flags";
 import * as Arr from "effect/Array";
 import * as Command from "effect/cli/Command";
@@ -36,6 +40,10 @@ class ProtocolOutdated extends Schema.TaggedError<
 }
 
 const files = {
+  contexts: {
+    schema: DescribedContextsSchema,
+    title: "What an app says about the attributes of its users",
+  },
   "flags-request": {
     schema: FlagsRequestSchema,
     title: "What an SDK sends to get the values of one user",
@@ -52,6 +60,7 @@ const files = {
 
 const named = Record.toEntries({
   AttributeCondition: AttributeConditionSchema,
+  AttributeDescription: AttributeDescriptionSchema,
   AttributeTest: AttributeConditionSchema.fields.test,
   Condition: ConditionSchema,
   Flag: FlagSchema,

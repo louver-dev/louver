@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "What an app says about the attributes of its users",
+  "type": "object",
+  "additionalProperties": {
+    "type": "object",
+    "additionalProperties": {
+      "$ref": "#/$defs/AttributeDescription"
+    },
+    "propertyNames": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^(?!key$)"
+    }
+  },
+  "propertyNames": {
+    "$ref": "#/$defs/Key"
+  },
+  "$defs": {
+    "Key": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+    },
+    "AttributeDescription": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "boolean",
+            "number",
+            "text"
+          ]
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "minItems": 1
+        }
+      ]
+    }
+  }
+}

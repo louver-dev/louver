@@ -1,5 +1,6 @@
 import { Database } from "@louver/db/database";
 import type { LouverDatabase } from "@louver/db/louver-database";
+import { Attributes } from "@louver/server/attributes";
 import { Secrets } from "@louver/server/secrets";
 import { and, inArray, isNull, lt, lte } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
@@ -16,6 +17,8 @@ import type * as Scope from "effect/Scope";
 import { AuthTables } from "#auth/auth-tables.ts";
 import { claim, claimedUntil } from "#auth/session/claims.ts";
 import { deleteOldConnections } from "#auth/session/clean-up.ts";
+
+type Services = Attributes | AuthTables | LouverDatabase | Secrets;
 
 const turn = "daily-clean-up";
 
@@ -76,6 +79,10 @@ const deleteWhatIsOver = Effect.gen(function* () {
   );
 
   yield* deleteOldConnections;
+
+  const attributes = yield* Attributes;
+
+  yield* attributes.deleteOld;
 });
 
 const logFailure = Effect.ignoreCause({
@@ -95,7 +102,7 @@ const nextTurn = claimedUntil(turn).pipe(
   Effect.catchCause(() => Effect.succeedNone)
 );
 
-/** Deletes what nobody can use any more: ended sessions, expired links and codes, old counts of the sign-in limit, mails that the mail server refused for good, and what assistants left behind. An expired access token stays in the list for 30 days, so that the user sees why a script stopped. A token that stopped because of `MaxTokenLifetime` stays longer, because the operator can change that. */
+/** Deletes what nobody can use any more: ended sessions, expired links and codes, old counts of the sign-in limit, mails that the mail server refused for good, what assistants left behind, and the attributes of users that no app described for 30 days. An expired access token stays in the list for 30 days, so that the user sees why a script stopped. A token that stopped because of `MaxTokenLifetime` stays longer, because the operator can change that. */
 export class DailyCleanUp extends Context.Service<
   DailyCleanUp,
   {
@@ -112,9 +119,7 @@ export class DailyCleanUp extends Context.Service<
     Layer.effect(
       this,
       Effect.gen(function* () {
-        const services = yield* Effect.context<
-          AuthTables | LouverDatabase | Secrets
-        >();
+        const services = yield* Effect.context<Services>();
 
         const scope = yield* Effect.scope;
 
@@ -154,5 +159,5 @@ export class DailyCleanUp extends Context.Service<
           ),
         };
       })
-    ).pipe(Layer.provide([AuthTables.layer, Secrets.layer]));
+    ).pipe(Layer.provide([Attributes.layer, AuthTables.layer, Secrets.layer]));
 }

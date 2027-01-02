@@ -12,6 +12,7 @@
   "exports": {
     "./access": "./src/project/access.ts",
     "./actor": "./src/audit/actor.ts",
+    "./attributes": "./src/attribute/attributes.ts",
     "./audit": "./src/audit/audit.ts",
     "./audit-log": "./src/project/audit-log.ts",
     "./caller-session": "./src/project/caller-session.ts",

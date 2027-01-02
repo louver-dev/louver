@@ -113,7 +113,7 @@ export const service =
     const Contexts extends Descriptions | undefined = undefined,
   >(
     id: Id,
-    _description: DescribedContexts<User, Contexts> = {}
+    description: DescribedContexts<User, Contexts> = {}
   ) => {
     type Described = DescribedBy<User, Contexts>;
 
@@ -144,7 +144,7 @@ export const service =
         | ServerOptions
     ) {
       if (options.database === undefined) {
-        return followServer(options).pipe(
+        return followServer(options, description).pipe(
           Effect.map((source) => readerOf(source, Visitor)),
           Layer.effect(Reader)
         );

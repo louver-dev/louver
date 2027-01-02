@@ -1,5 +1,6 @@
 import { ServerKeyRequired } from "@louver/contracts/sdk/secret";
 import { refusalFor } from "@louver/core/sdk/requests";
+import { Attributes } from "@louver/server/attributes";
 import { Rulesets } from "@louver/server/rulesets";
 import { SdkKeys } from "@louver/server/sdk-keys";
 import * as Arr from "effect/Array";
@@ -15,6 +16,7 @@ import { pastEveryProxy } from "#api/http/past-every-proxy.ts";
 
 import { SdkApi, SdkKeyAuth } from "./contract.ts";
 import { CurrentSdkKey } from "./current-key.ts";
+import { describedIn } from "./described-in.ts";
 import { sdkResponses } from "./events.ts";
 
 const auth = Layer.effect(
@@ -38,6 +40,7 @@ const handlers = HttpApiBuilder.group(
   "sdk",
   Effect.fnUntraced(function* (group) {
     const { changes } = yield* Rulesets;
+    const { describe } = yield* Attributes;
     const keys = yield* SdkKeys;
     const respondWith = yield* sdkResponses;
 
@@ -47,17 +50,28 @@ const handlers = HttpApiBuilder.group(
         Stream.interruptWhen(keys.awaitDeletion(key))
       );
 
+    const serverKey = Effect.filterOrElse(
+      CurrentSdkKey,
+      ({ kind }) => kind === "server",
+      () => new ServerKeyRequired()
+    );
+
     return group.handleAll({
+      describedRulesets: Effect.fnUntraced(function* ({ request }) {
+        const key = yield* serverKey;
+
+        const problems = yield* describedIn(request, (contexts) =>
+          describe(key.environmentId, contexts)
+        );
+
+        return respondWith.rulesets(rulesetsOf(key), problems);
+      }),
       flags: ({ payload }) =>
         Effect.map(keys.authenticate(payload.sdkKey), (key) =>
           respondWith.flags(rulesetsOf(key), payload.context)
         ),
       rulesets: () =>
-        Effect.flatMap(CurrentSdkKey, (key) =>
-          key.kind === "server"
-            ? Effect.succeed(respondWith.rulesets(rulesetsOf(key)))
-            : new ServerKeyRequired()
-        ),
+        Effect.map(serverKey, (key) => respondWith.rulesets(rulesetsOf(key))),
     });
   })
 );
@@ -82,5 +96,5 @@ export const sdkApiLayer = HttpApiBuilder.layer(SdkApi).pipe(
   Layer.provide(auth),
   Layer.merge(unknownAddress),
   Layer.provide([fromEveryOrigin, pastEveryProxy]),
-  Layer.provide([Rulesets.layer, Layer.fresh(SdkKeys.layer)])
+  Layer.provide([Attributes.layer, Rulesets.layer, Layer.fresh(SdkKeys.layer)])
 );
