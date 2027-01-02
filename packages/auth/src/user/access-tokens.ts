@@ -38,7 +38,7 @@ type AccessToken = typeof AccessTokenSchema.Type;
 export class AccessTokens extends Context.Service<
   AccessTokens,
   {
-    /** The tokens of the user, oldest first. It includes expired tokens. */
+    /** The tokens of the user, oldest first. An expired token is still there, until the daily clean-up deletes it 30 days later. */
     readonly list: (userId: UserId) => Effect.Effect<readonly AccessToken[]>;
     /** Creates a token and returns its secret. The database stores only a hash, so nobody can read the secret again. A time that is not in the future fails with `ExpiryInPast`. If the installation limits the lifetime of tokens, a later time or no time fails with `ExpiryTooLate`. */
     readonly create: (

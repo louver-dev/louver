@@ -7,9 +7,11 @@ import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, openApp } from "#test/setup/browser.ts";
+import { newSecret, withAccess } from "#test/setup/louver/access.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import { secretEnd } from "#test/setup/louver/settings.ts";
 import { search as jumpSearch } from "#test/setup/pages/flag-search.ts";
+import { lists } from "#test/setup/pages/long-list.ts";
 import { inUseByMany, uses, usesPart } from "#test/setup/pages/uses-part.ts";
 
 const tagFilter = HtmlLocator.role("button", { name: "Tag" }).pipe(
@@ -25,7 +27,7 @@ layer(browserAt("/projects/kiosk/flags", inUseByMany), { buildPerTest: true })(
       Effect.gen(function* () {
         const app = yield* openApp;
         const router = yield* Router.Router;
-        const search = HtmlLocator.label("Search flags");
+        const search = HtmlLocator.role("searchbox", { name: "Search flags" });
 
         yield* app.type(search, sampleKey);
 
@@ -56,6 +58,30 @@ layer(browserAt(uses, inUseByMany), { buildPerTest: true })(
     );
   }
 );
+
+for (const kind of ["assistants", "tokens"] as const) {
+  layer(browserAt("/assistants", withAccess({ assistants: 11, tokens: 11 })))(
+    `a token that somebody pastes into the search for ${kind}`,
+    (it) => {
+      it.effect("does not get into the address", () =>
+        Effect.gen(function* () {
+          const app = yield* openApp;
+          const router = yield* Router.Router;
+
+          const search = HtmlLocator.role("searchbox", {
+            name: lists[kind].search,
+          });
+
+          yield* app.type(search, newSecret);
+
+          yield* app.expect(search).toHaveValue("Zm4Q");
+
+          expect(router.location().url).toBe(`/assistants?${kind}=Zm4Q`);
+        })
+      );
+    }
+  );
+}
 
 layer(browserAt("/projects/kiosk/audit-log", inUseByMany), {
   buildPerTest: true,

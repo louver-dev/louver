@@ -24,6 +24,7 @@ import {
   Services,
   authenticateWith,
   outcomeWith,
+  tokensOf,
 } from "#test/setup/connected-user.ts";
 import { Owner, invite, join } from "#test/setup/installation.ts";
 
@@ -43,25 +44,33 @@ onSqlite(Services, (it) => {
       const other = yield* rpc("accessTokens.create", newToken);
 
       const actor = yield* authenticateWith(secret);
-      const beforeDeletion = yield* rpc("accessTokens.list", undefined);
+      const beforeDeletion = yield* tokensOf(rpc);
 
       assert.deepStrictEqual(actor, user);
 
       assert.isTrue(Str.endsWith(Redacted.value(secret), token.lastCharacters));
 
-      assert.deepStrictEqual(beforeDeletion, [token, other.token]);
+      assert.deepStrictEqual(
+        beforeDeletion,
+        Arr.map([token, other.token], (each) => ({
+          ...each,
+          label: `laptop (…${each.lastCharacters})`,
+        }))
+      );
 
       yield* rpc("accessTokens.delete", { accessTokenId: token.id });
 
       const deletedOutcome = yield* outcomeWith(secret);
       const actorOfOther = yield* authenticateWith(other.secret);
-      const afterDeletion = yield* rpc("accessTokens.list", undefined);
+      const afterDeletion = yield* tokensOf(rpc);
 
       assert.strictEqual(deletedOutcome, "Unauthorized");
 
       assert.deepStrictEqual(actorOfOther, user);
 
-      assert.deepStrictEqual(afterDeletion, [other.token]);
+      assert.deepStrictEqual(afterDeletion, [
+        { ...other.token, label: "laptop" },
+      ]);
     })
   );
 
@@ -71,7 +80,7 @@ onSqlite(Services, (it) => {
       const { rpc, user } = yield* join();
       const { secret, token } = yield* rpc("accessTokens.create", newToken);
 
-      const seenByOwner = yield* askOwner("accessTokens.list", undefined);
+      const seenByOwner = yield* tokensOf(askOwner);
 
       const deletionByOwner = yield* outcomeOf(
         askOwner("accessTokens.delete", { accessTokenId: token.id })
@@ -85,7 +94,7 @@ onSqlite(Services, (it) => {
       );
 
       const actor = yield* authenticateWith(secret);
-      const unchanged = yield* rpc("accessTokens.list", undefined);
+      const unchanged = yield* tokensOf(rpc);
 
       assert.deepStrictEqual(seenByOwner, []);
 
@@ -93,7 +102,7 @@ onSqlite(Services, (it) => {
 
       assert.strictEqual(limitByOwner, "AccessTokenNotFound");
 
-      assert.deepStrictEqual(unchanged, [token]);
+      assert.deepStrictEqual(unchanged, [{ ...token, label: "laptop" }]);
 
       assert.deepStrictEqual(actor, user);
     })
@@ -205,7 +214,7 @@ onSqlite(Services, (it) => {
 
       yield* rpc("accessTokens.limit", { accessTokenId, limits: readOnly });
 
-      const limited = yield* rpc("accessTokens.list", undefined);
+      const limited = yield* tokensOf(rpc);
 
       yield* rpc("accessTokens.delete", { accessTokenId });
 
@@ -220,7 +229,9 @@ onSqlite(Services, (it) => {
         )
         .orderBy(db.tables.auditEvents.id);
 
-      assert.deepStrictEqual(limited, [{ ...token, limits: readOnly }]);
+      assert.deepStrictEqual(limited, [
+        { ...token, label: "laptop", limits: readOnly },
+      ]);
 
       assert.deepStrictEqual(
         Arr.map(events, ({ event: { _tag, ...ids } }) => [_tag, ids]),

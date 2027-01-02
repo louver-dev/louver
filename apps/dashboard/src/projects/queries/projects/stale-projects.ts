@@ -1,6 +1,6 @@
 import * as Layer from "effect/Layer";
 
-import { staleAccess } from "#dashboard/session/queries/access.ts";
+import { ListAccess } from "#dashboard/projects/queries/project/list-access.ts";
 
 import { CheckProjects } from "./check-projects.ts";
 import { FindProjects, projectAnswers } from "./find-projects.ts";
@@ -14,8 +14,4 @@ export const ProjectQueries = Layer.mergeAll(
 );
 
 /** What a change of a project, or of the projects that a person can see, makes stale, for the `invalidates` of its command. The access tokens and the assistants name the projects that they are for. */
-export const staleProjects = () => [
-  ...projectAnswers,
-  GetProject,
-  ...staleAccess(),
-];
+export const staleProjects = () => [...projectAnswers, GetProject, ListAccess];

@@ -90,7 +90,7 @@ export const textOf = ({ body }: HttpClientRequest.HttpClientRequest) =>
     : "";
 
 const makesNoSense = (request: HttpClientRequest.HttpClientRequest) =>
-  /"(?:assistants\.list|flags\.evaluate|flags\.history|flags\.saveConfig)"/u.test(
+  /"(?:assistants\.page|flags\.evaluate|flags\.history|flags\.saveConfig)"/u.test(
     textOf(request)
   );
 

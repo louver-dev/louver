@@ -10,7 +10,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 
 import { connect } from "#test/setup/assistant.ts";
-import { Services } from "#test/setup/connected-user.ts";
+import { Services, assistantsOf } from "#test/setup/connected-user.ts";
 import { endingsOf, savedAccess } from "#test/setup/endings.ts";
 import { join, newUser, openBrowser } from "#test/setup/installation.ts";
 
@@ -42,7 +42,7 @@ const changesOf = Effect.fnUntraced(function* ({
 
   yield* connect({ assistant, browser }, { limits: readOnly });
 
-  const [connected] = yield* rpc("assistants.list", undefined);
+  const [connected] = yield* assistantsOf(rpc);
 
   const assistantId = connected?.id ?? AssistantIdSchema.make("none");
 

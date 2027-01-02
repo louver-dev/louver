@@ -5,8 +5,8 @@ import * as Layer from "effect/Layer";
 import * as Command from "effect/ui/Command";
 
 import { RunDeleteToken } from "#dashboard/assistants/removal/run-delete-token.ts";
+import { ListAccess } from "#dashboard/projects/queries/project/list-access.ts";
 import { changeLayer } from "#dashboard/session/change-layer.ts";
-import { ListAccessTokens } from "#dashboard/session/queries/list-access-tokens.ts";
 import { takeBackUnseen } from "#dashboard/session/take-back.ts";
 
 import { NewTokenMessage } from "./messages.ts";
@@ -18,7 +18,7 @@ export class SendNewToken extends Command.Service<SendNewToken>()(
   "assistants/SendNewToken",
   {
     args: TokenDetailsSchema,
-    invalidates: () => [ListAccessTokens],
+    invalidates: () => [ListAccess],
     success: NewTokenMessage,
   }
 ) {
@@ -40,8 +40,8 @@ export class SendNewToken extends Command.Service<SendNewToken>()(
             thing: "token",
           })
         ).pipe(
-          Effect.map(({ secret }) =>
-            NewTokenMessage.SucceededSendNewToken({ secret })
+          Effect.map((created) =>
+            NewTokenMessage.SucceededSendNewToken(created)
           ),
           Effect.catchTag("ExpiryTooLate", ({ latest }) =>
             Effect.succeed(

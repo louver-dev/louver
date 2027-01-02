@@ -6,6 +6,6 @@ import { assistantsTexts } from "#dashboard/texts/areas/assistants/assistants-te
 export const AssistantsPage = areaPage({
   name: "AssistantsPage",
   route: AppRoute.subset(["Assistants"]),
-  section: (html) => AccessOverview(html, {}),
+  section: (html, { route }) => AccessOverview(html, { props: { route } }),
   texts: assistantsTexts,
 });

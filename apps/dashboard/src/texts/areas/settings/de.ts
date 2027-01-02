@@ -132,7 +132,7 @@ export const settingsTextsDe: Translation<typeof settingsTextsEn> = {
     removalTitle: "Projekt löschen",
   },
   sdkKeys: {
-    added: "„{{name}}“ ist jetzt da. Der Key endet auf {{characters}}.",
+    added: "„{{name}}“ ist angelegt. Der Key endet auf {{characters}}.",
     clientHint:
       "Ist öffentlich, für Browser oder Handy. Liest nur Flags, die für Clients offen sind.",
     clientUse: "Gib ihn deiner App im Browser mit:",

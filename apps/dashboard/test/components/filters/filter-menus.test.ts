@@ -1,9 +1,14 @@
 import { assert, describe, it } from "@effect/vitest";
+import * as Arr from "effect/Array";
 
-import { looksAfter, menuChanges } from "#test/setup/list-stories.ts";
+import {
+  MenuChangeSchema,
+  changedMenus,
+  closedMenus,
+} from "#dashboard/components/filters/filter-menus.ts";
 
 const { ClosedMenu, ClosedSheet, Searched, ToggledMenu, ToggledSheet } =
-  menuChanges;
+  MenuChangeSchema.cases;
 
 const typed = [
   ToggledMenu.make({ filter: "tag", isOpen: true }),
@@ -19,7 +24,12 @@ const closeTag = ToggledMenu.make({ filter: "tag", isOpen: false });
 const tagIsGone = ClosedMenu.make({ filter: "tag" });
 const openState = ToggledMenu.make({ filter: "state", isOpen: true });
 
-describe("changedMenus", () => {
+const looksAfter = (changes: readonly (typeof MenuChangeSchema.Type)[]) =>
+  Arr.reduce(changes, closedMenus, (menus, change) =>
+    changedMenus(menus, change)
+  ).looks;
+
+describe(changedMenus, () => {
   it.each([
     ["a closing menu", [...typed, closeTag], { tag: "bill" }],
     [

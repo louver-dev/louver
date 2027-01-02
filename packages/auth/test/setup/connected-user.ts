@@ -50,6 +50,22 @@ export const refreshWith = (
     refresh_token: Redacted.value(token),
   });
 
+const everything = { query: "", rows: 50 };
+
+/** The access tokens that a user sees in their list. */
+export const tokensOf = (rpc: Effect.Success<ReturnType<typeof join>>["rpc"]) =>
+  Effect.map(rpc("accessTokens.page", everything), (answer) =>
+    "rows" in answer ? answer.rows : []
+  );
+
+/** The assistants that a user sees in their list. */
+export const assistantsOf = (
+  rpc: Effect.Success<ReturnType<typeof join>>["rpc"]
+) =>
+  Effect.map(rpc("assistants.page", everything), (answer) =>
+    "rows" in answer ? answer.rows : []
+  );
+
 /** A user with an assistant that acts for them. */
 export const connectUser = Effect.fnUntraced(function* (consent?: Consent) {
   const user = yield* join();

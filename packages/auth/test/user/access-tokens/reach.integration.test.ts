@@ -12,7 +12,11 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 
 import { connect } from "#test/setup/assistant.ts";
-import { Services as UserServices } from "#test/setup/connected-user.ts";
+import {
+  Services as UserServices,
+  assistantsOf,
+  tokensOf,
+} from "#test/setup/connected-user.ts";
 import { Owner, join, openBrowser } from "#test/setup/installation.ts";
 
 const Services = Projects.layer.pipe(Layer.provideMerge(UserServices));
@@ -36,8 +40,8 @@ const reachOf = Effect.fnUntraced(function* (
     name: NameSchema.make("A script"),
   });
 
-  const tokens = yield* rpc("accessTokens.list", undefined);
-  const assistants = yield* rpc("assistants.list", undefined);
+  const tokens = yield* tokensOf(rpc);
+  const assistants = yield* assistantsOf(rpc);
 
   yield* rpc("accessTokens.delete", { accessTokenId: token.id });
 

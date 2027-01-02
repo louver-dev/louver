@@ -24,7 +24,7 @@ import { SayUnsaved } from "#dashboard/session/take-back.ts";
 import { assistantsTexts } from "#dashboard/texts/areas/assistants/assistants-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
-import { NewTokenMessage } from "./messages.ts";
+import { NewTokenEvent, NewTokenMessage } from "./messages.ts";
 import { SendNewToken } from "./send-new-token.ts";
 import { TokenForm } from "./token-form.ts";
 import type { Lifetime, TokenFormState } from "./token-form.ts";
@@ -39,6 +39,7 @@ const start = () => ({
 });
 
 const Definition = Html.component({
+  events: NewTokenEvent,
   message: NewTokenMessage,
   model: Schema.Struct({
     form: TokenForm.Schema,
@@ -107,13 +108,15 @@ const CreateTokenNoDeps = Definition.make({
           next.evolve({ isSending: true }).run(SendNewToken.make(details)),
       });
     },
-    SucceededSendNewToken: (state, { secret }) =>
-      state.evolve({
-        isCreated: true,
-        isOpen: true,
-        isSending: false,
-        secret: Option.some(secret),
-      }),
+    SucceededSendNewToken: (state, { secret, token }) =>
+      state
+        .evolve({
+          isCreated: true,
+          isOpen: true,
+          isSending: false,
+          secret: Option.some(secret),
+        })
+        .emit(NewTokenEvent.CreatedToken({ token })),
     Toggled: (state, { isOpen }) =>
       isOpen && !state.model.isSending
         ? { ...start(), isOpen }

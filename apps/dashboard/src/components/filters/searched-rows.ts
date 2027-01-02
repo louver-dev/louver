@@ -32,7 +32,7 @@ export const NoHits = <M>(
 
 /**
  * A list with its search above it, for a list that shows something of its own beside the search.
- * Take `ListWithSearch` for another list on the page `Settings` or `Users`.
+ * Take `ListWithSearch` for another list on the page `Assistants`, `Settings` or `Users`.
  *
  * `status` says how many things the list has. Without the `search`, the rows stand alone. While
  * `answer` says that the rows do not belong to the text of the search yet, they are paler.

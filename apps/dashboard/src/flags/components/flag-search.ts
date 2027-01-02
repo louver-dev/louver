@@ -88,7 +88,13 @@ export const FlagSearch = Definition.make({
     ClearedSearch: (state) =>
       state
         .evolve({ isSubmitted: false })
-        .run(...typeSearch(state.props.route, "", SearchInput)),
+        .run(
+          ...typeSearch(
+            { field: "query", route: state.props.route },
+            "",
+            SearchInput
+          )
+        ),
     LeftSearch: (state) => state.evolve({ isSubmitted: false }),
     PressedShortcut: (state) =>
       state
@@ -101,7 +107,13 @@ export const FlagSearch = Definition.make({
     TypedQuery: (state, { query }) =>
       state
         .evolve({ isSubmitted: false })
-        .run(...typeSearch(state.props.route, query, SearchInput)),
+        .run(
+          ...typeSearch(
+            { field: "query", route: state.props.route },
+            query,
+            SearchInput
+          )
+        ),
   },
   view: (html) => {
     const { i18n } = html.reads;

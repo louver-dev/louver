@@ -1,5 +1,6 @@
 import { withoutSecrets } from "@louver/contracts/secret";
 import { SearchField } from "@louver/ui/search-field";
+import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import * as Command from "effect/ui/Command";
 import type * as Html from "effect/ui/html/Html";
@@ -26,30 +27,56 @@ export const hasSearch = ({
   readonly total: number;
 }) => hasSearched || isLongList(total) || !Str.isEmpty(query);
 
-/** For `state.run(...)` after an update of a search: writes the text into the address of the page at `route`, without the secrets of Louver in it. After the button cleared the text, it moves the focus to `input`, because the button goes away. */
+/** Where the address of a page has the text of a search. The page with the assistants and the tokens has a `field` for each of its two lists. */
+export const SearchPlaceSchema = Schema.Union([
+  Schema.Struct({
+    field: Schema.Literal("query"),
+    route: AppRoute.subset(["Flags", "Segments", "Settings", "Users"]),
+  }),
+  Schema.Struct({
+    field: Schema.Literal("flags"),
+    route: AppRoute.subset(["Segment"]),
+  }),
+  Schema.Struct({
+    field: Schema.Literals(["assistants", "tokens"]),
+    route: AppRoute.subset(["Assistants"]),
+  }),
+]);
+
+/** The text that the address has for a search. */
+export const searchedIn = (place: typeof SearchPlaceSchema.Type) => {
+  if (place.field === "query") {
+    return place.route.search.query;
+  }
+
+  return place.field === "flags"
+    ? (place.route.search.flags ?? "")
+    : place.route.search[place.field];
+};
+
+const writeSearch = (place: typeof SearchPlaceSchema.Type, query: string) => {
+  if (place.field === "query") {
+    return Router.patchSearch(AppRoute, place.route, { query });
+  }
+
+  return place.field === "flags"
+    ? Router.patchSearch(AppRoute, place.route, {
+        flags: Str.isEmpty(query) ? undefined : query,
+      })
+    : Router.patchSearch(AppRoute, place.route, { [place.field]: query });
+};
+
+/** For `state.run(...)` after an update of a search: writes the text into the address, without the secrets of Louver in it. After the button cleared the text, it moves the focus to `input`, because the button goes away. */
 export const typeSearch = (
-  route: ReturnType<
-    | typeof AppRoute.Flags
-    | typeof AppRoute.Segment
-    | typeof AppRoute.Segments
-    | typeof AppRoute.Settings
-    | typeof AppRoute.Users
-  >,
+  place: typeof SearchPlaceSchema.Type,
   typed: string,
   input: Renderer.Ref<HTMLInputElement>
 ) => {
   const query = withoutSecrets(typed);
-  const isCleared = Str.isEmpty(query);
-
-  const write = AppRoute.guards.Segment(route)
-    ? Router.patchSearch(AppRoute, route, {
-        flags: isCleared ? undefined : query,
-      })
-    : Router.patchSearch(AppRoute, route, { query });
 
   return [
-    write.pipe(Command.asNoop),
-    ...(isCleared
+    writeSearch(place, query).pipe(Command.asNoop),
+    ...(Str.isEmpty(query)
       ? [HtmlCommand.Focus.make({ ref: input }).pipe(Command.asNoop)]
       : []),
   ];
@@ -69,6 +96,7 @@ export const ListSearch = <M>(
   const { i18n, label, onUpdate, ref, value } = options;
 
   return html.search
+    .attr("aria-label", label)
     .class(
       "max-w-85 min-w-45 flex-1 max-tablet:max-w-none max-tablet:flex-[1_0_100%]"
     )

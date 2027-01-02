@@ -12,11 +12,7 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import {
-  MenuChangeSchema,
-  changedMenus,
-  closedMenus,
-} from "#dashboard/components/filters/filter-menus.ts";
+import { AccessTable } from "#dashboard/assistants/components/access/table.ts";
 import { FlagTable } from "#dashboard/flags/components/flag-table.ts";
 import { MemberTable } from "#dashboard/projects/members/member-table.ts";
 import { SdkKeyTable } from "#dashboard/projects/sdk-keys/sdk-key-table.ts";
@@ -26,6 +22,7 @@ import { Texts } from "#dashboard/texts/i18n.ts";
 import { UserTable } from "#dashboard/users/components/user-table.ts";
 
 import { kiosk, personOf, production } from "./kiosk.ts";
+import { assistantOf, tokenOf } from "./louver/access.ts";
 import { segmentOf } from "./louver/segments/known.ts";
 import { sdkKeyId } from "./louver/settings.ts";
 
@@ -113,13 +110,40 @@ const longestSdkKeys = {
   })),
 };
 
+const longestAccess = {
+  assistants: {
+    ...longestUsers,
+    question: { kind: "assistants" as const, query: "" },
+    rows: Arr.makeBy(50, (index) => ({
+      ...assistantOf(index + 1),
+      label: `Assistant ${index + 1}`,
+    })),
+  },
+  tokens: {
+    ...longestUsers,
+    question: { kind: "tokens" as const, query: "" },
+    rows: Arr.makeBy(50, (index) => ({
+      ...tokenOf(index + 1),
+      label: `Token ${index + 1}`,
+    })),
+  },
+};
+
 const LongestList = Html.component({
   message: Pressed,
   model: Schema.Struct({}),
   name: "EndOfList",
   props: Schema.Struct({
     language: Schema.Literals(["de", "en"]),
-    of: Schema.Literals(["flags", "members", "sdkKeys", "segments", "users"]),
+    of: Schema.Literals([
+      "assistants",
+      "flags",
+      "members",
+      "sdkKeys",
+      "segments",
+      "tokens",
+      "users",
+    ]),
   }),
   reads: { i18n: Texts },
 }).make({
@@ -173,6 +197,17 @@ const LongestList = Html.component({
       });
     }
 
+    if (html.props.of === "assistants" || html.props.of === "tokens") {
+      return AccessTable(html, {
+        ...shared,
+        kind: html.props.of,
+        labelledBy: "",
+        onChange: () => pressed,
+        onRemove: () => pressed,
+        page: longestAccess[html.props.of],
+      });
+    }
+
     return html.div.children(
       html.props.of === "flags"
         ? FlagTable(html, {
@@ -185,21 +220,10 @@ const LongestList = Html.component({
   },
 });
 
-/** A table whose list has more flags, members, SDK keys, segments or users than a page can get. */
+/** A table whose list has more rows than a page can get. */
 export const EndOfList = Component.provide(LongestList, [
   {
     props: ({ language }) => ({ language, timeZone: "UTC" }),
     provider: Texts,
   },
 ]).pipe(Component.provide(SaveCookie.layer(preferencesAddress)));
-
-/** What the person looks for in each filter after these changes. */
-export const looksAfter = (
-  changes: readonly (typeof MenuChangeSchema.Type)[]
-) =>
-  Arr.reduce(changes, closedMenus, (menus, change) =>
-    changedMenus(menus, change)
-  ).looks;
-
-/** Any change of the menus. */
-export const { cases: menuChanges } = MenuChangeSchema;

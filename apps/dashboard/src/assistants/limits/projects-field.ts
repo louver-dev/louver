@@ -1,4 +1,5 @@
 import { ProjectIdSchema } from "@louver/contracts/id";
+import { distinctNames } from "@louver/contracts/list/distinct-names";
 import { Check, CheckList } from "@louver/ui/choices";
 import { ErrorText } from "@louver/ui/error-text";
 import * as Arr from "effect/Array";
@@ -6,7 +7,6 @@ import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Html from "effect/ui/html/Html";
 
-import { distinctNames } from "#dashboard/assistants/distinct-names.ts";
 import { RetryButton } from "#dashboard/components/page-state/retry-button.ts";
 import { RetriedSearch } from "#dashboard/projects/components/kept-current.ts";
 import { hasAllProjects } from "#dashboard/projects/queries/projects/find-projects.ts";
@@ -66,10 +66,10 @@ const ShortList = <M>(
 ) =>
   html.div.class("rounded-md border border-field p-1").children(
     CheckList(html, {
-      items: Arr.map(labelled(rows), ({ item, label }) => ({
+      items: Arr.map(labelled(rows), ({ id, label }) => ({
         label,
-        isPicked: Arr.contains(form.chosen, item.id),
-        value: item.id,
+        isPicked: Arr.contains(form.chosen, id),
+        value: id,
       })),
       onPick: (id) =>
         onChange(LimitsChange.ToggledProject({ id: ProjectIdSchema.make(id) })),
