@@ -1,10 +1,16 @@
 import { assert } from "@effect/vitest";
+import { Database } from "@louver/db/database";
+import { Secrets } from "@louver/server/secrets";
 import { onSqlite } from "@louver/server/test-databases";
+import { eq } from "drizzle-orm";
 import * as Arr from "effect/Array";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Redacted from "effect/Redacted";
 
+import { AuthTables } from "#auth/auth-tables.ts";
+import { claim } from "#auth/session/claims.ts";
 import { Services } from "#test/setup/connected-user.ts";
 import { join, openBrowser, password } from "#test/setup/installation.ts";
 import { isSignedIn, joinWithAuthenticator } from "#test/setup/two-factor.ts";
@@ -69,6 +75,31 @@ onSqlite(Services, (it) => {
         tooMany,
       ]);
     })
+  );
+
+  it.effect("a sign-in that expired does not wait for the user's turn", () =>
+    Effect.gen(function* () {
+      const db = yield* Database;
+      const { verifications } = yield* AuthTables;
+      const { user } = yield* joinWithAuthenticator;
+      const { post, signIn } = yield* openBrowser();
+      const sendCode = post("/two-factor/verify-totp", { code: "000000" });
+
+      yield* signIn(user.email);
+
+      yield* claim(`two-factor:${user.id}`, "1 minute");
+
+      const inTime = yield* sendCode;
+
+      yield* db
+        .update(verifications)
+        .set({ expiresAt: DateTime.toDate(DateTime.makeUnsafe(0)) })
+        .where(eq(verifications.value, user.id));
+
+      const tooLate = yield* sendCode;
+
+      assert.deepStrictEqual([inTime, tooLate], [tooMany, unauthorized]);
+    }).pipe(Effect.provide(Secrets.layer))
   );
 
   it.effect("two keys at the same time do not replace each other", () =>

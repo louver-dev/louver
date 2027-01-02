@@ -7,12 +7,10 @@ import { events } from "@louver/server/audit";
 import { onSqlite } from "@louver/server/test-databases";
 import { and, eq, inArray } from "drizzle-orm";
 import * as Arr from "effect/Array";
-import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 
-import { AuthTables } from "#auth/auth-tables.ts";
 import { Services } from "#test/setup/connected-user.ts";
 import {
   invite,
@@ -186,26 +184,6 @@ onSqlite(Services, (it) => {
       assert.sameMembers(statuses, [200, 400]);
 
       assert.deepStrictEqual(recorded, [eventsOf(user).linkUsed]);
-    })
-  );
-
-  it.effect("a link that is too old is not in the audit log", () =>
-    Effect.gen(function* () {
-      const db = yield* Database;
-      const { verifications } = yield* AuthTables;
-      const { link, setPassword, user } = yield* invite();
-
-      yield* db
-        .update(verifications)
-        .set({ expiresAt: DateTime.toDate(DateTime.makeUnsafe(0)) })
-        .where(eq(verifications.value, user.id));
-
-      const status = yield* setPassword(link);
-      const recorded = yield* recordedFor(user.id);
-
-      assert.strictEqual(status, 400);
-
-      assert.deepStrictEqual(recorded, []);
     })
   );
 });

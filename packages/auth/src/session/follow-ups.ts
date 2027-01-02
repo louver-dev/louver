@@ -95,7 +95,7 @@ export const needsFollowUp = Schema.is(Handled);
 export class FollowUps extends Context.Service<
   FollowUps,
   {
-    /** Ends everything that can act for the user without the new password. The session with `keptToken` stays. Better Auth also ends sessions, but not those that start while it saves the password. */
+    /** Ends everything that can act for the user without the new password. The session with `keptToken` stays. */
     readonly passwordChanged: (
       userId: UserId,
       keptToken?: string

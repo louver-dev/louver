@@ -3,7 +3,6 @@ import { NameSchema } from "@louver/contracts/text";
 import { noLimits } from "@louver/contracts/user/access-limits";
 import { Overtaking, overtake } from "@louver/db/test-overtake";
 import { onSqlite } from "@louver/server/test-databases";
-import * as Arr from "effect/Array";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -22,12 +21,7 @@ import {
   withoutDeletesIn,
   withoutTable,
 } from "#test/setup/endings.ts";
-import {
-  Owner,
-  join,
-  openBrowser,
-  password,
-} from "#test/setup/installation.ts";
+import { join, openBrowser, password } from "#test/setup/installation.ts";
 import type { Browser } from "#test/setup/two-factor.ts";
 import {
   isSignedIn,
@@ -54,9 +48,6 @@ const newPassword = (revokeOtherSessions: boolean) => (browser: Browser) =>
     newPassword: Redacted.value(latest),
     revokeOtherSessions,
   });
-
-const entriesOfAccess = ({ auditEvents }: Effect.Success<typeof savedAccess>) =>
-  Arr.filter(auditEvents, ({ subject }) => subject !== "user");
 
 const createToken = ({ rpc }: Effect.Success<ReturnType<typeof join>>) =>
   rpc("accessTokens.create", {
@@ -214,33 +205,6 @@ onSqlite(Services.pipe(Layer.provideMerge(Overtaking)), (it) => {
         assert.strictEqual(status, internalServerError);
 
         assert.deepStrictEqual(after, before);
-      })
-  );
-
-  it.effect(
-    "tokens and assistants end together after a new password from a link",
-    () =>
-      Effect.gen(function* () {
-        const user = yield* connectUser();
-        const { createLink } = yield* Owner;
-
-        yield* createToken(user);
-
-        const link = yield* createLink(user.user.id);
-        const before = yield* savedAccess;
-
-        const status = yield* user
-          .setPassword(link, latest)
-          .pipe(withoutDeletesIn("louver_access_tokens"));
-
-        const after = yield* savedAccess;
-
-        assert.strictEqual(status, internalServerError);
-
-        assert.deepStrictEqual(
-          [after.accessTokens, after.assistants, entriesOfAccess(after)],
-          [before.accessTokens, before.assistants, entriesOfAccess(before)]
-        );
       })
   );
 

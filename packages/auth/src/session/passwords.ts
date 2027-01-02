@@ -5,7 +5,6 @@ import { Audit, events } from "@louver/server/audit";
 import { APIError } from "better-auth/api";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import * as Arr from "effect/Array";
-import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 
@@ -38,8 +37,8 @@ const verifiedNow = () => verified.get(currentCall()) ?? "";
  *   old password until the end of the transaction, records the change and mails it to the user, or
  *   fails if the old password changed. The removal of a user locks the user first too.
  * - `recordLink` runs in the transaction that uses up a link, before Better Auth saves the password.
- *   It ends the other links of the user, and mails the change, except for a first password. Better
- *   Auth deletes everything that expired while it looks for a link, and that is not recorded.
+ *   It ends the other links of the user, and mails the change, except for a first password. If the
+ *   link expired in the meantime, Better Auth refuses the request, and nothing of it is saved.
  */
 export const betterAuthPasswords = Effect.fnUntraced(function* (
   baseUrl: string
@@ -133,20 +132,10 @@ export const betterAuthPasswords = Effect.fnUntraced(function* (
   };
 
   const recordLink = (
-    link: {
-      readonly expiresAt: Date;
-      readonly id: string;
-      readonly value: string;
-    },
+    link: { readonly id: string; readonly value: string },
     request?: LocalizedRequest
   ) =>
     Effect.gen(function* () {
-      const now = yield* DateTime.nowAsDate;
-
-      if (link.expiresAt < now) {
-        return;
-      }
-
       const userId = UserIdSchema.make(link.value);
 
       yield* links.keepOnly({ id: link.id, userId });
