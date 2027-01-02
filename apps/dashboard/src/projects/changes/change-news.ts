@@ -12,6 +12,13 @@ import { whyUnchanged } from "./why-unchanged.ts";
 export const ChangeNews = UiSchema.TaggedEnum({
   Deleted: { name: Schema.String },
   Gone: { name: Schema.String },
+  /** The server refused another name for the thing with this `id`. `isListed` says that the `name` is from a list that came after the refusal. */
+  NameRefused: {
+    id: Schema.String,
+    isListed: Schema.Boolean,
+    name: Schema.String,
+    problem: ChangeProblemSchema,
+  },
   NotCreated: { name: Schema.String, problem: ChangeProblemSchema },
   Saved: { name: Schema.String },
   Unchanged: { name: Schema.String, problem: ChangeProblemSchema },
@@ -62,6 +69,7 @@ export const changeNews = (
       ChangeNews.match({
         Deleted: (about) => texts.text("deleted", about),
         Gone: (about) => texts.text("gone", about),
+        NameRefused: (about) => problemNews(i18n, "unchanged", about),
         NotCreated: (about) => problemNews(i18n, "notCreated", about),
         Saved: (about) => texts.text("saved", about),
         Unchanged: (about) => problemNews(i18n, "unchanged", about),

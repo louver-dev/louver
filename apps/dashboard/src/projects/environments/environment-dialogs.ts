@@ -1,5 +1,6 @@
 import type { EnvironmentId } from "@louver/contracts/id";
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
+import type { Name } from "@louver/contracts/text";
 import type * as Html from "effect/ui/html/Html";
 
 import type { ChangeProblemSchema } from "#dashboard/projects/changes/change-problem.ts";
@@ -32,6 +33,15 @@ export const EnvironmentDialogs = <M>(
       readonly name: string;
       readonly problem: typeof ChangeProblemSchema.Type;
     }) => M;
+    readonly onRefusedName: (about: {
+      readonly id: EnvironmentId;
+      readonly name: string;
+      readonly problem: typeof ChangeProblemSchema.Type;
+    }) => M;
+    readonly onSavedName: (about: {
+      readonly id: EnvironmentId;
+      readonly name: Name;
+    }) => M;
     readonly open: string;
   }
 ) => {
@@ -41,7 +51,11 @@ export const EnvironmentDialogs = <M>(
 
   return html.div.children(
     RenameEnvironment(html, {
-      onEmit: { RefusedRename: onRefused, RequestedClose: () => onClose },
+      onEmit: {
+        RefusedRename: options.onRefusedName,
+        RequestedClose: () => onClose,
+        SavedName: options.onSavedName,
+      },
       props: { environment, isOpen: open === "rename" },
     }),
     ChangeQuestion(html, {

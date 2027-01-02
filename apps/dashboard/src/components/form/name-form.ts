@@ -31,6 +31,8 @@ export const NameForm = {
       ? validation.init({ name })
       : form,
   init: (name: string) => validation.init({ name }),
+  /** Whether the person has not changed the name since the form got it. */
+  isUntouched: ({ edited }: NameFormState) => Arr.isReadonlyArrayEmpty(edited),
   /** What is wrong with the name, as soon as the user should see it. */
   problem: (form: NameFormState) =>
     problemOf(validation.validate(form).fields.name),
