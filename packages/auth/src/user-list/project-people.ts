@@ -1,5 +1,6 @@
 import type { ProjectId } from "@louver/contracts/id";
-import { SameSchema } from "@louver/contracts/list/answer";
+import type { SameSchema } from "@louver/contracts/list/answer";
+import type { PageCallSchema } from "@louver/contracts/list/question";
 import { MemberPageSchema } from "@louver/contracts/list/users/members";
 import type { MembersQuestionSchema } from "@louver/contracts/list/users/members";
 import { membersFor } from "@louver/contracts/list/users/page";
@@ -8,7 +9,7 @@ import type { ProjectNotFound } from "@louver/contracts/project/project";
 import type { UserId } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
 import { requireVisible } from "@louver/server/access";
-import { digestMaker } from "@louver/server/digest";
+import { pageAnswerMaker } from "@louver/server/page-answer";
 import { and, eq, isNotNull, isNull, or } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
@@ -30,10 +31,7 @@ export class ProjectPeople extends Context.Service<
   {
     /** The first `rows` of the people who fit the search. Pass the digest of the page that you have as `known`, and you get `Same` if it is still right. */
     readonly page: (
-      question: typeof MembersQuestionSchema.Type & {
-        readonly known?: string;
-        readonly rows: number;
-      }
+      question: typeof MembersQuestionSchema.Type & typeof PageCallSchema.Type
     ) => Effect.Effect<
       typeof MemberPageSchema.Type | typeof SameSchema.Type,
       ProjectNotFound
@@ -55,8 +53,7 @@ export class ProjectPeople extends Context.Service<
       const db = yield* Database;
       const { users } = yield* AuthTables;
       const { members } = db.tables;
-      const makeDigest = yield* digestMaker;
-      const digestOf = makeDigest(ShownSchema);
+      const answer = (yield* pageAnswerMaker)(ShownSchema);
 
       const goneFrom = (projectId: ProjectId) =>
         db
@@ -100,16 +97,12 @@ export class ProjectPeople extends Context.Service<
 
           const found = membersFor(people, gone, question);
 
-          const shown =
+          return yield* answer(
             userCount === undefined
               ? found
-              : { ...found, isEverybodyHere: userCount === people.length };
-
-          const digest = yield* digestOf(shown);
-
-          return digest === known
-            ? SameSchema.make({})
-            : MemberPageSchema.make({ ...shown, digest });
+              : { ...found, isEverybodyHere: userCount === people.length },
+            known
+          );
         }),
 
         roles: Effect.fn("ProjectPeople.roles")(function* (projectId) {

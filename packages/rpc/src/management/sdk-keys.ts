@@ -1,4 +1,5 @@
-import { RowCountSchema, SameSchema } from "@louver/contracts/list/answer";
+import { SameSchema } from "@louver/contracts/list/answer";
+import { PageCallSchema } from "@louver/contracts/list/question";
 import {
   SdkKeysPageSchema,
   SdkKeysQuestionSchema,
@@ -27,8 +28,7 @@ export const sdkKeys = RpcGroup.make(
     error: Schema.Union(environmentMissing),
     payload: {
       ...SdkKeysQuestionSchema.fields,
-      known: Schema.optionalKey(SdkKeysPageSchema.fields.digest),
-      rows: RowCountSchema,
+      ...PageCallSchema.fields,
     },
     success: Schema.Union([SdkKeysPageSchema, SameSchema]),
   }),

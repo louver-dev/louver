@@ -3,6 +3,7 @@ import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
 import { EnvironmentIdSchema, ProjectIdSchema } from "#contracts/id.ts";
+import { ListPageSchema, RowCountSchema } from "#contracts/list/answer.ts";
 import { isStorable } from "#contracts/text/text.ts";
 
 const longestQuery = 1000;
@@ -33,4 +34,10 @@ export const ListQuestionSchema = Schema.Struct({
   ...SearchQuestionSchema.fields,
   environmentId: EnvironmentIdSchema,
   projectId: ProjectIdSchema,
+});
+
+/** What a call for a page sends with the question: how many `rows` it wants, and the digest of the page that it has as `known`. If that page is still right, the answer is only `Same`. */
+export const PageCallSchema = Schema.Struct({
+  known: Schema.optionalKey(ListPageSchema.fields.digest),
+  rows: RowCountSchema,
 });

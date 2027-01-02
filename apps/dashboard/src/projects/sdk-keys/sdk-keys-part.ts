@@ -10,9 +10,7 @@ import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { LouverClient } from "#dashboard/api/services/louver-client.ts";
-import { AddButton } from "#dashboard/components/form/add-button.ts";
 import {
-  SectionNote,
   focusAfter,
   focusAfterClose,
 } from "#dashboard/components/list-section.ts";
@@ -158,7 +156,6 @@ const SdkKeysPartNoDeps = Html.component({
     const texts = settingsTexts(i18n);
 
     const shown = pagedSdkKeys.read(html);
-    const { answer, page } = shown;
 
     const added = newest.pipe(
       Option.filter(({ isMissed }) => isMissed),
@@ -167,66 +164,54 @@ const SdkKeysPartNoDeps = Html.component({
       )
     );
 
-    const create = (variant: "framed" | "primary") =>
-      AddButton(html, {
-        label: texts.text("sdkKeys.create"),
-        onPress: Message.PressedCreate(),
-        variant,
-      });
-
-    const nothing = SectionNote(
-      html,
-      texts.text("sdkKeys.none", { name: environment.name }),
-      canManage ? [create("primary")] : undefined
-    );
-
     return html.div.children(
       ...PagedSection(html, {
         i18n,
         shown,
-        action:
-          canManage && page !== undefined && page.total > 0
-            ? [create("framed")]
-            : undefined,
+        add: canManage
+          ? {
+              label: texts.text("sdkKeys.create"),
+              onPress: Message.PressedCreate(),
+            }
+          : undefined,
+        empty: texts.text("sdkKeys.none", { name: environment.name }),
         id: "sdk-keys",
         lead: texts.text("sdkKeys.lead"),
         list: (loaded) =>
-          loaded.total === 0
-            ? nothing
-            : SettingsList(html, {
-                onEmit: {
-                  PressedDelete: (pressed) => Message.PressedDelete(pressed),
-                  WantedMore: () => Message.WantedMore(),
-                },
-                props: {
-                  answer,
-                  route,
-                  canDelete: canManage,
-                  columns: [
-                    texts.text("sdkKeys.key"),
-                    texts.text("sdkKeys.kind"),
-                    texts.text("createdAt"),
+          SettingsList(html, {
+            onEmit: {
+              PressedDelete: (pressed) => Message.PressedDelete(pressed),
+              WantedMore: () => Message.WantedMore(),
+            },
+            props: {
+              route,
+              answer: shown.answer,
+              canDelete: canManage,
+              columns: [
+                texts.text("sdkKeys.key"),
+                texts.text("sdkKeys.kind"),
+                texts.text("createdAt"),
+              ],
+              labelledBy: "sdk-keys",
+              page: loaded,
+              part: "sdkKeys",
+              rows: Arr.map(
+                loaded.rows,
+                ({ createdAt, id, kind, lastCharacters, name }) => ({
+                  cells: [
+                    texts.text(`sdkKeys.kinds.${kind}`),
+                    i18n.date(createdAt),
                   ],
-                  labelledBy: "sdk-keys",
-                  page: loaded,
-                  part: "sdkKeys",
-                  rows: Arr.map(
-                    loaded.rows,
-                    ({ createdAt, id, kind, lastCharacters, name }) => ({
-                      cells: [
-                        texts.text(`sdkKeys.kinds.${kind}`),
-                        i18n.date(createdAt),
-                      ],
-                      key: id,
-                      label: name,
-                      note: texts.text("sdkKeys.lastCharacters", {
-                        characters: lastCharacters,
-                      }),
-                      title: name,
-                    })
-                  ),
-                },
-              }),
+                  key: id,
+                  label: name,
+                  note: texts.text("sdkKeys.lastCharacters", {
+                    characters: lastCharacters,
+                  }),
+                  title: name,
+                })
+              ),
+            },
+          }),
         news: Arr.join(
           Arr.getSomes([Option.fromUndefinedOr(changeNews(i18n, news)), added]),
           " "

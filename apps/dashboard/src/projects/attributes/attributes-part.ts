@@ -10,9 +10,7 @@ import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { LouverClient } from "#dashboard/api/services/louver-client.ts";
-import { AddButton } from "#dashboard/components/form/add-button.ts";
 import {
-  SectionNote,
   focusAfter,
   focusAfterClose,
 } from "#dashboard/components/list-section.ts";
@@ -162,33 +160,23 @@ const AttributesPartNoDeps = Html.component({
       Option.getOrElse(rowWith(page?.rows, attributeKey(one)), () => one)
     );
 
-    const enter = (variant: "framed" | "primary") =>
-      AddButton(html, {
-        label: texts.text("attributes.enter"),
-        onPress: Message.PressedEnter(),
-        variant,
-      });
-
     return html.div.children(
       ...PagedSection(html, {
         i18n,
         shown,
-        action:
-          canEdit && page !== undefined && page.total > 0
-            ? [enter("framed")]
-            : undefined,
+        add: canEdit
+          ? {
+              label: texts.text("attributes.enter"),
+              onPress: Message.PressedEnter(),
+            }
+          : undefined,
+        empty: texts.text(
+          canEdit ? "attributes.none" : "attributes.noneToRead"
+        ),
         id: "attributes",
         lead: texts.text("attributes.lead"),
-        list: (loaded) => {
-          if (loaded.total === 0) {
-            return SectionNote(
-              html,
-              texts.text(canEdit ? "attributes.none" : "attributes.noneToRead"),
-              canEdit ? [enter("primary")] : undefined
-            );
-          }
-
-          return SettingsList(html, {
+        list: (loaded) =>
+          SettingsList(html, {
             onEmit: {
               PressedDelete: (pressed) => Message.PressedDelete(pressed),
               WantedMore: () => Message.WantedMore(),
@@ -207,8 +195,7 @@ const AttributesPartNoDeps = Html.component({
               part: "attributes",
               rows: Arr.map(loaded.rows, (one) => attributeRow(i18n, one)),
             },
-          });
-        },
+          }),
         news: changeNews(i18n, news),
         onRetry: Message.PressedRetry(),
         result: html.queries.current,

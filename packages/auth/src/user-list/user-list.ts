@@ -1,6 +1,9 @@
 import type { ProjectId } from "@louver/contracts/id";
-import { SameSchema } from "@louver/contracts/list/answer";
-import type { SearchQuestionSchema } from "@louver/contracts/list/question";
+import type { SameSchema } from "@louver/contracts/list/answer";
+import type {
+  PageCallSchema,
+  SearchQuestionSchema,
+} from "@louver/contracts/list/question";
 import { UserPageSchema } from "@louver/contracts/list/users/answer";
 import {
   canBeFound,
@@ -24,7 +27,7 @@ import {
   requireRole,
   requireVisible,
 } from "@louver/server/access";
-import { digestMaker } from "@louver/server/digest";
+import { pageAnswerMaker } from "@louver/server/page-answer";
 import { shareReads } from "@louver/server/share-reads";
 import { and, eq, exists, inArray } from "drizzle-orm";
 import * as Arr from "effect/Array";
@@ -67,20 +70,14 @@ export class UserList extends Context.Service<
   {
     /** The first `rows` of the users that answer the question, with their roles. Pass the digest of the page that you have as `known`, and you get `Same` if it is still right. */
     readonly page: (
-      question: typeof SearchQuestionSchema.Type & {
-        readonly known?: string;
-        readonly rows: number;
-      }
+      question: typeof SearchQuestionSchema.Type & typeof PageCallSchema.Type
     ) => Effect.Effect<
       typeof SameSchema.Type | typeof UserPageSchema.Type,
       Forbidden
     >;
     /** The first `rows` of the people who fit the purpose and the text of the question. The purpose decides who may ask, and what the answer has. `known` works as in `page`. */
     readonly find: (
-      question: typeof PeopleQuestionSchema.Type & {
-        readonly known?: string;
-        readonly rows: number;
-      }
+      question: typeof PeopleQuestionSchema.Type & typeof PageCallSchema.Type
     ) => Effect.Effect<
       typeof PeoplePageSchema.Type | typeof SameSchema.Type,
       Forbidden | ProjectNotFound
@@ -103,9 +100,9 @@ export class UserList extends Context.Service<
       const { canSignIn } = yield* UserWrites;
       const { auditEvents, members, projects } = db.tables;
 
-      const makeDigest = yield* digestMaker;
-      const digestOf = makeDigest(ShownSchema);
-      const digestOfFound = makeDigest(FoundSchema);
+      const answerWith = yield* pageAnswerMaker;
+      const answerUsers = answerWith(ShownSchema);
+      const answerPeople = answerWith(FoundSchema);
 
       const { latest: everybody } = yield* shareReads(
         db.select({ ...userColumns({ users }), canSignIn }).from(users)
@@ -186,12 +183,10 @@ export class UserList extends Context.Service<
             })
           );
 
-          const found = peopleFor(all, inProject, question);
-          const digest = yield* digestOfFound(found);
-
-          return digest === question.known
-            ? SameSchema.make({})
-            : PeoplePageSchema.make({ ...found, digest });
+          return yield* answerPeople(
+            peopleFor(all, inProject, question),
+            question.known
+          );
         }),
 
         names: Effect.fn("UserList.names")(function* ({ ids, purpose }) {
@@ -233,24 +228,21 @@ export class UserList extends Context.Service<
             rolesOf(Arr.map(people, ({ id }) => id))
           );
 
-          const shown = {
-            ...about,
-            rows: Arr.map(people, (person) =>
-              userRowOf(
-                person,
-                Arr.map(
-                  roles.get(person.id) ?? [],
-                  Struct.pick(["project", "role"])
+          return yield* answerUsers(
+            {
+              ...about,
+              rows: Arr.map(people, (person) =>
+                userRowOf(
+                  person,
+                  Arr.map(
+                    roles.get(person.id) ?? [],
+                    Struct.pick(["project", "role"])
+                  )
                 )
-              )
-            ),
-          };
-
-          const digest = yield* digestOf(shown);
-
-          return digest === question.known
-            ? SameSchema.make({})
-            : UserPageSchema.make({ ...shown, digest });
+              ),
+            },
+            question.known
+          );
         }),
       });
     })

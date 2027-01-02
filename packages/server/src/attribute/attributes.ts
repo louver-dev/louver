@@ -4,6 +4,7 @@ import type {
   AttributesPageSchema,
   AttributesQuestionSchema,
 } from "@louver/contracts/list/attributes/answer";
+import type { PageCallSchema } from "@louver/contracts/list/question";
 import type { Forbidden } from "@louver/contracts/project/access";
 import type { ProjectNotFound } from "@louver/contracts/project/project";
 import type {
@@ -51,10 +52,8 @@ export class Attributes extends Context.Service<
     }) => Effect.Effect<typeof KnownAttributesSchema.Type, ProjectNotFound>;
     /** The first `rows` of the attributes that fit the search. In a search, the best matches come before the others. Pass the digest of the page that you have as `known`, and you get `Same` if it is still right. */
     readonly page: (
-      question: typeof AttributesQuestionSchema.Type & {
-        readonly known?: string;
-        readonly rows: number;
-      }
+      question: typeof AttributesQuestionSchema.Type &
+        typeof PageCallSchema.Type
     ) => Effect.Effect<
       typeof AttributesPageSchema.Type | typeof SamePageSchema.Type,
       ProjectNotFound

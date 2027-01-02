@@ -6,6 +6,7 @@ import type {
   ListedAttributeSchema,
 } from "@louver/contracts/list/attributes/answer";
 import { attributesPageOf } from "@louver/contracts/list/attributes/page";
+import type { PageCallSchema } from "@louver/contracts/list/question";
 import type { KnownAttributesSchema } from "@louver/contracts/sdk/known-attributes";
 import { Database } from "@louver/db/database";
 import { eq, sql } from "drizzle-orm";
@@ -110,10 +111,7 @@ export const knownAttributesReader = Effect.gen(function* () {
       known,
       projectId,
       ...search
-    }: typeof AttributesQuestionSchema.Type & {
-      readonly known?: string;
-      readonly rows: number;
-    }) {
+    }: typeof AttributesQuestionSchema.Type & typeof PageCallSchema.Type) {
       const found = yield* read(projectId);
       const shown = attributesPageOf(found, search);
       const digest = yield* digestOf(shown);

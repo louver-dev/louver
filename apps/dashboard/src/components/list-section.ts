@@ -11,6 +11,7 @@ import type * as Renderer from "effect/ui/Renderer";
 import type * as View from "effect/ui/View";
 
 import { lastAnswer } from "#dashboard/api/known-items.ts";
+import { AddButton } from "#dashboard/components/form/add-button.ts";
 import { RetryButton } from "#dashboard/components/page-state/retry-button.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
 
@@ -23,10 +24,10 @@ const loadedList = <A, E>(result: AsyncResult.AsyncResult<readonly A[], E>) =>
   );
 
 /** What stands in a section instead of a list, such as that it has nothing yet, with the `action` below it. */
-export const SectionNote = <M, C extends View.Children<M> = []>(
+export const SectionNote = <M>(
   html: Html.H<M>,
   text: string,
-  action?: C
+  action?: View.Input<M>
 ) =>
   Panel(html)
     .class("p-4")
@@ -78,8 +79,12 @@ export const focusAfterClose = (
 
 /** What every part of a page with a list has around it. */
 export interface SectionOptions<M, B> {
-  /** Stands at the end of the title, such as the button that adds something to the list. */
+  /** Stands at the end of the title, also while the list loads. */
   readonly action?: B | undefined;
+  /** The button that adds something. It stands at the end of the title, or below `empty` in a list that has nothing. */
+  readonly add?: { readonly label: string; readonly onPress: M } | undefined;
+  /** What the section says instead of a list that has nothing. */
+  readonly empty?: string;
   readonly i18n: Translator;
   /** The id of the title. Give it to the table as `labelledBy`. */
   readonly id: string;
@@ -93,8 +98,9 @@ export interface SectionOptions<M, B> {
 
 /**
  * The part of a page around one list: the title with the number of things in the list, news about the
- * last change, and the `content`. While there is no `content`, it says that the list loads, or that the
- * server does not answer, with a button that sends `onRetry`. `result` is the request for the list.
+ * last change, and the `content`, or `empty` if the list `isEmpty`. While there is no `content`, it says
+ * that the list loads, or that the server does not answer, with a button that sends `onRetry`. `result` is
+ * the request for the list.
  */
 export const SectionAround = <
   M,
@@ -106,10 +112,25 @@ export const SectionAround = <
   options: SectionOptions<M, B> & {
     readonly content: Option.Option<C>;
     readonly count?: number | undefined;
+    /** Leave it out until the list is loaded. */
+    readonly isEmpty?: boolean | undefined;
     readonly result: AsyncResult.AsyncResult<unknown, unknown>;
   }
 ) => {
-  const { action, content, count, i18n, id, lead, news, result } = options;
+  const { add, content, count, empty, i18n, id, isEmpty, lead, news, result } =
+    options;
+
+  const addButton = (variant: "framed" | "primary") =>
+    add && AddButton(html, { ...add, variant });
+
+  const showContent = () =>
+    isEmpty === true && empty !== undefined
+      ? SectionNote(html, empty, addButton("primary"))
+      : Option.getOrElse(content, () =>
+          AsyncResult.isFailure(result)
+            ? failure(html, { ...options, isLoading: result.waiting })
+            : SectionNote(html, i18n.text("unavailable.loading"))
+        );
 
   const number =
     count !== undefined &&
@@ -145,13 +166,10 @@ export const SectionAround = <
             lead !== undefined &&
               html.p.class("text-pretty text-soft").children(lead)
           ),
-          ...(action ?? [])
+          ...(options.action ?? []),
+          isEmpty === false && addButton("framed")
         ),
-      Option.getOrElse(content, () =>
-        AsyncResult.isFailure(result)
-          ? failure(html, { ...options, isLoading: result.waiting })
-          : SectionNote(html, i18n.text("unavailable.loading"))
-      )
+      showContent()
     );
 };
 
@@ -161,34 +179,25 @@ export const SectionAround = <
  * `list` draws the items, usually with `Table`. `now` is the time at which they arrived. Compare
  * the times in the list with it, so that the server and the browser render the same text.
  */
-export const ListSection = <
-  M,
-  A,
-  E,
-  R,
-  B extends View.Children<M> = [],
-  F extends View.Children<M> = [],
->(
+export const ListSection = <M, A, E, R, B extends View.Children<M> = []>(
   html: Html.H<M>,
   options: SectionOptions<M, B> & {
-    /** What the section says when the list has no items. */
     readonly empty: string;
-    /** Stands below `empty`, such as the button that adds the first item. */
-    readonly emptyAction?: F | undefined;
     readonly list: (loaded: {
-      readonly items: Arr.NonEmptyReadonlyArray<A>;
+      readonly items: readonly A[];
       readonly now: Date;
     }) => View.Content<M, R>;
     readonly result: AsyncResult.AsyncResult<readonly A[], E>;
   }
-) =>
-  SectionAround(html, {
+) => {
+  const loaded = loadedList(options.result);
+
+  return SectionAround(html, {
     ...options,
-    content: loadedList(options.result).pipe(
-      Option.map(({ items, now }) =>
-        Arr.isReadonlyArrayNonEmpty(items)
-          ? options.list({ items, now })
-          : SectionNote(html, options.empty, options.emptyAction)
-      )
+    content: Option.map(loaded, options.list),
+    isEmpty: loaded.pipe(
+      Option.map(({ items }) => Arr.isReadonlyArrayEmpty(items)),
+      Option.getOrUndefined
     ),
   });
+};

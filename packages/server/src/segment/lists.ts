@@ -1,7 +1,10 @@
 import type { ProjectId } from "@louver/contracts/id";
 import type { EntityKey } from "@louver/contracts/key";
 import type { SamePageSchema } from "@louver/contracts/list/answer";
-import type { ListQuestionSchema } from "@louver/contracts/list/question";
+import type {
+  ListQuestionSchema,
+  PageCallSchema,
+} from "@louver/contracts/list/question";
 import type { ProjectNotFound } from "@louver/contracts/project/project";
 import {
   FoundSegmentSchema,
@@ -42,10 +45,7 @@ export class SegmentLists extends Context.Service<
   {
     /** The first `rows` of the list that answers the question. Pass the digest of the page that you have as `known`, and you get `Same` if it is still right. */
     readonly page: (
-      question: typeof ListQuestionSchema.Type & {
-        readonly known?: string;
-        readonly rows: number;
-      }
+      question: typeof ListQuestionSchema.Type & typeof PageCallSchema.Type
     ) => Effect.Effect<
       typeof SegmentPageSchema.Type | typeof SamePageSchema.Type,
       ProjectNotFound
