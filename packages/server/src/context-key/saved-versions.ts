@@ -12,6 +12,7 @@ import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
+import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
 
 import type { RevisionTables } from "#server/ruleset/current-revisions.ts";
@@ -124,7 +125,7 @@ export const savedVersions = Effect.fnUntraced(function* <
           .where(
             and(
               gt(rowOfVersion, after),
-              mayHave(revisions.config, inJson(key)),
+              mayHave(revisions.config, inJson(Str.trim(key))),
               isMeant
             )
           )

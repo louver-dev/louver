@@ -12,8 +12,31 @@ import { groupNeighbours } from "./neighbours.ts";
 
 const QuotedSchema = Schema.fromJsonString(Schema.String);
 
+const hexadecimal = 16;
+const escapeDigits = 4;
+
+const showSpace = (character: string) =>
+  Str.codePointAt(character, 0).pipe(
+    Option.filter(() => /[^\S ]/u.test(character)),
+    Option.map((code) => code.toString(hexadecimal)),
+    Option.map(Str.padStart(escapeDigits, "0")),
+    Option.match({
+      onNone: () => character,
+      onSome: (digits) => String.raw`\u${digits}`,
+    })
+  );
+
 const quote = (text: string) =>
-  Option.getOrElse(Schema.encodeOption(QuotedSchema)(text), () => text);
+  Schema.encodeOption(QuotedSchema)(text).pipe(
+    Option.map((quoted) =>
+      Arr.join(
+        Arr.map(Arr.fromIterable(quoted), (character) => showSpace(character)),
+        ""
+      )
+    ),
+    Option.map(Str.replaceAll(/(?<= ) /gu, String.raw`\u0020`)),
+    Option.getOrElse(() => text)
+  );
 
 const startsQuote = (part: string) => Str.startsWith('"')(Str.trimStart(part));
 const endsQuote = (part: string) => Str.endsWith('"')(Str.trimEnd(part));
@@ -97,8 +120,12 @@ const itemsOf = (text: string) =>
     Arr.filter((word) => Str.isNonEmpty(word))
   );
 
+const hasUnclearSpace = (text: string) => / {2}|[^\S ]/u.test(text);
+
 const needsQuotes = (text: string) =>
-  /(?:^|;)\s*"/u.test(text) || !Equal.equals(itemsOf(text), [text]);
+  hasUnclearSpace(text) ||
+  /(?:^|;)\s*"/u.test(text) ||
+  !Equal.equals(itemsOf(text), [text]);
 
 const readScalar = (word: string) => {
   if (word === "true" || word === "false") {

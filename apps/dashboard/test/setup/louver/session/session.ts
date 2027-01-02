@@ -8,10 +8,10 @@ import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 
 import { jonas, lena } from "#test/setup/kiosk.ts";
+import { empty, signedQuery } from "#test/setup/louver/consent.ts";
 import { linkToken } from "#test/setup/louver/people/people.ts";
 import type { startPeople } from "#test/setup/louver/people/people.ts";
 
-import { empty, signedQuery } from "./consent.ts";
 import { twoFactorAnswers } from "./two-factor.ts";
 
 export const passphrase = "correct horse battery";

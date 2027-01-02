@@ -3,6 +3,8 @@ import type * as Html from "effect/ui/html/Html";
 import * as KitField from "effect/ui/kit/Field";
 import type * as View from "effect/ui/View";
 
+import { TextLink } from "#ui/links/text-link.ts";
+
 /** What every field has around its control. */
 export interface FrameOptions {
   /** What is wrong with the value. It marks the field as invalid. */
@@ -16,6 +18,10 @@ export interface FrameOptions {
   readonly label: string;
   /** Advice on the value, below the control. Keep it empty while there is none, so that screen readers say it as soon as it comes. */
   readonly note?: string;
+  /** A page that helps with the advice. The link stands behind the `note`. */
+  readonly noteLink?:
+    | { readonly href: string; readonly text: string }
+    | undefined;
   /** `large` fits a form that has the page for itself. It keeps a line free for the error, so nothing moves. */
   readonly size?: "large" | "normal" | undefined;
 }
@@ -76,7 +82,15 @@ export const FieldFrame = <M, R, C extends View.Content<M, R>>(
                 options.note !== "" &&
                   html.p
                     .class("pt-1.5 text-sm text-pretty text-soft")
-                    .children(options.note)
+                    .children(
+                      options.note,
+                      options.noteLink !== undefined && [
+                        " ",
+                        TextLink(html, options.noteLink).children(
+                          options.noteLink.text
+                        ),
+                      ]
+                    )
               ),
           html.div
             .class(options.size === "large" && "min-h-7.5")

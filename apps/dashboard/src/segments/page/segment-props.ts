@@ -26,5 +26,7 @@ export const SegmentPartSchema = Schema.Struct({
     "route",
     "segment",
   ]),
+  /** Whether the person is an owner of Louver. */
+  isOwner: Schema.Boolean,
   rights: RightsSchema,
 });

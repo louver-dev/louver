@@ -39,6 +39,7 @@ export const AppRoute = Route.union({
       sig: Schema.optional(Schema.String),
     },
   }),
+  DeleteKey: Route.make("/delete-key"),
   Flag: Route.make("/projects/:projectKey/flags/:flagKey", {
     params: { flagKey: EntityKeySchema, projectKey: EntityKeySchema },
     search: {
@@ -120,6 +121,7 @@ export const isPublic = Schema.is(
 export const WorkspaceRoute = AppRoute.subset([
   "Assistants",
   "AuditLog",
+  "DeleteKey",
   "Flag",
   "Flags",
   "Home",

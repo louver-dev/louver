@@ -93,6 +93,13 @@ const accessPlaces = ({ i18n, isOwner, project, route }: PlacesOptions) => {
     label: i18n.text("navigation.mails"),
   };
 
+  const deleteKey: Place = {
+    href: AppRoute.DeleteKey.href(),
+    icon: "trash",
+    isCurrent: AppRoute.guards.DeleteKey(route),
+    label: i18n.text("navigation.deleteKey"),
+  };
+
   const auditLog: Place = {
     href: AppRoute.InstallationLog.href(),
     icon: "log",
@@ -102,7 +109,7 @@ const accessPlaces = ({ i18n, isOwner, project, route }: PlacesOptions) => {
 
   return [
     assistants,
-    ...(isOwner ? [users, mails] : []),
+    ...(isOwner ? [users, mails, deleteKey] : []),
     ...(isOwner && project === undefined ? [auditLog] : []),
   ];
 };

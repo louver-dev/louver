@@ -110,6 +110,7 @@ export const SegmentInEnvironment = Html.component({
             route,
             segment,
             current: loadedSegment(loaded, entryAt(drafts, place)),
+            isOwner: user.owner,
             rights: rightsIn(environment, user, role),
           },
         })

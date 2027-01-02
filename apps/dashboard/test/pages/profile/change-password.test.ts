@@ -15,7 +15,7 @@ import { kiosk } from "#test/setup/kiosk.ts";
 import { claudeTwice, releaseToken } from "#test/setup/louver/access.ts";
 import { lateAnswer } from "#test/setup/louver/late-answer.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
-import { passphrase } from "#test/setup/louver/session.ts";
+import { passphrase } from "#test/setup/louver/session/session.ts";
 import { button } from "#test/setup/pages/by-name.ts";
 
 const current = HtmlLocator.label("Current password");

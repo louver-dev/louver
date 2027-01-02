@@ -4,7 +4,6 @@ import { TextLink } from "@louver/ui/text-link";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 
-import { hasEmail } from "#dashboard/domain/has-email.ts";
 import { ConfigEdit } from "#dashboard/flag-config/config-edit.ts";
 import {
   conditionField,
@@ -18,6 +17,7 @@ import { SegmentPicker } from "#dashboard/flags/rules/segment-picker.ts";
 import { editorTexts } from "#dashboard/texts/areas/editor/editor-texts.ts";
 
 import { EditorMessage } from "./editor-message.ts";
+import { emailNote } from "./editor-view.ts";
 import type { EditorHtml, EditorView } from "./editor-view.ts";
 import { nextField } from "./next-focus.ts";
 import type { AttributeCondition } from "./operator-choices.ts";
@@ -126,7 +126,7 @@ const AttributeFields = (
             hint: editorTexts(i18n).text("valueHint"),
             isLow: true,
             label: editorTexts(i18n).text("values"),
-            note: hasEmail(text) ? editorTexts(i18n).text("emailNote") : "",
+            ...emailNote(view, text),
           })
         : TextField(html, {
             ...valuePart,

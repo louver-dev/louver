@@ -94,7 +94,7 @@ export const SegmentParts = Html.component({
   },
   view: (html, { attempt, rows }) => {
     const { current, environment, place } = html.props;
-    const { rights, route, segment } = html.props;
+    const { isOwner, rights, route, segment } = html.props;
     const { drafts, i18n } = html.reads;
     const { rich } = segmentsTexts(i18n);
     const entry = entryAt(drafts, place);
@@ -147,8 +147,9 @@ export const SegmentParts = Html.component({
           ...rows,
           canEdit,
           i18n,
-          draft: entry.draft,
+          isOwner,
           place,
+          draft: entry.draft,
           onEdit: (edit) => Message.EditedConfig({ edit }),
           onOpen: (open) => Message.ChangedOpenRows({ open }),
         }),

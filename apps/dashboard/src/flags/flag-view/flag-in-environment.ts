@@ -154,6 +154,7 @@ export const FlagInEnvironment = Html.component({
       (current) =>
         ConfigView(html, {
           props: {
+            isOwner: user.owner,
             current,
             environment,
             environments,

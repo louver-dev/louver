@@ -12,14 +12,14 @@ import { browserAt, openApp } from "#test/setup/browser.ts";
 import { lena } from "#test/setup/kiosk.ts";
 import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
-import { passphrase } from "#test/setup/louver/session.ts";
+import { passphrase } from "#test/setup/louver/session/session.ts";
 import {
   appCode,
   appKey,
   backupCodes,
   lockingCode,
   uselessCode,
-} from "#test/setup/louver/two-factor.ts";
+} from "#test/setup/louver/session/two-factor.ts";
 import { button } from "#test/setup/pages/by-name.ts";
 
 const inDialog = (name: string, inside: ReturnType<typeof button>) =>

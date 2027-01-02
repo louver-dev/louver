@@ -83,6 +83,7 @@ export const de: Translation<typeof en> = {
     auditLog: "Protokoll",
     chosenProject: "Projekt",
     closeMenu: "Menü schließen",
+    deleteKey: "Schlüssel löschen",
     flags: "Flags",
     home: "Louver, alle Flags",
     label: "Bereiche",

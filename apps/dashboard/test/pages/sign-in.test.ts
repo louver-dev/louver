@@ -17,7 +17,7 @@ import { kiosk, lena } from "#test/setup/kiosk.ts";
 import { setupCode } from "#test/setup/louver.ts";
 import { callback, signedQuery } from "#test/setup/louver/consent.ts";
 import { ServerMood, brokenRequestId } from "#test/setup/louver/server-mood.ts";
-import { assistant, passphrase } from "#test/setup/louver/session.ts";
+import { assistant, passphrase } from "#test/setup/louver/session/session.ts";
 import { button, heading } from "#test/setup/pages/by-name.ts";
 import { signInAs } from "#test/setup/pages/sign-in.ts";
 

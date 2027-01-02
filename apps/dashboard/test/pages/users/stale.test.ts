@@ -5,8 +5,8 @@ import * as Locator from "effect/ui/testing/Locator";
 
 import { leaveFor } from "#test/setup/away.ts";
 import { browserAt, openUsers } from "#test/setup/browser.ts";
-import { passphrase } from "#test/setup/louver/session.ts";
-import { appCode } from "#test/setup/louver/two-factor.ts";
+import { passphrase } from "#test/setup/louver/session/session.ts";
+import { appCode } from "#test/setup/louver/session/two-factor.ts";
 import { button } from "#test/setup/pages/by-name.ts";
 
 const { label, role } = HtmlLocator;

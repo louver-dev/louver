@@ -14,14 +14,15 @@ import * as Ref from "effect/Ref";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
 import { jonas, kiosk, lena, production } from "#test/setup/kiosk.ts";
+import { startSegments } from "#test/setup/louver/segments/segments.ts";
+import type { SegmentsStart } from "#test/setup/louver/segments/segments.ts";
 
 import type { HandlersOf } from "./calls.ts";
+import { startContextKeys } from "./context-keys.ts";
 import { listHandlers } from "./flags.ts";
 import type { ListStart } from "./flags.ts";
 import { historyPage, liveRoute } from "./live-server.ts";
 import type { Flags } from "./live-server.ts";
-import { startSegments } from "./segments/segments.ts";
-import type { SegmentsStart } from "./segments/segments.ts";
 
 /** The configuration of a flag of `flagOf` that nobody has configured. */
 export const untouched = {
@@ -70,6 +71,8 @@ const isFirst = ({
   flagId === flagOf(1).id && environmentId === production.id;
 
 export interface FlagsStart extends ListStart, SegmentsStart {
+  /** What the page "Delete a key" finds in the flags and segments. */
+  readonly contextKeys?: Parameters<typeof startContextKeys>[0];
   readonly flags?: Flags;
   /** What Jonas saves for the first flag in production a moment before the user saves for the first time. */
   readonly rival?: FlagConfig;
@@ -87,6 +90,8 @@ export const startFlags = Effect.fnUntraced(function* (
   const flags = yield* SubscriptionRef.make(start.flags ?? []);
   const revisions = yield* Ref.make(start.revisions ?? []);
   const rival = yield* Ref.make(Option.fromUndefinedOr(start.rival));
+
+  const contextKeys = yield* startContextKeys(start.contextKeys ?? {});
 
   const segments = yield* startSegments(start, flags, {
     environments: around.environmentsOf(kiosk.id),
@@ -140,6 +145,7 @@ export const startFlags = Effect.fnUntraced(function* (
 
   const handlers = {
     ...listHandlers(flags, around, start),
+    ...contextKeys,
     ...segments.handlers,
     "flags.evaluate": Effect.fnUntraced(function* ({ context, ...ref }) {
       const { config } = yield* configOf(ref);

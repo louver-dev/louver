@@ -8,6 +8,7 @@ import type {
 } from "@louver/core/ruleset/condition";
 import type { KeyList } from "@louver/core/ruleset/segment";
 import * as Arr from "effect/Array";
+import * as Fn from "effect/Function";
 import * as Str from "effect/String";
 
 import { hasWord } from "./key-text.ts";
@@ -84,13 +85,15 @@ const namesIn = ({ rules, variants }: KeyPlaces) => [
 export const hasName = (places: KeyPlaces, key: string) =>
   Arr.some(namesIn(places), (name) => hasWord(name, key));
 
-/** Finds what looks like a key that is gone: the same key of another kind, and other spellings. */
+const spellingOf = Fn.flow(Str.trim, Str.toLowerCase);
+
+/** Finds what looks like a key that is gone: the same key of another kind, and other spellings, also with a space or a line break around it. */
 export const similarIn = (places: KeyPlaces, key: string) =>
   Arr.flatMap(valuesIn(places), ({ attribute, kind, value }) => {
     const isSimilar =
       value === key
         ? attribute === keyAttribute
-        : Str.toLowerCase(value) === Str.toLowerCase(key);
+        : Str.isNonEmpty(value) && spellingOf(value) === spellingOf(key);
 
     return isSimilar ? [{ key: value, kind }] : [];
   }) satisfies (typeof PlacesSchema.Type)["similar"];

@@ -24,6 +24,11 @@ import {
   serving,
 } from "#test/setup/shop.ts";
 
+const aboutEmail = (...values: readonly string[]) => ({
+  ...serving("on"),
+  rules: [servingBeta("email", isOneOf("email", ...values))],
+});
+
 onSqlite(ContextKeys.layer.pipe(Layer.provideMerge(Services)), (it) => {
   it.effect("a person sees before what goes, and what only looks like it", () =>
     Effect.gen(function* () {
@@ -118,6 +123,29 @@ onSqlite(ContextKeys.layer.pipe(Layer.provideMerge(Services)), (it) => {
     })
   );
 
+  it.effect("each key with other spaces around it finds the others", () =>
+    Effect.gen(function* () {
+      const contextKeys = yield* ContextKeys;
+      const { inProduction, inStaging } = yield* createShop;
+      const keys = ["4799\n", " 4799", " "];
+
+      yield* saveAll(inProduction, [aboutEmail("4799\n", " ", "")]);
+
+      yield* saveAll(inStaging, [aboutEmail(" 4799")]);
+
+      const found = yield* Effect.forEach(
+        keys,
+        (key) => contextKeys.search({ ...unwanted, key }),
+        { concurrency: 1 }
+      );
+
+      assert.deepStrictEqual(
+        Arr.map(found, ({ similar }) => Arr.map(similar, ({ key }) => key)),
+        [[" 4799"], ["4799\n"], []]
+      );
+    })
+  );
+
   it.effect("the search also finds other spellings", () =>
     Effect.gen(function* () {
       const contextKeys = yield* ContextKeys;
@@ -126,7 +154,12 @@ onSqlite(ContextKeys.layer.pipe(Layer.provideMerge(Services)), (it) => {
       yield* saveAll(inProduction, [
         {
           ...serving("on"),
-          rules: [servingBeta("email", isOneOf("email", "ZOË@Example.com"))],
+          rules: [
+            servingBeta(
+              "email",
+              isOneOf("email", "ZOË@Example.com", "zoë@example.com\n")
+            ),
+          ],
         },
       ]);
 
@@ -137,7 +170,10 @@ onSqlite(ContextKeys.layer.pipe(Layer.provideMerge(Services)), (it) => {
 
       assert.deepStrictEqual(Struct.omit(found, ["state"]), {
         attributes: [],
-        similar: [{ key: "ZOË@Example.com", kind: "user" }],
+        similar: [
+          { key: "ZOË@Example.com", kind: "user" },
+          { key: "zoë@example.com\n", kind: "user" },
+        ],
         texts: [],
         things: [],
       });

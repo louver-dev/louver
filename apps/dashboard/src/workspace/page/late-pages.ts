@@ -26,6 +26,10 @@ export const Late = {
     "AuditLogPage",
     () => import("#dashboard/pages/projects/audit-log.ts")
   ),
+  DeleteKeyPage: lateComponent(
+    "DeleteKeyPage",
+    () => import("#dashboard/pages/delete-key.ts")
+  ),
   FlagPage: lateComponent(
     "FlagPage",
     () => import("#dashboard/pages/projects/flag.ts")
@@ -84,6 +88,7 @@ const partsOf: Readonly<
   Flag: [Late.FlagPage, Late.JumpSearch],
   Assistants: [Late.AssistantsPage, Late.JumpSearch],
   AuditLog: [Late.AuditLogPage, Late.JumpSearch],
+  DeleteKey: [Late.DeleteKeyPage, Late.JumpSearch],
   Mails: [Late.MailsPage, Late.JumpSearch],
   NewProject: [Late.NewProjectPage, Late.JumpSearch],
   Profile: [Late.ProfilePage, Late.JumpSearch],

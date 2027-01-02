@@ -40,6 +40,16 @@ describe("values that a person writes", () => {
       })
   );
 
+  it("has no space that a person cannot tell from another one", () => {
+    expect(writeTexts(["a\u00A0", "a ", "a  ", "  a", "a\n"])).toBe(
+      String.raw`"a\u00a0", "a ", "a \u0020", " \u0020a", "a\n"`
+    );
+
+    expect(writeTexts(["a b", "a  b", "a\u00A0b"])).toBe(
+      String.raw`a b, "a \u0020b", "a\u00a0b"`
+    );
+  });
+
   it.each([
     { text: "DE, AT,, CH ", values: ["DE", "AT", "CH"] },
     { text: "10115\n true", values: [10_115, true] },

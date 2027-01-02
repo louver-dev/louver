@@ -24,7 +24,7 @@ import { startPeople } from "#test/setup/louver/people/people.ts";
 import type { PeopleStart } from "#test/setup/louver/people/people.ts";
 import { userListHandlers } from "#test/setup/louver/people/user-list.ts";
 import { startProjects } from "#test/setup/louver/projects.ts";
-import { sessionRoutes } from "#test/setup/louver/session.ts";
+import { sessionRoutes } from "#test/setup/louver/session/session.ts";
 import { startSettings } from "#test/setup/louver/settings.ts";
 import type { SettingsStart } from "#test/setup/louver/settings.ts";
 

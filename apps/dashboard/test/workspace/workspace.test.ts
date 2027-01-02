@@ -10,7 +10,7 @@ import * as Locator from "effect/ui/testing/Locator";
 import { PageLoads, browserAt, openApp } from "#test/setup/browser.ts";
 import { jonas, lena } from "#test/setup/kiosk.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
-import { passphrase } from "#test/setup/louver/session.ts";
+import { passphrase } from "#test/setup/louver/session/session.ts";
 import { flagPage, withNewCheckout } from "#test/setup/new-checkout.ts";
 import { button } from "#test/setup/pages/by-name.ts";
 import { currentDraft, flagSwitch } from "#test/setup/pages/flag-editor.ts";

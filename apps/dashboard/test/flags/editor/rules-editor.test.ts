@@ -5,9 +5,10 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, openApp } from "#test/setup/browser.ts";
+import { jonas } from "#test/setup/kiosk.ts";
 import { savedByJonas, untouched } from "#test/setup/louver/flag-configs.ts";
 import { flagPage, withNewCheckout } from "#test/setup/new-checkout.ts";
-import { button } from "#test/setup/pages/by-name.ts";
+import { button, link } from "#test/setup/pages/by-name.ts";
 
 const { label, role } = HtmlLocator;
 
@@ -145,6 +146,10 @@ layer(signedIn, { buildPerTest: true })("the editor of a flag", (it) => {
       const app = yield* openWithSeats("ann@example.com");
 
       yield* app.expect(emailNote).toHaveCount(1);
+
+      yield* app
+        .expect(link("Delete an email everywhere"))
+        .toHaveAttribute("href", "/delete-key");
 
       yield* app.type(label("Values", { exact: false }), "@example.com");
 
@@ -301,3 +306,18 @@ layer(
     })
   );
 });
+
+layer(browserAt(flagPage, { ...withNewCheckout, user: jonas }))(
+  "the editor of somebody who is no owner",
+  (it) => {
+    it.effect("does not link to a page that only owners see", () =>
+      Effect.gen(function* () {
+        const app = yield* openWithSeats("ann@example.com");
+
+        yield* app.expect(emailNote).toExist();
+
+        yield* app.expect(link("Delete an email everywhere")).toBeAbsent();
+      })
+    );
+  }
+);
