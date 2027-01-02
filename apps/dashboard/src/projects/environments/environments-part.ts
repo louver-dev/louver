@@ -43,6 +43,7 @@ const DialogSchema = Schema.Literals(["create", "delete", "none", "rename"]);
 
 const Message = UiSchema.TaggedEnum({
   ArrivedEnvironments: { ids: Schema.Array(EnvironmentIdSchema) },
+  ChangedRights: {},
   CreatedEnvironment: {
     environment: EnvironmentSchema,
     isAsking: Schema.Boolean,
@@ -102,11 +103,14 @@ const EnvironmentsPartNoDeps = Definition.make({
     openMenu: Option.none(),
     subject: Option.none(),
   }),
+  onPropsChange: ({ canManage }, previous) =>
+    canManage === previous.canManage ? undefined : Message.ChangedRights(),
   update: {
     ArrivedEnvironments: (state, { ids }) =>
       state.evolve({
         created: Option.filter(({ id }) => Arr.contains(ids, id)),
       }),
+    ChangedRights: (state) => state.evolve({ openMenu: Option.none() }),
     CreatedEnvironment: (state, { environment, isAsking }) => {
       const next = state.evolve({ created: Option.some(environment) });
 

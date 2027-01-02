@@ -2,7 +2,6 @@ import type { UserRowSchema } from "@louver/contracts/list/users/answer";
 import type { UserId } from "@louver/contracts/user/user";
 import { IconButton } from "@louver/ui/button";
 import { Menu } from "@louver/ui/menu";
-import type { MenuItem } from "@louver/ui/menu";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -29,6 +28,49 @@ export const UserActionSchema = Schema.Literals([
 /** An entry in the menu of a user. */
 export type UserAction = typeof UserActionSchema.Type;
 
+const labels = {
+  GiveOwner: "giveOwner.action",
+  Link: "link.action",
+  Remove: "remove.action",
+  RemoveTwoFactor: "removeTwoFactor.action",
+  TakeOwner: "takeOwner.action",
+} as const;
+
+/** What the table shows: the `page`, and who the signed-in owner in it is. */
+export interface ShownUsers {
+  readonly ownId: UserId;
+  readonly page: typeof ShownUsersSchema.Type;
+}
+
+const actionsOf = (
+  { ownId, page }: ShownUsers,
+  { id, owner, twoFactorEnabled }: typeof UserRowSchema.Type
+) => {
+  const isOwn = id === ownId;
+  const isLastOwner = Option.exists(page.lastOwner, (last) => last.id === id);
+
+  return [
+    ...(isOwn ? [] : ["Link" as const]),
+    ...(twoFactorEnabled && !isOwn ? ["RemoveTwoFactor" as const] : []),
+    ...(isLastOwner
+      ? []
+      : [
+          owner ? ("TakeOwner" as const) : ("GiveOwner" as const),
+          "Remove" as const,
+        ]),
+  ] satisfies readonly UserAction[];
+};
+
+const hasActions = (users: ShownUsers, user: typeof UserRowSchema.Type) =>
+  Arr.isReadonlyArrayNonEmpty(actionsOf(users, user));
+
+/** Whether the table has a menu for this user. Users who are not on the `page` have none, and users without an action have none either. */
+export const hasMenu = (users: ShownUsers, userId: UserId) =>
+  Arr.some(
+    users.page.rows,
+    (user) => user.id === userId && hasActions(users, user)
+  );
+
 const NextMenu = Html.ref("NextUserMenu", "button");
 
 /** Moves the focus to the first menu from the user at `firstNew` on, or to the last menu if there is none. */
@@ -44,7 +86,7 @@ export const focusNextUser = HtmlCommand.Focus.make({ ref: NextMenu }).pipe(
  */
 export const UserTable = <M>(
   html: Html.H<M>,
-  options: {
+  options: ShownUsers & {
     /** Which of all users in the table the focus goes to with `focusNextUser`. */
     readonly firstNew: number | undefined;
     readonly i18n: Translator;
@@ -57,8 +99,6 @@ export const UserTable = <M>(
     readonly onToggle: (userId: UserId, isOpen: boolean) => M;
     /** Whose menu is open. */
     readonly openId: UserId | undefined;
-    readonly ownId: UserId;
-    readonly page: typeof ShownUsersSchema.Type;
   }
 ) => {
   const { firstNew, i18n, labelledBy, onPick, onToggle, openId, ownId, page } =
@@ -68,52 +108,11 @@ export const UserTable = <M>(
   const texts = usersTexts(i18n);
   const count = rows.length;
 
-  const isLastOwner = (id: UserId) =>
-    Option.exists(lastOwner, (owner) => owner.id === id);
-
-  const actionsOf = ({
-    id,
-    owner,
-    twoFactorEnabled,
-  }: typeof UserRowSchema.Type) => {
-    const isOwn = id === ownId;
-    const link = { label: texts.text("link.action"), value: "Link" as const };
-
-    const removeTwoFactor = {
-      label: texts.text("removeTwoFactor.action"),
-      value: "RemoveTwoFactor" as const,
-    };
-
-    const ownership = owner
-      ? {
-          label: texts.text("takeOwner.action"),
-          value: "TakeOwner" as const,
-        }
-      : {
-          label: texts.text("giveOwner.action"),
-          value: "GiveOwner" as const,
-        };
-
-    const remove = {
-      isDanger: true,
-      label: texts.text("remove.action"),
-      separated: true,
-      value: "Remove" as const,
-    };
-
-    return [
-      ...(isOwn ? [] : [link]),
-      ...(twoFactorEnabled && !isOwn ? [removeTwoFactor] : []),
-      ...(isLastOwner(id) ? [] : [ownership, remove]),
-    ] satisfies readonly MenuItem<UserAction>[];
-  };
-
-  const hasMenu = (user: typeof UserRowSchema.Type) =>
-    Arr.isReadonlyArrayNonEmpty(actionsOf(user));
-
   const next = Arr.findFirst(Arr.drop(rows, firstNew ?? count), (user) =>
-    hasMenu(user)
-  ).pipe(Option.orElse(() => Arr.findLast(rows, (user) => hasMenu(user))));
+    hasActions(options, user)
+  ).pipe(
+    Option.orElse(() => Arr.findLast(rows, (user) => hasActions(options, user)))
+  );
 
   const buttonOf = ({ id }: typeof UserRowSchema.Type) =>
     Option.exists(next, (user) => user.id === id)
@@ -121,13 +120,18 @@ export const UserTable = <M>(
       : html.button;
 
   const menu = (user: typeof UserRowSchema.Type) => {
-    const actions = actionsOf(user);
+    const items = Arr.map(actionsOf(options, user), (action) => ({
+      isDanger: action === "Remove",
+      label: texts.text(labels[action]),
+      separated: action === "Remove",
+      value: action,
+    }));
 
-    return Arr.isReadonlyArrayNonEmpty(actions)
+    return Arr.isReadonlyArrayNonEmpty(items)
       ? Menu(html, {
+          items,
           align: "end",
           isOpen: user.id === openId,
-          items: actions,
           key: user.id,
           onPick: (action) => onPick(action, user),
           onToggle: (isOpen) => onToggle(user.id, isOpen),
