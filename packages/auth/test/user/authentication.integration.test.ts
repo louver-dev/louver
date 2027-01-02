@@ -19,7 +19,11 @@ import * as Redacted from "effect/Redacted";
 
 import { AuthTables } from "#auth/auth-tables.ts";
 import { connect } from "#test/setup/assistant.ts";
-import { Services as UserServices } from "#test/setup/connected-user.ts";
+import {
+  Services as UserServices,
+  assistantsOf,
+  tokensOf,
+} from "#test/setup/connected-user.ts";
 import { Owner, join, openBrowser } from "#test/setup/installation.ts";
 
 const Services = Projects.layer.pipe(
@@ -142,8 +146,8 @@ onSqlite(Services, (it) => {
       });
 
       const before = yield* roles;
-      const [token] = yield* rpc("accessTokens.list", undefined);
-      const [connected] = yield* rpc("assistants.list", undefined);
+      const [token] = yield* tokensOf(rpc);
+      const [connected] = yield* assistantsOf(rpc);
 
       assert.isDefined(token);
 

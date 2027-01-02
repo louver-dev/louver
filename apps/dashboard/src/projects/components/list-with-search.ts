@@ -4,7 +4,9 @@ import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import {
+  SearchPlaceSchema,
   hasSearch,
+  searchedIn,
   typeSearch,
 } from "#dashboard/components/filters/list-search.ts";
 import {
@@ -12,7 +14,6 @@ import {
   SearchedRows,
 } from "#dashboard/components/filters/searched-rows.ts";
 import { AnswerSchema } from "#dashboard/projects/queries/paged/loaded.ts";
-import { AppRoute } from "#dashboard/routes.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
 const Message = UiSchema.TaggedEnum({
@@ -44,7 +45,7 @@ export const ListWithSearch = Html.component({
       question: Schema.Struct({ query: Schema.String }),
       total: Schema.Natural,
     }),
-    route: AppRoute.subset(["Settings", "Users"]),
+    place: SearchPlaceSchema,
     texts: Schema.Struct({
       countOf: Schema.String,
       noHits: Schema.String,
@@ -61,13 +62,13 @@ export const ListWithSearch = Html.component({
     TypedQuery: (state, { query }) =>
       state
         .evolve({ hasSearched: true })
-        .run(...typeSearch(state.props.route, query, SearchInput)),
+        .run(...typeSearch(state.props.place, query, SearchInput)),
   },
   view: (html, { hasSearched }) => {
-    const { answer, hasAlways, page, route, texts } = html.props;
+    const { answer, hasAlways, page, place, texts } = html.props;
     const { count, question, total } = page;
     const { i18n } = html.reads;
-    const { query } = route.search;
+    const query = searchedIn(place);
 
     return html.div.children(
       ...SearchedRows(html, {

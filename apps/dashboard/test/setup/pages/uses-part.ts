@@ -18,7 +18,7 @@ import {
   withNewCheckout,
 } from "#test/setup/new-checkout.ts";
 
-const { label, role } = HtmlLocator;
+const { role } = HtmlLocator;
 
 const numbers = Arr.range(1, 120);
 
@@ -28,7 +28,7 @@ export const uses = "/projects/kiosk/segments/beta?view=uses";
 /** What a person can do with these flags. */
 export const usesPart = {
   more: role("button", { name: "Show more flags" }),
-  search: label("Search these flags"),
+  search: role("searchbox", { name: "Search these flags" }),
 };
 
 /** Says that the flags with these numbers use the first segment in an environment. */

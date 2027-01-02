@@ -1,9 +1,11 @@
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import * as HttpStatus from "effect/http/HttpStatus";
+import * as Str from "effect/String";
 
 import type { Assistant } from "#test/setup/app.ts";
 import { readHistory, readTraces } from "#test/setup/history.ts";
+import { visit } from "#test/setup/late-code.ts";
 import { enterPassword, shopTest as test } from "#test/setup/shop.ts";
 
 const ok = HttpStatus.fromLiteral("Ok");
@@ -214,5 +216,37 @@ test.describe("the assistants of a user", () => {
     await expect(page.getByText("No tokens.")).toBeVisible();
 
     expect(await assistant.call(token)).toBe(unauthorized);
+  });
+
+  test("a user finds a token by pasting all of it, and it gets into no address", async ({
+    page,
+    shop: _shop,
+  }) => {
+    const search = page.getByRole("searchbox", { name: "Search tokens" });
+    const row = page.getByRole("row", { name: "Release script" });
+
+    const token = await createToken(page);
+
+    const end = Str.takeRight(4)(token);
+
+    await visit(page, "/assistants?tokens=nightly");
+
+    await page.getByText("No token found").waitFor();
+
+    await search.fill(token);
+
+    await expect(row).toBeVisible();
+
+    await expect(page).toHaveURL(`/assistants?tokens=${end}`);
+
+    await visit(page, `/assistants?tokens=${token}`);
+
+    await expect(page).toHaveURL("/assistants");
+
+    await page.goBack();
+
+    await expect(search).toHaveValue(end);
+
+    expect(await readTraces(page)).not.toContain(token);
   });
 });

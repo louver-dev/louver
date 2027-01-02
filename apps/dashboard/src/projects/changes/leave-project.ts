@@ -7,13 +7,13 @@ import * as Command from "effect/ui/Command";
 import * as Query from "effect/ui/Query";
 import * as Router from "effect/ui/Router";
 
+import { ListAccess } from "#dashboard/projects/queries/project/list-access.ts";
 import {
   FindProjects,
   firstProjects,
   projectAnswers,
 } from "#dashboard/projects/queries/projects/find-projects.ts";
 import { AppRoute } from "#dashboard/routes.ts";
-import { staleAccess } from "#dashboard/session/queries/access.ts";
 import { TabEvent } from "#dashboard/session/tab-events.ts";
 
 const isPageOf = (url: string, projectKey: EntityKey) =>
@@ -47,7 +47,7 @@ export class LeaveProject extends Command.Service<LeaveProject>()(
               isPageOf(location().url, projectKey) ? goHome : Effect.void
             )
           ),
-          Effect.andThen(Query.invalidate(...staleAccess())),
+          Effect.andThen(Query.invalidate(ListAccess)),
           Effect.provideService(FindProjects, projects),
           Effect.uninterruptible
         );

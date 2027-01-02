@@ -62,7 +62,13 @@ export const SegmentList = Html.component({
     FocusedSegment: (state, { place }) =>
       state.evolve({ firstNew: place }).run(focusNextSegment),
     TypedQuery: (state, { query }) =>
-      state.run(...typeSearch(state.props.route, query, SearchInput)),
+      state.run(
+        ...typeSearch(
+          { field: "query", route: state.props.route },
+          query,
+          SearchInput
+        )
+      ),
     WantedMore: (state) => state.emit(Events.WantedMore()),
   },
   view: (html, { firstNew }) => {

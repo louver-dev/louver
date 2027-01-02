@@ -100,8 +100,12 @@ export const count = (words: string) =>
 
 /** The limits that the token has on the server. */
 export const savedLimits = asSomebodyElse((louver) =>
-  louver["accessTokens.list"]()
-).pipe(Effect.map(Arr.map(({ limits }) => limits)));
+  louver["accessTokens.page"]({ query: "", rows: 50 })
+).pipe(
+  Effect.map((page) =>
+    "rows" in page ? Arr.map(page.rows, ({ limits }) => limits) : []
+  )
+);
 
 /** What the form says when the person presses Save before the answer about the chosen projects arrives. */
 export const tooEarly = Locator.text(

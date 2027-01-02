@@ -3,7 +3,7 @@ import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
 
-import { staleAccess } from "#dashboard/session/queries/access.ts";
+import { ListAccess } from "#dashboard/projects/queries/project/list-access.ts";
 import { Session } from "#dashboard/session/services/session.ts";
 import { tellUnsaved } from "#dashboard/session/take-back.ts";
 
@@ -24,7 +24,7 @@ export class RunChangePassword extends Command.Service<RunChangePassword>()(
   "session/RunChangePassword",
   {
     args: PasswordsSchema,
-    invalidates: staleAccess,
+    invalidates: () => [ListAccess],
     success: OutcomeSchema,
   }
 ) {

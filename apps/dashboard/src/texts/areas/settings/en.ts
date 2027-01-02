@@ -127,7 +127,7 @@ export const settingsTextsEn = {
     removalTitle: "Delete the project",
   },
   sdkKeys: {
-    added: "“{{name}}” is there now. It ends in {{characters}}.",
+    added: "“{{name}}” is created. It ends in {{characters}}.",
     clientHint:
       "Is public, for a browser or a phone. Reads only flags that are open to clients.",
     clientUse: "Pass it to your app in the browser:",

@@ -21,7 +21,12 @@ export const preferencesAddress = "/louver/preferences";
 
 /** The pages of the dashboard. Print every link with it: `AppRoute.Flags.href({ params: { projectKey } })`. */
 export const AppRoute = Route.union({
-  Assistants: Route.make("/assistants"),
+  Assistants: Route.make("/assistants", {
+    search: {
+      assistants: ListSearchSchema.fields.query,
+      tokens: ListSearchSchema.fields.query,
+    },
+  }),
   AuditLog: Route.make("/projects/:projectKey/audit-log", {
     ...inProject,
     search: Struct.omit(LogSearchSchema.fields, ["scope"]),

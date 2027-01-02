@@ -17,6 +17,7 @@ import { AuthTables } from "#auth/auth-tables.ts";
 import { authorizeParameters, connect } from "#test/setup/assistant.ts";
 import {
   Services,
+  assistantsOf,
   authenticateWith,
   connectUser,
   outcomeWith,
@@ -38,9 +39,9 @@ onSqlite(Services, (it) => {
     Effect.gen(function* () {
       const { client: browser, rpc } = yield* connectUser();
       const { client: assistant } = yield* openBrowser();
-      const [first] = yield* rpc("assistants.list", undefined);
+      const [first] = yield* assistantsOf(rpc);
       const second = yield* connect({ assistant, browser });
-      const both = yield* rpc("assistants.list", undefined);
+      const both = yield* assistantsOf(rpc);
 
       const added = yield* Arr.findFirst(
         both,
@@ -49,7 +50,10 @@ onSqlite(Services, (it) => {
 
       assert.isDefined(first);
 
-      assert.sameDeepMembers([...both], [first, added]);
+      assert.deepStrictEqual(both, [
+        { ...first, label: "The assistant 1" },
+        { ...added, label: "The assistant 2" },
+      ]);
 
       assert.deepInclude(added, {
         name: "The assistant",
@@ -60,7 +64,7 @@ onSqlite(Services, (it) => {
 
       const outcomeAfterDisconnect = yield* outcomeWith(second.access_token);
       const refreshed = yield* refreshWith(assistant, second);
-      const remaining = yield* rpc("assistants.list", undefined);
+      const remaining = yield* assistantsOf(rpc);
 
       assert.strictEqual(outcomeAfterDisconnect, "Unauthorized");
 
@@ -86,7 +90,7 @@ onSqlite(Services, (it) => {
 
         yield* rename(invisible);
 
-        const [connected] = yield* rpc("assistants.list", undefined);
+        const [connected] = yield* assistantsOf(rpc);
 
         yield* rename("The assistant");
 
@@ -98,11 +102,11 @@ onSqlite(Services, (it) => {
     Effect.gen(function* () {
       const { rpc: askOwner } = yield* Owner;
       const { rpc, token, user } = yield* connectUser();
-      const [connected] = yield* rpc("assistants.list", undefined);
+      const [connected] = yield* assistantsOf(rpc);
 
       assert.isDefined(connected);
 
-      const seenByOwner = yield* askOwner("assistants.list", undefined);
+      const seenByOwner = yield* assistantsOf(askOwner);
 
       const disconnectByOwner = yield* outcomeOf(
         askOwner("assistants.disconnect", { assistantId: connected.id })
@@ -134,7 +138,7 @@ onSqlite(Services, (it) => {
         const db = yield* Database;
         const { auditEvents } = db.tables;
         const { changePassword, rpc, user } = yield* connectUser();
-        const [connected] = yield* rpc("assistants.list", undefined);
+        const [connected] = yield* assistantsOf(rpc);
 
         assert.isDefined(connected);
 
@@ -143,7 +147,7 @@ onSqlite(Services, (it) => {
 
         yield* rpc("assistants.limit", { assistantId, limits });
 
-        const limited = yield* rpc("assistants.list", undefined);
+        const limited = yield* assistantsOf(rpc);
 
         yield* end === "a disconnect"
           ? rpc("assistants.disconnect", { assistantId })
@@ -259,7 +263,7 @@ onSqlite(Services, (it) => {
       );
 
       const outcomeAfterRevocation = yield* outcomeWith(token);
-      const connections = yield* rpc("assistants.list", undefined);
+      const connections = yield* assistantsOf(rpc);
 
       assert.strictEqual(outcomeAfterRevocation, "Unauthorized");
 

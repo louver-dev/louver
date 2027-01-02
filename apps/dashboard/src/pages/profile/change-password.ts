@@ -14,13 +14,12 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { LouverClient } from "#dashboard/api/services/louver-client.ts";
 import { FormEnd } from "#dashboard/components/form/form-end.ts";
 import { Username } from "#dashboard/components/form/username.ts";
 import { Question } from "#dashboard/components/question.ts";
-import {
-  accessLayer,
-  accessQueries,
-} from "#dashboard/session/queries/access.ts";
+import type { AccessKindSchema } from "#dashboard/projects/queries/project/list-access.ts";
+import { ListAccess } from "#dashboard/projects/queries/project/list-access.ts";
 import { profileTexts } from "#dashboard/texts/areas/profile/profile-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
@@ -54,14 +53,21 @@ const change = (passwords: typeof PasswordsSchema.Type) =>
     Command.map((outcome) => Message.CompletedRunChangePassword({ outcome }))
   );
 
+const countOf = (kind: typeof AccessKindSchema.Type) => ({
+  args: () => ({ question: { kind, query: "" }, rows: 1 }),
+  query: ListAccess,
+});
+
+type Counted = AsyncResult.AsyncResult<{ readonly total: number }, unknown>;
+
 const lossOf = (lists: {
-  readonly assistants: AsyncResult.AsyncResult<readonly unknown[], unknown>;
-  readonly tokens: AsyncResult.AsyncResult<readonly unknown[], unknown>;
+  readonly assistants: Counted;
+  readonly tokens: Counted;
 }) =>
   Option.all({
     assistants: AsyncResult.value(lists.assistants),
     tokens: AsyncResult.value(lists.tokens),
-  }).pipe(Option.map(Record.map(Arr.length)));
+  }).pipe(Option.map(Record.map(({ total }) => total)));
 
 const Definition = Html.component({
   message: Message,
@@ -73,7 +79,7 @@ const Definition = Html.component({
   }),
   name: "ChangePassword",
   props: Schema.Struct({ user: UserSchema }),
-  queries: accessQueries,
+  queries: { assistants: countOf("assistants"), tokens: countOf("tokens") },
   reads: { i18n: Texts },
   restore: false,
 });
@@ -229,5 +235,10 @@ const ChangePasswordNoDeps = Definition.make({
 
 /** The form that changes the password. If the user has assistants or tokens, it first says how many of them the change ends. */
 export const ChangePassword = ChangePasswordNoDeps.pipe(
-  Component.provide(Layer.merge(accessLayer, RunChangePassword.layer))
+  Component.provide(
+    Layer.merge(
+      ListAccess.layer.pipe(Layer.provide(LouverClient.layer)),
+      RunChangePassword.layer
+    )
+  )
 );

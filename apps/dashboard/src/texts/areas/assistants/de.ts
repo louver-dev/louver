@@ -4,25 +4,35 @@ import type { assistantsTextsEn } from "./en.ts";
 
 /** The texts for what acts for a person without the password: assistants and tokens. */
 export const assistantsTextsDe: Translation<typeof assistantsTextsEn> = {
-  assistant: "Assistent",
   claudeCodeSignIn: "Dann mit Claude Code anmelden",
   connect: "Assistent verbinden",
-  connected: "Verbunden",
-  connectedAt: "Verbunden",
-  disconnect: "Trennen",
   firstTime:
     "Beim ersten Mal öffnet sich Louver im Browser und fragt, ob du den Zugriff erlaubst.",
-  gone: "{{name}} ist getrennt.",
-  lastSeen: "Zuletzt aktiv",
   lead: "Ein Assistent wie Claude Code kann für dich Flags lesen und ändern. Du bestimmst, was er darf, und er hat nie mehr Rechte als du.",
-  none: "Noch kein Assistent verbunden.",
   others: "Andere Assistenten",
-  question:
-    "Der Assistent hat sofort keinen Zugriff mehr. Du kannst ihn jederzeit neu verbinden.",
-  questionTitle: "{{name}} trennen?",
-  unanswered:
-    "Louver hat nicht geantwortet. Vielleicht ist {{name}} trotzdem getrennt.",
   title: "Assistenten (MCP)",
+  assistants: {
+    assistant: "Assistent",
+    connectedAt: "Verbunden",
+    countOf_one: "{{shown}} von {{count}} Assistent",
+    countOf_other: "{{shown}} von {{count}} Assistenten",
+    gone: "{{name}} ist getrennt.",
+    lastSeen: "Zuletzt aktiv",
+    more: "Mehr Assistenten zeigen",
+    mostShown:
+      "Die Liste endet nach {{rows}} Assistenten. Die übrigen findest du mit der Suche.",
+    noHits: "„{{query}}“ steht in keinem Namen und in keiner Website.",
+    noHitsTitle: "Kein Assistent gefunden",
+    none: "Noch kein Assistent verbunden.",
+    question:
+      "Der Assistent hat sofort keinen Zugriff mehr. Du kannst ihn jederzeit neu verbinden.",
+    questionTitle: "{{name}} trennen?",
+    remove: "Trennen",
+    search: "Assistenten suchen",
+    title: "Verbunden",
+    unanswered:
+      "Louver hat nicht geantwortet. Vielleicht ist {{name}} trotzdem getrennt.",
+  },
   createToken: {
     copy: "Token kopieren",
     forever: "Nie",
@@ -41,20 +51,29 @@ export const assistantsTextsDe: Translation<typeof assistantsTextsEn> = {
     year: "In einem Jahr",
   },
   tokens: {
+    added: "„{{name}}“ ist angelegt. Der Token endet auf {{characters}}.",
+    countOf_one: "{{shown}} von {{count}} Token",
+    countOf_other: "{{shown}} von {{count}} Tokens",
     createdAt: "Angelegt",
-    delete: "Löschen",
     expired: "Abgelaufen am {{date}}",
     expiresAt: "Läuft ab",
     gone: "„{{name}}“ ist gelöscht.",
     lastCharacters: "endet auf {{characters}}",
     lead: "Für Skripte und Assistenten, die keinen Browser öffnen können.",
+    more: "Mehr Tokens zeigen",
+    mostShown:
+      "Die Liste endet nach {{rows}} Tokens. Die übrigen findest du mit der Suche.",
     never: "Nie",
+    noHits: "„{{query}}“ steht in keinem Namen und nicht am Ende eines Tokens.",
+    noHitsTitle: "Kein Token gefunden",
     none: "Keine Tokens.",
     question: "Alles, was diesen Token nutzt, verliert sofort den Zugriff.",
     questionTitle: "„{{name}}“ löschen?",
-    unanswered:
-      "Louver hat nicht geantwortet. Vielleicht ist „{{name}}“ trotzdem gelöscht.",
+    remove: "Löschen",
+    search: "Tokens suchen",
     title: "Persönliche Tokens",
     token: "Token",
+    unanswered:
+      "Louver hat nicht geantwortet. Vielleicht ist „{{name}}“ trotzdem gelöscht.",
   },
 };

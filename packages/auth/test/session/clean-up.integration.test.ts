@@ -17,6 +17,7 @@ import {
 } from "#test/setup/assistant.ts";
 import {
   Services,
+  assistantsOf,
   authenticateWith,
   connectUser,
   refreshWith,
@@ -100,7 +101,7 @@ onSqlite(Services, (it) => {
       const db = yield* Database;
       const { oauthRefreshTokens } = yield* AuthTables;
       const { assistant, refresh, rpc, user } = yield* connectUser();
-      const [connected] = yield* rpc("assistants.list", undefined);
+      const [connected] = yield* assistantsOf(rpc);
       const ofUser = eq(oauthRefreshTokens.userId, user.id);
       const tokens = yield* db.select().from(oauthRefreshTokens).where(ofUser);
 

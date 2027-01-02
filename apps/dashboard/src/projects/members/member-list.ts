@@ -94,8 +94,8 @@ export const MemberList = Html.component({
       props: {
         answer,
         page,
-        route,
         hasAlways: false,
+        place: { field: "query", route },
         texts: {
           countOf: text("members.countOf", {
             count: page.total,

@@ -7,12 +7,12 @@ import * as Struct from "effect/Struct";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { visitProfile } from "#test/setup/away.ts";
+import { changeElsewhere, visitProfile } from "#test/setup/away.ts";
 import { browserAt, openAssistants } from "#test/setup/browser.ts";
 import { claudeTwice, releaseToken } from "#test/setup/louver/access.ts";
 import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
-import { button } from "#test/setup/pages/by-name.ts";
+import { button, heading } from "#test/setup/pages/by-name.ts";
 
 const expiredToken = Struct.assign(releaseToken, {
   expiresAt: DateTime.makeUnsafe("1969-12-01T00:00:00Z").pipe(
@@ -108,6 +108,25 @@ layer(connected, { buildPerTest: true })("the page of the assistants", (it) => {
       yield* app.expect(Locator.text("No tokens.")).toExist();
 
       yield* app.expect(deleted).toBeAbsent();
+    })
+  );
+
+  it.effect("leads to the title if the token is deleted elsewhere", () =>
+    Effect.gen(function* () {
+      const app = yield* openAssistants;
+      const asked = question("Delete “Release script”?");
+
+      yield* app.click(button("Delete: Release script"));
+
+      yield* changeElsewhere((louver) =>
+        louver["accessTokens.delete"]({ accessTokenId: releaseToken.id })
+      );
+
+      yield* app.expect(button("Delete: Release script")).toBeAbsent();
+
+      yield* app.click(Locator.inside(asked, button("Cancel")));
+
+      yield* app.expect(heading("Personal tokens")).toBeFocused();
     })
   );
 
