@@ -7,8 +7,9 @@ import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Str from "effect/String";
 import type { StartedTestContainer, TestContainer } from "testcontainers";
+import { GenericContainer } from "testcontainers";
 
-import { Platform, repository } from "./repository.ts";
+import { Platform, outputOf, repository } from "./repository.ts";
 
 /** The id of the image that `infra/docker/Dockerfile` builds from this checkout. Each build has its own tag until the tests end, because Docker can delete an image when another build takes its tag. */
 export class Image extends Context.Service<Image, string>()(
@@ -48,6 +49,30 @@ export class Image extends Context.Service<Image, string>()(
     })
   ).pipe(Layer.provideMerge(Platform));
 }
+
+const isHere = (image: string) =>
+  ChildProcessSpawner.ChildProcessSpawner.pipe(
+    Effect.flatMap((spawner) =>
+      spawner.exitCode(
+        ChildProcess.make("docker", ["image", "inspect", "--format=.", image])
+      )
+    ),
+    Effect.map((code) => code === 0)
+  );
+
+/** A container with an image from the internet. If Docker does not have the image, `docker pull` loads it, because Testcontainers does not say why that fails. */
+export const containerFrom = Effect.fnUntraced(function* (image: string) {
+  const isMissing = !(yield* isHere(image));
+
+  if (isMissing) {
+    const output = yield* outputOf("docker", ["pull", "--quiet", image]);
+    const isLoaded = yield* isHere(image);
+
+    assert.isTrue(isLoaded, output);
+  }
+
+  return new GenericContainer(image);
+});
 
 /** Starts a container that stops when the scope closes. */
 export const startContainer = (container: TestContainer) =>

@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { color, passSeconds } from "#test/setup/any-client.ts";
+import { color } from "#test/setup/any-client.ts";
 import { savedColor, useFakeTime } from "#test/setup/database.ts";
 import { connect } from "#test/setup/handler/connect.ts";
 import { serveHandler } from "#test/setup/handler/serve.ts";
+import { passSeconds } from "#test/setup/network/pass-seconds.ts";
 
 const user = { seats: "number" } as const;
 const sent = '{"user":{"seats":"number"}}';

@@ -16,7 +16,12 @@ import {
   Wait,
 } from "testcontainers";
 
-import { Image, createCertificate, startContainer } from "./image.ts";
+import {
+  Image,
+  containerFrom,
+  createCertificate,
+  startContainer,
+} from "./image.ts";
 import { repository } from "./repository.ts";
 import { setupCodesOf } from "./setup-codes.ts";
 
@@ -94,8 +99,10 @@ const nginxWith = Effect.fnUntraced(function* (moreLines: string) {
 
   const certificate = yield* createCertificate(louver, domain);
 
+  const proxy = yield* containerFrom(nginxImage);
+
   yield* startContainer(
-    new GenericContainer(nginxImage)
+    proxy
       .withNetworkMode(`container:${louver.getId()}`)
       .withCopyContentToContainer([
         {
@@ -135,7 +142,7 @@ export const nginxOfGuides = nginxWith(`
     proxy_set_header X-Forwarded-Host $host;
     proxy_set_header X-Forwarded-Proto $scheme;`);
 
-/** Caddy and Louver as `infra/docker/compose.yaml` starts them, but on a free port. The `settings` are the ones of the file `.env`, without the domain. */
+/** Caddy and Louver as `infra/docker/compose.yaml` starts them, but on a free port. The `settings` are the ones of the file `.env`, without the domain. Caddy knows only the names of the containers, so no answer depends on the name server of this computer. */
 export const composeWith = Effect.fnUntraced(function* (
   settings: Readonly<Record<string, string>>
 ) {
@@ -156,6 +163,7 @@ services:
     image: ${yield* Image}
     configs: [{ source: workerd, target: ${workerdConfig} }]
   caddy:
+    dns: 127.0.0.1
     ports: !override ["127.0.0.1::${httpsPort}"]
 configs:
   workerd:
@@ -230,8 +238,10 @@ export class PublicServer extends Context.Service<
       const site = yield* start;
       const { authority, louver, reachable } = site;
 
+      const computer = yield* containerFrom(nginxImage);
+
       const visitor = yield* startContainer(
-        new GenericContainer(nginxImage)
+        computer
           .withNetworkMode(`container:${reachable.getId()}`)
           .withCommand(["sleep", "infinity"])
       );

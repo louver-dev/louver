@@ -1,7 +1,7 @@
 import { Flag, createClient, createLouver } from "@louver/js";
 import { describe, expect, it } from "vite-plus/test";
 
-import { color, passSeconds, startClient } from "#test/setup/any-client.ts";
+import { color, startClient } from "#test/setup/any-client.ts";
 import { serveHandler } from "#test/setup/handler/serve.ts";
 import {
   admin,
@@ -12,6 +12,7 @@ import {
   openShop,
 } from "#test/setup/handler/shop.ts";
 import { createMemory } from "#test/setup/memory.ts";
+import { passSeconds } from "#test/setup/network/pass-seconds.ts";
 
 const checkout = Flag.boolean("checkout");
 
