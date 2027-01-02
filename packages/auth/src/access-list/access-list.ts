@@ -12,10 +12,12 @@ import {
   tokensPageOf,
 } from "@louver/contracts/list/access/page";
 import { reachIn } from "@louver/contracts/list/access/reach";
-import { ListPageSchema, SameSchema } from "@louver/contracts/list/answer";
+import { ListPageSchema } from "@louver/contracts/list/answer";
+import type { SameSchema } from "@louver/contracts/list/answer";
+import type { PageCallSchema } from "@louver/contracts/list/question";
 import type { AccessLimits } from "@louver/contracts/user/access-limits";
 import type { UserId } from "@louver/contracts/user/user";
-import { digestMaker } from "@louver/server/digest";
+import { pageAnswerMaker } from "@louver/server/page-answer";
 import { Projects } from "@louver/server/projects";
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
@@ -29,10 +31,7 @@ import * as Struct from "effect/Struct";
 import { AccessTokens } from "#auth/user/access-tokens.ts";
 import { Assistants } from "#auth/user/assistants.ts";
 
-type Question = typeof AccessQuestionSchema.Type & {
-  readonly known?: string;
-  readonly rows: number;
-};
+type Question = typeof AccessQuestionSchema.Type & typeof PageCallSchema.Type;
 
 const reachAdder = Effect.map(Projects, ({ list }) =>
   Effect.fnUntraced(function* <Row extends { readonly limits: AccessLimits }>(
@@ -78,12 +77,12 @@ export class AccessList extends Context.Service<
       const accessTokens = yield* AccessTokens;
       const assistants = yield* Assistants;
       const addReach = yield* reachAdder;
-      const makeDigest = yield* digestMaker;
+      const makeAnswer = yield* pageAnswerMaker;
 
       const answerWith = <Row extends { readonly limits: AccessLimits }, I>(
         row: Schema.Codec<Row, I>
       ) => {
-        const digestOf = makeDigest(
+        const answer = makeAnswer(
           Schema.Struct({
             ...Struct.pick(ListPageSchema.fields, ["count", "total"]),
             rows: Schema.Array(row),
@@ -98,12 +97,9 @@ export class AccessList extends Context.Service<
           },
           known: string | undefined
         ) {
-          const shown = { ...found, rows: yield* addReach(found.rows) };
-          const digest = yield* digestOf(shown);
+          const rows = yield* addReach(found.rows);
 
-          return digest === known
-            ? SameSchema.make({})
-            : { _tag: "Page" as const, ...shown, digest };
+          return yield* answer({ ...found, rows }, known);
         });
       };
 

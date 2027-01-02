@@ -59,6 +59,10 @@ export const PagedSection = <
         Option.filter((total) => total > 0),
         Option.getOrUndefined
       ),
+      isEmpty: page.pipe(
+        Option.map(({ total }) => total === 0),
+        Option.getOrUndefined
+      ),
     }),
     ConnectionNotice(html, {
       i18n,

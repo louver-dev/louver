@@ -8,6 +8,7 @@ import { filterOptions, pageOf } from "@louver/contracts/flag/list/page";
 import type { FlagQuestionSchema } from "@louver/contracts/flag/list/question";
 import { hitsOf } from "@louver/contracts/flag/list/search-hits";
 import type { SamePageSchema } from "@louver/contracts/list/answer";
+import type { PageCallSchema } from "@louver/contracts/list/question";
 import type { ProjectNotFound } from "@louver/contracts/project/project";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
@@ -32,10 +33,7 @@ export class FlagLists extends Context.Service<
   {
     /** The first `rows` of the list that answers the question. Pass the digest of the page that you have as `known`, and you get `Same` if it is still right. */
     readonly page: (
-      question: typeof FlagQuestionSchema.Type & {
-        readonly known?: string;
-        readonly rows: number;
-      }
+      question: typeof FlagQuestionSchema.Type & typeof PageCallSchema.Type
     ) => Effect.Effect<
       typeof FlagPageSchema.Type | typeof SamePageSchema.Type,
       ProjectNotFound

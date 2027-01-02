@@ -1,9 +1,7 @@
-import { Button } from "@louver/ui/button";
 import { Dialog } from "@louver/ui/dialog";
 import { ErrorText } from "@louver/ui/error-text";
 import { SelectField, TextField } from "@louver/ui/field";
 import { Form } from "@louver/ui/form";
-import { Icon } from "@louver/ui/icon";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -16,6 +14,7 @@ import {
 } from "#dashboard/assistants/limits/chosen-state.ts";
 import { LimitsFields } from "#dashboard/assistants/limits/limits-fields.ts";
 import { ShownOnce } from "#dashboard/components/copy/shown-once.ts";
+import { AddButton } from "#dashboard/components/form/add-button.ts";
 import { DialogButtons } from "#dashboard/components/form/dialog-buttons.ts";
 import { NameForm } from "#dashboard/components/form/name-form.ts";
 import { SecretSchema } from "#dashboard/domain/session/secret.ts";
@@ -197,10 +196,10 @@ const CreateTokenNoDeps = Definition.make({
       onToggle: (isNextOpen) => NewTokenMessage.Toggled({ isOpen: isNextOpen }),
       title: texts.text(isCreated ? "createToken.copy" : "createToken.open"),
       trigger: (open) =>
-        Button(html, { element: open }).children(
-          Icon(html, "plus"),
-          texts.text("createToken.open")
-        ),
+        AddButton(html, {
+          element: open,
+          label: texts.text("createToken.open"),
+        }),
     });
   },
 });

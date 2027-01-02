@@ -1,3 +1,4 @@
+import type { UserId } from "@louver/contracts/user/user";
 import { Authenticated } from "@louver/rpc/authenticated";
 import { CurrentUser } from "@louver/rpc/current-user";
 import { MailRpcs } from "@louver/rpc/mails";
@@ -70,6 +71,13 @@ const userData = UserDataRpcs.toLayer(
   }))
 ).pipe(Layer.provide(UserData.layer));
 
+const asCaller =
+  <Asked, A, E, R>(
+    run: (userId: UserId, asked: Asked) => Effect.Effect<A, E, R>
+  ) =>
+  (asked: Asked) =>
+    Effect.flatMap(CurrentUser, ({ id }) => run(id, asked));
+
 const management = UserRpcs.toLayer(
   Effect.gen(function* () {
     const accessList = yield* AccessList;
@@ -81,32 +89,21 @@ const management = UserRpcs.toLayer(
     const users = yield* Users;
 
     return {
-      "accessTokens.create": (token) =>
-        Effect.flatMap(CurrentUser, ({ id }) => accessTokens.create(id, token)),
-      "accessTokens.delete": ({ accessTokenId }) =>
-        Effect.flatMap(CurrentUser, ({ id }) =>
-          accessTokens.delete(id, accessTokenId)
-        ),
-      "accessTokens.limit": ({ accessTokenId, limits }) =>
-        Effect.flatMap(CurrentUser, ({ id }) =>
-          accessTokens.limit(id, accessTokenId, limits)
-        ),
-      "accessTokens.page": (question) =>
-        Effect.flatMap(CurrentUser, ({ id }) =>
-          accessList.tokens(id, question)
-        ),
-      "assistants.disconnect": ({ assistantId }) =>
-        Effect.flatMap(CurrentUser, ({ id }) =>
-          assistants.disconnect(id, assistantId)
-        ),
-      "assistants.limit": ({ assistantId, limits }) =>
-        Effect.flatMap(CurrentUser, ({ id }) =>
-          assistants.limit(id, assistantId, limits)
-        ),
-      "assistants.page": (question) =>
-        Effect.flatMap(CurrentUser, ({ id }) =>
-          accessList.assistants(id, question)
-        ),
+      "accessTokens.create": asCaller(accessTokens.create),
+      "accessTokens.delete": asCaller((id, { accessTokenId }) =>
+        accessTokens.delete(id, accessTokenId)
+      ),
+      "accessTokens.limit": asCaller((id, { accessTokenId, limits }) =>
+        accessTokens.limit(id, accessTokenId, limits)
+      ),
+      "accessTokens.page": asCaller(accessList.tokens),
+      "assistants.disconnect": asCaller((id, { assistantId }) =>
+        assistants.disconnect(id, assistantId)
+      ),
+      "assistants.limit": asCaller((id, { assistantId, limits }) =>
+        assistants.limit(id, assistantId, limits)
+      ),
+      "assistants.page": asCaller(accessList.assistants),
       "users.create": users.create,
       "users.createPasswordLink": users.createPasswordLink,
       "users.current": () => CurrentUser,
@@ -114,8 +111,7 @@ const management = UserRpcs.toLayer(
       "users.names": userList.names,
       "users.ofProject": projectPeople.page,
       "users.page": userList.page,
-      "users.rename": ({ name }) =>
-        Effect.flatMap(CurrentUser, ({ id }) => users.rename(id, name)),
+      "users.rename": asCaller((id, { name }) => users.rename(id, name)),
       "users.remove": ({ userId }) => users.remove(userId),
       "users.removeName": ({ userId }) => users.removeName(userId),
       "users.removeTwoFactor": ({ userId }) => twoFactor.remove(userId),

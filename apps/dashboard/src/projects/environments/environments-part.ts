@@ -10,7 +10,6 @@ import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { AddButton } from "#dashboard/components/form/add-button.ts";
 import {
   ListSection,
   focusAfter,
@@ -175,7 +174,6 @@ const EnvironmentsPartNoDeps = Definition.make({
     const texts = settingsTexts(i18n);
 
     const known = AsyncResult.value(environments);
-    const hasSome = Option.exists(known, Arr.isReadonlyArrayNonEmpty);
 
     const ready = Option.map(created, (environment) =>
       known.pipe(
@@ -184,19 +182,16 @@ const EnvironmentsPartNoDeps = Definition.make({
       )
     );
 
-    const create = (variant: "framed" | "primary") =>
-      AddButton(html, {
-        label: texts.text("environments.create"),
-        onPress: Message.PressedCreate(),
-        variant,
-      });
-
     return html.div.children(
       ListSection(html, {
         i18n,
-        action: canManage && hasSome ? [create("framed")] : undefined,
+        add: canManage
+          ? {
+              label: texts.text("environments.create"),
+              onPress: Message.PressedCreate(),
+            }
+          : undefined,
         empty: texts.text("environments.none"),
-        emptyAction: canManage ? [create("primary")] : undefined,
         id: "environments",
         list: ({ items }) =>
           EnvironmentTable(html, {

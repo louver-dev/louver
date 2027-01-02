@@ -2,12 +2,15 @@ import { layer } from "@effect/vitest";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Record from "effect/Record";
+import * as Ref from "effect/Ref";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
-import type * as Locator from "effect/ui/testing/Locator";
+import * as Locator from "effect/ui/testing/Locator";
 import { describe } from "vite-plus/test";
 
+import { leaveFor } from "#test/setup/away.ts";
 import { browserAt, openApp } from "#test/setup/browser.ts";
 import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
+import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import { button } from "#test/setup/pages/by-name.ts";
 import { chooseAction } from "#test/setup/pages/environment-menu.ts";
 import { lists } from "#test/setup/pages/long-list.ts";
@@ -108,3 +111,45 @@ describe.each(Record.toEntries(removals))(
     );
   }
 );
+
+describe.each([
+  {
+    add: "New attribute",
+    address: "/projects/kiosk/settings?view=attributes",
+    none: /^No app has described/u,
+  },
+  {
+    add: "New SDK key",
+    address: "/projects/kiosk/settings?view=sdk-keys",
+    none: /^Your app needs a key/u,
+  },
+])("a list with the button “$add”", ({ add, address, none }) => {
+  layer(
+    browserAt("/projects/kiosk/settings?view=members", { isSignedIn: true })
+  )("that loads", (it) => {
+    it.effect("does not say that it has nothing, and adds nothing yet", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const mood = yield* ServerMood;
+
+        yield* Ref.set(mood, "late");
+
+        yield* leaveFor(address);
+
+        yield* app.expect(Locator.text("Loading")).toExist();
+
+        yield* app.expect(Locator.text(none)).toBeAbsent();
+
+        yield* app.expect(button(add)).toBeAbsent();
+
+        yield* Ref.set(mood, "well");
+
+        yield* lateAnswer;
+
+        yield* app.expect(Locator.text(none)).toExist();
+
+        yield* app.expect(button(add)).toExist();
+      })
+    );
+  });
+});

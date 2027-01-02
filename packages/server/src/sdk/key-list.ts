@@ -1,4 +1,5 @@
-import { SameSchema } from "@louver/contracts/list/answer";
+import type { SameSchema } from "@louver/contracts/list/answer";
+import type { PageCallSchema } from "@louver/contracts/list/question";
 import { SdkKeysPageSchema } from "@louver/contracts/list/sdk-keys/answer";
 import type { SdkKeysQuestionSchema } from "@louver/contracts/list/sdk-keys/answer";
 import { sdkKeysPageOf } from "@louver/contracts/list/sdk-keys/page";
@@ -15,7 +16,7 @@ import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
 import { requireVisible } from "#server/project/access.ts";
-import { digestMaker } from "#server/watch/digest.ts";
+import { pageAnswerMaker } from "#server/watch/page-answer.ts";
 
 const ShownSchema = Schema.Struct(
   Struct.omit(SdkKeysPageSchema.fields, ["_tag", "digest"])
@@ -27,10 +28,7 @@ export class SdkKeyList extends Context.Service<
   {
     /** The first `rows` of the keys that fit the search, the oldest first. In a search, the best matches come before the others. Pass the digest of the page that you have as `known`, and you get `Same` if it is still right. */
     readonly page: (
-      question: typeof SdkKeysQuestionSchema.Type & {
-        readonly known?: string;
-        readonly rows: number;
-      }
+      question: typeof SdkKeysQuestionSchema.Type & typeof PageCallSchema.Type
     ) => Effect.Effect<
       typeof SameSchema.Type | typeof SdkKeysPageSchema.Type,
       EnvironmentNotFound | ProjectNotFound
@@ -41,8 +39,7 @@ export class SdkKeyList extends Context.Service<
     this,
     Effect.gen(function* () {
       const db = yield* Database;
-      const makeDigest = yield* digestMaker;
-      const digestOf = makeDigest(ShownSchema);
+      const answer = (yield* pageAnswerMaker)(ShownSchema);
       const { environments, sdkKeys } = db.tables;
       const columns = Struct.omit(getColumns(sdkKeys), ["secretHash"]);
 
@@ -73,12 +70,8 @@ export class SdkKeyList extends Context.Service<
           }
 
           const keys = Arr.flatMapNullishOr(found, ({ key }) => key);
-          const shown = sdkKeysPageOf(keys, search);
-          const digest = yield* digestOf(shown);
 
-          return digest === known
-            ? SameSchema.make({})
-            : SdkKeysPageSchema.make({ ...shown, digest });
+          return yield* answer(sdkKeysPageOf(keys, search), known);
         }),
       });
     })

@@ -4,8 +4,11 @@ import {
   AssistantsPageSchema,
   TokensPageSchema,
 } from "@louver/contracts/list/access/answer";
-import { RowCountSchema, SameSchema } from "@louver/contracts/list/answer";
-import { SearchQuestionSchema } from "@louver/contracts/list/question";
+import { SameSchema } from "@louver/contracts/list/answer";
+import {
+  PageCallSchema,
+  SearchQuestionSchema,
+} from "@louver/contracts/list/question";
 import { UserPageSchema } from "@louver/contracts/list/users/answer";
 import {
   MemberPageSchema,
@@ -80,8 +83,7 @@ const users = RpcGroup.make(
     error: Forbidden,
     payload: {
       ...SearchQuestionSchema.fields,
-      known: Schema.optionalKey(UserPageSchema.fields.digest),
-      rows: RowCountSchema,
+      ...PageCallSchema.fields,
     },
     success: Schema.Union([UserPageSchema, SameSchema]),
   }),
@@ -89,8 +91,7 @@ const users = RpcGroup.make(
     error: ProjectNotFound,
     payload: {
       ...MembersQuestionSchema.fields,
-      known: Schema.optionalKey(MemberPageSchema.fields.digest),
-      rows: RowCountSchema,
+      ...PageCallSchema.fields,
     },
     success: Schema.Union([MemberPageSchema, SameSchema]),
   }),
@@ -98,8 +99,7 @@ const users = RpcGroup.make(
     error: Schema.Union([Forbidden, ProjectNotFound]),
     payload: {
       ...PeopleQuestionSchema.fields,
-      known: Schema.optionalKey(PeoplePageSchema.fields.digest),
-      rows: RowCountSchema,
+      ...PageCallSchema.fields,
     },
     success: Schema.Union([PeoplePageSchema, SameSchema]),
   }),
@@ -160,8 +160,7 @@ const accessTokens = RpcGroup.make(
   Rpc.make("page", {
     payload: {
       ...AccessQuestionSchema.fields,
-      known: Schema.optionalKey(TokensPageSchema.fields.digest),
-      rows: RowCountSchema,
+      ...PageCallSchema.fields,
     },
     success: Schema.Union([TokensPageSchema, SameSchema]),
   }),
@@ -194,8 +193,7 @@ const assistants = RpcGroup.make(
   Rpc.make("page", {
     payload: {
       ...AccessQuestionSchema.fields,
-      known: Schema.optionalKey(AssistantsPageSchema.fields.digest),
-      rows: RowCountSchema,
+      ...PageCallSchema.fields,
     },
     success: Schema.Union([AssistantsPageSchema, SameSchema]),
   }),

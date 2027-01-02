@@ -89,7 +89,7 @@ describe.each(["environments", "sdk-keys", "members", "project"])(
   (view) => {
     layer(browserAt(`/projects/kiosk/settings?view=${view}`, ownerWithRole))(
       (it) => {
-        it.effect("stays where they are", () =>
+        it.effect("stays where they are, and cannot add anything", () =>
           Effect.gen(function* () {
             const app = yield* openApp;
             const place = link("Members");
@@ -103,6 +103,8 @@ describe.each(["environments", "sdk-keys", "members", "project"])(
             yield* returnLater;
 
             yield* app.expect(readOnly).toExist();
+
+            yield* app.expect(button(/^(?:Add|New) /u)).toBeAbsent();
 
             yield* app.expect(place).toBeFocused();
           })

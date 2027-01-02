@@ -6,8 +6,11 @@ import {
 import { ProjectIdSchema } from "@louver/contracts/id";
 import { InvalidConfig } from "@louver/contracts/invalid-input";
 import { KeyTaken } from "@louver/contracts/key";
-import { RowCountSchema, SamePageSchema } from "@louver/contracts/list/answer";
-import { ListQuestionSchema } from "@louver/contracts/list/question";
+import { SamePageSchema } from "@louver/contracts/list/answer";
+import {
+  ListQuestionSchema,
+  PageCallSchema,
+} from "@louver/contracts/list/question";
 import {
   NewDescriptionSchema,
   NewNameSchema,
@@ -49,8 +52,7 @@ export const segments = RpcGroup.make(
     error: ProjectNotFound,
     payload: {
       ...ListQuestionSchema.fields,
-      known: Schema.optionalKey(SegmentPageSchema.fields.digest),
-      rows: RowCountSchema,
+      ...PageCallSchema.fields,
     },
     success: Schema.Union([SegmentPageSchema, SamePageSchema]),
   }),

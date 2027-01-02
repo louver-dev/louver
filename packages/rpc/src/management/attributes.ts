@@ -1,9 +1,10 @@
 import { ProjectIdSchema } from "@louver/contracts/id";
-import { RowCountSchema, SamePageSchema } from "@louver/contracts/list/answer";
+import { SamePageSchema } from "@louver/contracts/list/answer";
 import {
   AttributesPageSchema,
   AttributesQuestionSchema,
 } from "@louver/contracts/list/attributes/answer";
+import { PageCallSchema } from "@louver/contracts/list/question";
 import { Forbidden } from "@louver/contracts/project/access";
 import { ProjectNotFound } from "@louver/contracts/project/project";
 import {
@@ -31,8 +32,7 @@ export const attributes = RpcGroup.make(
     error: ProjectNotFound,
     payload: {
       ...AttributesQuestionSchema.fields,
-      known: Schema.optionalKey(AttributesPageSchema.fields.digest),
-      rows: RowCountSchema,
+      ...PageCallSchema.fields,
     },
     success: Schema.Union([AttributesPageSchema, SamePageSchema]),
   }),

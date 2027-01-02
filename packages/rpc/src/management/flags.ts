@@ -26,7 +26,8 @@ import { FlagQuestionSchema } from "@louver/contracts/flag/list/question";
 import { ProjectIdSchema } from "@louver/contracts/id";
 import { InvalidConfig, InvalidFlag } from "@louver/contracts/invalid-input";
 import { KeyTaken } from "@louver/contracts/key";
-import { RowCountSchema, SamePageSchema } from "@louver/contracts/list/answer";
+import { SamePageSchema } from "@louver/contracts/list/answer";
+import { PageCallSchema } from "@louver/contracts/list/question";
 import {
   NewDescriptionSchema,
   NewNameSchema,
@@ -56,8 +57,7 @@ export const flags = RpcGroup.make(
     error: ProjectNotFound,
     payload: {
       ...FlagQuestionSchema.fields,
-      known: Schema.optionalKey(FlagPageSchema.fields.digest),
-      rows: RowCountSchema,
+      ...PageCallSchema.fields,
     },
     success: Schema.Union([FlagPageSchema, SamePageSchema]),
   }),

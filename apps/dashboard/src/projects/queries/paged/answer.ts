@@ -1,4 +1,5 @@
 import { RowCountSchema, SameSchema } from "@louver/contracts/list/answer";
+import type { PageCallSchema } from "@louver/contracts/list/question";
 import type * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -43,7 +44,7 @@ const askForRows =
       ) => Effect.Effect<AsyncResult.AsyncResult<Held, E2>, never, Query.Cache>;
     },
     ask: (
-      request: Question & { readonly known?: string; readonly rows: number }
+      request: Question & typeof PageCallSchema.Type
     ) => Effect.Effect<Page | Same, E>
   ) =>
   (asked: Asked<Question>) =>
@@ -80,10 +81,7 @@ export const pagedQuery = <
     ClientId,
     {
       readonly [Name in NoInfer<Tag>]: (
-        request: NoInfer<Question> & {
-          readonly known?: string;
-          readonly rows: number;
-        }
+        request: NoInfer<Question> & typeof PageCallSchema.Type
       ) => Effect.Effect<
         NoInfer<Page> | Same,
         UiRpc.Error<Rpc.ExtractTag<Rpcs, Name>> | RpcClientError.RpcClientError

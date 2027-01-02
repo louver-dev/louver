@@ -1,11 +1,9 @@
 import { PasswordLinkSchema } from "@louver/contracts/user/credentials";
-import { Button } from "@louver/ui/button";
 import { Check } from "@louver/ui/choices";
 import { Dialog } from "@louver/ui/dialog";
 import { ErrorText } from "@louver/ui/error-text";
 import { TextField } from "@louver/ui/field";
 import { Form, focusInvalid } from "@louver/ui/form";
-import { Icon } from "@louver/ui/icon";
 import * as Bool from "effect/Boolean";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
@@ -16,6 +14,7 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { AddButton } from "#dashboard/components/form/add-button.ts";
 import { DialogButtons } from "#dashboard/components/form/dialog-buttons.ts";
 import { SayUnsaved } from "#dashboard/session/take-back.ts";
 import { usersTexts } from "#dashboard/texts/areas/users/users-texts.ts";
@@ -270,10 +269,7 @@ const InviteUserNoDeps = Definition.make({
           }),
       }),
       trigger: (open) =>
-        Button(html, { element: open }).children(
-          Icon(html, "plus"),
-          texts.text("invite.open")
-        ),
+        AddButton(html, { element: open, label: texts.text("invite.open") }),
     });
   },
 });
