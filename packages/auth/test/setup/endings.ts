@@ -82,15 +82,27 @@ export const savedAccess = Effect.gen(function* () {
   );
 });
 
-const renameTable = Effect.fnUntraced(function* (from: string, to: string) {
+const migrate = Effect.fnUntraced(function* (statement: string) {
   const db = yield* Database;
   const migration = SecureRandom.uuidV7Unsafe();
 
-  yield* db.addTables({
-    migrations: { [migration]: `ALTER TABLE ${from} RENAME TO ${to}` },
-    tables: {},
-  });
+  yield* db.addTables({ migrations: { [migration]: statement }, tables: {} });
 });
+
+const renameTable = (from: string, to: string) =>
+  migrate(`ALTER TABLE ${from} RENAME TO ${to}`);
+
+/** Runs an effect while nobody can delete rows of `table`. */
+export const withoutDeletesIn =
+  (table: string) =>
+  <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+    Effect.acquireUseRelease(
+      migrate(
+        `CREATE TRIGGER louver_kept BEFORE DELETE ON ${table} BEGIN SELECT RAISE(ABORT, 'kept'); END`
+      ),
+      () => effect,
+      () => migrate("DROP TRIGGER louver_kept").pipe(Effect.orDie)
+    );
 
 /** Runs an effect while `table` is missing, so that nothing can be saved in it. */
 export const withoutTable =

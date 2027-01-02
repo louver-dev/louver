@@ -13,7 +13,6 @@ import type {
 import type { UserId } from "@louver/contracts/user/user";
 import { UserNotFound } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
-import { Actor } from "@louver/server/actor";
 import { Audit, events } from "@louver/server/audit";
 import { requireSession } from "@louver/server/caller-session";
 import { Secrets } from "@louver/server/secrets";
@@ -62,7 +61,7 @@ export class AccessTokens extends Context.Service<
       userId: UserId,
       id: AccessToken["id"]
     ) => Effect.Effect<void, AccessTokenNotFound>;
-    /** Deletes all tokens of the user. */
+    /** Deletes all tokens of the user. Run it in the transaction that says who deletes them. */
     readonly deleteAll: (userId: UserId) => Effect.Effect<void>;
   }
 >()("@louver/auth/user/access-tokens/AccessTokens") {
@@ -88,17 +87,18 @@ export class AccessTokens extends Context.Service<
           typeof AuditEventSchema.Type,
           { readonly accessTokenId: AccessToken["id"] }
         >
-      ) =>
-        db.transaction(
-          changed.pipe(
-            Effect.filterOrFail(
-              Arr.isReadonlyArrayNonEmpty,
-              () =>
-                new AccessTokenNotFound({ accessTokenId: event.accessTokenId })
-            ),
+      ) => {
+        const notFound = () =>
+          new AccessTokenNotFound({ accessTokenId: event.accessTokenId });
+
+        return db.transaction(
+          requireSession(notFound).pipe(
+            Effect.andThen(changed),
+            Effect.filterOrFail(Arr.isReadonlyArrayNonEmpty, notFound),
             Effect.andThen(audit.record(event))
           )
         );
+      };
 
       return AccessTokens.of({
         list: Effect.fn("AccessTokens.list")((userId) =>
@@ -178,16 +178,11 @@ export class AccessTokens extends Context.Service<
         limit: Effect.fn("AccessTokens.limit")(
           (userId, accessTokenId, limits) =>
             change(
-              Effect.andThen(
-                requireSession(
-                  () => new AccessTokenNotFound({ accessTokenId })
-                ),
-                db
-                  .update(accessTokens)
-                  .set({ limits })
-                  .where(isTokenOf(userId, accessTokenId))
-                  .returning({ id: accessTokens.id })
-              ),
+              db
+                .update(accessTokens)
+                .set({ limits })
+                .where(isTokenOf(userId, accessTokenId))
+                .returning({ id: accessTokens.id }),
               events["accessToken.limited"].make({
                 accessTokenId,
                 limits,
@@ -206,30 +201,24 @@ export class AccessTokens extends Context.Service<
           )
         ),
 
-        deleteAll: Effect.fn("AccessTokens.deleteAll")((userId) =>
-          db
-            .transaction(
-              Effect.gen(function* () {
-                const deleted = yield* db
-                  .delete(accessTokens)
-                  .where(eq(accessTokens.userId, userId))
-                  .returning({ id: accessTokens.id });
+        deleteAll: Effect.fn("AccessTokens.deleteAll")(function* (userId) {
+          const deleted = yield* db
+            .delete(accessTokens)
+            .where(eq(accessTokens.userId, userId))
+            .returning({ id: accessTokens.id });
 
-                yield* Effect.forEach(
-                  deleted,
-                  ({ id }) =>
-                    audit.record(
-                      events["accessToken.deleted"].make({
-                        accessTokenId: id,
-                        userId,
-                      })
-                    ),
-                  { concurrency: 1, discard: true }
-                );
-              })
-            )
-            .pipe(Effect.provideService(Actor, userId))
-        ),
+          yield* Effect.forEach(
+            deleted,
+            ({ id }) =>
+              audit.record(
+                events["accessToken.deleted"].make({
+                  accessTokenId: id,
+                  userId,
+                })
+              ),
+            { concurrency: 1, discard: true }
+          );
+        }, Effect.orDie),
       });
     })
   ).pipe(

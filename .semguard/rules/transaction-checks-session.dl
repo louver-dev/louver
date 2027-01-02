@@ -1,0 +1,115 @@
+% A transaction that changes something for the signed-in person checks their session with `requireSession(…)`, or says who acts if nobody is signed in.
+%
+% A session can end after the request came in: somebody signs out, or gets a new password. Only a
+% check in the transaction notices that. Put it before the change. It fails with the error for a
+% caller without access: `requireSession(() => new Forbidden({ needs })).pipe(Effect.andThen(change))`.
+%
+% A transaction is for a person if it asks for their rights with `requireOwner` or `requireRole`,
+% records something in the audit log, reads `Actor` or `CurrentUser`, or uses a `userId` that its
+% function gets. Where nobody is signed in, such as after a new password from a link, do not ask for
+% rights or read `CurrentUser`, and say who acts: `Effect.provideService(Actor, userId)` around the
+% transaction. In the setup, nobody acts: `Effect.provideService(Actor, undefined)`.
+%
+% This follows the functions of the same file, and what they pass to each other. It sees that the
+% check is there, but not that it comes before the change. It does not see:
+% - a check that comes in as an argument, as for the calls of Better Auth
+% - what a change does that goes to a function in `Effect.fn`, or with `change.pipe(save)`,
+%   or in an object
+% - a change outside `db.transaction`
+% semguard-ignore: reason
+inside(X, P) :- ts:expr_node(P, N), ts:parent(C, N), holds(C, X).
+holds(N, X) :- ts:expr_node(X, N).
+holds(N, X) :- ts:parent(C, N), holds(C, X).
+done(E) :- ts:expr(E, _, yield, _, _, _).
+takes_steps(C) :-
+  ts:expr(C, _, call, Name, _, _), matchesRegex(Name, "^(pipe|fn|fnUntraced)$").
+takes_steps(C) :-
+  ts:operand(C, 0, F), ts:expr(F, _, call, "fn", _, _), ts:expr(C, _, call, _, _, _).
+method(C, X, Name) :-
+  ts:operand(C, 0, M), ts:expr(M, _, member, Name, _, _), ts:operand(M, 0, X).
+% `T` is the call `db.transaction(…)`, or `db.transaction` as a step.
+transaction(T) :- ts:expr(T, _, _, "transaction", _, _).
+% `C` hands what comes before `Step` to the transaction.
+step(T, C, Step) :- takes_steps(C), ts:argument(C, Step, T), transaction(T).
+step(T, C, Step) :-
+  takes_steps(C), ts:argument(C, Step, F), ts:param(F, _, B), ts:names(N, B), part(T, N).
+start(T, E) :- transaction(T), ts:argument(T, _, E).
+start(T, E) :- step(T, C, Step), ts:argument(C, Before, E), Before < Step.
+start(T, E) :- step(T, C, _), method(C, E, _).
+part(T, E) :- start(T, E).
+part(T, E) :- part(T, P), leads_to(P, E).
+leads_to(P, E) :- inside(E, P).
+leads_to(N, E) :- value(N, E), !picks(N, E, _).
+% `N` is a name. In `changes.remove`, it stands for that member of the object, and not for the others.
+leads_to(N, V) :- picks(N, E, Name), ts:property(E, Name, V).
+picks(N, E, Name) :-
+  value(N, E), ts:expr(E, _, object, _, _, _), ts:operand(M, 0, N), ts:expr(M, _, member, Name, _, _).
+value(N, E) :- written(N, E), !typed(E), !done(E).
+written(N, E) :- ts:names(N, B), ts:binding_init(B, E).
+written(N, X) :- written(N, E), typed(E), ts:operand(E, 0, X).
+typed(E) :- ts:expr(E, _, Kind, _, _, _), matchesRegex(Kind, "^(as|satisfies)$").
+% `save(change)` hands `change` to the transaction in `const save = (change) => …`, also through
+% another function in between.
+handed(T, N, C, I) :-
+  reaches(T, N), ts:names(N, B), ts:param(F, I, B), leads_into(T, P), inside(P, F),
+  ts:binding_init(S, F), ts:names(M, S), ts:operand(C, 0, M).
+leads_into(T, T) :- transaction(T).
+leads_into(T, C) :- handed(T, _, C, _).
+reaches(T, E) :- part(T, E).
+reaches(T, E) :- given(T, E).
+given(T, E) :- handed(T, _, C, I), ts:argument(C, I, E).
+given(T, E) :- given(T, P), leads_to(P, E).
+says_who(C) :-
+  ts:expr(C, _, call, "provideService", _, _), ts:argument(C, _, A),
+  ts:expr(A, _, name, "Actor", _, _).
+known(X) :- says_who(C), ts:argument(C, _, X).
+known(X) :- says_who(C), ts:argument(P, _, C), method(P, X, "pipe").
+known(X) :-
+  takes_steps(P), ts:argument(P, Step, C), says_who(C), ts:argument(P, Before, X), Before < Step.
+known(X) :- known(P), inside(X, P).
+% A later step of `Effect.fn` says it, around what the steps before it made.
+known(X) :-
+  takes_steps(P), ts:argument(P, Step, F), ts:param(F, 0, B), ts:names(N, B), known(N),
+  ts:argument(P, Before, X), Before < Step.
+% What runs in the transaction where the code does not say who acts.
+open(T, E) :- start(T, E), !known(T), !known(E).
+open(T, E) :- open(T, N), handed(T, N, C, I), ts:argument(C, I, E), !known(E).
+open(T, E) :- open(T, P), leads_to(P, E), !known(E).
+% `F` gets what a step before it found, such as `(row) => …` in `Effect.andThen(find, (row) => …)`.
+callback(F) :-
+  ts:expr(F, _, function, _, _, _), ts:argument(C, _, F), !takes_steps(C).
+% `F` gets what succeeded, and not an error as in `Effect.tapError`.
+gets_result(F, C) :-
+  ts:argument(C, _, F), ts:expr(C, _, call, Name, _, _), matchesRegex(Name, "^(andThen|flatMap|map|tap)$").
+from_caller(B) :- ts:destructures(B, Y), reads_caller(Y).
+from_caller(B) :- ts:binding_init(B, Y), done(Y), reads_caller(Y).
+from_caller(B) :-
+  ts:binding(B, F, param, _, _, _), gets_result(F, C), ts:argument(C, _, X),
+  ts:expr(X, _, name, "CurrentUser", _, _).
+from_caller(B) :-
+  ts:binding(B, F, param, _, _, _), gets_result(F, C), ts:argument(P, _, C), method(P, X, "pipe"),
+  ts:expr(X, _, name, "CurrentUser", _, _).
+reads_caller(Y) :- inside(X, Y), ts:expr(X, _, name, "CurrentUser", _, _).
+for_person(E) :- method(E, _, "record").
+for_person(E) :- ts:expr(E, _, name, "Actor", _, _).
+for_person(E) :- ts:names(E, B), ts:binding(B, F, param, "userId", _, _), !callback(F).
+% Only a signed-in person has rights, so it does not help to say who acts.
+needs_person(E) :-
+  ts:expr(E, _, name, Name, _, _), matchesRegex(Name, "^(CurrentUser|require(Owner|Role))$").
+needs_person(E) :- ts:names(E, B), from_caller(B).
+personal(T) :- reaches(T, E), needs_person(E).
+personal(T) :- open(T, E), for_person(E).
+personal(T) :-
+  open(T, E), ts:expr(E, _, member, "userId", _, _), ts:operand(E, 0, X), ts:names(X, B),
+  ts:param(F, _, B), in_function(T, F), !callback(F).
+in_function(T, F) :- transaction(T), inside(T, F).
+in_function(T, F) :- step(T, C, Step), ts:argument(C, Before, F), Before < Step.
+in_function(T, F) :- handed(T, _, C, _), inside(C, F).
+checked(T) :- part(T, E), ts:expr(E, _, call, "requireSession", _, _).
+checked(T) :-
+  part(T, E), ts:expr(E, _, call, "flatten", _, _), ts:argument(E, _, S),
+  ts:expr(S, _, name, "CallerSession", _, _).
+found(File, Line) :-
+  personal(T), !checked(T), ts:expr(T, _, _, _, File, Line),
+  zone_code(Zone), matchesRegex(File, Zone), zone_tests(Tests), notMatchesRegex(File, Tests).
+found(File, Line)

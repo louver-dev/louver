@@ -1,4 +1,6 @@
 import { assert } from "@effect/vitest";
+import { NameSchema } from "@louver/contracts/text";
+import { noLimits } from "@louver/contracts/user/access-limits";
 import type { UserSchema } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
 import { events } from "@louver/server/audit";
@@ -7,6 +9,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 
 import { AuthTables } from "#auth/auth-tables.ts";
@@ -24,7 +27,7 @@ const shortPassword = Redacted.make("short");
 
 const recordedFor = Effect.fnUntraced(function* (
   userId: string,
-  subjects: readonly ("signIn" | "user")[] = ["signIn", "user"]
+  subjects: readonly ("accessToken" | "signIn" | "user")[] = ["signIn", "user"]
 ) {
   const db = yield* Database;
   const { actorId, event, id, subject } = db.tables.auditEvents;
@@ -104,17 +107,34 @@ onSqlite(Services, (it) => {
     })
   );
 
-  it.effect("the audit log has a password that a user changes", () =>
-    Effect.gen(function* () {
-      const { changePassword, user } = yield* join();
-      const { joined, passwordChanged } = eventsOf(user);
+  it.effect(
+    "the audit log has a new password, and each token that it ends",
+    () =>
+      Effect.gen(function* () {
+        const { changePassword, rpc, user } = yield* join();
+        const { joined, passwordChanged } = eventsOf(user);
 
-      yield* changePassword();
+        const { token } = yield* rpc("accessTokens.create", {
+          expiresAt: Option.none(),
+          limits: noLimits,
+          name: NameSchema.make("A script"),
+        });
 
-      const recorded = yield* recordedFor(user.id);
+        yield* changePassword();
 
-      assert.deepStrictEqual(recorded, [...joined, passwordChanged]);
-    })
+        const recorded = yield* recordedFor(user.id);
+        const [, ...ended] = yield* recordedFor(user.id, ["accessToken"]);
+
+        assert.deepStrictEqual(recorded, [...joined, passwordChanged]);
+
+        assert.deepStrictEqual(ended, [
+          events["accessToken.deleted"].make({
+            accessTokenId: token.id,
+            userId: user.id,
+            userName: user.name,
+          }),
+        ]);
+      })
   );
 
   it.effect("what fails is not in the audit log", () =>
