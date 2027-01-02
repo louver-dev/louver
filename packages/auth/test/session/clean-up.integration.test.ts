@@ -14,6 +14,7 @@ import {
   allow,
   authorize,
   authorizeParameters,
+  refreshWith,
 } from "#test/setup/assistant.ts";
 import { join } from "#test/setup/installation.ts";
 import {
@@ -21,7 +22,6 @@ import {
   assistantsOf,
   authenticateWith,
   connectUser,
-  refreshWith,
 } from "#test/setup/user/connected-user.ts";
 
 const hoursAgo = (hours: number) =>

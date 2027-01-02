@@ -2,14 +2,13 @@ import { Authentication } from "@louver/auth/authentication";
 import { outcomeOf } from "@louver/server/test-shop";
 import * as Effect from "effect/Effect";
 import * as Headers from "effect/http/Headers";
-import type * as HttpClient from "effect/http/HttpClient";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 
 import { AuthTables } from "#auth/auth-tables.ts";
 import { AccessTokens } from "#auth/user/access-tokens.ts";
-import type { Consent, Tokens } from "#test/setup/assistant.ts";
-import { connect, requestTokens } from "#test/setup/assistant.ts";
+import type { Consent } from "#test/setup/assistant.ts";
+import { connect, refreshWith } from "#test/setup/assistant.ts";
 import { join, openBrowser } from "#test/setup/installation.ts";
 import { InstallationWithOwner } from "#test/setup/node.ts";
 
@@ -22,8 +21,6 @@ export const TokenServices = Layer.merge(
 export const Services = Layer.merge(TokenServices, AuthTables.layer).pipe(
   Layer.provideMerge(InstallationWithOwner)
 );
-
-const noToken = Redacted.make("");
 
 export const authenticateWith = Effect.fnUntraced(function* (
   token: Redacted.Redacted
@@ -39,15 +36,6 @@ export const authenticateWith = Effect.fnUntraced(function* (
 
 export const outcomeWith = (token: Redacted.Redacted) =>
   authenticateWith(token).pipe(outcomeOf);
-
-export const refreshWith = (
-  assistant: HttpClient.HttpClient,
-  { refresh_token: token = noToken }: typeof Tokens.Type
-) =>
-  requestTokens(assistant, {
-    grant_type: "refresh_token",
-    refresh_token: Redacted.value(token),
-  });
 
 const everything = { query: "", rows: 50 };
 

@@ -20,7 +20,6 @@ import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 
 import { AuthTables } from "#auth/auth-tables.ts";
-import type { OuterCall } from "#auth/session/outer-call.ts";
 import { inTransaction } from "#auth/session/outer-call.ts";
 import {
   callBetterAuth,
@@ -199,56 +198,58 @@ const makeQueries = Effect.gen(function* () {
   };
 });
 
+const first = <A, E>(rows: Effect.Effect<readonly A[], E>) =>
+  Effect.map(rows, (found) => Option.getOrNull(Arr.head(found)));
+
 const makeAdapter = Effect.gen(function* () {
   const queries = yield* makeQueries;
   const run = yield* requestRunner();
 
-  const runFirst = <A, E>(rows: Effect.Effect<readonly A[], E, OuterCall>) =>
-    rows.pipe(
-      Effect.map((found) => Option.getOrNull(Arr.head(found))),
-      run
-    );
+  const read = <A, E>(
+    { model: table }: { readonly model: string },
+    rows: Effect.Effect<A, E>
+  ) => rows.pipe(inTransaction({ isWrite: false, table }), run);
 
-  const saveFirst = <A, E>(rows: Effect.Effect<readonly A[], E>) =>
-    rows.pipe(inTransaction, runFirst);
-
-  const saveAll = <A, E>(rows: Effect.Effect<readonly A[], E>) =>
-    rows.pipe(
-      Effect.map(({ length }) => length),
-      inTransaction,
-      run
-    );
+  const save = <A, E>(
+    { model: table }: { readonly model: string },
+    rows: Effect.Effect<A, E>
+  ) => rows.pipe(inTransaction({ isWrite: true, table }), run);
 
   const rowTypedByCaller = {
     consumeOne: (query: Query<"consumeOne">) =>
-      saveFirst(queries.deleteFirst(query)),
-    findMany: (query: Query<"findMany">) => run(queries.select(query)),
+      save(query, first(queries.deleteFirst(query))),
+    findMany: (query: Query<"findMany">) => read(query, queries.select(query)),
     findOne: ({ model, where }: Query<"findOne">) =>
-      runFirst(queries.select({ limit: 1, model, where })),
+      read({ model }, first(queries.select({ limit: 1, model, where }))),
     incrementOne: (query: Query<"incrementOne">) =>
-      saveFirst(queries.updateFirst(query)),
+      save(query, first(queries.updateFirst(query))),
     update: ({ update, ...query }: Query<"updateMany">) =>
-      saveFirst(queries.updateFirst({ ...query, increment: {}, set: update })),
+      save(
+        query,
+        first(queries.updateFirst({ ...query, increment: {}, set: update }))
+      ),
   };
 
   return {
     // SAFETY: The caller of these methods chooses the row type. Each method returns a row from the table of the model, and Better Auth converts it to that type.
     ...Fn.cast<typeof rowTypedByCaller, RowTypedByCaller>(rowTypedByCaller),
-    count: (query) => run(queries.count(query)),
+    count: (query) => read(query, queries.count(query)),
     create: (query) =>
-      queries.create(query).pipe(
-        Effect.map(([row]) => ({ ...query.data, ...row })),
-        inTransaction,
-        run
+      save(
+        query,
+        Effect.map(queries.create(query), ([row]) => ({
+          ...query.data,
+          ...row,
+        }))
       ),
-    delete: ({ model, where }) =>
-      run(
-        where.length === 0
-          ? Effect.void
-          : queries.delete({ model, where }).pipe(Effect.asVoid, inTransaction)
-      ),
-    deleteMany: (query) => saveAll(queries.delete(query)),
-    updateMany: (query) => saveAll(queries.update(query)),
+    delete: (query) =>
+      query.where.length === 0
+        ? Promise.resolve()
+        : save(query, Effect.asVoid(queries.delete(query))),
+    deleteMany: (query) =>
+      save(query, Effect.map(queries.delete(query), Arr.length)),
+    updateMany: (query) =>
+      save(query, Effect.map(queries.update(query), Arr.length)),
   } satisfies CustomAdapter;
 });
 
@@ -281,6 +282,8 @@ export const betterAuthDatabase = Effect.gen(function* () {
 
   return (options: BetterAuthOptions) =>
     makeDatabase(adapter, (body) =>
-      db.transaction(runJoined(options, body)).pipe(inTransaction, run)
+      db
+        .transaction(runJoined(options, body))
+        .pipe(inTransaction({ isWrite: true }), run)
     )(options);
 });

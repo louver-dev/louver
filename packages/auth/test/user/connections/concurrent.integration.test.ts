@@ -9,10 +9,10 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 
-import { Tokens, allow, exchange } from "#test/setup/assistant.ts";
+import { Tokens, allow, exchange, refreshWith } from "#test/setup/assistant.ts";
 import { join, openBrowser } from "#test/setup/installation.ts";
 import { SlowInstallation } from "#test/setup/node.ts";
-import { outcomeWith, refreshWith } from "#test/setup/user/connected-user.ts";
+import { outcomeWith } from "#test/setup/user/connected-user.ts";
 
 type Connection = "desktop" | "laptop" | "phone" | "tablet";
 
@@ -126,6 +126,10 @@ onSqlite(Services, (it) => {
       yield* together(refresh("laptop"));
 
       yield* together(exchangeCode("desktop"), refresh("phone"));
+
+      yield* together(refresh("desktop"));
+
+      yield* together(exchangeCode("desktop"));
 
       yield* together(refresh("desktop"));
 

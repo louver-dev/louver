@@ -27,7 +27,7 @@ onSqlite(Services, (it) => {
         const signInPage = yield* authorize(client);
         const [, query = ""] = Str.split(signInPage, "?");
 
-        yield* website.hold;
+        yield* website.hold();
 
         const signIn = yield* Effect.forkChild(
           post("/sign-in/email", {

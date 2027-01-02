@@ -20,6 +20,7 @@ import {
   authorize,
   description,
   receiveTokens,
+  refreshWith,
   requestTokens,
 } from "#test/setup/assistant.ts";
 import { join, openBrowser, password } from "#test/setup/installation.ts";
@@ -28,7 +29,6 @@ import {
   assistantsOf,
   connectUser,
   outcomeWith,
-  refreshWith,
 } from "#test/setup/user/connected-user.ts";
 
 const badRequest = HttpStatus.fromLiteral("BadRequest");

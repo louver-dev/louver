@@ -1,6 +1,7 @@
 // A user agrees to one connection of an assistant. The assistant exchanges a code for
-// tokens, and refreshes the tokens later. When the user ends the access, nothing that the
-// assistant still has, or gets from a request that is still running, works again.
+// tokens, and refreshes the tokens later. A code that comes a second time ends the
+// connection, because somebody else may have it. Each request is one transaction. When the
+// user ends the access, nothing that the assistant still has works again.
 type Connection;
 
 const CHECKS_CONNECTION: Bool;
@@ -8,7 +9,6 @@ const CHECKS_CONNECTION: Bool;
 type Grant =
     | Nothing
     | Code
-    | Exchanging
     | Tokens
 
 type Outcome =
@@ -17,14 +17,12 @@ type Outcome =
 
 struct State {
     grants: Map<Connection, Grant>,
-    // The user agreed to this connection and has not ended the access since.
+    // The user agreed to this connection, and it has not ended since.
     allowed: Map<Connection, Bool>,
     // The tokens of the assistant work.
     connected: Map<Connection, Bool>,
     outcome: Outcome,
-    // A refresh has read the old token and has not stored the new one yet.
-    refreshing: Map<Connection, Bool>,
-    // The user ended the access after they agreed to this connection.
+    // The user agreed to this connection, and it ended after that.
     over: Map<Connection, Bool>,
 }
 
@@ -35,7 +33,6 @@ impl State {
             allowed: {it -> false for it: Connection},
             connected: {it -> false for it: Connection},
             outcome: Success,
-            refreshing: {it -> false for it: Connection},
             over: {it -> false for it: Connection},
         }
     }
@@ -50,23 +47,22 @@ impl State {
         }
     }
 
-    action take_code(self, connection: Connection) -> State {
-        require self.grants[connection] == Code;
-        Self {
-            ..self,
-            grants: self.grants.update(connection, Exchanging),
-        }
-    }
-
     action exchange(self, connection: Connection) -> State {
-        require self.grants[connection] != Code || self.over[connection];
-        if self.grants[connection] == Exchanging
-        && (!CHECKS_CONNECTION || self.allowed[connection]) {
+        if self.grants[connection] == Code && (!CHECKS_CONNECTION || self.allowed[connection]) {
             Self {
                 ..self,
                 grants: self.grants.update(connection, Tokens),
                 connected: self.connected.update(connection, true),
                 outcome: Success,
+            }
+        } else if self.grants[connection] == Tokens {
+            Self {
+                ..self,
+                grants: self.grants.update(connection, Nothing),
+                allowed: self.allowed.update(connection, false),
+                connected: self.connected.update(connection, false),
+                outcome: Unauthorized,
+                over: self.over.update(connection, true),
             }
         } else {
             Self {
@@ -76,22 +72,10 @@ impl State {
         }
     }
 
-    action read_token(self, connection: Connection) -> State {
-        require self.connected[connection] && !self.refreshing[connection];
-        Self {
-            ..self,
-            refreshing: self.refreshing.update(connection, true),
-        }
-    }
-
     action refresh(self, connection: Connection) -> State {
-        let works = self.connected[connection]
-        || (!CHECKS_CONNECTION && self.refreshing[connection]);
         Self {
             ..self,
-            connected: self.connected.update(connection, works),
-            refreshing: self.refreshing.update(connection, false),
-            outcome: if works { Success } else { Unauthorized },
+            outcome: if self.connected[connection] { Success } else { Unauthorized },
         }
     }
 
@@ -118,9 +102,7 @@ impl State {
             self.end(),
             any connection: Connection {
                 self.agree(connection),
-                self.take_code(connection),
                 self.exchange(connection),
-                self.read_token(connection),
                 self.refresh(connection),
             },
         }
@@ -156,10 +138,6 @@ model checked {
     ..any_number;
     type Connection = {laptop, phone, tablet, desktop};
     deadlock = true;
-    hidden = [
-        State::take_code,
-        State::read_token,
-    ];
     symmetry = [Connection];
 }
 

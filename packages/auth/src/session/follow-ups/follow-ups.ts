@@ -151,7 +151,7 @@ export class FollowUps extends Context.Service<
           yield* connections.start(code);
         }
 
-        return yield* cleanUp;
+        return yield* db.afterCommit(cleanUp);
       });
 
       const run = Effect.fnUntraced(function* (request: FollowedUp) {
