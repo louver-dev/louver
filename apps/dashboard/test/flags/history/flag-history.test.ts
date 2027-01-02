@@ -6,6 +6,7 @@ import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
+import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, openApp } from "#test/setup/browser.ts";
 import type { Start } from "#test/setup/louver.ts";
@@ -228,6 +229,45 @@ layer(linkedTo("twelve"))("a link to a version that is no number", (it) => {
       const app = yield* openApp;
 
       yield* app.expect(version(25)).toExist();
+    })
+  );
+});
+
+const withDeletedKey = Arr.map(
+  savedByJonas(Arr.makeBy(4, () => untouched)),
+  (saved) => ({
+    ...saved,
+    keyDeletedAt: saved.revision === 2 ? saved.createdAt : null,
+  })
+);
+
+layer(
+  browserAt(`${flagPage}?view=history`, {
+    ...withLongHistory,
+    revisions: withDeletedKey,
+  })
+)("versions of a flag after somebody deleted a key", (it) => {
+  it.effect("say which one had the key, and which one took it out", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* Effect.forEach(
+        [
+          [4, "Saved without a change"],
+          [3, "Took out a key that is deleted now"],
+          [2, "A key was deleted from this version on Feb 1, 2026."],
+        ] as const,
+        ([revision, note]) =>
+          app
+            .expect(
+              Locator.and(
+                Locator.tag("li"),
+                Locator.text(new RegExp(`^Version ${revision}.*${note}`, "u"))
+              )
+            )
+            .toExist(),
+        { concurrency: 1, discard: true }
+      );
     })
   );
 });

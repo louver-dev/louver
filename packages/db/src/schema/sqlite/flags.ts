@@ -52,6 +52,7 @@ export const flagRevisions = snakeCase.table(
     config: json(FlagConfigSchema),
     actorId: text(),
     createdAt: createdAt(),
+    keyDeletedAt: integer({ mode: "timestamp_ms" }),
   },
   (table) => [
     primaryKey({

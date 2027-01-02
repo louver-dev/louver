@@ -2,6 +2,7 @@ import * as Schema from "effect/Schema";
 
 import { EnvironmentIdSchema } from "#contracts/id.ts";
 import { FlagConfigSchema } from "#contracts/ruleset/flag.ts";
+import { KeyDeletedAtSchema } from "#contracts/ruleset/key-places.ts";
 
 import { FlagRefSchema } from "./flag.ts";
 
@@ -19,6 +20,7 @@ export const FlagRevisionSchema = Schema.Struct({
   ...CurrentConfigSchema.fields,
   actorId: Schema.NullOr(Schema.String),
   createdAt: Schema.Date,
+  keyDeletedAt: KeyDeletedAtSchema,
 });
 
 export class RevisionConflict extends Schema.TaggedError<

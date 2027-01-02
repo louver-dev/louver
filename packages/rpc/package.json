@@ -8,6 +8,7 @@
   "exports": {
     "./app": "./src/app.ts",
     "./authenticated": "./src/authenticated.ts",
+    "./context-keys": "./src/context-keys.ts",
     "./current-user": "./src/current-user.ts",
     "./live": "./src/live.ts",
     "./mails": "./src/mails.ts",

@@ -1,9 +1,9 @@
 import {
+  AuditEventSchema,
   AuditRecordIdSchema,
   AuditRecordSchema,
   subjectOf,
 } from "@louver/contracts/audit/event";
-import type { AuditEventSchema } from "@louver/contracts/audit/event";
 import { AuditFilterSchema } from "@louver/contracts/audit/filter";
 import { EnvironmentIdSchema, FlagIdSchema } from "@louver/contracts/id";
 import type { ProjectId } from "@louver/contracts/id";
@@ -67,6 +67,11 @@ const Entry = Schema.Struct({
     {
       ...Struct.pick(MemberSchema.fields, ["userId", "role"]),
       ...Struct.pick(SdkKeySchema.fields, ["kind", "lastCharacters"]),
+      ...Struct.pick(AuditEventSchema.cases["contextKey.deleted"].fields, [
+        "flags",
+        "olderVersions",
+        "segments",
+      ]),
       adminsOnly: Schema.Boolean,
       revision: Schema.Natural,
     },

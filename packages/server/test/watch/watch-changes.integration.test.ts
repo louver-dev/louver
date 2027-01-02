@@ -15,8 +15,8 @@ import * as TestClock from "effect/testing/TestClock";
 
 import { onSqlite } from "#test/setup/databases.ts";
 import { Services, createShop, serveFirst, serving } from "#test/setup/shop.ts";
+import { versionsOf } from "#test/setup/signals.ts";
 import { spyOnDatabase } from "#test/setup/spied-database.ts";
-import { versionsOf } from "#test/setup/versions.ts";
 
 onSqlite(Services, (it) => {
   it.effect("a stuck reader holds up nobody and costs no extra query", () =>

@@ -71,6 +71,10 @@ export const auditLogTextsEn = {
     title: "Filter",
   },
   installation: {
+    contextKey: {
+      deleted:
+        "{{person}} deleted a key <project/>. Changed with it: flags: {{flags}}, segments: {{segments}}, older versions: {{olderVersions}}.",
+    },
     environment: {
       adminsOnlySet: {
         off: "{{person}} let editors make changes in <environment/> <project/> again.",
@@ -180,6 +184,10 @@ export const auditLogTextsEn = {
     },
   },
   project: {
+    contextKey: {
+      deleted:
+        "{{person}} deleted a key. Changed with it: flags: {{flags}}, segments: {{segments}}, older versions: {{olderVersions}}.",
+    },
     environment: {
       adminsOnlySet: {
         off: "{{person}} let editors make changes in <environment/> again.",

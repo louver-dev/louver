@@ -1,7 +1,11 @@
 import { UserHandlers } from "@louver/auth/rpc";
 import { AppRpcs } from "@louver/rpc/app";
 import { LiveRpcs } from "@louver/rpc/live";
-import { LiveHandlers, ManagementHandlers } from "@louver/server/rpc";
+import {
+  ContextKeyHandlers,
+  LiveHandlers,
+  ManagementHandlers,
+} from "@louver/server/rpc";
 import * as Layer from "effect/Layer";
 
 import { RequireAppOrigin } from "#worker/http/app-origin.ts";
@@ -16,6 +20,7 @@ export const RpcRoutes = Layer.merge(
 ).pipe(
   Layer.provide([
     AuthenticatedInLog,
+    ContextKeyHandlers,
     LiveHandlers,
     ManagementHandlers,
     RequireAppOrigin,

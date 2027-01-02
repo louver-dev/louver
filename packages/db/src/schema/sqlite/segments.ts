@@ -41,6 +41,7 @@ export const segmentRevisions = snakeCase.table(
     config: json(SegmentSchema),
     actorId: text(),
     createdAt: createdAt(),
+    keyDeletedAt: integer({ mode: "timestamp_ms" }),
   },
   (table) => [
     primaryKey({

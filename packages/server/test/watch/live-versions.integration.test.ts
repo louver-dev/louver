@@ -18,8 +18,8 @@ import * as TestClock from "effect/testing/TestClock";
 
 import { LiveVersions } from "#server/watch/live-versions.ts";
 import { onSqlite } from "#test/setup/databases.ts";
-import { loseSignals } from "#test/setup/lost-signals.ts";
 import { Services, createShop, editFlag, testers } from "#test/setup/shop.ts";
+import { loseSignals } from "#test/setup/signals.ts";
 
 const { ProjectChanged, SignOfLife } = ProjectNewsSchema.cases;
 

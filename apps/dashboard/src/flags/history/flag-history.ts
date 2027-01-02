@@ -49,17 +49,20 @@ const MoreButton = Html.ref("MoreButton", "button");
 
 const RetryHistory = loadAgain("flags/RetryHistory", ListRevisions);
 
-/** Puts each version next to the configuration before it. `start` comes before the first one. */
+/** Puts each version next to the configuration before it. `start` comes before the first one. `hadKey` tells that the one before had a key that somebody deleted everywhere. */
 export const withEarlier = (
   versions: readonly (typeof FlagRevisionSchema.Type)[],
   start: FlagConfig
 ) =>
   Arr.map(versions, (version, index) => ({
-    before: Option.match(Arr.get(versions, index + 1), {
-      onNone: () => start,
-      onSome: ({ config }) => config,
-    }),
     version,
+    ...Option.match(Arr.get(versions, index + 1), {
+      onNone: () => ({ before: start, hadKey: false }),
+      onSome: ({ config, keyDeletedAt }) => ({
+        before: config,
+        hadKey: keyDeletedAt !== null,
+      }),
+    }),
   }));
 
 /**
@@ -196,11 +199,12 @@ export const historyOf = (options: {
           return region.children(
             whole,
             html.ol.children(
-              Arr.map(shown, ({ before, version }) =>
+              Arr.map(shown, ({ before, hadKey, version }) =>
                 RevisionEntry(html, {
                   flag,
                   i18n,
                   before,
+                  hadKey,
                   href: hrefOf(version.revision),
                   isCurrent: version.revision === current.revision,
                   isLinked: version.revision === linked,

@@ -26,7 +26,7 @@ import {
   serving,
   withMembers,
 } from "#test/setup/shop.ts";
-import { versionsOf } from "#test/setup/versions.ts";
+import { versionsOf } from "#test/setup/signals.ts";
 
 onSqlite(Services, (it) => {
   it.effect("follows an environment until it is deleted", () =>

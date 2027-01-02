@@ -53,6 +53,7 @@ export const flagPageTextsDe: Translation<typeof flagPageTextsEn> = {
     failed: "Der Verlauf lädt nicht.",
     first: "Zum ersten Mal eingerichtet",
     from: "Vorher:",
+    keyDeleted: "Am {{day}} wurde aus diesem Stand ein Schlüssel gelöscht.",
     missing: {
       lead: "Der neueste in {{environment}} ist Stand {{newest}}.",
       title: "Stand {{revision}} gibt es nicht",
@@ -61,6 +62,7 @@ export const flagPageTextsDe: Translation<typeof flagPageTextsEn> = {
     revision: "Stand {{revision}}",
     restore: "Stand {{revision}} in den Entwurf holen",
     same: "Ohne Änderung gespeichert",
+    sameWithoutKey: "Hat einen Schlüssel entfernt, der jetzt gelöscht ist",
     to: "Nachher:",
     whole: "Den ganzen Verlauf zeigen",
   },

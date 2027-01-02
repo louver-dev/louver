@@ -34,9 +34,13 @@ withLayer(Workerd.layer(entry), { excludeTestServices: true })(
       Effect.gen(function* () {
         const run = yield* Workerd;
 
-        const failures = yield* Effect.forEach(Record.keys(scenarios), run, {
-          concurrency: "unbounded",
-        });
+        const failures = yield* Effect.forEach(
+          Record.keys(scenarios),
+          (test) => run(test),
+          {
+            concurrency: "unbounded",
+          }
+        );
 
         assert.strictEqual(Arr.join(failures, ""), "");
       })

@@ -97,6 +97,7 @@ export const startSegments = Effect.fnUntraced(function* (
           included: [{ keys: segmentKeys, kind: "user" }],
         },
         createdAt: kiosk.createdAt,
+        keyDeletedAt: null,
         revision: 1,
       },
     ],
@@ -144,6 +145,7 @@ export const startSegments = Effect.fnUntraced(function* (
       actorId,
       config,
       createdAt: yield* DateTime.nowAsDate,
+      keyDeletedAt: null,
       revision: segment.revisions.length + 1,
     };
 
