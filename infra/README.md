@@ -328,6 +328,49 @@ Some of it stays:
 - **The file of the database.** No query finds the key any more, but the file can still have it in space that is free now. SQLite writes over it at some time. To clear it at once with Docker, run `VACUUM;` in [the database](#if-no-owner-can-sign-in).
 - **Your backups.** On Cloudflare, you can also take the database back to any time of the past 30 days, so Cloudflare keeps the key that long.
 
+### The data of the people who use the dashboard
+
+This is everything that Louver stores about a person who has an account. The table names help you if you have to look something up in [the database](#if-no-owner-can-sign-in).
+
+| What | Table | How long | After you remove the person |
+| --- | --- | --- | --- |
+| Name, email, if they are an owner, since when | `louver_users` | Until you remove them | Gone |
+| Hash of the password | `louver_accounts` | Until you remove them | Gone |
+| Sessions: start and end. No IP address and no browser | `louver_sessions` | Until they sign out, or 7 days after the sign-in or after the last renewal. Louver renews a session when the person opens the dashboard, at most once a day. A new password ends all other sessions | Gone |
+| Secret of the authenticator app and the backup codes, encrypted, the number of wrong codes, and until when they lock it | `louver_two_factors` | From the start of the setup, also if they never finish it, until they or an owner turn it off | Gone |
+| Links for a new password, sign-ins that wait for a code, browsers that need no code | `louver_verifications` | Between 10 minutes and 30 days | Gone |
+| Access tokens: name, limits, last characters, and a hash | `louver_access_tokens` | Until they delete it or get a new password, or 30 days after its own end. `MAX_TOKEN_DAYS` can stop a token earlier, but it does not change when Louver deletes it | Gone |
+| Connected assistants, hashes of their tokens, and for a renewal an encrypted copy | `louver_assistants`, `louver_oauth_…` | Until they disconnect it or get a new password, or 30 days after the assistant last renewed its access. An assistant that did not ask to renew its access stays for one hour | Gone |
+| Mails that did not leave yet: the kind and the language, not the address | `louver_mails` | Until the mail is sent, for at most 3 days. If you turn mails off, a waiting mail can stay until you turn them on again | Gone |
+| Roles in projects | `louver_members` | Until somebody takes the role away | Gone |
+| Which flags they maintain | `louver_flags` | Until the flag has another maintainer | The ID stays |
+| Which versions of a flag or a segment they saved | `louver_flag_revisions`, `louver_segment_revisions` | Until somebody deletes the flag, the segment or the environment | The ID stays |
+| What they did, each sign-in with its time and method, and what others did to their account | `louver_audit_log` | It stays | The ID stays, and the name until an owner takes it out |
+
+- **The ID** has no name and no email in it. It shows when somebody created the account, or it is `first-owner` for the first user. It also shows that the same person did several things. As long as the name is in the audit log, it says who that was.
+- **Once a day**, Louver deletes what expired, such as links and codes for signing in. They stop working at once, but a row can stay up to a day longer. If Louver does not run, it does this after the next start. After an assistant is disconnected, the consent of the person can stay for about a day. After you remove them, a code for an assistant can stay that long. Both have the ID and no name.
+- **IP addresses** are only in `louver_rate_limits`. Louver counts the requests there that have to do with signing in, for example a sign-in, a new password or the connection of an assistant, each with the address and the path. Louver deletes a count once a day, if the last request is more than an hour old. Nothing there says who it was.
+- **What somebody typed** stays where it is, for example "Laptop of Ada" as the name of an SDK key. Louver cannot know who is meant.
+
+In the browser, Louver uses cookies, and only for what the page needs. Scripts cannot read them:
+
+| Cookie | What | How long |
+| --- | --- | --- |
+| `louver.session_token` | Who is signed in | Until they sign out, or as long as the session |
+| `louver.two_factor` | A sign-in that waits for the code | 10 minutes |
+| `louver.trust_device` | This browser needs no code | 30 days after the last sign-in, also after they sign out |
+| `louver.language`, `louver.time-zone`, `louver.theme` | How the page looks | 1 year |
+
+Over HTTPS, the names of the first three start with `__Secure-`. If the address of Louver has a port, the names have it too, such as `louver-8080.language`.
+
+Until the tab closes, the browser also keeps where the person scrolled and how high a list was, in its session storage. There are no names and no texts in it.
+
+Some data of a removed person can still be in other places:
+
+- **The log** has names. [How long logs stay](#how-long-logs-stay) depends on how you run Louver.
+- **Your backups** have everything. On [Cloudflare](#run-it-on-cloudflare), you can also take the database back to any time of the past 30 days, so Cloudflare keeps the data that long.
+- **The file of the database** can have it in space that is free now. SQLite writes over it at some time. To clear it at once with Docker, run `VACUUM;` in [the database](#if-no-owner-can-sign-in).
+
 ### Download the data of a person
 
 Everybody who uses the dashboard can download what Louver stores about them: open the profile and press "Download my data". An owner can do this for every other user: open "Users", and pick "Download data" in the menu of the person. The audit log then says who asked for whose data. Do this before you remove a user, because it does not work after that.
@@ -338,7 +381,7 @@ Some things are not in the file:
 
 - **Passwords, codes and the tokens themselves**, because they let somebody sign in.
 - **What people typed**, for example the name of this person in the description of a flag.
-- **The attempts to sign in with a password**, which Louver counts for an IP address and not for a person.
+- **The counts for an IP address**, because they do not say who it was.
 - **The logs and your backups.**
 
 ## Update and back up
