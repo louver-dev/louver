@@ -52,6 +52,12 @@ const changesOf = Effect.fnUntraced(function* ({
       limits: noLimits,
       name,
     }).pipe(outcomeOf),
+    "deletion of an access token": rpc("accessTokens.delete", {
+      accessTokenId: token.id,
+    }).pipe(outcomeOf),
+    "end of an assistant": rpc("assistants.disconnect", {
+      assistantId,
+    }).pipe(outcomeOf),
     "limits of an access token": rpc("accessTokens.limit", {
       accessTokenId: token.id,
       limits: noLimits,
@@ -124,6 +130,8 @@ onSqlite(Services.pipe(Layer.provideMerge(Overtaking)), (it) => {
   );
 
   it.effect.each([
+    "deletion of an access token",
+    "end of an assistant",
     "limits of an access token",
     "limits of an assistant",
     "link for a password",

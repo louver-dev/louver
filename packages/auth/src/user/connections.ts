@@ -44,7 +44,7 @@ export class Connections extends Context.Service<
       },
       limits: AccessLimits
     ) => Effect.Effect<void, AssistantNotFound>;
-    /** Ends one connection of the user, or all of them, and returns what ended. An assistant that the user agreed to, and that did not get its tokens yet, does not get them any more. */
+    /** Ends one connection of the user, or all of them, and returns what ended. An assistant that the user agreed to, and that did not get its tokens yet, does not get them any more. Run it in the transaction that says who ends them. */
     readonly end: (which: {
       readonly assistantId?: AssistantId;
       readonly userId: UserId;
@@ -223,12 +223,8 @@ export class Connections extends Context.Service<
 
             return ended;
           },
-          (body, { userId }) =>
-            body.pipe(
-              db.transaction,
-              Effect.catchTag("UserNotFound", () => Effect.succeed([])),
-              Effect.provideService(Actor, userId)
-            )
+          Effect.catchTag("UserNotFound", () => Effect.succeed([])),
+          Effect.orDie
         ),
       });
     })
