@@ -2,7 +2,7 @@ import { ProjectIdSchema } from "@louver/contracts/id";
 import { EntityKeySchema } from "@louver/contracts/key";
 import { UserSchema } from "@louver/contracts/user/user";
 import { Dialog } from "@louver/ui/dialog";
-import { focusInvalid } from "@louver/ui/form";
+import { HeldFields, focusInvalid } from "@louver/ui/form";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
@@ -155,7 +155,7 @@ const CreateFlagNoDeps = Html.component({
           close,
           i18n,
           children: [
-            html.div.class("grid gap-4", isSaving && "opacity-60").children(
+            HeldFields(html, { isHeld: isSaving }).children(
               FlagFields(html, {
                 form,
                 i18n,

@@ -19,8 +19,11 @@ const email = HtmlLocator.label("Email", { exact: false });
 const invite = button("Invite user");
 const link = HtmlLocator.label("Link");
 const name = HtmlLocator.label("Name", { exact: false });
+const owner = HtmlLocator.label("Owner", { exact: false });
 const submit = button("Create link");
 const text = (part: string) => Locator.text(part, { exact: false });
+
+const waiting = Locator.attr("aria-disabled", "true");
 
 const actions = button("Actions for Nora Lind");
 
@@ -38,6 +41,30 @@ const fillInvitation = Effect.fnUntraced(function* (
   yield* app.type(name, "Nora Lind");
 
   yield* app.type(email, address);
+});
+
+const changeTooLate = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openUsers>
+) {
+  yield* Effect.addFinalizer(() => lateAnswer);
+
+  yield* app.type(name, "Typed too late");
+
+  yield* app.type(email, "late@kiosk.example");
+
+  yield* app.change(owner, { checked: false });
+
+  yield* app.submit(name);
+});
+
+const expectWaiting = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openUsers>
+) {
+  yield* app.expect(name).toHaveValue("Nora Lind");
+
+  yield* app.expect(email).toHaveValue("nora@kiosk.example");
+
+  yield* app.expect(Locator.inside(waiting, owner)).toBeChecked();
 });
 
 const inviteNora = Effect.gen(function* () {
@@ -170,7 +197,7 @@ layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
 
         yield* fillInvitation(app, "nora@kiosk.example");
 
-        yield* app.click(HtmlLocator.label("Owner", { exact: false }));
+        yield* app.click(owner);
 
         yield* app.click(submit);
 
@@ -230,6 +257,57 @@ layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
         yield* Ref.set(mood, "well");
 
         yield* app.click(submit);
+
+        yield* app.expect(link).toExist();
+      })
+    );
+
+    it.effect("takes no more changes while the server creates the user", () =>
+      Effect.gen(function* () {
+        const app = yield* openUsers;
+        const mood = yield* ServerMood;
+
+        yield* fillInvitation(app, "nora@kiosk.example");
+
+        yield* app.click(owner);
+
+        yield* Ref.set(mood, "late");
+
+        yield* app.click(submit);
+
+        yield* Ref.set(mood, "well");
+
+        yield* changeTooLate(app);
+
+        yield* expectWaiting(app);
+
+        yield* lateAnswer;
+
+        yield* app.click(button("Done"));
+
+        yield* app
+          .expect(Locator.text("Nora Lind is invited and sees all projects."))
+          .toExist();
+      })
+    );
+
+    it.effect("takes no changes in a form that opens again meanwhile", () =>
+      Effect.gen(function* () {
+        const app = yield* openUsers;
+
+        yield* fillInvitation(app, "nora@kiosk.example");
+
+        yield* app.click(owner);
+
+        yield* closeEarly(app, submit);
+
+        yield* app.click(invite);
+
+        yield* changeTooLate(app);
+
+        yield* expectWaiting(app);
+
+        yield* lateAnswer;
 
         yield* app.expect(link).toExist();
       })

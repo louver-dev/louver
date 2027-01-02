@@ -28,3 +28,17 @@ export const Form = <M, C extends View.Children<M>, R = never>(
 /** Puts the focus into the first invalid field of the form, for an error that the server found after the submit. */
 export const focusInvalid = (form: Renderer.Ref<HTMLFormElement>) =>
   KitForm.FormFocusInvalid.make({ ref: form });
+
+/**
+ * The fields of a form that takes no more changes while the server works on it. Then they are pale,
+ * and a screen reader says that they are not available. They keep the focus.
+ *
+ * The component that has the form must ignore each change until the answer is there.
+ */
+export const HeldFields = <M>(
+  html: Html.H<M>,
+  { isHeld }: { readonly isHeld: boolean }
+) =>
+  html.fieldset
+    .attr("aria-disabled", isHeld ? "true" : undefined)
+    .class("grid min-w-0 gap-4", isHeld && "opacity-60");
