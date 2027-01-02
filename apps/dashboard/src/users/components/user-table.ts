@@ -18,6 +18,7 @@ import { rightsOf } from "./rights.ts";
 
 /** What the menu of a user offers. */
 export const UserActionSchema = Schema.Literals([
+  "Download",
   "GiveOwner",
   "Link",
   "Remove",
@@ -29,6 +30,7 @@ export const UserActionSchema = Schema.Literals([
 export type UserAction = typeof UserActionSchema.Type;
 
 const labels = {
+  Download: "download.action",
   GiveOwner: "giveOwner.action",
   Link: "link.action",
   Remove: "remove.action",
@@ -50,7 +52,7 @@ const actionsOf = (
   const isLastOwner = Option.exists(page.lastOwner, (last) => last.id === id);
 
   return [
-    ...(isOwn ? [] : ["Link" as const]),
+    ...(isOwn ? [] : ["Link" as const, "Download" as const]),
     ...(twoFactorEnabled && !isOwn ? ["RemoveTwoFactor" as const] : []),
     ...(isLastOwner
       ? []
@@ -82,7 +84,8 @@ export const focusNextUser = HtmlCommand.Focus.make({ ref: NextMenu }).pipe(
  * Users, each with a menu of actions. The `page` has only the first ones, and the table asks for more
  * before a person sees the end of them. The last owner who can sign in has no action that would
  * leave the installation without one, and the text below the table says why. People change their
- * own password and two-factor authentication in the profile, so their own menu has neither.
+ * own password and two-factor authentication in the profile, and download their data there, so their
+ * own menu has none of these.
  */
 export const UserTable = <M>(
   html: Html.H<M>,

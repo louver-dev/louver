@@ -9,12 +9,12 @@ import * as Option from "effect/Option";
 import * as TestClock from "effect/testing/TestClock";
 
 import { AccessTokens } from "#auth/user/access-tokens.ts";
+import { invite } from "#test/setup/installation.ts";
 import {
   Services,
   authenticateWith,
   outcomeWith,
-} from "#test/setup/connected-user.ts";
-import { invite } from "#test/setup/installation.ts";
+} from "#test/setup/user/connected-user.ts";
 
 const name = NameSchema.make("laptop");
 

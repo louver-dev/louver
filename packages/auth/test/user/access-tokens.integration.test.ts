@@ -20,13 +20,13 @@ import * as Str from "effect/String";
 
 import { AuthTables } from "#auth/auth-tables.ts";
 import { AccessTokens } from "#auth/user/access-tokens.ts";
+import { Owner, invite, join } from "#test/setup/installation.ts";
 import {
   Services,
   authenticateWith,
   outcomeWith,
   tokensOf,
-} from "#test/setup/connected-user.ts";
-import { Owner, invite, join } from "#test/setup/installation.ts";
+} from "#test/setup/user/connected-user.ts";
 
 const newToken = {
   expiresAt: Option.none(),

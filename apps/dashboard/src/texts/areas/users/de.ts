@@ -25,6 +25,14 @@ export const usersTextsDe: Translation<typeof usersTextsEn> = {
   unanswered:
     "Louver hat nicht geantwortet. Die Änderung bei {{name}} ist vielleicht trotzdem angekommen.",
   you: "{{name}} (du)",
+  download: {
+    about:
+      "Was Louver über diese Person speichert. Nicht in dieser Datei: Passwörter, Codes und die Tokens selbst, weil man sich damit anmelden kann. Auch nicht darin: die Logs und Sicherungen des Servers, wie oft jemand von einer Adresse aus versucht hat, sich anzumelden, und was Menschen in Texte geschrieben haben, zum Beispiel ein Name in der Beschreibung eines Flags. Andere Menschen haben hier keine Namen.",
+    action: "Daten herunterladen",
+    question:
+      "Du bekommst eine Datei mit dem, was Louver über {{name}} speichert, zum Beispiel Rollen, die Namen von Tokens und Einträge im Protokoll. Im Protokoll steht dann, dass du sie angefordert hast.",
+    title: "Die Daten von {{name}} herunterladen?",
+  },
   giveOwner: {
     action: "Zum Owner machen",
     done: "{{name}} ist jetzt Owner.",

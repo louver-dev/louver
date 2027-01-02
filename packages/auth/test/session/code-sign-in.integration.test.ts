@@ -11,7 +11,6 @@ import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 
 import { AuthTables } from "#auth/auth-tables.ts";
-import { Services } from "#test/setup/connected-user.ts";
 import { withoutTable } from "#test/setup/endings.ts";
 import { Owner, join, openBrowser } from "#test/setup/installation.ts";
 import { outcomeOfStatus } from "#test/setup/outcome.ts";
@@ -21,6 +20,7 @@ import {
   needsCode,
   turnOn,
 } from "#test/setup/two-factor.ts";
+import { Services } from "#test/setup/user/connected-user.ts";
 
 const latest = Redacted.make("another good password");
 

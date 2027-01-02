@@ -10,7 +10,6 @@ import * as Redacted from "effect/Redacted";
 
 import { AuthTables } from "#auth/auth-tables.ts";
 import { passwords } from "#auth/user/passwords.ts";
-import { Services } from "#test/setup/connected-user.ts";
 import {
   Owner,
   join,
@@ -18,6 +17,7 @@ import {
   password,
 } from "#test/setup/installation.ts";
 import { joinWithAuthenticator } from "#test/setup/two-factor.ts";
+import { Services } from "#test/setup/user/connected-user.ts";
 import { WatchedTurns } from "#test/setup/watched-turns.ts";
 
 const ok = HttpStatus.fromLiteral("Ok");

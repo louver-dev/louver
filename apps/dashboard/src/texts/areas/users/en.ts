@@ -21,6 +21,14 @@ export const usersTextsEn = {
   unanswered:
     "Louver did not answer. The change for {{name}} may still have arrived.",
   you: "{{name}} (you)",
+  download: {
+    about:
+      "What Louver stores about this person. Not in this file: passwords, codes and the tokens themselves, because they let somebody sign in. Also not in it: the logs and backups of the server, how often somebody tried to sign in from an address, and what people typed into texts, for example a name in the description of a flag. Other people have no names here.",
+    action: "Download data",
+    question:
+      "You get a file with what Louver stores about {{name}}, for example roles, the names of tokens and entries in the audit log. The audit log will say that you asked for it.",
+    title: "Download the data of {{name}}?",
+  },
   giveOwner: {
     action: "Make owner",
     done: "{{name}} is an owner now.",

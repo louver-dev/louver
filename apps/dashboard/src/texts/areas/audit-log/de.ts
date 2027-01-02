@@ -45,6 +45,8 @@ export const auditLogTextsDe: Translation<typeof auditLogTextsEn> = {
         "{{person}} hat <user/> einen Link für ein neues Passwort erstellt.",
       passwordLinkUsed:
         "{{person}} hat über einen Link ein neues Passwort gesetzt.",
+      dataRequested:
+        "{{person}} hat die Daten angefordert, die Louver über <user/> speichert.",
       nameRemoved:
         "{{person}} hat den Namen von <user/> aus dem Protokoll genommen.",
       removed: "{{person}} hat <theUser/> aus dieser Installation entfernt.",

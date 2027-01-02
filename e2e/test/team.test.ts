@@ -1,3 +1,5 @@
+import { json } from "node:stream/consumers";
+
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import * as Arr from "effect/Array";
@@ -300,6 +302,48 @@ test.describe("the name of a removed person", () => {
     await expect(
       page.getByRole("button", { name: "Show older" })
     ).toBeFocused();
+  });
+});
+
+test.describe("the data of a person", () => {
+  test("an owner downloads it, and the audit log says so", async ({
+    page,
+    shop: _shop,
+  }) => {
+    await inviteNora(page);
+
+    await page.getByRole("button", { name: "Actions for Nora Lind" }).click();
+
+    await page.getByRole("menuitem", { name: "Download data" }).click();
+
+    const arrival = page.waitForEvent("download");
+
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Download data" })
+      .click();
+
+    const download = await arrival;
+
+    expect(download.suggestedFilename()).toMatch(/^louver-data-[\d-]+\.json$/u);
+
+    const content = await json(await download.createReadStream());
+
+    expect(content).toMatchObject({
+      account: { email: noraEmail, name: "Nora Lind" },
+      auditLog: [
+        { about: "thisUser", by: "anotherUser", event: "user.created" },
+        { about: "thisUser", by: "anotherUser", event: "user.dataRequested" },
+      ],
+    });
+
+    await page.goto("/audit-log");
+
+    await expect(
+      page.getByText(
+        "First Owner asked for the data that Louver stores about Nora Lind."
+      )
+    ).toBeVisible();
   });
 });
 

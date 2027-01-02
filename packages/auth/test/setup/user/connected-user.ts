@@ -8,11 +8,10 @@ import * as Redacted from "effect/Redacted";
 
 import { AuthTables } from "#auth/auth-tables.ts";
 import { AccessTokens } from "#auth/user/access-tokens.ts";
-
-import type { Consent, Tokens } from "./assistant.ts";
-import { connect, requestTokens } from "./assistant.ts";
-import { join, openBrowser } from "./installation.ts";
-import { InstallationWithOwner } from "./node.ts";
+import type { Consent, Tokens } from "#test/setup/assistant.ts";
+import { connect, requestTokens } from "#test/setup/assistant.ts";
+import { join, openBrowser } from "#test/setup/installation.ts";
+import { InstallationWithOwner } from "#test/setup/node.ts";
 
 /** Everything that handles the tokens of a user. */
 export const TokenServices = Layer.merge(

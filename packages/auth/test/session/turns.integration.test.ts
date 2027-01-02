@@ -11,9 +11,9 @@ import * as Redacted from "effect/Redacted";
 
 import { AuthTables } from "#auth/auth-tables.ts";
 import { claim } from "#auth/session/claims.ts";
-import { Services } from "#test/setup/connected-user.ts";
 import { join, openBrowser, password } from "#test/setup/installation.ts";
 import { isSignedIn, joinWithAuthenticator } from "#test/setup/two-factor.ts";
+import { Services } from "#test/setup/user/connected-user.ts";
 
 const ok = HttpStatus.fromLiteral("Ok");
 const unauthorized = HttpStatus.fromLiteral("Unauthorized");

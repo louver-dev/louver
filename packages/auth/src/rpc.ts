@@ -1,6 +1,7 @@
 import { Authenticated } from "@louver/rpc/authenticated";
 import { CurrentUser } from "@louver/rpc/current-user";
 import { MailRpcs } from "@louver/rpc/mails";
+import { UserDataRpcs } from "@louver/rpc/user-data";
 import { SetupRpcs, UserRpcs } from "@louver/rpc/users";
 import { Access } from "@louver/server/access";
 import { Actor } from "@louver/server/actor";
@@ -13,6 +14,7 @@ import * as Layer from "effect/Layer";
 
 import { AccessList } from "#auth/access-list/access-list.ts";
 import { Auth } from "#auth/session/auth.ts";
+import { UserData } from "#auth/user-data/user-data.ts";
 import { ProjectPeople } from "#auth/user-list/project-people.ts";
 import { UserList } from "#auth/user-list/user-list.ts";
 import { AccessTokens } from "#auth/user/access-tokens.ts";
@@ -60,6 +62,13 @@ const mails = MailRpcs.toLayer(
     "mails.settings": () => load,
   }))
 ).pipe(Layer.provide(MailSettings.layer));
+
+const userData = UserDataRpcs.toLayer(
+  Effect.map(UserData, ({ entries, load }) => ({
+    "userData.entries": entries,
+    "userData.load": ({ userId }) => load(userId),
+  }))
+).pipe(Layer.provide(UserData.layer));
 
 const management = UserRpcs.toLayer(
   Effect.gen(function* () {
@@ -116,7 +125,12 @@ const management = UserRpcs.toLayer(
   })
 );
 
-export const UserHandlers = Layer.mergeAll(setup, mails, management).pipe(
+export const UserHandlers = Layer.mergeAll(
+  setup,
+  mails,
+  userData,
+  management
+).pipe(
   Layer.provide([
     AccessList.layer,
     AccessTokens.layer,

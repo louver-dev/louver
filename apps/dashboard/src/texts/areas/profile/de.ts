@@ -20,6 +20,12 @@ export const profileTextsDe: Translation<typeof profileTextsEn> = {
     tokens_other: "{{count}} Tokens werden gelöscht.",
   },
   dark: "Dunkel",
+  data: {
+    action: "Meine Daten herunterladen",
+    done: "Dein Browser speichert die Datei jetzt.",
+    lead: "Eine Datei mit dem, was Louver über dich speichert, zum Beispiel deine Rollen, die Namen deiner Tokens und deine Einträge im Protokoll.",
+    title: "Deine Daten",
+  },
   light: "Hell",
   nameLead: "Dein Name steht im Verlauf und im Protokoll.",
   nameSaved: "Name gespeichert.",

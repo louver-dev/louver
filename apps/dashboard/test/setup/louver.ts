@@ -64,7 +64,7 @@ export const louverRoutes = (start: Start = {}) =>
 
     const otherBrowser = start.otherBrowser ?? (yield* Ref.make(true));
 
-    const people = yield* startPeople(start, (cookies = "") =>
+    const people = yield* startPeople({ ...start, log }, (cookies = "") =>
       Ref.get(Str.includes(sessionCookie)(cookies) ? otherBrowser : isSignedIn)
     );
 

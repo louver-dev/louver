@@ -27,17 +27,17 @@ import {
   PersonSchema,
 } from "#dashboard/users/changes/change.ts";
 import { InviteUser } from "#dashboard/users/invite/invite-user.ts";
-import { CreateLink } from "#dashboard/users/password-link/create-link.ts";
 import { findPasswordPage } from "#dashboard/users/password-link/find-password-page.ts";
 
 import { NextStep } from "./next-step.ts";
 import { pagedUsers } from "./paged-users.ts";
+import { OpenedSchema, UserDialog, UserDialogSchema } from "./user-dialog.ts";
 import { UserList } from "./user-list.ts";
 
 const Message = UiSchema.TaggedEnum({
   ArrivedUsers: {},
   AskedChange: { change: Change },
-  AskedLink: { person: PersonSchema },
+  AskedFor: { dialog: UserDialogSchema, person: PersonSchema },
   ClosedNextStep: {},
   CompletedChangeUser: {
     change: Change,
@@ -71,10 +71,7 @@ const Definition = Html.component({
     asked: Schema.Option(Change),
     invited: Schema.Option(InvitedSchema),
     isAsking: Schema.Boolean,
-    link: Schema.Struct({
-      number: Schema.Natural,
-      person: Schema.Option(PersonSchema),
-    }),
+    opened: OpenedSchema,
     news: Schema.Option(
       Schema.Struct({
         change: Change,
@@ -94,7 +91,7 @@ const Definition = Html.component({
   restore: (model) => ({
     ...pagedUsers.restore(model),
     isAsking: false,
-    link: { ...model.link, person: Option.none() },
+    opened: { ...model.opened, person: Option.none() },
     news: Option.none(),
   }),
 });
@@ -106,7 +103,7 @@ const UsersOverviewNoDeps = Definition.make({
     asked: Option.none(),
     invited: Option.none(),
     isAsking: false,
-    link: { number: 0, person: Option.none() },
+    opened: { dialog: "Link", number: 0, person: Option.none() },
     news: Option.none(),
     problem: Option.none(),
     removeName: false,
@@ -122,9 +119,10 @@ const UsersOverviewNoDeps = Definition.make({
         problem: Option.none(),
         removeName: false,
       }),
-    AskedLink: (state, { person }) =>
+    AskedFor: (state, { dialog, person }) =>
       state.evolve({
-        link: ({ number }) => ({
+        opened: ({ number }) => ({
+          dialog,
           number: number + 1,
           person: Option.some(person),
         }),
@@ -189,7 +187,7 @@ const UsersOverviewNoDeps = Definition.make({
     WantedMore: (state) => state.evolve(pagedUsers.more(state)),
   },
   view: (html, model) => {
-    const { address, asked, invited, isAsking, link, news } = model;
+    const { address, asked, invited, isAsking, news, opened } = model;
     const { route, user } = html.props;
     const { i18n } = html.reads;
     const texts = usersTexts(i18n);
@@ -233,8 +231,8 @@ const UsersOverviewNoDeps = Definition.make({
                 PickedAction: ({ action, user: { email, id, name } }) => {
                   const person = { email, id, name };
 
-                  return action === "Link"
-                    ? Message.AskedLink({ person })
+                  return action === "Link" || action === "Download"
+                    ? Message.AskedFor({ dialog: action, person })
                     : Message.AskedChange({
                         change: Change[action]({ person }),
                       });
@@ -258,14 +256,10 @@ const UsersOverviewNoDeps = Definition.make({
           title: texts.text("all"),
           titleRef: Title,
         }),
-        Option.match(link.person, {
-          onNone: () => false,
-          onSome: (person) =>
-            CreateLink(html, {
-              key: `${link.number}`,
-              onEmit: { LostPerson: () => Message.LostPerson() },
-              props: { address, person },
-            }),
+        UserDialog(html, {
+          address,
+          opened,
+          onLostPerson: () => Message.LostPerson(),
         }),
         Option.match(asked, {
           onNone: () => false,

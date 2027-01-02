@@ -17,10 +17,10 @@ import * as Redacted from "effect/Redacted";
 
 import { AuthTables } from "#auth/auth-tables.ts";
 import { ProjectPeople } from "#auth/user-list/project-people.ts";
-import { Services, connectUser } from "#test/setup/connected-user.ts";
 import type { Owner } from "#test/setup/installation.ts";
 import { invite, openBrowser } from "#test/setup/installation.ts";
 import { createTeam } from "#test/setup/team.ts";
+import { Services, connectUser } from "#test/setup/user/connected-user.ts";
 
 const idsOf = Arr.map(({ id }: { readonly id: string }) => id);
 

@@ -328,6 +328,19 @@ Some of it stays:
 - **The file of the database.** No query finds the key any more, but the file can still have it in space that is free now. SQLite writes over it at some time. To clear it at once with Docker, run `VACUUM;` in [the database](#if-no-owner-can-sign-in).
 - **Your backups.** On Cloudflare, you can also take the database back to any time of the past 30 days, so Cloudflare keeps the key that long.
 
+### Download the data of a person
+
+Everybody who uses the dashboard can download what Louver stores about them: open the profile and press "Download my data". An owner can do this for every other user: open "Users", and pick "Download data" in the menu of the person. The audit log then says who asked for whose data. Do this before you remove a user, because it does not work after that.
+
+The file is JSON. It has the name and the email, the roles, the flags that the person maintains, the sessions, the names and limits of the access tokens, the connected assistants, the number of wrong codes for two-factor authentication and until when they lock it, the mails that did not leave yet, and the entries of the audit log by this person or about them. Other people have no names and no IDs in it.
+
+Some things are not in the file:
+
+- **Passwords, codes and the tokens themselves**, because they let somebody sign in.
+- **What people typed**, for example the name of this person in the description of a flag.
+- **The attempts to sign in with a password**, which Louver counts for an IP address and not for a person.
+- **The logs and your backups.**
+
 ## Update and back up
 
 To update Louver, get the new version of this repository, and run `vp install` and `vp run docker` again. Then:
