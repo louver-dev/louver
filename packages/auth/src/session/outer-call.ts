@@ -9,8 +9,11 @@ import type * as Scope from "effect/Scope";
 export interface CallTransaction {
   /** What the transaction adds to the context of an effect. It waits for a transaction that opens right now, and is empty if nothing opened one. */
   readonly joined: Effect.Effect<Context.Context<never>>;
-  /** Like `joined`, but opens the transaction first. */
-  readonly join: Effect.Effect<Context.Context<never>, APIError>;
+  /** Like `joined`, but opens the transaction first if the call needs it for these queries. Without a `table`, they are a transaction of Better Auth. */
+  readonly join: (queries: {
+    readonly isWrite: boolean;
+    readonly table?: string;
+  }) => Effect.Effect<Context.Context<never>, APIError>;
   /** Commits if `isSaved` is `true`, and rolls back otherwise. */
   readonly end: (isSaved: boolean) => Effect.Effect<void, APIError>;
   /** Whether it also commits what a refused call wrote, such as the count of wrong codes. */
@@ -20,7 +23,7 @@ export interface CallTransaction {
 /** Each write is saved on its own. */
 export const noTransaction: CallTransaction = {
   end: () => Effect.void,
-  join: Effect.succeed(Context.empty()),
+  join: () => Effect.succeed(Context.empty()),
   joined: Effect.succeed(Context.empty()),
   savesRefused: false,
 };
@@ -54,7 +57,11 @@ export const inCall = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
   );
 
 const addTransaction =
-  (select: (transaction: CallTransaction) => CallTransaction["join"]) =>
+  (
+    select: (
+      transaction: CallTransaction
+    ) => ReturnType<CallTransaction["join"]>
+  ) =>
   <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     OuterCall.pipe(
       Effect.flatMap(({ transaction }) => Ref.get(transaction)),
@@ -66,8 +73,10 @@ const addTransaction =
       )
     );
 
-/** Runs writes in the transaction of the call, and opens it before the first one. */
-export const inTransaction = addTransaction(({ join }) => join);
+/** Runs queries in the transaction of the call, and opens it first if the call needs it for them. */
+export const inTransaction = (
+  ...queries: Parameters<CallTransaction["join"]>
+) => addTransaction(({ join }) => join(...queries));
 
 /** Runs an effect in the transaction of the call, if that is open. */
 export const inOpenTransaction = addTransaction(({ joined }) => joined);

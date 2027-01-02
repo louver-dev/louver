@@ -13,6 +13,7 @@ withLayer(Workerd.layer(entry), { excludeTestServices: true })(
         "the code of an app starts a session",
         "code of two-factor authentication",
       ],
+      ["an assistant gets its tokens and refreshes them", "assistant"],
     ] as const)("%s", ([, test]) =>
       Effect.gen(function* () {
         const run = yield* Workerd;

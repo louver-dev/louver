@@ -17,11 +17,13 @@ import * as HttpServer from "effect/http/HttpServer";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
 
+import { connect, refreshWith } from "./assistant.ts";
 import {
   Owner,
   Routes,
   installationWith,
   invite,
+  join,
   openBrowser,
 } from "./installation.ts";
 import { baseUrl } from "./services.ts";
@@ -84,6 +86,19 @@ const codeStartsSession = Effect.gen(function* () {
   assert.deepEqual([needsCode, status, isIn], [true, ok, true]);
 });
 
+const assistantRefreshes = Effect.gen(function* () {
+  const { client: browser } = yield* join();
+
+  const { client: assistant } = yield* openBrowser({
+    origin: "https://assistant.test",
+  });
+
+  const tokens = yield* connect({ assistant, browser });
+  const { status } = yield* refreshWith(assistant, tokens);
+
+  assert.equal(status, ok);
+});
+
 const namesOfManyPeople = Effect.gen(function* () {
   const { user } = yield* Owner;
   const namesOf = yield* UserNames;
@@ -94,6 +109,7 @@ const namesOfManyPeople = Effect.gen(function* () {
 });
 
 export const Louver: DurableObject = durableObject({
+  assistant: Effect.provide(assistantRefreshes, Installation),
   link: Effect.provide(oneBrowserUsesTheLink, Installation),
   "code of two-factor authentication": Effect.provide(
     codeStartsSession,

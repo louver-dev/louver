@@ -6,6 +6,7 @@ import { outcomeOf } from "@louver/server/test-shop";
 import { eq } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as HttpStatus from "effect/http/HttpStatus";
@@ -15,7 +16,12 @@ import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
 import { AuthTables } from "#auth/auth-tables.ts";
-import { authorize, websiteOutage } from "#test/setup/assistant.ts";
+import {
+  Tokens,
+  authorize,
+  refreshWith,
+  websiteOutage,
+} from "#test/setup/assistant.ts";
 import { Owner, join, openBrowser } from "#test/setup/installation.ts";
 import {
   Services,
@@ -33,12 +39,15 @@ const Metadata = Schema.Struct({
   token_endpoint: Schema.String,
 });
 
-const twoHoursLater = Effect.acquireRelease(
-  Effect.sync(() =>
-    vi.useFakeTimers({ toFake: ["Date"] }).advanceTimersByTime(7_200_000)
-  ),
-  () => Effect.sync(() => vi.useRealTimers())
-);
+const later = (duration: Duration.Input) =>
+  Effect.acquireRelease(
+    Effect.sync(() =>
+      vi
+        .useFakeTimers({ toFake: ["Date"] })
+        .advanceTimersByTime(Duration.toMillis(duration))
+    ),
+    () => Effect.sync(() => vi.useRealTimers())
+  );
 
 onSqlite(Services, (it) => {
   it.effect("the assistants of a removed user are out at once", () =>
@@ -92,9 +101,37 @@ onSqlite(Services, (it) => {
 
       yield* websiteOutage;
 
-      yield* twoHoursLater;
+      yield* later("2 hours");
 
       assert.strictEqual((yield* refresh).status, ok);
+    })
+  );
+
+  it.effect("an old refresh token ends the access that came from it", () =>
+    Effect.gen(function* () {
+      const { assistant, refresh } = yield* connectUser();
+
+      const tokens = yield* Effect.flatMap(
+        refresh,
+        HttpClientResponse.schemaBodyJson(Tokens)
+      );
+
+      yield* later("1 minute");
+
+      const outcomeBefore = yield* outcomeWith(tokens.access_token);
+      const { status: statusOfOld } = yield* refresh;
+      const outcomeAfter = yield* outcomeWith(tokens.access_token);
+      const { status: statusOfNew } = yield* refreshWith(assistant, tokens);
+
+      assert.strictEqual(outcomeBefore, "Success");
+
+      assert.strictEqual(statusOfOld, badRequest);
+
+      assert.strictEqual(outcomeAfter, "Unauthorized");
+
+      assert.isDefined(tokens.refresh_token);
+
+      assert.strictEqual(statusOfNew, badRequest);
     })
   );
 

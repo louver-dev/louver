@@ -15,6 +15,7 @@ import * as Str from "effect/String";
 
 import { sessionCheck } from "#auth/session-check.ts";
 
+import type { CallTransaction } from "./outer-call.ts";
 import { OuterCall, inOpenTransaction, noTransaction } from "./outer-call.ts";
 import { callBetterAuth } from "./request-context.ts";
 
@@ -22,12 +23,23 @@ import { callBetterAuth } from "./request-context.ts";
 export const passwordSignIn = "/sign-in/email";
 
 const linkPath = "/reset-password";
+const tokenPath = "/oauth2/token";
+
+const needsNoSession = (path: string) =>
+  path === linkPath || path === passwordSignIn || path === tokenPath;
 
 const savesTogether = (path: string) =>
   path === "/change-password" ||
-  path === linkPath ||
-  path === passwordSignIn ||
+  needsNoSession(path) ||
   Str.startsWith("/two-factor/")(path);
+
+const opensTransaction = (
+  path: string,
+  { isWrite, table }: Parameters<CallTransaction["join"]>[0]
+) =>
+  path === tokenPath
+    ? table === "verifications" || table === "oauthRefreshTokens"
+    : isWrite;
 
 const sessionEnded = () =>
   new APIError("UNAUTHORIZED", {
@@ -35,11 +47,12 @@ const sessionEnded = () =>
   });
 
 /**
- * Puts everything that one request about the password or a second factor saves into one transaction.
- * Better Auth reads the session and checks the password first, and saves with several writes later.
- * `begin` prepares the transaction, and the first write opens it. So nobody waits while Better Auth
- * checks or hashes the password. That is why `disableCleanup` is on: Better Auth would otherwise
- * delete expired links and codes before it hashes the password. `DailyCleanUp` deletes them.
+ * Puts everything that one request about a password, a second factor or the tokens of an assistant
+ * saves into one transaction. Better Auth reads the session and checks the password first, and saves
+ * with several writes later. `begin` prepares the transaction, and for a password or a second factor
+ * the first write opens it. So nobody waits while Better Auth checks or hashes the password. That is
+ * why `disableCleanup` is on: Better Auth would otherwise delete expired links and codes before it
+ * hashes the password. `DailyCleanUp` deletes them.
  *
  * The transaction of a signed-in browser starts with the check that the session still exists, so a
  * request whose session ended saves nothing. A browser without a session sends the code of a
@@ -48,10 +61,17 @@ const sessionEnded = () =>
  * A link for a password works with and without a session. If saving fails, the link stays unused.
  * A sign-in with a password ignores the session that the browser had before.
  *
+ * When an assistant asks for tokens, Better Auth may first fetch its description and its keys from
+ * its website, and save the description. Nobody may wait for that, so the transaction opens only
+ * when Better Auth looks up the code or the refresh token. If saving fails, both stay usable. A
+ * refused request also ends the access that came from a code or a token that somebody sent twice, so
+ * what it wrote stays.
+ *
  * `end` runs the last effect of the request as a part of the transaction, and then commits. It must
  * run outside the transaction. It rolls back if the effect failed, or if Better Auth refused the
- * request. Only what a refused code wrote stays, such as the count of wrong codes. If the call ends
- * without `end`, for example after an error or during a shutdown, nothing is saved.
+ * request. Only what a refused code or a refused request for tokens wrote stays, such as the count of
+ * wrong codes. If the call ends without `end`, for example after an error or during a shutdown, nothing
+ * is saved.
  */
 export const sessionTransactions = Effect.gen(function* () {
   const db = yield* Database;
@@ -87,14 +107,13 @@ export const sessionTransactions = Effect.gen(function* () {
   });
 
   const begin = Effect.fnUntraced(function* (request: GenericEndpointContext) {
-    if (!savesTogether(request.path)) {
+    const { path } = request;
+
+    if (!savesTogether(path)) {
       return;
     }
 
-    const ignoresSession =
-      request.path === linkPath || request.path === passwordSignIn;
-
-    const session = ignoresSession
+    const session = needsNoSession(path)
       ? undefined
       : yield* callBetterAuth(() => getSessionFromCtx(request));
 
@@ -114,11 +133,21 @@ export const sessionTransactions = Effect.gen(function* () {
       )
     );
 
+    const joined = Effect.map(
+      opened,
+      Option.match({
+        onNone: () => Context.empty(),
+        onSome: ({ joined: added }) => added,
+      })
+    );
+
+    const join = Ref.set(isStarted, true).pipe(
+      Effect.andThen(opening),
+      Effect.map(({ joined: added }) => added)
+    );
+
     yield* Ref.set(transaction, {
-      join: Ref.set(isStarted, true).pipe(
-        Effect.andThen(opening),
-        Effect.map(({ joined }) => joined)
-      ),
+      joined,
       end: (isSaved) =>
         Effect.flatMap(
           opened,
@@ -127,14 +156,10 @@ export const sessionTransactions = Effect.gen(function* () {
             onSome: ({ commit, rollback }) => (isSaved ? commit : rollback),
           })
         ),
-      joined: Effect.map(
-        opened,
-        Option.match({
-          onNone: () => Context.empty(),
-          onSome: ({ joined }) => joined,
-        })
-      ),
-      savesRefused: !ignoresSession && Predicate.isNullish(session),
+      join: (queries) => (opensTransaction(path, queries) ? join : joined),
+      savesRefused:
+        path === tokenPath ||
+        (!needsNoSession(path) && Predicate.isNullish(session)),
     });
   });
 

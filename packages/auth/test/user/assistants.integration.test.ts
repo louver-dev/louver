@@ -14,7 +14,11 @@ import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 
 import { AuthTables } from "#auth/auth-tables.ts";
-import { authorizeParameters, connect } from "#test/setup/assistant.ts";
+import {
+  authorizeParameters,
+  connect,
+  refreshWith,
+} from "#test/setup/assistant.ts";
 import { Owner, openBrowser } from "#test/setup/installation.ts";
 import {
   Services,
@@ -22,7 +26,6 @@ import {
   authenticateWith,
   connectUser,
   outcomeWith,
-  refreshWith,
 } from "#test/setup/user/connected-user.ts";
 
 const ok = HttpStatus.fromLiteral("Ok");

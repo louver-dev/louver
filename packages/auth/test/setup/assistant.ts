@@ -8,6 +8,7 @@ import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
+import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
@@ -24,32 +25,54 @@ export const description = {
   token_endpoint_auth_method: "none",
 };
 
-const website = { answer: Effect.void, isDown: false, lifetime: 3600 };
+/** An assistant that signs its requests. Its website also has the keys for that. */
+export const signingAssistant = {
+  id: "https://signing.test/client.json",
+  keys: "https://signing.test/keys.json",
+};
+
+const describe = (url: string) =>
+  url === signingAssistant.id
+    ? {
+        ...description,
+        client_id: url,
+        jwks_uri: signingAssistant.keys,
+        token_endpoint_auth_method: "private_key_jwt",
+      }
+    : { ...description, client_id: url };
+
+const answerAtOnce = (_url: string) => Effect.void;
+
+const website = { answer: answerAtOnce, isDown: false, lifetime: 3600 };
 
 const reversal = "\u202E";
 
 /** Every address that Louver fetches describes an assistant with that address. Its name tries to reverse the text around it. */
-export const AssistantWebsite = Layer.succeed(FetchHttpClient.Fetch, (input) =>
-  website.answer.pipe(
-    Effect.map(() =>
-      website.isDown
-        ? new Response(undefined, {
-            status: HttpStatus.fromLiteral("ServiceUnavailable"),
-          })
-        : Response.json(
-            {
-              ...description,
-              client_id: new Request(input).url,
-              client_name: `${reversal}${description.client_name}`,
-            },
-            { headers: { "cache-control": `max-age=${website.lifetime}` } }
-          )
-    ),
-    Effect.runPromise
-  )
+export const AssistantWebsite = Layer.succeed(
+  FetchHttpClient.Fetch,
+  (input) => {
+    const { url } = new Request(input);
+
+    return website.answer(url).pipe(
+      Effect.map(() =>
+        website.isDown
+          ? new Response(undefined, {
+              status: HttpStatus.fromLiteral("ServiceUnavailable"),
+            })
+          : Response.json(
+              {
+                ...describe(url),
+                client_name: `${reversal}${description.client_name}`,
+              },
+              { headers: { "cache-control": `max-age=${website.lifetime}` } }
+            )
+      ),
+      Effect.runPromise
+    );
+  }
 );
 
-/** Louver must ask the website of the assistant each time. After `hold`, the website answers only after `answer`, and `asked` ends when Louver asks. */
+/** Louver must ask the website of the assistant each time. After `hold`, it answers requests for `address` only after `answer`, and `asked` ends when Louver asks for that. */
 export const slowWebsite = Effect.acquireRelease(
   Effect.gen(function* () {
     const asked = yield* Deferred.make<undefined>();
@@ -60,18 +83,22 @@ export const slowWebsite = Effect.acquireRelease(
     return {
       answer: Deferred.succeed(answered, undefined),
       asked: Deferred.await(asked),
-      hold: Effect.sync(() => {
-        website.answer = Deferred.succeed(asked, undefined).pipe(
-          Effect.andThen(Deferred.await(answered))
-        );
-      }),
+      hold: (address = clientId) =>
+        Effect.sync(() => {
+          website.answer = (url) =>
+            url === address
+              ? Deferred.succeed(asked, undefined).pipe(
+                  Effect.andThen(Deferred.await(answered))
+                )
+              : Effect.void;
+        }),
     };
   }),
   ({ answer }) =>
     Effect.andThen(
       answer,
       Effect.sync(() => {
-        website.answer = Effect.void;
+        website.answer = answerAtOnce;
 
         website.lifetime = 3600;
       })
@@ -122,6 +149,18 @@ export const requestTokens = (
     HttpClientRequest.bodyUrlParams({ client_id: clientId, ...parameters }),
     assistant.execute
   );
+
+const noToken = Redacted.make("");
+
+/** The assistant asks for new tokens with its refresh token. */
+export const refreshWith = (
+  assistant: HttpClient.HttpClient,
+  { refresh_token: token = noToken }: typeof Tokens.Type
+) =>
+  requestTokens(assistant, {
+    grant_type: "refresh_token",
+    refresh_token: Redacted.value(token),
+  });
 
 export interface Consent {
   readonly limits?: AccessLimits;
