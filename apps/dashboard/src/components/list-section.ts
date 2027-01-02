@@ -10,14 +10,12 @@ import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import type * as Renderer from "effect/ui/Renderer";
 import type * as View from "effect/ui/View";
 
+import { lastAnswer } from "#dashboard/api/known-items.ts";
 import { RetryButton } from "#dashboard/components/page-state/retry-button.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
 
 const loadedList = <A, E>(result: AsyncResult.AsyncResult<readonly A[], E>) =>
-  (AsyncResult.isFailure(result)
-    ? result.previousSuccess
-    : Option.liftPredicate(result, AsyncResult.isSuccess)
-  ).pipe(
+  lastAnswer(result).pipe(
     Option.map(({ timestamp, value }) => ({
       items: value,
       now: DateTime.toDateUtc(DateTime.makeUnsafe(timestamp)),

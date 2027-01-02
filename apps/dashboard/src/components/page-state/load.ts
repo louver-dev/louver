@@ -84,9 +84,11 @@ export const loadStatus = (...results: readonly QueryResult[]) => {
 };
 
 /** A result as if nothing had loaded before it. So `loadStatus` says how the request that runs now, or that failed, goes. */
-export const withoutValue = (result: QueryResult) =>
+export const withoutValue = <E extends { readonly _tag: string }>(
+  result: AsyncResult.AsyncResult<unknown, E>
+) =>
   AsyncResult.isFailure(result)
-    ? AsyncResult.failure<never, { readonly _tag: string }>(result.cause, {
+    ? AsyncResult.failure<never, E>(result.cause, {
         waiting: result.waiting,
       })
     : AsyncResult.initial(true);

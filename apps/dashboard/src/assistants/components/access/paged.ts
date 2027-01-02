@@ -1,8 +1,9 @@
 import { queryOf } from "@louver/contracts/list/question";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
-import * as AsyncResult from "effect/reactivity/AsyncResult";
+import type * as AsyncResult from "effect/reactivity/AsyncResult";
 
+import { lastAnswer } from "#dashboard/api/known-items.ts";
 import type { Subject } from "#dashboard/assistants/subject.ts";
 import { shownIn } from "#dashboard/projects/queries/paged/loaded.ts";
 import type { LoadedRows } from "#dashboard/projects/queries/paged/loaded.ts";
@@ -25,10 +26,10 @@ export const pagedAccess = pagedRows({
 });
 
 const arrivedAt = (result: AsyncResult.AsyncResult<unknown, unknown>) =>
-  (AsyncResult.isFailure(result)
-    ? result.previousSuccess
-    : Option.liftPredicate(result, AsyncResult.isSuccess)
-  ).pipe(Option.map(({ timestamp }) => timestamp));
+  result.pipe(
+    lastAnswer,
+    Option.map(({ timestamp }) => timestamp)
+  );
 
 /** When the rows that the page shows arrived, in milliseconds. It is 0 while there are none. */
 export const loadedAt = ({ current, held }: LoadedRows<unknown>) =>

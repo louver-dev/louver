@@ -102,10 +102,16 @@ export const AuditLogPage = Html.component({
   view: (html, model) => {
     const { chosen, isSheetOpen, looks, open } = model;
     const { project, route, user } = html.props;
-    const { environments, insiders, names, now, people } = html.queries;
+    const { environments, insiders, names, now } = html.queries;
     const { i18n, nameless } = html.reads;
     const texts = auditLogTexts(i18n);
     const search = logSearchOf(route);
+
+    const { gone, known, people } = logMenus.ofPage({
+      model,
+      props: html.props,
+      queries: html.queries,
+    });
 
     const facets = logFilters({
       i18n,
@@ -113,9 +119,10 @@ export const AuditLogPage = Html.component({
       chosen,
       environments,
       insiders,
+      known,
       names,
       people,
-      nameless: [...nameless, ...logMenus.goneFrom(model, html.props)],
+      nameless: [...nameless, ...gone],
       typed: looks["person"],
     });
 
