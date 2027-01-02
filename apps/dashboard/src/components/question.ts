@@ -1,6 +1,7 @@
 import { Dialog } from "@louver/ui/dialog";
 import { ErrorText } from "@louver/ui/error-text";
 import type * as Html from "effect/ui/html/Html";
+import type * as View from "effect/ui/View";
 
 import { DialogButtons } from "#dashboard/components/form/dialog-buttons.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
@@ -10,9 +11,11 @@ import type { Translator } from "#dashboard/texts/i18n.ts";
  *
  * Leave it open while the change runs, so that the user can try again if it fails.
  */
-export const Question = <M>(
+export const Question = <M, C extends View.Children<M> = []>(
   html: Html.H<M>,
   options: {
+    /** Stands between the text and the buttons, for example something else to decide. */
+    readonly children?: C | undefined;
     readonly confirm: string;
     readonly i18n: Translator;
     readonly isBusy?: boolean | undefined;
@@ -31,6 +34,8 @@ export const Question = <M>(
 
   return Dialog(html, {
     children: (close) => [
+      options.children !== undefined &&
+        html.div.class("mt-4").children(options.children),
       ErrorText(html).class("mt-3").children(options.problem),
       DialogButtons(html, {
         close,

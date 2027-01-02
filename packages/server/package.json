@@ -21,6 +21,7 @@
     "./flags": "./src/flag/flags.ts",
     "./maintainer": "./src/flag/maintainer.ts",
     "./members": "./src/project/members.ts",
+    "./name-remover": "./src/audit/name-remover.ts",
     "./projects": "./src/project/projects.ts",
     "./rpc": "./src/rpc.ts",
     "./rulesets": "./src/ruleset/rulesets.ts",

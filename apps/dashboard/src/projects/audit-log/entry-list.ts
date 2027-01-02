@@ -16,15 +16,15 @@ import { loadAgain } from "#dashboard/components/page-state/load.ts";
 import { PageState } from "#dashboard/components/page-state/page-state.ts";
 import { FocusIfLost } from "#dashboard/components/page/focus-next.ts";
 import { LogSearchSchema } from "#dashboard/domain/log-search.ts";
+import { ListEntries } from "#dashboard/projects/queries/project/list-entries.ts";
 import { ListEnvironments } from "#dashboard/projects/queries/project/list-environments.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
-import { directoryOf } from "./directory.ts";
-import { ListEntries } from "./list-entries.ts";
 import { itemsOf, moreOf, newestOf } from "./loaded-entries.ts";
 import { logAddress } from "./log-address.ts";
-import { isWithoutEntry, logStatus, pickedIn } from "./log-data.ts";
-import { EntryDays, LogEnd, LogStart, NoEntries } from "./log-view.ts";
+import { isWithoutEntry, logStatus, wantedEntries } from "./log-data.ts";
+import { EntryDays, LogBody, LogEnd, LogStart, NoEntries } from "./log-view.ts";
+import { NamelessSchema, withoutNames } from "./name-removal/removal.ts";
 
 const Events = UiSchema.TaggedEnum({ RequestedReset: {} });
 
@@ -74,32 +74,14 @@ const Definition = Html.component({
   name: "EntryList",
   props: Schema.Struct({
     isOwner: Schema.Boolean,
+    nameless: NamelessSchema,
     now: Schema.Option(Schema.Date),
     project: Schema.UndefinedOr(ProjectSchema),
     search: LogSearchSchema,
   }),
   queries: {
     entries: {
-      args: ({ props: { project, search }, queries }) => {
-        const environmentIds = pickedIn(search, queries.environments);
-
-        const filters = {
-          environmentIds,
-          actorIds: search.person,
-          from: search.entry,
-          subjects: search.about,
-        };
-
-        const args =
-          search.scope === "installation" || project === undefined
-            ? filters
-            : { ...filters, projectId: project.id };
-
-        return Arr.isReadonlyArrayNonEmpty(search.env) &&
-          Arr.isReadonlyArrayEmpty(environmentIds)
-          ? undefined
-          : args;
-      },
+      args: ({ props, queries }) => wantedEntries(props, queries.environments),
       onChange: () => Message.ArrivedEntries(),
       query: ListEntries,
     },
@@ -159,11 +141,11 @@ const showArrived = Definition.update("ArrivedEntries", (state) => {
 
 const list = Definition.fragment(
   (html, { marked, newestShown }: typeof ModelSchema.Type, now: Date) => {
-    const { isOwner, project, search } = html.props;
+    const { isOwner, nameless, project, search } = html.props;
     const address = logAddress({ project, scope: search.scope });
     const { i18n } = html.reads;
     const { entries } = html.queries;
-    const items = itemsOf(entries);
+    const items = withoutNames(itemsOf(entries), nameless);
 
     const known = Arr.filter(items, ({ id }) =>
       Option.match(newestShown, {
@@ -182,27 +164,29 @@ const list = Definition.fragment(
         onNewer: Message.PressedNewer(),
         shown: shown.length,
       }),
-      EntryDays(html, {
-        address,
-        i18n,
-        isOwner,
-        marked,
-        now,
-        search,
-        directory: directoryOf(items),
-        entries: shown,
-        markedRef: Marked,
-      }),
-      LogEnd(html, {
-        i18n,
-        search,
-        endRef: End,
-        more: moreOf(entries),
-        moreRef: MoreButton,
-        onBlur: Message.BlurredMore(),
-        onFocus: Message.FocusedMore(),
-        onMore: Message.PressedMore(),
-      })
+      LogBody(html).children(
+        EntryDays(html, {
+          address,
+          i18n,
+          isOwner,
+          marked,
+          now,
+          search,
+          entries: shown,
+          loaded: items,
+          markedRef: Marked,
+        }),
+        LogEnd(html, {
+          i18n,
+          search,
+          endRef: End,
+          more: moreOf(entries),
+          moreRef: MoreButton,
+          onBlur: Message.BlurredMore(),
+          onFocus: Message.FocusedMore(),
+          onMore: Message.PressedMore(),
+        })
+      )
     );
   }
 );

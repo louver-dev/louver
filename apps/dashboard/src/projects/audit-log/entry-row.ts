@@ -27,9 +27,11 @@ const icons = {
 } satisfies Record<AuditSubject, IconName>;
 
 /** One change: the time, which leads to this entry, and the `sentence` that says who changed what. */
-export const EntryRow = <M, C extends View.Children<M>>(
+export const EntryRow = <M, C extends View.Children<M>, R>(
   html: Html.H<M>,
   options: {
+    /** Stands behind the sentence. */
+    readonly action: View.Content<M, R> | undefined;
     readonly entry: AuditRecord;
     /** Leads to this entry. */
     readonly href: string;
@@ -37,16 +39,16 @@ export const EntryRow = <M, C extends View.Children<M>>(
     /** Whether the address of the page leads to this entry. */
     readonly isLinked: boolean;
     /** For the entry that gets the focus. */
-    readonly mark: Renderer.Ref<HTMLLIElement> | undefined;
+    readonly ref: Renderer.Ref<HTMLLIElement> | undefined;
     readonly sentence: C;
   }
 ) => {
-  const { entry, href, i18n, isLinked, mark, sentence } = options;
+  const { action, entry, href, i18n, isLinked, ref, sentence } = options;
   const { createdAt, event, id } = entry;
   const at = i18n.dateTime(createdAt);
   const sentenceId = `entry-${id}`;
 
-  const row = mark === undefined ? html.li : html.li.ref(mark);
+  const row = ref === undefined ? html.li : html.li.ref(ref);
 
   return (isLinked ? row.onMount(FocusLinked()) : row)
     .key(id)
@@ -76,9 +78,11 @@ export const EntryRow = <M, C extends View.Children<M>>(
       html.span
         .class("grid h-lh flex-none place-items-center text-soft")
         .children(Icon(html, icons[subjectOf(event)])),
-      html.p
-        .attr("id", sentenceId)
-        .class("min-w-0 text-pretty")
-        .children(sentence)
+      html.div
+        .class("flex min-w-0 flex-wrap gap-x-2 text-pretty")
+        .children(
+          html.p.attr("id", sentenceId).class("min-w-0").children(sentence),
+          action
+        )
     );
 };

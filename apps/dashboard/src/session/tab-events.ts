@@ -1,4 +1,5 @@
 import { EnvironmentIdSchema, ProjectIdSchema } from "@louver/contracts/id";
+import { UserIdSchema } from "@louver/contracts/user/user";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -17,6 +18,7 @@ import { ServerErrorSchema } from "#dashboard/api/server-error-news.ts";
  * - `HiddenProject`: the person wanted to delete or to leave a project, and the server does not show it to
  *   them any more. It can still exist.
  * - `LeftProject`: the person deleted a project, or gave up their role in it.
+ * - `RemovedName`: the name of a removed user is out of the audit log.
  * - `Unseen`: the person left before they saw a secret, which nobody can read again. `isKept` says
  *   that the thing with the secret still exists. A `link` and `backupCodes` have no name.
  * - `Unsaved`: a change failed or got no answer, and nothing on the page can say so any more, because
@@ -26,6 +28,7 @@ export const TabEvent = UiSchema.TaggedEnum({
   Deleted: { id: EnvironmentIdSchema },
   HiddenProject: { id: ProjectIdSchema },
   LeftProject: { id: ProjectIdSchema },
+  RemovedName: { userId: UserIdSchema },
   Unseen: {
     isKept: Schema.Boolean,
     name: Schema.String,

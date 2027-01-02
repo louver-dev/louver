@@ -5,8 +5,9 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Component from "effect/ui/Component";
 import type * as Query from "effect/ui/Query";
 
+import type { ListEntries } from "#dashboard/projects/queries/project/list-entries.ts";
+
 import type { AuditRecord } from "./directory.ts";
-import type { ListEntries } from "./list-entries.ts";
 
 /** What has loaded of the log so far. */
 export type Entries = AsyncResult.AsyncResult<

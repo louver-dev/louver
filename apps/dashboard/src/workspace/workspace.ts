@@ -13,6 +13,7 @@ import { Drafts, DraftsMessage } from "#dashboard/flag-config/drafts/drafts.ts";
 import { SigningOut } from "#dashboard/flag-config/drafts/signing-out.ts";
 import { Visits } from "#dashboard/flags/visits.ts";
 import { Access } from "#dashboard/projects/access.ts";
+import { Nameless } from "#dashboard/projects/audit-log/name-removal/removal.ts";
 import { AppRoute, WorkspaceRoute } from "#dashboard/routes.ts";
 import { AskUser } from "#dashboard/session/ask-user.ts";
 import { hearRefused } from "#dashboard/session/hear-refused.ts";
@@ -119,6 +120,7 @@ const WorkspaceNoDeps = Html.component({
 export const Workspace = Component.provide(WorkspaceNoDeps, [
   Access,
   Drafts,
+  Nameless,
   SigningOut,
   { props: ({ route }) => ({ route }), provider: Visits },
 ]).pipe(Component.provide(Commands.pipe(Layer.provideMerge(Queries))));

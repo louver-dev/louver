@@ -41,30 +41,35 @@ const Texts = <M, S extends View.Content<M>>(
 
 const CheckBox = <M>(
   html: Html.H<M>,
-  options: { readonly isPicked: boolean; readonly onPick: M }
+  options: {
+    readonly isDisabled?: boolean | undefined;
+    readonly isPicked: boolean;
+    readonly onPick: M;
+  }
 ) =>
-  html.span
-    .class("relative grid size-4 flex-none place-items-center")
-    .children(
-      html.input
-        .attr("type", "checkbox")
-        .class(
-          "peer size-4 cursor-pointer appearance-none rounded-xs border border-field bg-panel outline-none checked:border-ink checked:bg-ink forced-colors:appearance-auto"
-        )
-        .checked(options.isPicked)
-        .on("change", options.onPick),
-      html.span
-        .class(
-          "pointer-events-none absolute hidden text-on-primary peer-checked:block forced-colors:hidden! *:[svg]:size-3.5 *:[svg]:line-bold"
-        )
-        .children(Icon(html, "check"))
-    );
+  html.span.class("relative grid size-4 flex-none place-items-center").children(
+    html.input
+      .attr("type", "checkbox")
+      .class(
+        "peer size-4 cursor-pointer appearance-none rounded-xs border border-field bg-panel outline-none checked:border-ink checked:bg-ink forced-colors:appearance-auto"
+      )
+      .checked(options.isPicked)
+      .attr("disabled", options.isDisabled === true ? "" : undefined)
+      .on("change", options.onPick),
+    html.span
+      .class(
+        "pointer-events-none absolute hidden text-on-primary peer-checked:block forced-colors:hidden! *:[svg]:size-3.5 *:[svg]:line-bold"
+      )
+      .children(Icon(html, "check"))
+  );
 
 /** One option to switch on or off, with a hint below it. */
 export const Check = <M>(
   html: Html.H<M>,
   options: {
     readonly hint: string;
+    /** For a time in which the answer cannot change. */
+    readonly isDisabled?: boolean | undefined;
     readonly isPicked: boolean;
     readonly label: string;
     readonly onPick: M;

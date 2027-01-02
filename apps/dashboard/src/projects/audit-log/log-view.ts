@@ -1,6 +1,9 @@
+import type { AuditEventSchema } from "@louver/contracts/audit/event";
 import { Button, LinkButton } from "@louver/ui/button";
+import { KeepFocus } from "@louver/ui/keep-focus";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
+import * as Predicate from "effect/Predicate";
 import type * as Html from "effect/ui/html/Html";
 import type * as Renderer from "effect/ui/Renderer";
 
@@ -12,11 +15,15 @@ import { auditLogTexts } from "#dashboard/texts/areas/audit-log/audit-log-texts.
 import type { Translator } from "#dashboard/texts/i18n.ts";
 
 import { daysOf } from "./days.ts";
-import type { AuditRecord, Directory } from "./directory.ts";
+import { directoryOf } from "./directory.ts";
+import type { AuditRecord } from "./directory.ts";
 import { EntryRow } from "./entry-row.ts";
 import type { moreOf } from "./loaded-entries.ts";
 import type { LogAddress } from "./log-address.ts";
+import { TakeOutName } from "./name-removal/take-out-name.ts";
 import { sentenceOf } from "./sentence.ts";
+
+type RemovedUser = (typeof AuditEventSchema.cases)["user.removed"]["Type"];
 
 /** What stands in place of the log when it has no entry. A filter without a hit offers `onReset`, and a link to an entry that the log does not have leads to the `newest` ones. */
 export const NoEntries = <M>(
@@ -102,15 +109,22 @@ export const LogStart = <M>(
   ];
 };
 
+/** The place of the `EntryDays` and the `LogEnd`. If something with the focus goes away, its entry gets the focus, or the button for older entries if the entry goes too. */
+export const LogBody = <M>(html: Html.H<M>) =>
+  html.div
+    .key("body")
+    .onMount(KeepFocus({ next: "section ~ div button", row: "li" }));
+
 /** The entries in groups by day, with the sentence for each. */
 export const EntryDays = <M>(
   html: Html.H<M>,
   options: {
     readonly address: LogAddress;
-    readonly directory: Directory;
     readonly entries: readonly AuditRecord[];
     readonly i18n: Translator;
     readonly isOwner: boolean;
+    /** The `entries` and the newer ones that wait. They say what an entry is about. */
+    readonly loaded: readonly AuditRecord[];
     /** The entry that gets the focus. */
     readonly marked: Option.Option<AuditRecord["id"]>;
     readonly markedRef: Renderer.Ref<HTMLLIElement>;
@@ -118,17 +132,29 @@ export const EntryDays = <M>(
     readonly search: LogSearch;
   }
 ) => {
-  const { address, directory, entries, i18n, isOwner } = options;
+  const { address, entries, i18n, isOwner } = options;
   const { marked, markedRef, now, search } = options;
   const { entry: linked, scope } = search;
+  const directory = directoryOf(options.loaded);
+
+  const nameButton = (entry: AuditRecord, { userId, userName }: RemovedUser) =>
+    userName === undefined
+      ? undefined
+      : TakeOutName(html, {
+          key: entry.id,
+          props: { name: userName, userId },
+        });
 
   const rowOf = (entry: AuditRecord) =>
     EntryRow(html, {
       entry,
       i18n,
+      action: Predicate.isTagged(entry.event, "user.removed")
+        ? nameButton(entry, entry.event)
+        : undefined,
       href: address.entry(entry),
       isLinked: entry.id === linked,
-      mark: Option.contains(marked, entry.id) ? markedRef : undefined,
+      ref: Option.contains(marked, entry.id) ? markedRef : undefined,
       sentence: sentenceOf(html, { directory, entry, i18n, isOwner, scope }),
     });
 

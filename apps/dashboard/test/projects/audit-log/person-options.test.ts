@@ -154,16 +154,35 @@ layer(logAt("?person=person-117"), { buildPerTest: true })(
       })
     );
 
-    it.effect("shows the name of a pick also before it loads", () =>
+    it.effect("keeps its order when the person takes a pick back", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
-        const mood = yield* ServerMood;
+
+        yield* app.click(filter("Person, Person 117"));
+
+        yield* app.click(box("Lena Hofmann"));
+
+        yield* app.click(box("Person 117"));
+
+        yield* app.expect(filter("Person, Lena Hofmann")).toExist();
+
+        yield* app.expect(list).toHaveText(/^Person 117Jonas Öztürk/u);
+      })
+    );
+
+    it.effect.each([
+      { mood: "late", reason: "is on its way" },
+      { mood: "gone", reason: "does not arrive" },
+    ] as const)("shows the name of a pick also if it $reason", ({ mood }) =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const serverMood = yield* ServerMood;
 
         yield* app.click(filter("Person, Person 117"));
 
         yield* app.click(box("Person 117"));
 
-        yield* Ref.set(mood, "late");
+        yield* Ref.set(serverMood, mood);
 
         yield* app.click(box("Lena Hofmann"));
 

@@ -112,6 +112,31 @@ const openList = Effect.gen(function* () {
     );
 });
 
+const Rows = Html.component({
+  message: Schema.Never,
+  model: Schema.Struct({}),
+  name: "Rows",
+  props: Schema.Struct({ hasButton: Schema.Boolean, hasRow: Schema.Boolean }),
+}).make({
+  init: () => ({}),
+  update: (state) => state.model,
+  view: (html) =>
+    html.div
+      .onMount(KeepFocus({ next: "h2", row: "li" }))
+      .children(
+        html.h2.attr("tabindex", "-1").children("Title"),
+        html.ul.children(
+          html.props.hasRow &&
+            html.li
+              .attr("tabindex", "-1")
+              .children(
+                "Row",
+                html.props.hasButton && html.button.children("Delete")
+              )
+        )
+      ),
+});
+
 const press = (name: string) =>
   Effect.promise(() => page.getByRole("button", { name }).click());
 
@@ -257,4 +282,36 @@ it.live("does not take the focus when something else goes away", () =>
 
     expect(document.activeElement).toBe(document.body);
   }).pipe(Effect.scoped)
+);
+
+it.live(
+  "moves the focus to the row around a button, and then to the next",
+  () =>
+    Effect.gen(function* () {
+      const container = yield* styledPlace;
+
+      const { setProps } = yield* BrowserHost.mountEffect(
+        Rows,
+        { hasButton: true, hasRow: true },
+        container
+      );
+
+      const change = (next: Parameters<typeof setProps>[0]) =>
+        Effect.andThen(
+          Effect.sync(() => {
+            setProps(next);
+          }),
+          Effect.repeat(nextFrame, { times: 3 })
+        );
+
+      yield* press("Delete");
+
+      yield* change({ hasButton: false, hasRow: true });
+
+      expect(focused()).toBe("Row");
+
+      yield* change({ hasButton: false, hasRow: false });
+
+      expect(focused()).toBe("Title");
+    }).pipe(Effect.scoped)
 );

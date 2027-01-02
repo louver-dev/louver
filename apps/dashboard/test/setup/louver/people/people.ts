@@ -209,7 +209,12 @@ export const startPeople = Effect.fnUntraced(function* (
     }),
   } satisfies Omit<
     HandlersOf<"users">,
-    "users.find" | "users.names" | "users.ofProject" | "users.page"
+    | "users.find"
+    | "users.names"
+    | "users.ofProject"
+    | "users.page"
+    | "users.removeName"
+    | "users.removeWithName"
   >;
 
   const setTwoFactor = (twoFactorEnabled: boolean) =>

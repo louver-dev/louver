@@ -45,6 +45,8 @@ export const auditLogTextsDe: Translation<typeof auditLogTextsEn> = {
         "{{person}} hat <user/> einen Link für ein neues Passwort erstellt.",
       passwordLinkUsed:
         "{{person}} hat über einen Link ein neues Passwort gesetzt.",
+      nameRemoved:
+        "{{person}} hat den Namen von <user/> aus dem Protokoll genommen.",
       removed: "{{person}} hat <theUser/> aus dieser Installation entfernt.",
       renamed: "{{person}} hat den Namen von <user/> geändert.",
       renamedSelf: "{{person}} hat den eigenen Namen geändert.",
@@ -269,6 +271,13 @@ export const auditLogTextsDe: Translation<typeof auditLogTextsEn> = {
     segment: "Segmente",
     signIn: "Anmeldungen",
     user: "Nutzer",
+  },
+  takeOut: {
+    action: "Namen herausnehmen",
+    actionFor: "Namen herausnehmen: {{name}}",
+    question:
+      "Die Einträge bleiben, aber ohne den Namen. Das lässt sich nicht rückgängig machen. Auch was jemand geschrieben hat, bleibt, zum Beispiel ein Name in einer Beschreibung.",
+    title: "Den Namen {{name}} aus dem Protokoll nehmen?",
   },
   title: "Protokoll",
   today: "Heute, {{day}}",

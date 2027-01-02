@@ -1,10 +1,17 @@
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import * as Arr from "effect/Array";
 import * as Str from "effect/String";
 
 import { visit } from "#test/setup/late-code.ts";
 import { inviteNora, noraEmail, startAsNora } from "#test/setup/nora.ts";
-import { escapeQuestion, shopTest as test } from "#test/setup/shop.ts";
+import {
+  escapeQuestion,
+  holdCall,
+  shopTest as test,
+} from "#test/setup/shop.ts";
+
+const auditPageSize = 50;
 
 const addToKiosk = async (page: Page, role: "Admin" | "Editor") => {
   const dialog = page.getByRole("dialog");
@@ -163,6 +170,135 @@ test.describe("an admin who loses the role while the settings are open", () => {
 
     await expect(
       visitor.getByRole("heading", { name: "Name", exact: true })
+    ).toBeFocused();
+  });
+});
+
+const removeNora = async (page: Page) => {
+  const question = page.getByRole("alertdialog");
+
+  await inviteNora(page);
+
+  await page.getByRole("button", { name: "Actions for Nora Lind" }).click();
+
+  await page.getByRole("menuitem", { name: "Remove" }).click();
+
+  await expect(
+    question.getByRole("checkbox", { name: /^Also take the name out/u })
+  ).not.toBeChecked();
+
+  await question.getByRole("button", { name: "Remove" }).click();
+
+  await expect(page.getByText("Nora Lind is removed.")).toBeVisible();
+};
+
+const addSdkKeys = async (page: Page, count: number) => {
+  const creation = page.waitForRequest((request) =>
+    Str.includes("sdkKeys.create")(request.postData() ?? "")
+  );
+
+  await page.goto("/projects/kiosk/settings?view=sdk-keys");
+
+  await page.getByRole("button", { name: "New SDK key" }).click();
+
+  await page.getByLabel("Name").fill("Checkout");
+
+  await page.getByLabel("Name").press("Enter");
+
+  await expect(page.getByRole("button", { name: "Copy" })).toBeVisible();
+
+  const request = await creation;
+
+  await Promise.all(Arr.makeBy(count - 1, () => page.request.fetch(request)));
+};
+
+const removalIn = (page: Page) =>
+  page.getByRole("listitem").filter({ hasText: /removed a person from/u });
+
+const takeOutName = async (page: Page) => {
+  await page
+    .getByRole("button", { name: "Take out the name Nora Lind" })
+    .press("Enter");
+
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Take out the name" })
+    .click();
+};
+
+const takeOutNameLate = async (page: Page) => {
+  const { call } = await holdCall(page, "users.removeName");
+
+  await takeOutName(page);
+
+  const held = await call;
+
+  await page.keyboard.press("Escape");
+
+  await expect(
+    page.getByRole("button", { name: "Take out the name Nora Lind" })
+  ).toBeFocused();
+
+  await held.continue();
+};
+
+const openFullPage = async (page: Page) => {
+  await removeNora(page);
+
+  await addSdkKeys(page, auditPageSize - 1);
+
+  await page.goto("/audit-log");
+};
+
+test.describe("the name of a removed person", () => {
+  test("an owner takes it out of the audit log", async ({
+    page,
+    shop: _shop,
+  }) => {
+    const nora = page.getByText("Nora Lind");
+
+    await removeNora(page);
+
+    await page.goto("/audit-log");
+
+    await takeOutName(page);
+
+    await expect(
+      page.getByText("First Owner created an account for a removed person.")
+    ).toBeVisible();
+
+    await expect(nora).toHaveCount(0);
+
+    await expect(removalIn(page)).toBeFocused();
+  });
+
+  test("the focus stays at the change if the person closes the question early", async ({
+    page,
+    shop: _shop,
+  }) => {
+    await removeNora(page);
+
+    await page.goto("/audit-log");
+
+    await takeOutNameLate(page);
+
+    await expect(removalIn(page)).toBeFocused();
+  });
+
+  test("the focus goes to the next button when the change leaves the page", async ({
+    page,
+    shop: _shop,
+  }) => {
+    await openFullPage(page);
+
+    await takeOutName(page);
+
+    await expect(
+      page.getByRole("button", { name: "Show 1 new change" })
+    ).toBeVisible();
+
+    await expect(
+      page.getByRole("button", { name: "Show older" })
     ).toBeFocused();
   });
 });

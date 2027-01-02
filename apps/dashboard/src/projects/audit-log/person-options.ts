@@ -17,6 +17,8 @@ import type { FindPeople } from "#dashboard/projects/queries/project/find-people
 import { auditLogTexts } from "#dashboard/texts/areas/audit-log/audit-log-texts.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
 
+import { isIn } from "./name-removal/removal.ts";
+
 /** What the page of the log has loaded for its filter for people. */
 export interface PersonSearch {
   /** Who was picked when the menu opened or the search changed, with their names. */
@@ -67,20 +69,45 @@ export const pickedPeople = (
   );
 };
 
+const withoutUsers = (
+  { chosen, names, people }: Omit<PersonSearch, "insiders" | "typed">,
+  users: readonly string[]
+) => {
+  const others = <Person extends { readonly id: string }>(
+    known: readonly Person[]
+  ) => Arr.filter(known, ({ id }) => !isIn(users, id));
+
+  return {
+    chosen: others(chosen),
+    names: AsyncResult.map(names, others),
+    people: AsyncResult.map(people, (found) => {
+      const rows = others(found.rows);
+
+      return {
+        ...found,
+        count: found.count - found.rows.length + rows.length,
+        rows,
+      };
+    }),
+  };
+};
+
 /** What the filter for people is made of. */
 export interface PersonOptions extends PersonSearch {
   readonly i18n: Translator;
+  /** Who has no name any more. What loaded before can still have it. */
+  readonly nameless: readonly string[];
   readonly search: Pick<LogSearch, "person">;
 }
 
 const optionsOf = (options: PersonOptions) => {
-  const { chosen, i18n, names, people, search, typed = "" } = options;
+  const { chosen, i18n, nameless, people, search, typed = "" } = options;
   const fits = isMatch(typed);
   const rows = rowsIn(people);
   const picked = pickedPeople(search.person, options);
 
-  const unknownName =
-    AsyncResult.isSuccess(names) && !names.waiting
+  const unknownName = (id: string) =>
+    isIn(nameless, id)
       ? auditLogTexts(i18n).text("removedPerson")
       : i18n.text("unavailable.loading");
 
@@ -88,7 +115,7 @@ const optionsOf = (options: PersonOptions) => {
     ...chosen,
     ...Arr.filter(picked, ({ id }) => !isAt(chosen, id) && !isAt(rows, id)),
     ...Arr.flatMap(search.person, (id) =>
-      isAt(picked, id) ? [] : [{ id, name: unknownName }]
+      isAt(picked, id) ? [] : [{ id, name: unknownName(id) }]
     ),
   ];
 
@@ -131,7 +158,8 @@ const countMissing = (options: PersonOptions) => {
  * opened come first. While somebody types, the ones who fit come first, so the first option is a hit.
  * Everybody who is picked stays in the list, also after their account is gone, so the person can take them back.
  */
-export const personOptions = (options: PersonOptions) => {
+export const personOptions = (loaded: PersonOptions) => {
+  const options = { ...loaded, ...withoutUsers(loaded, loaded.nameless) };
   const { i18n, people, typed = "" } = options;
   const { kept, named } = optionsOf(options);
   const isFailed = AsyncResult.isFailure(people);

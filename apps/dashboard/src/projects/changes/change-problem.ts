@@ -4,8 +4,8 @@ import * as Str from "effect/String";
 import * as Command from "effect/ui/Command";
 
 import { loadAgain } from "#dashboard/components/page-state/load.ts";
-import { ListEntries } from "#dashboard/projects/audit-log/list-entries.ts";
 import { GetOwnRole } from "#dashboard/projects/queries/project/get-own-role.ts";
+import { ListEntries } from "#dashboard/projects/queries/project/list-entries.ts";
 import { ListEnvironments } from "#dashboard/projects/queries/project/list-environments.ts";
 import { ListSdkKeys } from "#dashboard/projects/queries/project/list-sdk-keys.ts";
 import { stalePeople } from "#dashboard/projects/queries/project/stale-people.ts";
