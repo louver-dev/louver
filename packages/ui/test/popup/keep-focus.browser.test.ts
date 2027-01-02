@@ -11,11 +11,12 @@ import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 import { page, userEvent } from "vite-plus/test/browser";
 
-import { styledPlace } from "#test/setup/browser-page.ts";
+import { plainPlace, styledPlace } from "#test/setup/browser-page.ts";
 
 const PopupSchema = Schema.Literals(["dialog", "menu", "none"]);
 
 const Message = UiSchema.TaggedEnum({
+  Closed: { popup: PopupSchema },
   Ignored: {},
   Showed: { popup: PopupSchema },
 });
@@ -25,6 +26,7 @@ const List = Html.component({
   model: Schema.Struct({ popup: PopupSchema }),
   name: "List",
   props: Schema.Struct({
+    hasNotice: Schema.Boolean,
     hasOther: Schema.Boolean,
     hasRow: Schema.Boolean,
     isInDrawer: Schema.Boolean,
@@ -33,14 +35,20 @@ const List = Html.component({
 }).make({
   init: () => ({ popup: "none" }),
   update: {
+    Closed: (state, closed) =>
+      state.evolve({
+        popup: (popup) => (popup === closed.popup ? "none" : popup),
+      }),
     Ignored: (state) => state.model,
     Showed: (state, { popup }) => state.evolve({ popup }),
   },
   view: (html, { popup }) => {
-    const { hasOther, hasRow, isInDrawer, news } = html.props;
+    const { hasNotice, hasOther, hasRow, isInDrawer, news } = html.props;
 
     const toggled = (name: "dialog" | "menu") => (isOpen: boolean) =>
-      Message.Showed({ popup: isOpen ? name : "none" });
+      isOpen
+        ? Message.Showed({ popup: name })
+        : Message.Closed({ popup: name });
 
     const Place = html.div.onMount(KeepFocus({ next: "h2" })).children(
       html.h2.attr("tabindex", "-1").children("Title"),
@@ -54,7 +62,7 @@ const List = Html.component({
           Menu(html, {
             isOpen: popup === "menu",
             items: [{ label: "Rename", value: "rename" }],
-            onPick: () => Message.Ignored(),
+            onPick: () => Message.Showed({ popup: "dialog" }),
             onToggle: toggled("menu"),
             trigger: html.button.children("Actions"),
           }),
@@ -73,6 +81,10 @@ const List = Html.component({
           })
         : Place,
       hasOther && Button(html, {}).children("Other"),
+      hasNotice &&
+        html.div
+          .attr("role", "dialog")
+          .children(Button(html, {}).children("Close")),
       Dialog(html, {
         children: () => [Button(html, {}).children("Inside")],
         isOpen: popup === "dialog",
@@ -90,6 +102,7 @@ const nextFrame = Effect.callback<number>((resume) => {
 });
 
 const before = {
+  hasNotice: false,
   hasOther: true,
   hasRow: true,
   isInDrawer: false,
@@ -98,9 +111,7 @@ const before = {
 
 const withoutRow = { ...before, hasRow: false };
 
-const openList = Effect.gen(function* () {
-  const container = yield* styledPlace;
-
+const listIn = Effect.fnUntraced(function* (container: HTMLElement) {
   const { setProps } = yield* BrowserHost.mountEffect(List, before, container);
 
   return (next: typeof before) =>
@@ -111,6 +122,8 @@ const openList = Effect.gen(function* () {
       Effect.repeat(nextFrame, { times: 3 })
     );
 });
+
+const openList = Effect.flatMap(styledPlace, listIn);
 
 const Rows = Html.component({
   message: Schema.Never,
@@ -171,6 +184,28 @@ it.live("moves the focus from a menu that goes away with its button", () =>
     yield* change(withoutRow);
 
     expect(focused()).toBe("Title");
+  }).pipe(Effect.scoped)
+);
+
+it.live("leaves the focus to a dialog that a menu opens, each time", () =>
+  Effect.gen(function* () {
+    yield* Effect.flatMap(plainPlace, listIn);
+
+    const askAndClose = Effect.gen(function* () {
+      yield* press("Actions");
+
+      yield* Effect.promise(() =>
+        page.getByRole("menuitem", { name: "Rename" }).click()
+      );
+
+      yield* Effect.promise(() => expect.poll(focused).toBe("Inside"));
+
+      yield* Effect.promise(() => userEvent.keyboard("{Escape}"));
+
+      yield* Effect.promise(() => expect.poll(focused).toBe("Actions"));
+    });
+
+    yield* Effect.repeat(askAndClose, { times: 2 });
   }).pipe(Effect.scoped)
 );
 
@@ -239,6 +274,30 @@ it.live("moves the focus after a dialog whose button went away", () =>
     yield* Effect.promise(() => userEvent.keyboard("{Escape}"));
 
     yield* Effect.promise(() => expect.poll(focused).toBe("Title"));
+  }).pipe(Effect.scoped)
+);
+
+it.live("moves the focus after a notice whose reader lost the button", () =>
+  Effect.gen(function* () {
+    const change = yield* openList;
+
+    yield* change({ ...before, hasNotice: true, hasOther: false });
+
+    yield* Effect.sync(() => {
+      page.getByRole("button", { name: "Actions" }).element().focus();
+    });
+
+    yield* Effect.promise(() => userEvent.keyboard("{Tab}"));
+
+    expect(focused()).toBe("Close");
+
+    yield* change({ ...withoutRow, hasNotice: true, hasOther: false });
+
+    expect(focused()).toBe("Close");
+
+    yield* change({ ...withoutRow, hasOther: false });
+
+    expect(focused()).toBe("Title");
   }).pipe(Effect.scoped)
 );
 
