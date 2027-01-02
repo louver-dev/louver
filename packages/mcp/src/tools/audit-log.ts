@@ -160,7 +160,7 @@ const entryIn = (keys: Readonly<Record<string, EntityKey>>) => {
 const toolkit = Toolkit.make(
   Tool.make("audit_log", {
     description:
-      "Lists who changed what in a project, the newest first, at most 50 per call: flags, segments, environments, members, SDK keys and the project itself, also those that are deleted by now. Each entry has the time, the id of the user and, if the log has it, the name that the user had. An entry must match all filters that you pass, and one value of a filter is enough. To find out who created or changed one flag, pass flag instead of reading page after page. To see what somebody saved, call flag_history or segment_history.",
+      "Lists who changed what in a project, the newest first, at most 50 per call: flags, segments, environments, members, SDK keys and the project itself, also those that are deleted by now. Each entry has the time, the id of the user and, if the log has it, the name that the user had. An entry must match all filters that you pass, and one value of a filter is enough. Louver can delete old entries, so a missing entry does not mean that nothing happened. To find out who created or changed one flag, pass flag instead of reading page after page. To see what somebody saved, call flag_history or segment_history.",
     failure: Refused,
     parameters: Schema.Struct({
       actorIds: AuditFilterSchema.fields.actorIds.annotateKey({
@@ -182,7 +182,7 @@ const toolkit = Toolkit.make(
       }),
       subjects: AuditFilterSchema.fields.subjects.annotateKey({
         description:
-          'Returns only changes of these things. The configuration of a flag counts as "flag", and who is in a segment as "segment". "attribute" is what a person entered or deleted by hand, not what apps describe. "user", "signIn", "accessToken" and "assistant" belong to no project, so they find nothing here.',
+          'Returns only changes of these things. The configuration of a flag counts as "flag", and who is in a segment as "segment". "attribute" is what a person entered or deleted by hand, not what apps describe. "user", "signIn", "accessToken", "assistant", "mail" and "auditLog" belong to no project, so they find nothing here.',
       }),
       project,
     }),

@@ -1,6 +1,5 @@
 import { ProjectSchema } from "@louver/contracts/project/project";
 import { UserSchema } from "@louver/contracts/user/user";
-import { SwitchLinks } from "@louver/ui/switch-links";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
@@ -23,6 +22,7 @@ import {
 } from "#dashboard/domain/log-search.ts";
 import type { LogFilter } from "#dashboard/domain/log-search.ts";
 import { EntryList } from "#dashboard/projects/audit-log/entry-list.ts";
+import { EntryTimes } from "#dashboard/projects/audit-log/entry-times/entry-times.ts";
 import {
   LogRoute,
   arrangeLog,
@@ -35,11 +35,13 @@ import {
   RefreshPeople,
   logMenus,
 } from "#dashboard/projects/audit-log/log-menus.ts";
-import { LogToolbar } from "#dashboard/projects/audit-log/log-toolbar.ts";
+import {
+  LogScope,
+  LogToolbar,
+} from "#dashboard/projects/audit-log/log-toolbar.ts";
 import { Nameless } from "#dashboard/projects/audit-log/name-removal/removal.ts";
 import { RetriedSearch } from "#dashboard/projects/components/kept-current.ts";
 import { ListEnvironments } from "#dashboard/projects/queries/project/list-environments.ts";
-import { AppRoute } from "#dashboard/routes.ts";
 import { auditLogTexts } from "#dashboard/texts/areas/audit-log/audit-log-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
@@ -140,32 +142,11 @@ export const AuditLogPage = Html.component({
       }),
     };
 
-    const { about, env, person } = search;
-
-    const scopesOf = ({ key: projectKey }: typeof ProjectSchema.Type) => [
-      {
-        href: AppRoute.AuditLog.href({
-          params: { projectKey },
-          search: { about, env, person },
-        }),
-        isCurrent: search.scope === "project",
-        label: texts.text("scope.project"),
-      },
-      {
-        href: AppRoute.InstallationLog.href({ search: { about, person } }),
-        isCurrent: search.scope === "installation",
-        label: texts.text("scope.installation"),
-      },
-    ];
-
     return Page(html, {
       bar: [
         user.owner &&
           project !== undefined &&
-          SwitchLinks(html, {
-            items: scopesOf(project),
-            label: texts.text("scope.label"),
-          }),
+          LogScope(html, { i18n, project, search }),
         FilterSheet(html, {
           ...shared,
           done: texts.text("filter.show"),
@@ -181,11 +162,16 @@ export const AuditLogPage = Html.component({
             "@container/list isolate mx-auto max-w-360 [--bar:2.75rem] pointer-coarse:[--bar:3.375rem]"
           )
           .children(
-            html.p
+            html.div
               .class(
-                "max-w-[80ch] px-6 pb-2 text-pretty text-soft max-tablet:p-4"
+                "flex flex-wrap items-start justify-between gap-3 px-6 pb-2 max-tablet:p-4"
               )
-              .children(texts.text("lead")),
+              .children(
+                html.p
+                  .class("max-w-[80ch] text-pretty text-soft")
+                  .children(texts.text("lead")),
+                search.scope === "installation" && EntryTimes(html, {})
+              ),
             LogToolbar(html, {
               ...shared,
               isFull: isFull(search),

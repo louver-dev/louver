@@ -24,6 +24,10 @@ export const auditLogTextsDe: Translation<typeof auditLogTextsEn> = {
         readOnly: "{{person}} hat einem Assistenten nur Lesen erlaubt.",
       },
     },
+    auditLog: {
+      timesSet:
+        "{{person}} hat geändert, wie lange Einträge bleiben. Anmeldungen: {{signIns}}, alle anderen: {{others}}.",
+    },
     mailBrand: {
       saved: "{{person}} hat den Namen oder das Logo in den Mails geändert.",
     },
@@ -144,7 +148,7 @@ export const auditLogTextsDe: Translation<typeof auditLogTextsEn> = {
   },
   lead: "Hier steht, wer wann was geändert hat. Was ein Assistent oder ein Token ändert, steht unter dem Namen der Person dahinter.",
   missing: {
-    lead: "In diesem Protokoll gibt es unter dieser Adresse keine Änderung.",
+    lead: "In diesem Protokoll gibt es unter dieser Adresse keine Änderung. Vielleicht war sie so alt, dass Louver sie gelöscht hat.",
     title: "Änderung nicht gefunden",
   },
   more: "Ältere zeigen",
@@ -265,17 +269,13 @@ export const auditLogTextsDe: Translation<typeof auditLogTextsEn> = {
   },
   removedPerson: "Entfernte Person",
   role: { admin: "Admin", editor: "Editor", viewer: "Viewer" },
-  scope: {
-    installation: "Alles",
-    label: "Änderungen von",
-    project: "Dieses Projekt",
-  },
   shown_one: "{{count}} Änderung zu sehen",
   shown_other: "{{count}} Änderungen zu sehen",
   subject: {
     accessToken: "Tokens",
     assistant: "Assistenten",
     attribute: "Attribute",
+    auditLog: "Protokoll",
     environment: "Umgebungen",
     flag: "Flags",
     mail: "Mails",

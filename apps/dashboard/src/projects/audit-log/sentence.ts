@@ -1,3 +1,4 @@
+import { defaultEntryTimes } from "@louver/contracts/audit/entry-times";
 import { subjectOf } from "@louver/contracts/audit/event";
 import type {
   AuditEventSchema,
@@ -15,6 +16,7 @@ import type { LogSearch } from "#dashboard/domain/log-search.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import { auditLogTexts } from "#dashboard/texts/areas/audit-log/audit-log-texts.ts";
 import type { auditLogTextsEn } from "#dashboard/texts/areas/audit-log/en.ts";
+import { installationLogTexts } from "#dashboard/texts/areas/installation-log/installation-log-texts.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
 
 import type { AuditRecord, Directory, Found, Things } from "./directory.ts";
@@ -41,6 +43,7 @@ const sentenceKey = (
       "accessToken.deleted",
       "assistant.connected",
       "assistant.disconnected",
+      "auditLog.timesSet",
       "project.created",
       "mailBrand.saved",
       "project.deleted",
@@ -131,6 +134,7 @@ const hrefOf = (event: AuditEvent, things: Things, isOwner: boolean) => {
             search: { query: event.attribute, view: "attributes" },
           })
         : Option.none(),
+    auditLog: Option.none,
     environment: () => settings(environment, {}),
     flag: () =>
       Option.map(
@@ -201,6 +205,19 @@ const countsIn = (event: AuditEvent, i18n: Translator) => {
     flags: i18n.number(flags),
     olderVersions: i18n.number(olderVersions),
     segments: i18n.number(segments),
+  };
+};
+
+const timesIn = (event: AuditEvent, i18n: Translator) => {
+  const { text } = installationLogTexts(i18n);
+
+  const { others, signIns } = Predicate.isTagged(event, "auditLog.timesSet")
+    ? event
+    : defaultEntryTimes;
+
+  return {
+    others: Str.uncapitalize(text(`entryTimes.choices.${others}`)),
+    signIns: Str.uncapitalize(text(`entryTimes.choices.${signIns}`)),
   };
 };
 
@@ -300,6 +317,7 @@ export const sentenceOf = <M>(
     },
     {
       ...countsIn(event, i18n),
+      ...timesIn(event, i18n),
       person: personIn(texts, actorId, things.actor),
     }
   );

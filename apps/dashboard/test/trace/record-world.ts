@@ -55,6 +55,13 @@ const splitArgs = ({ action, args }: Step, known: readonly string[]): Step =>
     })
   );
 
+/** Makes the actions of a world for `recordWorld`: what comes `next`, if the step is possible. */
+export const stepsOf =
+  <World>() =>
+  (isPossible: (world: World) => boolean, next: (world: World) => World) =>
+  (world: World) =>
+    isPossible(world) ? Option.some(next(world)) : Option.none();
+
 /**
  * Records what happens to a world in a trace for Spock. Each of the `actions` gives the world after
  * it, or nothing when it cannot happen now. The name of an action can end with some of the `args`, so

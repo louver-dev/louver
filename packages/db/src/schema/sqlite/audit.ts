@@ -1,3 +1,4 @@
+import { EntryTimesSchema } from "@louver/contracts/audit/entry-times";
 import type {
   AuditRecordIdSchema,
   AuditSubject,
@@ -37,3 +38,9 @@ export const auditEvents = snakeCase.table(
     index("louver_audit_log_subject_idx").on(table.subject, table.id),
   ]
 );
+
+/** How long the entries of the audit log stay. The table is empty until an owner changes it, and then it has one row. */
+export const entryTimes = snakeCase.table("louver_entry_times", {
+  id: text().primaryKey(),
+  times: json(EntryTimesSchema),
+});

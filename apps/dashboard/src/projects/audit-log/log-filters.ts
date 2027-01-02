@@ -32,6 +32,7 @@ const outsideProjects = [
   "accessToken",
   "assistant",
   "mail",
+  "auditLog",
 ] as const;
 
 interface Named<A> {

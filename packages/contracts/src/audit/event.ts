@@ -17,6 +17,8 @@ import { AccessTokenIdSchema } from "#contracts/user/access-token.ts";
 import { AssistantIdSchema } from "#contracts/user/assistant.ts";
 import { UserIdSchema } from "#contracts/user/user.ts";
 
+import { EntryTimesSchema } from "./entry-times.ts";
+
 const project = { projectId: ProjectIdSchema };
 const environment = { ...project, environmentId: EnvironmentIdSchema };
 
@@ -106,6 +108,7 @@ export const AuditEventSchema = Schema.TaggedUnion({
   "assistant.disconnected": assistant,
   "assistant.limited": { ...assistant, limits: AccessLimitsSchema },
   "mailBrand.saved": {},
+  "auditLog.timesSet": EntryTimesSchema.fields,
 });
 
 /** What an event is about. A saved configuration is about its flag or its segment. Sign-ins have their own subject, because there are many more of them than other events about users. */
@@ -122,6 +125,7 @@ export const AuditSubjectSchema = Schema.Literals([
   "accessToken",
   "assistant",
   "mail",
+  "auditLog",
 ]);
 
 export type AuditSubject = typeof AuditSubjectSchema.Type;
@@ -168,6 +172,7 @@ const subjects = {
   "assistant.disconnected": "assistant",
   "assistant.limited": "assistant",
   "mailBrand.saved": "mail",
+  "auditLog.timesSet": "auditLog",
 } satisfies Record<(typeof AuditEventSchema.Type)["_tag"], AuditSubject>;
 
 /** Tells what an event is about. */
