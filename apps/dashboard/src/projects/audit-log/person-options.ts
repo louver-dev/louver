@@ -1,12 +1,15 @@
 import { queryOf } from "@louver/contracts/list/question";
 import { isMatch, isSearch } from "@louver/contracts/list/search";
-import type { MentionedPeopleSchema } from "@louver/contracts/user/person-name";
+import { MentionedPeopleSchema } from "@louver/contracts/user/person-name";
 import * as Arr from "effect/Array";
+import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Schema from "effect/Schema";
 import type * as Query from "effect/ui/Query";
 
+import { lastAnswer } from "#dashboard/api/known-items.ts";
 import {
   loadStatus,
   withoutValue,
@@ -19,12 +22,20 @@ import type { Translator } from "#dashboard/texts/i18n.ts";
 
 import { isIn } from "./name-removal/removal.ts";
 
+/** The name of a person, with the time of the answer that had it. */
+export const HeardNameSchema = Schema.Struct({
+  ...MentionedPeopleSchema.value.fields,
+  at: Schema.Finite,
+});
+
 /** What the page of the log has loaded for its filter for people. */
 export interface PersonSearch {
-  /** Who was picked when the menu opened or the search changed, with their names. */
-  readonly chosen: typeof MentionedPeopleSchema.Type;
+  /** Who was picked when the menu opened or the search changed. */
+  readonly chosen: readonly string[];
   /** Who of the `chosen` ones the search can find. Only an owner needs it, because they also get names from outside the project. */
   readonly insiders: Query.Result<typeof FindNames>;
+  /** The names that the page remembers. Each query has only the names that it asks for. */
+  readonly known: readonly (typeof HeardNameSchema.Type)[];
   readonly names: Query.Result<typeof FindNames>;
   readonly people: Query.Result<typeof FindPeople>;
   /** What the person looks for, or nothing while the menu is closed. */
@@ -50,47 +61,53 @@ const rowsIn = (people: PersonSearch["people"]) =>
     Option.getOrElse(Arr.empty)
   );
 
-/** The people that the log filters by, with their names as far as they are known. */
-export const pickedPeople = (
-  picked: LogSearch["person"],
-  { chosen, names, people }: Omit<PersonSearch, "insiders" | "typed">
-) => {
-  const known = [
-    ...AsyncResult.getOrElse(names, Arr.empty),
-    ...rowsIn(people),
-    ...chosen,
-  ];
+const heardIn = (people: AsyncResult.AsyncResult<readonly Named[], unknown>) =>
+  lastAnswer(people).pipe(
+    Option.map(({ timestamp, value }) =>
+      Arr.map(value, ({ id, name }) => ({ at: timestamp, id, name }))
+    ),
+    Option.getOrElse(Arr.empty)
+  );
 
-  return Arr.flatMap(picked, (wanted) =>
-    Arr.findFirst(known, ({ id }) => id === wanted).pipe(
-      Option.map(({ id, name }) => ({ id, name })),
-      Option.toArray
-    )
+/** The newest name of everybody whose name has loaded, by their id. The page keeps the answers of its queries for a while, so each of them can have an older name than another one. */
+export const newestNames = ({
+  insiders,
+  known,
+  names,
+  people,
+}: Pick<PersonSearch, "insiders" | "known" | "names" | "people">) => {
+  const oldestFirst = Arr.sortWith(
+    [
+      ...known,
+      ...heardIn(insiders),
+      ...people.pipe(
+        AsyncResult.map(({ rows }) => rows),
+        heardIn
+      ),
+      ...heardIn(names),
+    ],
+    ({ at }) => at,
+    Order.Number
+  );
+
+  return HashMap.fromIterable(
+    Arr.map(oldestFirst, (person) => [person.id, person] as const)
   );
 };
 
 const withoutUsers = (
-  { chosen, names, people }: Omit<PersonSearch, "insiders" | "typed">,
+  people: PersonSearch["people"],
   users: readonly string[]
-) => {
-  const others = <Person extends { readonly id: string }>(
-    known: readonly Person[]
-  ) => Arr.filter(known, ({ id }) => !isIn(users, id));
+) =>
+  AsyncResult.map(people, (found) => {
+    const rows = Arr.filter(found.rows, ({ id }) => !isIn(users, id));
 
-  return {
-    chosen: others(chosen),
-    names: AsyncResult.map(names, others),
-    people: AsyncResult.map(people, (found) => {
-      const rows = others(found.rows);
-
-      return {
-        ...found,
-        count: found.count - found.rows.length + rows.length,
-        rows,
-      };
-    }),
-  };
-};
+    return {
+      ...found,
+      count: found.count - found.rows.length + rows.length,
+      rows,
+    };
+  });
 
 /** What the filter for people is made of. */
 export interface PersonOptions extends PersonSearch {
@@ -100,11 +117,32 @@ export interface PersonOptions extends PersonSearch {
   readonly search: Pick<LogSearch, "person">;
 }
 
-const optionsOf = (options: PersonOptions) => {
-  const { chosen, i18n, nameless, people, search, typed = "" } = options;
+const namesFor = (options: PersonOptions) => {
+  const newest = newestNames(options);
+
+  return (ids: readonly string[]) =>
+    Arr.getSomes(
+      Arr.map(ids, (id) =>
+        isIn(options.nameless, id) ? Option.none() : HashMap.get(newest, id)
+      )
+    );
+};
+
+interface NamedOptions extends PersonOptions {
+  readonly named: (ids: readonly string[]) => readonly Named[];
+}
+
+const optionsOf = (options: NamedOptions) => {
+  const { chosen, i18n, named, nameless, people, search, typed = "" } = options;
   const fits = isMatch(typed);
-  const rows = rowsIn(people);
-  const picked = pickedPeople(search.person, options);
+  const picked = named(search.person);
+  const pinned = named(chosen);
+
+  const rows = people.pipe(
+    rowsIn,
+    Arr.map(({ id }) => id),
+    named
+  );
 
   const unknownName = (id: string) =>
     isIn(nameless, id)
@@ -112,8 +150,8 @@ const optionsOf = (options: PersonOptions) => {
       : i18n.text("unavailable.loading");
 
   const top = [
-    ...chosen,
-    ...Arr.filter(picked, ({ id }) => !isAt(chosen, id) && !isAt(rows, id)),
+    ...pinned,
+    ...Arr.filter(picked, ({ id }) => !isAt(pinned, id) && !isAt(rows, id)),
     ...Arr.flatMap(search.person, (id) =>
       isAt(picked, id) ? [] : [{ id, name: unknownName(id) }]
     ),
@@ -126,24 +164,27 @@ const optionsOf = (options: PersonOptions) => {
   );
 
   return {
-    kept: Arr.map(top, ({ id }) => id),
+    kept: Arr.union(
+      Arr.map(top, ({ id }) => id),
+      search.person
+    ),
     named: Arr.map(hitsFirst, ({ id, name }) => ({ label: name, value: id })),
   };
 };
 
-const countMissing = (options: PersonOptions) => {
-  const { chosen, insiders, people, search, typed = "" } = options;
+const countMissing = (options: NamedOptions) => {
+  const { chosen, insiders, named, people, search, typed = "" } = options;
   const fits = isMatch(typed);
   const rows = rowsIn(people);
 
   const isOutside = (id: string) =>
     AsyncResult.isSuccess(insiders) &&
     !insiders.waiting &&
-    isAt(chosen, id) &&
+    Arr.contains(chosen, id) &&
     !isAt(insiders.value, id);
 
   const shownBesides = Arr.filter(
-    withOthers(chosen, pickedPeople(search.person, options)),
+    named(Arr.union(chosen, search.person)),
     ({ id, name }) => !isAt(rows, id) && fits(name) && !isOutside(id)
   );
 
@@ -159,8 +200,10 @@ const countMissing = (options: PersonOptions) => {
  * Everybody who is picked stays in the list, also after their account is gone, so the person can take them back.
  */
 export const personOptions = (loaded: PersonOptions) => {
-  const options = { ...loaded, ...withoutUsers(loaded, loaded.nameless) };
-  const { i18n, people, typed = "" } = options;
+  const { i18n, nameless, typed = "" } = loaded;
+  const people = withoutUsers(loaded.people, nameless);
+  const options = { ...loaded, people, named: namesFor(loaded) };
+
   const { kept, named } = optionsOf(options);
   const isFailed = AsyncResult.isFailure(people);
   const isAnswered = !isFailed && !people.waiting;

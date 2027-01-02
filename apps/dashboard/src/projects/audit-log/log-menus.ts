@@ -1,10 +1,11 @@
 import { queryOf } from "@louver/contracts/list/question";
 import { PeoplePurposeSchema } from "@louver/contracts/list/users/people";
 import type { ProjectSchema } from "@louver/contracts/project/project";
-import { MentionedPeopleSchema } from "@louver/contracts/user/person-name";
 import type { UserSchema } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
 import * as Equal from "effect/Equal";
+import * as HashMap from "effect/HashMap";
+import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
 
@@ -14,7 +15,10 @@ import {
   changedMenus,
   closedMenus,
 } from "#dashboard/components/filters/filter-menus.ts";
-import { loadAgain } from "#dashboard/components/page-state/load.ts";
+import {
+  loadAgain,
+  withoutValue,
+} from "#dashboard/components/page-state/load.ts";
 import { firstRows } from "#dashboard/projects/queries/paged/rows.ts";
 import { FindNames } from "#dashboard/projects/queries/project/find-names.ts";
 import { FindPeople } from "#dashboard/projects/queries/project/find-people.ts";
@@ -23,7 +27,7 @@ import type { Translator } from "#dashboard/texts/i18n.ts";
 
 import { logSearchOf } from "./log-filters.ts";
 import type { LogRoute } from "./log-filters.ts";
-import { pickedPeople } from "./person-options.ts";
+import { HeardNameSchema, newestNames } from "./person-options.ts";
 import type { PersonSearch } from "./person-options.ts";
 
 /** A page of the log. */
@@ -51,9 +55,12 @@ const purposeOfNames = (props: LogPage["props"]) =>
 
 const ModelSchema = Schema.Struct({
   ...FilterMenusSchema.fields,
-  chosen: MentionedPeopleSchema,
+  chosen: Schema.Array(Schema.String),
   gone: Schema.Array(
     Schema.Struct({ id: Schema.String, purpose: PeoplePurposeSchema })
+  ),
+  known: Schema.Array(
+    Schema.Struct({ ...HeardNameSchema.fields, purpose: PeoplePurposeSchema })
   ),
 });
 
@@ -61,6 +68,47 @@ const { ToggledMenu, WentBack } = MenuChangeSchema.guards;
 
 const isClosingMenu = (change: typeof MenuChangeSchema.Type) =>
   WentBack(change) || (ToggledMenu(change) && !change.isOpen);
+
+const isOfPage = (
+  { purpose }: { readonly purpose: typeof PeoplePurposeSchema.Type },
+  props: LogPage["props"]
+) => Equal.equals(purpose, purposeOfNames(props));
+
+/** A page of the log with the names that it remembers and the ones that it loads. */
+export interface NamedLog extends LogPage {
+  readonly model: Pick<typeof ModelSchema.Type, "gone" | "known">;
+  readonly queries: Pick<PersonSearch, "insiders" | "names" | "people">;
+}
+
+const ofPage = ({
+  model: { gone, known },
+  props,
+  queries: { people },
+}: NamedLog) => {
+  const isForOther = people.pipe(
+    AsyncResult.value,
+    Option.exists(
+      ({ question }) => !Equal.equals(question.purpose, purposeAt(props))
+    )
+  );
+
+  return {
+    gone: Arr.flatMap(gone, (one) => (isOfPage(one, props) ? [one.id] : [])),
+    known: Arr.filter(known, (heard) => isOfPage(heard, props)),
+    people: isForOther ? withoutValue(people) : people,
+  };
+};
+
+const remembered = (state: NamedLog) => {
+  const { insiders, names } = state.queries;
+  const { known, people } = ofPage(state);
+  const purpose = purposeOfNames(state.props);
+
+  return newestNames({ insiders, known, names, people }).pipe(
+    HashMap.toValues,
+    Arr.map((person) => ({ ...person, purpose }))
+  );
+};
 
 /** Loads the names of the picked people and the people that the filter found again. */
 export const RefreshPeople = loadAgain(
@@ -72,59 +120,46 @@ export const RefreshPeople = loadAgain(
 /**
  * The menus of the filters of the log, for the component of its page. The filter for people asks for the
  * first ones once it opens, and for others as the person types. The address has only the ids of the
- * picked people, so their names load with the page. Use `heard` after every answer with names. `goneFrom`
- * has the people whom an answer did not know, because what loaded before can still have their names.
+ * picked people, so their names load with the page. Use `heard` after every answer with names, so the
+ * page remembers them. `ofPage` has what belongs to the log that the page shows: the names that are `known`,
+ * who is `gone`, because an answer did not know them, and the `people` whom the search found.
  */
 export const logMenus = {
   change: (
-    state: LogPage & {
+    {
+      model,
+      props,
+    }: LogPage & {
       readonly model: typeof ModelSchema.Type;
-      readonly queries: Pick<PersonSearch, "names" | "people">;
     },
     change: typeof MenuChangeSchema.Type
-  ) => {
-    const { chosen, gone } = state.model;
-    const { names, people } = state.queries;
-    const { person } = logSearchOf(state.props.route);
+  ) => ({
+    ...model,
+    ...changedMenus(model, change),
+    chosen: isClosingMenu(change)
+      ? model.chosen
+      : logSearchOf(props.route).person,
+  }),
+  heard: (state: NamedLog) => {
+    const { names } = state.queries;
+    const { gone } = state.model;
+    const known = remembered(state);
 
-    return {
-      ...changedMenus(state.model, change),
-      gone,
-      chosen: isClosingMenu(change)
-        ? chosen
-        : pickedPeople(person, { chosen, names, people }),
-    };
-  },
-  goneFrom: (
-    { gone }: Pick<typeof ModelSchema.Type, "gone">,
-    props: LogPage["props"]
-  ) =>
-    Arr.flatMap(gone, ({ id, purpose }) =>
-      Equal.equals(purpose, purposeOfNames(props)) ? [id] : []
-    ),
-  heard: ({
-    model: { gone },
-    props,
-    queries: { names },
-  }: LogPage & {
-    readonly model: Pick<typeof ModelSchema.Type, "gone">;
-    readonly queries: Pick<PersonSearch, "names">;
-  }) => {
     if (!AsyncResult.isSuccess(names)) {
-      return { gone };
+      return { gone, known };
     }
 
-    const known = Arr.map(names.value, ({ id }) => id);
-    const purpose = purposeOfNames(props);
+    const answered = Arr.map(names.value, ({ id }) => id);
+    const purpose = purposeOfNames(state.props);
 
     const missing = Arr.map(
-      Arr.difference(logSearchOf(props.route).person, known),
+      Arr.difference(logSearchOf(state.props.route).person, answered),
       (id) => ({ id, purpose })
     );
 
-    return { gone: Arr.union(gone, missing) };
+    return { known, gone: Arr.union(gone, missing) };
   },
-  init: { ...closedMenus, chosen: [], gone: [] },
+  init: { ...closedMenus, chosen: [], gone: [], known: [] },
   model: ModelSchema,
   queries: <M>(onNames: () => M) => ({
     insiders: {
@@ -137,9 +172,10 @@ export const logMenus = {
         return props.user.owner &&
           isLogOfProject(purpose) &&
           Arr.isReadonlyArrayNonEmpty(chosen)
-          ? { ids: Arr.map(chosen, ({ id }) => id), purpose }
+          ? { ids: chosen, purpose }
           : undefined;
       },
+      onChange: onNames,
       query: FindNames,
     },
     names: {
@@ -153,6 +189,7 @@ export const logMenus = {
               purpose: purposeOfNames(props),
             };
       },
+      dropPrevious: true,
       onChange: onNames,
       query: FindNames,
     },
@@ -178,7 +215,9 @@ export const logMenus = {
             }
           : undefined;
       },
+      onChange: onNames,
       query: FindPeople,
     },
   }),
+  ofPage,
 };

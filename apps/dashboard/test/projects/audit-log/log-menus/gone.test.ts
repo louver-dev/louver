@@ -17,17 +17,23 @@ const logOf = (project: typeof ProjectSchema.Type) => ({
 
 describe("somebody whom the server did not know", () => {
   it("can have a name in another project", () => {
-    const heard = logMenus.heard({
-      model: { gone: [] },
+    const queries = {
+      insiders: AsyncResult.initial(),
+      names: AsyncResult.success([]),
+      people: AsyncResult.initial(),
+    };
+
+    const model = logMenus.heard({
+      queries,
+      model: { gone: [], known: [] },
       props: logOf(kiosk),
-      queries: { names: AsyncResult.success([]) },
     });
 
+    const goneFrom = (project: typeof ProjectSchema.Type) =>
+      logMenus.ofPage({ model, queries, props: logOf(project) }).gone;
+
     assert.deepStrictEqual(
-      [
-        logMenus.goneFrom(heard, logOf(kiosk)),
-        logMenus.goneFrom(heard, logOf(bakery)),
-      ],
+      [goneFrom(kiosk), goneFrom(bakery)],
       [[mira.id], []]
     );
   });
