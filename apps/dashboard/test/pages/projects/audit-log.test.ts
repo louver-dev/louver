@@ -5,10 +5,12 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
+import { leaveFor, visitProfile } from "#test/setup/away.ts";
 import { browserAt, openApp } from "#test/setup/browser.ts";
 import { jonas, kiosk, mira, production, staging } from "#test/setup/kiosk.ts";
 import type { Start } from "#test/setup/louver.ts";
 import { entryOf, logOf } from "#test/setup/louver/audit-log.ts";
+import { button } from "#test/setup/pages/by-name.ts";
 
 const { role } = HtmlLocator;
 
@@ -42,10 +44,12 @@ const byLena = Locator.text(
   "Lena Hofmann limited changes in Staging to admins."
 );
 
-const filter = (name: string) =>
-  role("button", { name }).pipe(
-    Locator.inside(role("group", { name: "Filter" }))
-  );
+const account = Locator.text(
+  "Lena Hofmann created an account for Mira Baumann."
+);
+
+const filter = (name: Parameters<typeof button>[0]) =>
+  button(name).pipe(Locator.inside(role("group", { name: "Filter" })));
 
 layer(pageAt(""))("the filters of the audit log", (it) => {
   it.effect("keep the picks in the address, and leave the rest out", () =>
@@ -76,14 +80,99 @@ layer(pageAt(""))("the filters of the audit log", (it) => {
   );
 });
 
+const isClosed = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openApp>,
+  name: RegExp
+) {
+  yield* app.expect(byLena).toBeAbsent();
+
+  yield* app.expect(filter(name)).toHaveAttribute("aria-expanded", "false");
+});
+
+layer(pageAt(""), { buildPerTest: true })(
+  "an open filter of the audit log after Back",
+  (it) => {
+    it.effect("is closed after the profile, and keeps its picks", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(filter("Person"));
+
+        yield* app.click(role("checkbox", { name: "Jonas Öztürk" }));
+
+        yield* visitProfile(app);
+
+        yield* app.expect(byJonas).toExist();
+
+        yield* isClosed(app, /^Person/u);
+      })
+    );
+
+    it.effect("is open after a pick, and closed without it", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const router = yield* Router.Router;
+
+        yield* app.click(filter("Person"));
+
+        yield* app.click(role("checkbox", { name: "Jonas Öztürk" }));
+
+        yield* app.expect(byLena).toBeAbsent();
+
+        yield* app
+          .expect(filter(/^Person/u))
+          .toHaveAttribute("aria-expanded", "true");
+
+        yield* router.back;
+
+        yield* app.expect(byLena).toExist();
+
+        yield* app
+          .expect(filter("Person"))
+          .toHaveAttribute("aria-expanded", "false");
+      })
+    );
+
+    it.effect("is open when the person was sent to the same page again", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const router = yield* Router.Router;
+
+        yield* leaveFor(`${address}?person=jonas`);
+
+        yield* router.back;
+
+        yield* app.click(filter("Person"));
+
+        yield* leaveFor(address);
+
+        yield* app
+          .expect(filter("Person"))
+          .toHaveAttribute("aria-expanded", "true");
+      })
+    );
+  }
+);
+
 layer(pageAt(""))("the filters of the audit log on a phone", (it) => {
-  it.effect("have the people in one sheet", () =>
+  it.effect("have the people in one sheet, which closes after Back", () =>
     Effect.gen(function* () {
       const app = yield* openApp;
 
-      yield* app.click(role("button", { name: "Filter" }));
+      const router = yield* Router.Router;
+      const opener = role("button", { name: /^Filter/u });
 
-      yield* app.expect(role("checkbox", { name: "Jonas Öztürk" })).toExist();
+      yield* app.click(opener);
+
+      yield* app.click(role("checkbox", { name: "Jonas Öztürk" }));
+
+      yield* app.expect(byLena).toBeAbsent();
+
+      yield* app.expect(role("dialog")).toExist();
+
+      yield* router.back;
+
+      yield* app.expect(role("dialog")).toBeAbsent();
     })
   );
 });
@@ -126,10 +215,6 @@ layer(pageAt("", { log: logOf([]) }))("an empty log", (it) => {
     })
   );
 });
-
-const account = Locator.text(
-  "Lena Hofmann created an account for Mira Baumann."
-);
 
 const inKiosk = Locator.text(
   "Lena Hofmann limited changes in Staging in the project Kiosk to admins."

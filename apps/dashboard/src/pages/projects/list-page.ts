@@ -67,9 +67,9 @@ interface ListProps<Route, Answer> {
  * person searches for is in the address, and the server answers it with the first rows.
  *
  * `LoadedList` says that the page has the first rows, or an error to show. Back to the list finds the
- * same place, also when the rows have to load again. If they do not load, a retry still finds what
- * was open and the number of rows, but starts at the top. When a search does not get through, the rows
- * from before stay.
+ * same place, also when the rows have to load again. If they do not load, a retry still finds the
+ * number of rows, but starts at the top. When a search does not get through, the rows from before
+ * stay.
  */
 export const listPage = <
   Self,
@@ -105,7 +105,7 @@ export const listPage = <
   ) => string;
   /** What a row is. */
   readonly kind: RowKind;
-  /** Draws the rows of `props.page`. Without a `page` it shows nothing, and keeps what the person had open until there is one. */
+  /** Draws the rows of `props.page`. Without a `page` it shows nothing. */
   readonly list: <M>(
     html: Html.H<M>,
     options: {

@@ -12,6 +12,7 @@ import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { afterBack } from "#dashboard/components/page-state/open-menus.ts";
 import { searchShortcuts } from "#dashboard/components/page/search-shortcuts.ts";
 import { Visits } from "#dashboard/flags/visits.ts";
 import { KeptCurrent } from "#dashboard/projects/components/kept-current.ts";
@@ -110,7 +111,7 @@ const Definition = Html.component({
     },
   },
   reads: { i18n: Texts, visits: Visits },
-  restore: (model) => (model.isOpen ? model : start()),
+  restore: false,
 });
 
 const open = Definition.update("PressedShortcut", (state) => {
@@ -199,7 +200,10 @@ export const JumpSearch = Definition.make({
     AppRoute.printPath(props.route) === AppRoute.printPath(previous.route)
       ? undefined
       : Message.ChangedPage(),
-  subscriptions: () => [searchShortcuts(Message.PressedShortcut())],
+  subscriptions: () => [
+    afterBack(Message.ChangedPage()),
+    searchShortcuts(Message.PressedShortcut()),
+  ],
   update: {
     ArrivedAnswer: hearAnswer,
     ChangedPage: (state) =>

@@ -86,6 +86,40 @@ layer(browserAt(flags, both), { buildPerTest: true })(
   }
 );
 
+const access = (to: typeof kiosk) => ({
+  projectId: to.id,
+  userId: jonas.id,
+});
+
+layer(browserAt(flags, both), { buildPerTest: true })(
+  "the menu of a person who loses a project and gets it back",
+  (it) => {
+    it.effect.each([kiosk, bakery])("is closed for $name", (lost) =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(button("Project Kiosk"));
+
+        yield* app.expect(menuItem("Bakery")).toExist();
+
+        yield* changeElsewhere((louver) =>
+          louver["members.remove"](access(lost))
+        );
+
+        yield* app.expect(button("Project Kiosk")).toBeAbsent();
+
+        yield* changeElsewhere((louver) =>
+          louver["members.set"]({ ...access(lost), role: "editor" })
+        );
+
+        yield* app
+          .expect(button("Project Kiosk"))
+          .toHaveAttribute("aria-expanded", "false");
+      })
+    );
+  }
+);
+
 const single = { isSignedIn: true, user: jonas };
 
 layer(browserAt(flags, single), { buildPerTest: true })(

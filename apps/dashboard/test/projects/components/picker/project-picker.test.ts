@@ -291,6 +291,26 @@ layer(browserAt("/projects/arcade-1/segments", withMany), {
     })
   );
 
+  it.effect("gives way to Back on the same page", () =>
+    Effect.gen(function* () {
+      const router = yield* Router.Router;
+
+      yield* leaveFor("/projects/arcade-1/segments#content");
+
+      const app = yield* pickLast;
+
+      yield* router.back;
+
+      yield* app.expect(projectField).toHaveAttribute("aria-expanded", "false");
+
+      yield* TestClock.adjust("20 seconds");
+
+      const opened = yield* address;
+
+      expect(opened).toBe("/projects/arcade-1/segments");
+    })
+  );
+
   it.effect("gives way to another page that the person opens", () =>
     Effect.gen(function* () {
       yield* pickLast;

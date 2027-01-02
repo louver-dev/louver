@@ -12,6 +12,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { CurrentTime } from "#dashboard/api/current-time.ts";
 import {
   MenuChangeSchema,
+  closedMenus,
   menuHandlers,
 } from "#dashboard/components/filters/filter-menus.ts";
 import { FilterSheet } from "#dashboard/components/filters/filter-sheet.ts";
@@ -55,8 +56,14 @@ const focusEntries = HtmlCommand.Focus.make({ ref: Entries }).pipe(
   Command.asNoop
 );
 
-const { onClosed, onClosedSheet, onSearch, onToggle, onToggleSheet } =
-  menuHandlers((change) => Message.ChangedMenus({ change }));
+const {
+  onClosed,
+  onClosedSheet,
+  onSearch,
+  onToggle,
+  onToggleSheet,
+  subscriptions,
+} = menuHandlers((change) => Message.ChangedMenus({ change }));
 
 /** Who changed what in the project, or in the whole installation. A new installation has no `project` yet. */
 export const AuditLogPage = Html.component({
@@ -77,7 +84,9 @@ export const AuditLogPage = Html.component({
     ...logMenus.queries(() => Message.ArrivedNames()),
   },
   reads: { i18n: Texts, nameless: Nameless },
+  restore: (model) => ({ ...model, ...closedMenus }),
 }).make({
+  subscriptions,
   head: ({ reads }) => [Head.title(auditLogTexts(reads.i18n).text("title"))],
   init: () => logMenus.init,
   update: {

@@ -6,6 +6,7 @@ import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
 
+import { hasAllProjects } from "#dashboard/projects/queries/projects/find-projects.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import type { WorkspaceRoute } from "#dashboard/routes.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
@@ -40,6 +41,19 @@ type PlacesOptions = Pick<
   NavigationOptions<unknown>,
   "i18n" | "isOwner" | "project" | "route"
 >;
+
+/** What the name of the project opens: nothing for a person who is no owner and sees only one project, a menu with all projects, or one with the first of them and a search. */
+export const projectMenuKind = ({
+  isOwner,
+  project,
+  projects,
+}: Pick<NavigationOptions<unknown>, "isOwner" | "project" | "projects">) => {
+  if (project === undefined || !(isOwner || projects.total > 1)) {
+    return "none";
+  }
+
+  return hasAllProjects(projects) ? "all" : "first";
+};
 
 const isLog = AppRoute.isAnyOf(["AuditLog", "InstallationLog"]);
 
@@ -176,8 +190,9 @@ export const Navigation = <M>(
     return group(
       title,
       projectPlaces(options, current.key),
-      isOwner || projects.total > 1
-        ? ProjectMenu(html, {
+      projectMenuKind(options) === "none"
+        ? caption(title)
+        : ProjectMenu(html, {
             i18n,
             isRail,
             projects,
@@ -188,7 +203,6 @@ export const Navigation = <M>(
             project: current,
             route: options.route,
           })
-        : caption(title)
     );
   };
 
