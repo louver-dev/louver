@@ -1,12 +1,9 @@
-import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
-import { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { revisionIn } from "@louver/contracts/ruleset/revision-in";
-import { MentionedPeopleSchema } from "@louver/contracts/user/person-name";
-import { UserSchema } from "@louver/contracts/user/user";
 import * as Num from "effect/Number";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
 import * as Html from "effect/ui/html/Html";
 import type * as Query from "effect/ui/Query";
 import * as UiSchema from "effect/ui/UiSchema";
@@ -31,9 +28,9 @@ import { GetConfig } from "#dashboard/projects/queries/flags/get-config.ts";
 import { GetOwnRole } from "#dashboard/projects/queries/project/get-own-role.ts";
 import { WatchVersion } from "#dashboard/projects/queries/project/watch-version.ts";
 import { SegmentsByKey } from "#dashboard/projects/queries/segments/segments-by-key.ts";
-import { AppRoute } from "#dashboard/routes.ts";
 
 import { ConfigView } from "./config-view.ts";
+import { FlagPropsSchema } from "./flag-props.ts";
 
 const Message = UiSchema.TaggedEnum({
   ArrivedConfig: {},
@@ -44,20 +41,12 @@ const Message = UiSchema.TaggedEnum({
 
 const RetryConfig = loadAgain("flags/RetryConfig", GetConfig, SegmentsByKey);
 
-/** What the page of a flag needs to show the flag in one environment. */
-export const InEnvironmentPropsSchema = Schema.Struct({
-  environment: EnvironmentSchema,
-  environments: Schema.Array(EnvironmentSchema),
-  flag: FlagOverviewSchema,
-  people: MentionedPeopleSchema,
-  route: AppRoute.subset(["Flag"]),
-  user: UserSchema,
-});
+const PropsSchema = Schema.Struct(Struct.omit(FlagPropsSchema.fields, ["now"]));
 
 const placeOf = ({
   environment,
   flag,
-}: Pick<typeof InEnvironmentPropsSchema.Type, "environment" | "flag">) => ({
+}: Pick<typeof PropsSchema.Type, "environment" | "flag">) => ({
   environmentId: environment.id,
   flagId: flag.id,
   projectId: flag.projectId,
@@ -68,7 +57,7 @@ const askedBy = ({
   queries,
   reads,
 }: {
-  readonly props: typeof InEnvironmentPropsSchema.Type;
+  readonly props: typeof PropsSchema.Type;
   readonly queries: { readonly config: Query.Result<typeof GetConfig> };
   readonly reads: { readonly drafts: Parameters<typeof entryAt>[0] };
 }) => {
@@ -90,7 +79,7 @@ export const FlagInEnvironment = Html.component({
   message: Message,
   model: Schema.Struct({ attempt: Schema.Natural, held: heldSegments.model }),
   name: "FlagInEnvironment",
-  props: InEnvironmentPropsSchema,
+  props: PropsSchema,
   queries: {
     config: {
       args: ({ props, reads }) =>

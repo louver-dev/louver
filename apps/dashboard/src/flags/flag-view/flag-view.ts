@@ -9,7 +9,6 @@ import * as Html from "effect/ui/html/Html";
 import { SubPage } from "#dashboard/components/page/sub-page.ts";
 import { Drafts } from "#dashboard/flag-config/drafts/drafts.ts";
 import { EditDetails } from "#dashboard/flags/details/edit-details.ts";
-import { searchInEnvironment } from "#dashboard/flags/history/linked-revision.ts";
 import { Visits, listHref } from "#dashboard/flags/visits.ts";
 import { canDelete, canEdit } from "#dashboard/projects/can-edit.ts";
 import { nameOf } from "#dashboard/projects/name-of.ts";
@@ -18,25 +17,17 @@ import { AppRoute } from "#dashboard/routes.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
 import { EnvironmentTabs } from "./environment-tabs.ts";
-import {
-  FlagInEnvironment,
-  InEnvironmentPropsSchema,
-} from "./flag-in-environment.ts";
+import { FlagInEnvironment } from "./flag-in-environment.ts";
 import { FlagPartSchema, partOf, partSearch } from "./flag-part.ts";
+import { FlagPropsSchema } from "./flag-props.ts";
 import { FlagSummary, lastChangeIn } from "./flag-summary.ts";
-
-/** What the page of a flag shows. */
-export const FlagViewPropsSchema = Schema.Struct({
-  ...InEnvironmentPropsSchema.fields,
-  now: Schema.Date,
-});
 
 /** A flag in the environment of the address, with links to its other environments and parts. The slot `deletion` is for the delete button, and `canDelete` says who sees it. */
 export const FlagView = Html.component({
   message: Schema.Never,
   model: Schema.Struct({}),
   name: "FlagView",
-  props: FlagViewPropsSchema,
+  props: FlagPropsSchema,
   queries: {
     role: {
       args: ({ props }) => ({ projectId: props.flag.projectId }),
@@ -81,10 +72,7 @@ export const FlagView = Html.component({
           ]
         : undefined,
       back: {
-        href: listHref(visits, {
-          env: search.env,
-          projectKey: params.projectKey,
-        }),
+        href: listHref(visits, route),
         label: i18n.text("flag.back"),
       },
       children: [
@@ -94,12 +82,8 @@ export const FlagView = Html.component({
             environments,
             flag,
             i18n,
+            route,
             current: environment,
-            hrefOf: (env) =>
-              AppRoute.Flag.href({
-                params,
-                search: searchInEnvironment(search, env),
-              }),
           })
         ),
         html.div.class("mt-5").children(

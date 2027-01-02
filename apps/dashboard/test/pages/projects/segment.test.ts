@@ -387,7 +387,12 @@ layer(browserAt(`${page}?env=production&view=history&revision=1`, inUse), {
     Effect.gen(function* () {
       const app = yield* openApp;
 
-      yield* app.expect(heading("Version 1")).toExist();
+      yield* app
+        .expect(role("link", { name: "Version 1" }))
+        .toHaveAttribute(
+          "href",
+          `${page}?env=production&revision=1&view=history`
+        );
 
       yield* saveBeta({ excluded: [], included: [], rules: [] });
 

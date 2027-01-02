@@ -13,39 +13,63 @@ const complete = button(/^Complete rule/u);
 const mistake = Locator.text("Enter an attribute, such as country.");
 
 describe.each([
-  { address: flagPage, page: "a flag" },
-  { address: "/projects/kiosk/segments/beta", page: "a segment" },
-])("the parts of $page", ({ address }) => {
-  layer(browserAt(address, withNewCheckout))("with a new rule", (it) => {
-    it.effect("ask a person only once to complete it", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-        const goToHistory = leaveFor(`${address}?view=history`);
+  {
+    address: flagPage,
+    noVersion: /Nobody has configured the flag in Staging yet\./u,
+    page: "a flag",
+  },
+  {
+    address: "/projects/kiosk/segments/beta",
+    noVersion: /Nobody has added anyone in Staging yet\./u,
+    page: "a segment",
+  },
+])("the parts of $page", ({ address, noVersion }) => {
+  layer(browserAt(`${address}?env=staging`, withNewCheckout))(
+    "with a new rule",
+    (it) => {
+      it.effect("ask a person only once to complete it", () =>
+        Effect.gen(function* () {
+          const app = yield* openApp;
+          const goToHistory = leaveFor(`${address}?env=staging&view=history`);
 
-        yield* app.click(button("Add rule"));
+          yield* app.click(button("Add rule"));
 
-        yield* goToHistory;
+          yield* goToHistory;
 
-        yield* app.click(complete);
+          yield* app.click(complete);
 
-        yield* app.expect(attribute).toExist();
+          yield* app.expect(attribute).toExist();
 
-        yield* app.expect(mistake).toExist();
+          yield* app.expect(mistake).toExist();
 
-        yield* goToHistory;
+          yield* goToHistory;
 
-        yield* leaveFor(address);
+          yield* leaveFor(`${address}?env=staging`);
 
-        yield* app.expect(attribute).toExist();
+          yield* app.expect(attribute).toExist();
 
-        yield* app.expect(mistake).toBeAbsent();
+          yield* app.expect(mistake).toBeAbsent();
 
-        yield* app.click(complete);
+          yield* app.click(complete);
 
-        yield* app.expect(attribute).toBeFocused();
+          yield* app.expect(attribute).toBeFocused();
 
-        yield* app.expect(mistake).toExist();
-      })
-    );
-  });
+          yield* app.expect(mistake).toExist();
+        })
+      );
+    }
+  );
+
+  layer(browserAt(`${address}?env=staging&view=history`, withNewCheckout))(
+    "without a version",
+    (it) => {
+      it.effect("say so in the history", () =>
+        Effect.gen(function* () {
+          const app = yield* openApp;
+
+          yield* app.expect(HtmlLocator.role("main")).toHaveText(noVersion);
+        })
+      );
+    }
+  );
 });

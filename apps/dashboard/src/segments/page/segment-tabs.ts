@@ -9,7 +9,7 @@ import type * as Html from "effect/ui/html/Html";
 
 import type { AllDraftsSchema } from "#dashboard/flag-config/drafts/all-drafts.ts";
 import { DraftTag } from "#dashboard/flag-config/drafts/draft-marks.ts";
-import { searchInEnvironment } from "#dashboard/flags/history/linked-revision.ts";
+import { environmentHref } from "#dashboard/flag-config/page-address.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
@@ -70,10 +70,7 @@ export const SegmentTabs = <M>(
               .class("text-sm font-normal text-soft wrap-anywhere hyphens-auto")
               .children(sizeIn(id)),
           ],
-          href: AppRoute.Segment.href({
-            params,
-            search: searchInEnvironment(search, key),
-          }),
+          href: environmentHref(route, key),
           isCurrent: id === current.id,
         })),
         label: i18n.text("flags.environment"),

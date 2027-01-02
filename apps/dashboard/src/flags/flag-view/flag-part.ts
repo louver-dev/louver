@@ -1,7 +1,4 @@
 import * as Schema from "effect/Schema";
-import * as Struct from "effect/Struct";
-
-import { AppRoute } from "#dashboard/routes.ts";
 
 /** The parts of the page of a flag that a person can switch between. */
 export const FlagPartSchema = Schema.Literals(["rules", "variants", "history"]);
@@ -19,10 +16,3 @@ export const partOf = ({
 }: {
   readonly view?: "history" | "variants" | undefined;
 }) => view ?? "rules";
-
-/** The rules of the same flag in the same environment. */
-export const rulesRoute = ({
-  params,
-  search,
-}: ReturnType<typeof AppRoute.Flag>) =>
-  AppRoute.Flag({ params, search: Struct.pick(search, ["env"]) });

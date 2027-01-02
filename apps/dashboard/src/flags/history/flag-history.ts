@@ -20,12 +20,12 @@ import {
 } from "#dashboard/components/page-state/load.ts";
 import { PageState } from "#dashboard/components/page-state/page-state.ts";
 import { VersionPropsSchema } from "#dashboard/flag-config/drafts/owner.ts";
+import { ItemRoute, historyHref } from "#dashboard/flag-config/page-address.ts";
 import { startConfig } from "#dashboard/flag-config/start-config.ts";
 import { revisionNames } from "#dashboard/flags/history/revision-names.ts";
 import { ListRevisions } from "#dashboard/flags/queries/list-revisions.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
-import { HistoryRoute, historyHref } from "./linked-revision.ts";
 import { HistoryRegion, MissingRevision } from "./linked-view.ts";
 import { RevisionEntry } from "./revision-entry.ts";
 
@@ -67,7 +67,7 @@ export const withEarlier = (
 
 /**
  * Makes the component that shows who changed what in an environment, the newest change first. It
- * begins at the revision of the `route`, if there is one. `current` is the version in use.
+ * begins at the revision of the `route`, if there is one. `current` is the version in use, and there has to be one.
  * `RequestedRestore` asks to put an older configuration into the draft.
  */
 export const historyOf = (options: {
@@ -96,7 +96,7 @@ export const historyOf = (options: {
       ...VersionPropsSchema.fields,
       canEdit: Schema.Boolean,
       environment: EnvironmentSchema,
-      route: HistoryRoute,
+      route: ItemRoute,
     }),
     queries: {
       ...revisionNames.queries(() => Message.ArrivedSegments()),
@@ -159,18 +159,6 @@ export const historyOf = (options: {
       const { revision: linked } = route.search;
       const { revisions } = html.queries;
       const { i18n } = html.reads;
-
-      if (current.revision === 0) {
-        return html.p
-          .class("text-soft")
-          .children(
-            i18n.rich(
-              "history.empty",
-              { environment: (name) => html.bdi.children(name) },
-              { environment: environment.name }
-            )
-          );
-      }
 
       const hrefOf = (revision?: number) =>
         historyHref(route, { env: environment.key, revision });

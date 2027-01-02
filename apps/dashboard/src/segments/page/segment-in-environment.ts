@@ -18,6 +18,10 @@ import { loadedSegment } from "#dashboard/flag-config/drafts/segment-versions.ts
 import { rightsIn } from "#dashboard/projects/can-edit.ts";
 import { GetOwnRole } from "#dashboard/projects/queries/project/get-own-role.ts";
 import { GetSegmentConfig } from "#dashboard/projects/queries/segments/get-segment-config.ts";
+import { segmentOwner } from "#dashboard/segments/members/segment-owner.ts";
+import { AffectedFlags } from "#dashboard/segments/uses/affected-flags.ts";
+import { UsesPart } from "#dashboard/segments/uses/uses-part.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
 
 import { SegmentParts } from "./segment-parts.ts";
 import { SegmentPropsSchema } from "./segment-props.ts";
@@ -65,7 +69,7 @@ export const SegmentInEnvironment = Html.component({
       query: GetOwnRole,
     },
   },
-  reads: { drafts: Drafts },
+  reads: { drafts: Drafts, i18n: Texts },
 }).make({
   init: () => ({ attempt: 0 }),
   update: {
@@ -90,8 +94,14 @@ export const SegmentInEnvironment = Html.component({
   view: (html, { attempt }) => {
     const { environment, route, segment, user } = html.props;
     const { config, role } = html.queries;
-    const { drafts } = html.reads;
+    const { drafts, i18n } = html.reads;
     const place = placeOf(html.props);
+
+    const uses = {
+      environment,
+      projectKey: route.params.projectKey,
+      segmentId: segment.id,
+    };
 
     return DraftSection(
       html,
@@ -108,10 +118,18 @@ export const SegmentInEnvironment = Html.component({
             environment,
             place,
             route,
-            segment,
             current: loadedSegment(loaded, entryAt(drafts, place)),
+            decidingRow: Option.none(),
+            extra: {},
+            flag: segmentOwner(i18n, segment),
             isOwner: user.owner,
             rights: rightsIn(environment, user, role),
+            segments: [],
+            used: [],
+          },
+          slots: {
+            other: UsesPart(html, { props: { ...uses, route } }),
+            review: AffectedFlags(html, { props: uses }),
           },
         })
     );

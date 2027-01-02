@@ -1,4 +1,4 @@
-import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
+import { FlagRefSchema } from "@louver/contracts/flag/flag";
 import { EnvironmentIdSchema } from "@louver/contracts/id";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { FlagConfigSchema } from "@louver/contracts/ruleset/flag";
@@ -66,7 +66,7 @@ const TakeFromNoDeps = Html.component({
   props: Schema.Struct({
     draft: DraftSchema,
     environments: Schema.Array(EnvironmentSchema),
-    flag: FlagOverviewSchema,
+    flag: FlagRefSchema,
   }),
   reads: { i18n: Texts },
   restore: false,
@@ -102,11 +102,7 @@ const TakeFromNoDeps = Html.component({
       });
 
       return next.run(
-        RunLoadConfig.make({
-          environmentId: id,
-          flagId: flag.id,
-          projectId: flag.projectId,
-        }).pipe(
+        RunLoadConfig.make({ ...flag, environmentId: id }).pipe(
           Command.match({
             onFailure: () => Message.FailedRunLoadConfig(),
             onSuccess: ({ config }) =>

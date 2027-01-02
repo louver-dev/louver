@@ -1,4 +1,3 @@
-import type { EntityKey } from "@louver/contracts/key";
 import { ProjectSchema } from "@louver/contracts/project/project";
 import { UserSchema } from "@louver/contracts/user/user";
 import * as Option from "effect/Option";
@@ -14,6 +13,8 @@ import {
   nextAttempt,
 } from "#dashboard/components/page-state/guarded-page.ts";
 import { PageState } from "#dashboard/components/page-state/page-state.ts";
+import { environmentHref } from "#dashboard/flag-config/page-address.ts";
+import type { ItemRoute } from "#dashboard/flag-config/page-address.ts";
 import { NoEnvironment } from "#dashboard/flags/components/no-environment.ts";
 import { InEnvironment } from "#dashboard/projects/components/in-environment.ts";
 import {
@@ -61,15 +62,12 @@ export const itemPage = <
   Failure extends ItemFailure,
   Item extends ItemWithId & Placed,
   ItemText,
-  Route extends { readonly search: { readonly env?: EntityKey } },
+  Route extends typeof ItemRoute.Type,
   R,
   R2,
-  R3,
 >(
-  options: ItemParts<Item, ItemText, Route, R, R2, R3> &
+  options: ItemParts<Item, ItemText, Route, R, R2> &
     ItemSource<Self, Name, Args, Answer, Failure, Item, Route> & {
-      /** The address of the same thing in another environment. */
-      readonly hrefOf: (route: Route, env: EntityKey) => string;
       readonly name: string;
       /** The `title` of the page while it loads. The other two are for a project without an environment. */
       readonly texts: (i18n: Translator) => {
@@ -79,7 +77,7 @@ export const itemPage = <
       };
     }
 ) => {
-  const { hrefOf, name, texts } = options;
+  const { name, texts } = options;
   const loaded = loadedItem(options);
   const ItemAt = itemAt(`${name}Item`, options);
 
@@ -142,7 +140,7 @@ export const itemPage = <
           InEnvironment(html, {
             env: route.search.env,
             environments: around.environments,
-            hrefOf: (env) => hrefOf(route, env),
+            hrefOf: (env) => environmentHref(route, env),
             none: () => {
               const { lead, listTitle } = texts(i18n);
 
