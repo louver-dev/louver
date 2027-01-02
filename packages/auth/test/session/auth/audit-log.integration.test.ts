@@ -11,7 +11,6 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 
-import { Services } from "#test/setup/connected-user.ts";
 import {
   invite,
   join,
@@ -19,6 +18,7 @@ import {
   password,
 } from "#test/setup/installation.ts";
 import { joinWithAuthenticator } from "#test/setup/two-factor.ts";
+import { Services } from "#test/setup/user/connected-user.ts";
 
 const wrongPassword = Redacted.make("not the right password");
 const shortPassword = Redacted.make("short");

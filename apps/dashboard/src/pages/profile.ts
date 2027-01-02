@@ -19,6 +19,7 @@ import { ChangePassword } from "#dashboard/pages/profile/change-password.ts";
 import { Rename } from "#dashboard/pages/profile/rename.ts";
 import { profileTexts } from "#dashboard/texts/areas/profile/profile-texts.ts";
 import { LanguageSchema, Texts, TextsMessage } from "#dashboard/texts/i18n.ts";
+import { DownloadOwnData } from "#dashboard/users/data-download/download-own-data.ts";
 import { TwoFactor } from "#dashboard/users/two-factor/two-factor.ts";
 
 const Message = UiSchema.TaggedEnum({
@@ -104,6 +105,12 @@ export const ProfilePage = Html.component({
           ],
           id: "profile-language",
           title: i18n.text("language.label"),
+        }),
+        PagePart(html, {
+          children: [DownloadOwnData(html, { props: { user } })],
+          id: "profile-data",
+          lead: texts.text("data.lead"),
+          title: texts.text("data.title"),
         }),
         PagePart(html, {
           children: [

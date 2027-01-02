@@ -10,9 +10,9 @@ import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 
 import { Tokens, allow, exchange } from "#test/setup/assistant.ts";
-import { outcomeWith, refreshWith } from "#test/setup/connected-user.ts";
 import { join, openBrowser } from "#test/setup/installation.ts";
 import { SlowInstallation } from "#test/setup/node.ts";
+import { outcomeWith, refreshWith } from "#test/setup/user/connected-user.ts";
 
 type Connection = "desktop" | "laptop" | "phone" | "tablet";
 

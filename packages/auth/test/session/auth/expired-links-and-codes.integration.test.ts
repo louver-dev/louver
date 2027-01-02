@@ -8,7 +8,6 @@ import * as HttpStatus from "effect/http/HttpStatus";
 
 import { AuthTables } from "#auth/auth-tables.ts";
 import { allow, exchange } from "#test/setup/assistant.ts";
-import { Services } from "#test/setup/connected-user.ts";
 import {
   invite,
   join,
@@ -16,6 +15,7 @@ import {
   password,
 } from "#test/setup/installation.ts";
 import { joinWithAuthenticator, needsCode } from "#test/setup/two-factor.ts";
+import { Services } from "#test/setup/user/connected-user.ts";
 
 const badRequest = HttpStatus.fromLiteral("BadRequest");
 const unauthorized = HttpStatus.fromLiteral("Unauthorized");

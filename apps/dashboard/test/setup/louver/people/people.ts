@@ -18,10 +18,12 @@ import * as Ref from "effect/Ref";
 import * as Struct from "effect/Struct";
 
 import { jonas, lena, mira, tom } from "#test/setup/kiosk.ts";
+import type { Entry } from "#test/setup/louver/audit-log.ts";
 import type { HandlersOf } from "#test/setup/louver/calls.ts";
 
 import { startMails } from "./mails.ts";
 import type { MailsStart } from "./mails.ts";
+import { userDataHandlers } from "./user-data.ts";
 
 /** The token of every link for a password. */
 export const linkToken = "token-of-the-link";
@@ -41,16 +43,17 @@ export interface PeopleStart extends MailsStart {
 
 const everyone = [jonas, lena, mira, tom];
 
-/** Everyone who can sign in, and the mails to them. `names` has their names, and `signedIn` gives the user of a request, or fails without a session. */
+/** Everyone who can sign in, the mails to them, and their data with what the `log` says. `names` has their names, and `signedIn` gives the user of a request, or fails without a session. */
 export const startPeople = Effect.fnUntraced(function* (
   {
     before,
     invited,
+    log,
     mailProblem,
     people = everyone,
     sendsMails = false,
     user = lena,
-  }: PeopleStart,
+  }: PeopleStart & { readonly log: Ref.Ref<readonly Entry[]> },
   isSignedIn: (cookies?: string) => Effect.Effect<boolean>
 ) {
   const currentId = yield* Ref.make(user.id);
@@ -231,7 +234,11 @@ export const startPeople = Effect.fnUntraced(function* (
     setTwoFactor,
     signedIn,
     everybody: listed,
-    handlers: { ...mails, ...handlers },
+    handlers: {
+      ...mails,
+      ...handlers,
+      ...userDataHandlers(log, Ref.get(all)),
+    },
     names: all.pipe(
       Ref.get,
       Effect.map(Arr.map(({ id, name }) => [id, name] as const)),

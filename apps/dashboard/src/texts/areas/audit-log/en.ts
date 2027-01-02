@@ -40,6 +40,8 @@ export const auditLogTextsEn = {
       passwordLinkCreated:
         "{{person}} created a link for a new password for <user/>.",
       passwordLinkUsed: "{{person}} set a new password with a link.",
+      dataRequested:
+        "{{person}} asked for the data that Louver stores about <user/>.",
       nameRemoved: "{{person}} took the name of <user/> out of the audit log.",
       removed: "{{person}} removed <theUser/> from this installation.",
       renamed: "{{person}} changed the name of <user/>.",

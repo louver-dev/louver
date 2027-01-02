@@ -10,11 +10,11 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 
+import { Owner, join } from "#test/setup/installation.ts";
 import {
   Services as UserServices,
   connectUser,
-} from "#test/setup/connected-user.ts";
-import { Owner, join } from "#test/setup/installation.ts";
+} from "#test/setup/user/connected-user.ts";
 
 const Services = Projects.layer.pipe(Layer.provideMerge(UserServices));
 const everything = { query: "", rows: 50 };

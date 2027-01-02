@@ -8,9 +8,9 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 
-import { Services } from "#test/setup/connected-user.ts";
 import { Owner, openBrowser } from "#test/setup/installation.ts";
 import { isSignedIn, joinWithAuthenticator } from "#test/setup/two-factor.ts";
+import { Services } from "#test/setup/user/connected-user.ts";
 
 const reset = Redacted.make("a good password from a link");
 

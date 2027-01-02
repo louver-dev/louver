@@ -16,6 +16,12 @@ export const profileTextsEn = {
     tokens_other: "{{count}} tokens will be deleted.",
   },
   dark: "Dark",
+  data: {
+    action: "Download my data",
+    done: "Your browser saves the file now.",
+    lead: "A file with what Louver stores about you, for example your roles, the names of your tokens and your entries in the audit log.",
+    title: "Your data",
+  },
   light: "Light",
   nameLead: "Your name is in the history and in the audit log.",
   nameSaved: "Name saved.",

@@ -10,9 +10,9 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
 
 import { AuthTables } from "#auth/auth-tables.ts";
-import { Services } from "#test/setup/connected-user.ts";
 import { savedAccess } from "#test/setup/endings.ts";
 import { Owner, invite } from "#test/setup/installation.ts";
+import { Services } from "#test/setup/user/connected-user.ts";
 import { WatchedTurns } from "#test/setup/watched-turns.ts";
 
 const badRequest = HttpStatus.fromLiteral("BadRequest");

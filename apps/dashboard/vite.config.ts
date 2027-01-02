@@ -76,7 +76,8 @@ const codeOf = (bundle: Bundle, file: string) => {
   );
 };
 
-const signInPages = /\/pages\/(?:consent|set-password|sign-in)\.ts$/u;
+const signInPages = /\/pages\/(?:set-password|sign-in)\.ts$/u;
+const consentPage = /\/pages\/consent\.ts$/u;
 const flagListPages = /\/(?:pages\/projects\/flags|workspace\/workspace)\.ts$/u;
 
 const pagesWithoutEditor =
@@ -85,6 +86,8 @@ const pagesWithoutEditor =
 const sharedFiles = [
   { name: "shared", pages: [signInPages, flagListPages] },
   { name: "shared-sign-in", pages: [signInPages] },
+  { name: "shared-lists", pages: [consentPage, flagListPages] },
+  { name: "shared-consent", pages: [consentPage] },
   { name: "shared-workspace", pages: [flagListPages] },
   { name: "shared-areas", pages: [pagesWithoutEditor] },
 ];

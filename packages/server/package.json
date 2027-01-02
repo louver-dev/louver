@@ -29,6 +29,7 @@
     "./segments": "./src/segment/segments.ts",
     "./secrets": "./src/secret/secrets.ts",
     "./share-reads": "./src/watch/share-reads.ts",
+    "./user-entries": "./src/audit/user-entries.ts",
     "./test-databases": "./test/setup/databases.ts",
     "./test-log": "./test/setup/log.ts",
     "./test-shop": "./test/setup/shop.ts",

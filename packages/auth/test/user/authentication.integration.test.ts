@@ -19,12 +19,12 @@ import * as Redacted from "effect/Redacted";
 
 import { AuthTables } from "#auth/auth-tables.ts";
 import { connect } from "#test/setup/assistant.ts";
+import { Owner, join, openBrowser } from "#test/setup/installation.ts";
 import {
   Services as UserServices,
   assistantsOf,
   tokensOf,
-} from "#test/setup/connected-user.ts";
-import { Owner, join, openBrowser } from "#test/setup/installation.ts";
+} from "#test/setup/user/connected-user.ts";
 
 const Services = Projects.layer.pipe(
   Layer.provideMerge(UserServices),

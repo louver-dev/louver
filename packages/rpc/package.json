@@ -14,6 +14,7 @@
     "./mails": "./src/mails.ts",
     "./management": "./src/management.ts",
     "./named-record": "./src/named-record.ts",
+    "./user-data": "./src/user-data.ts",
     "./users": "./src/users.ts"
   },
   "dependencies": {

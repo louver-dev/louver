@@ -10,9 +10,9 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 
 import { connect } from "#test/setup/assistant.ts";
-import { Services, assistantsOf } from "#test/setup/connected-user.ts";
 import { endingsOf, savedAccess } from "#test/setup/endings.ts";
 import { join, newUser, openBrowser } from "#test/setup/installation.ts";
+import { Services, assistantsOf } from "#test/setup/user/connected-user.ts";
 
 const readOnly = { projects: "all", readOnly: true } as const;
 
@@ -52,6 +52,7 @@ const changesOf = Effect.fnUntraced(function* ({
       limits: noLimits,
       name,
     }).pipe(outcomeOf),
+    "data of somebody else": rpc("userData.load", { userId }).pipe(outcomeOf),
     "deletion of an access token": rpc("accessTokens.delete", {
       accessTokenId: token.id,
     }).pipe(outcomeOf),
@@ -130,6 +131,7 @@ onSqlite(Services.pipe(Layer.provideMerge(Overtaking)), (it) => {
   );
 
   it.effect.each([
+    "data of somebody else",
     "deletion of an access token",
     "end of an assistant",
     "limits of an access token",

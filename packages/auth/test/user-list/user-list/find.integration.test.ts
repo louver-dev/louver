@@ -16,10 +16,10 @@ import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
-import { Services, connectUser } from "#test/setup/connected-user.ts";
 import type { Owner } from "#test/setup/installation.ts";
 import { invite, openBrowser } from "#test/setup/installation.ts";
 import { createTeam } from "#test/setup/team.ts";
+import { Services, connectUser } from "#test/setup/user/connected-user.ts";
 
 const { LogOfInstallation, LogOfProject, Maintainer, NewMember } =
   PeoplePurposeSchema.cases;

@@ -4,9 +4,9 @@ import * as Effect from "effect/Effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 
 import { allow, exchange } from "#test/setup/assistant.ts";
-import { Services } from "#test/setup/connected-user.ts";
 import { savedAccess, withoutTable } from "#test/setup/endings.ts";
 import { join, openBrowser } from "#test/setup/installation.ts";
+import { Services } from "#test/setup/user/connected-user.ts";
 
 onSqlite(Services, (it) => {
   it.effect(

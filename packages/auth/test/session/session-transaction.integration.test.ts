@@ -14,7 +14,6 @@ import * as Str from "effect/String";
 
 import { authorize, authorizeParameters } from "#test/setup/assistant.ts";
 import { startAuthenticator } from "#test/setup/authenticator.ts";
-import { Services, connectUser } from "#test/setup/connected-user.ts";
 import {
   endingsOf,
   savedAccess,
@@ -28,6 +27,7 @@ import {
   joinWithAuthenticator,
   turnOff,
 } from "#test/setup/two-factor.ts";
+import { Services, connectUser } from "#test/setup/user/connected-user.ts";
 
 const ok = HttpStatus.fromLiteral("Ok");
 const tooManyRequests = HttpStatus.fromLiteral("TooManyRequests");

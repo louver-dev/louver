@@ -8,7 +8,6 @@ import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 
 import { startAuthenticator } from "#test/setup/authenticator.ts";
-import { Services } from "#test/setup/connected-user.ts";
 import {
   Owner,
   join,
@@ -22,6 +21,7 @@ import {
   joinWithAuthenticator,
   turnOff,
 } from "#test/setup/two-factor.ts";
+import { Services } from "#test/setup/user/connected-user.ts";
 
 const ok = HttpStatus.fromLiteral("Ok");
 const unauthorized = HttpStatus.fromLiteral("Unauthorized");

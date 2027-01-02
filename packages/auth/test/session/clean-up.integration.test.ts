@@ -15,14 +15,14 @@ import {
   authorize,
   authorizeParameters,
 } from "#test/setup/assistant.ts";
+import { join } from "#test/setup/installation.ts";
 import {
   Services,
   assistantsOf,
   authenticateWith,
   connectUser,
   refreshWith,
-} from "#test/setup/connected-user.ts";
-import { join } from "#test/setup/installation.ts";
+} from "#test/setup/user/connected-user.ts";
 
 const hoursAgo = (hours: number) =>
   Effect.map(DateTime.now, (now) =>

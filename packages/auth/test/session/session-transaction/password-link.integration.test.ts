@@ -14,10 +14,10 @@ import * as Redacted from "effect/Redacted";
 
 import { AuthTables } from "#auth/auth-tables.ts";
 import { PasswordLinks } from "#auth/password-links.ts";
-import { connectUser } from "#test/setup/connected-user.ts";
 import { savedAccess, withoutDeletesIn } from "#test/setup/endings.ts";
 import { Owner, join } from "#test/setup/installation.ts";
 import { InstallationWithMails } from "#test/setup/mails/installation-with-mails.ts";
+import { connectUser } from "#test/setup/user/connected-user.ts";
 
 const internalServerError = HttpStatus.fromLiteral("InternalServerError");
 const ok = HttpStatus.fromLiteral("Ok");

@@ -22,14 +22,14 @@ import {
   receiveTokens,
   requestTokens,
 } from "#test/setup/assistant.ts";
+import { join, openBrowser, password } from "#test/setup/installation.ts";
 import {
   Services,
   assistantsOf,
   connectUser,
   outcomeWith,
   refreshWith,
-} from "#test/setup/connected-user.ts";
-import { join, openBrowser, password } from "#test/setup/installation.ts";
+} from "#test/setup/user/connected-user.ts";
 
 const badRequest = HttpStatus.fromLiteral("BadRequest");
 

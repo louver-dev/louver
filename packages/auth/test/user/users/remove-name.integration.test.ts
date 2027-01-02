@@ -3,91 +3,13 @@ import type { UserId } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
 import { columnsWith } from "@louver/db/test-find-text";
 import { onSqlite } from "@louver/server/test-databases";
-import {
-  checkout,
-  named,
-  newId,
-  outcomeOf,
-  serving,
-  testers,
-  withMembers,
-} from "@louver/server/test-shop";
+import { named, outcomeOf } from "@louver/server/test-shop";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as Option from "effect/Option";
 
-import { connectUser } from "#test/setup/connected-user.ts";
 import { Owner, invite, join, newUser } from "#test/setup/installation.ts";
 import { InstallationWithOwner } from "#test/setup/node.ts";
-import { turnOn } from "#test/setup/two-factor.ts";
-
-type Joined = Effect.Success<ReturnType<typeof join>>;
-
-const workIn = Effect.fnUntraced(function* ({ rpc, user }: Joined) {
-  const { rpc: askOwner } = yield* Owner;
-  const key = yield* newId;
-  const { id: projectId } = yield* askOwner("projects.create", named(key));
-
-  yield* askOwner("members.add", {
-    projectId,
-    role: "admin",
-    userId: user.id,
-  });
-
-  const { id: environmentId } = yield* rpc("environments.create", {
-    ...named("production"),
-    projectId,
-  });
-
-  const { id: flagId } = yield* rpc("flags.create", {
-    ...checkout,
-    maintainerId: user.id,
-    projectId,
-  });
-
-  const { id: segmentId } = yield* rpc("segments.create", {
-    ...testers,
-    projectId,
-  });
-
-  yield* rpc("flags.saveConfig", {
-    environmentId,
-    flagId,
-    projectId,
-    config: serving("on"),
-    expectedRevision: 0,
-  });
-
-  yield* rpc("segments.saveConfig", {
-    environmentId,
-    projectId,
-    segmentId,
-    config: withMembers("ada"),
-    expectedRevision: 0,
-  });
-});
-
-const busyUser = Effect.gen(function* () {
-  const { createLink } = yield* Owner;
-  const person = yield* connectUser();
-  const { name } = yield* newUser;
-
-  yield* person.rpc("accessTokens.create", {
-    expiresAt: Option.none(),
-    limits: { projects: "all", readOnly: false },
-    name: named("deploy").name,
-  });
-
-  yield* workIn(person);
-
-  yield* person.rpc("users.rename", { name });
-
-  yield* turnOn(person);
-
-  yield* createLink(person.user.id);
-
-  return { ...person.user, name, oldName: person.user.name };
-});
+import { busyUser } from "#test/setup/user/busy-user.ts";
 
 const placesOf = ({ email, name, oldName }: Effect.Success<typeof busyUser>) =>
   Effect.forEach([email, name, oldName], (text) => columnsWith(text), {
