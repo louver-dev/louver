@@ -1,5 +1,4 @@
 import { FlagIdSchema } from "@louver/contracts/id";
-import type { ProjectId } from "@louver/contracts/id";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { SegmentIdSchema } from "@louver/contracts/segment/id";
 import { MentionedPeopleSchema } from "@louver/contracts/user/person-name";
@@ -8,6 +7,7 @@ import { Button } from "@louver/ui/button";
 import * as Num from "effect/Number";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
 import * as Command from "effect/ui/Command";
 import * as Html from "effect/ui/html/Html";
 import * as Router from "effect/ui/Router";
@@ -17,11 +17,13 @@ import type * as View from "effect/ui/View";
 import { guardedSection } from "#dashboard/components/page-state/guarded-section.ts";
 import { LoadStatusSchema } from "#dashboard/components/page-state/load.ts";
 import { Drafts, DraftsMessage } from "#dashboard/flag-config/drafts/drafts.ts";
+import { ItemRoute } from "#dashboard/flag-config/page-address.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
 
 import { MissingItem } from "./missing-item.ts";
+import { NotFound } from "./not-found.ts";
 
 const ItemIdSchema = Schema.Union([FlagIdSchema, SegmentIdSchema]);
 
@@ -39,17 +41,10 @@ export interface ItemWithId {
 }
 
 /** What only one kind of thing has on its page, such as a flag. */
-export interface ItemParts<Item, ItemText, Route, R, R2, R3> {
+export interface ItemParts<Item, ItemText, Route, R, R2> {
   /** What the button says that asks before the deletion. */
   readonly deleteText: (i18n: Translator) => string;
   readonly item: Schema.Codec<Item, ItemText>;
-  /** The list that a person gets back to after they deleted the thing. */
-  readonly listOf: (route: Route) => typeof AppRoute.Type;
-  /** Says that the project does not have the thing. */
-  readonly missing: <M>(
-    html: Html.H<M>,
-    options: { readonly projectId: ProjectId; readonly route: Route }
-  ) => View.Child<M, R>;
   /** The question before the deletion. It stays on the page while the thing goes, because a component that goes away cannot say how its request ended. */
   readonly question: <M>(
     html: Html.H<M>,
@@ -65,7 +60,7 @@ export interface ItemParts<Item, ItemText, Route, R, R2, R3> {
         readonly route: Route;
       };
     }
-  ) => View.Child<M, R2>;
+  ) => View.Child<M, R>;
   readonly route: Schema.Codec<Route, unknown>;
   /** Shows the thing. The slot `deletion` is for the button that asks before the deletion. */
   readonly view: <M>(
@@ -77,8 +72,22 @@ export interface ItemParts<Item, ItemText, Route, R, R2, R3> {
       };
       readonly slots: { readonly deletion: View.Content<M> };
     }
-  ) => View.Child<M, R3>;
+  ) => View.Child<M, R2>;
 }
+
+const listOf = (route: typeof ItemRoute.Type) =>
+  ItemRoute.match(route, {
+    Flag: ({ params, search }) =>
+      AppRoute.Flags({
+        params: Struct.pick(params, ["projectKey"]),
+        search: Struct.pick(search, ["env"]),
+      }),
+    Segment: ({ params, search }) =>
+      AppRoute.Segments({
+        params: Struct.pick(params, ["projectKey"]),
+        search: { ...Struct.pick(search, ["env"]), query: "" },
+      }),
+  });
 
 const Events = UiSchema.TaggedEnum({ DeletedItem: {}, PressedLoad: {} });
 
@@ -90,11 +99,17 @@ const Events = UiSchema.TaggedEnum({ DeletedItem: {}, PressedLoad: {} });
  * `PressedLoad` asks for the thing again. `DeletedItem` says that the person deleted it, and that no
  * other one has its key.
  */
-export const itemAt = <Item extends ItemWithId, ItemText, Route, R, R2, R3>(
+export const itemAt = <
+  Item extends ItemWithId,
+  ItemText,
+  Route extends typeof ItemRoute.Type,
+  R,
+  R2,
+>(
   name: string,
-  parts: ItemParts<Item, ItemText, Route, R, R2, R3>
+  parts: ItemParts<Item, ItemText, Route, R, R2>
 ) => {
-  const { deleteText, item: ItemSchema, listOf, missing, question } = parts;
+  const { deleteText, item: ItemSchema, question } = parts;
 
   const Message = UiSchema.TaggedEnum({
     DeletedItem: { id: ItemIdSchema },
@@ -165,9 +180,8 @@ export const itemAt = <Item extends ItemWithId, ItemText, Route, R, R2, R3>(
               onEmit: { PressedRetry: () => Message.PressedLoad() },
               props: { status },
               slots: {
-                missing: missing(html, {
-                  projectId: environment.projectId,
-                  route,
+                missing: NotFound(html, {
+                  props: { projectId: environment.projectId, route },
                 }),
               },
             })

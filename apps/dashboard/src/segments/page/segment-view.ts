@@ -6,7 +6,7 @@ import * as Html from "effect/ui/html/Html";
 import { SubPage } from "#dashboard/components/page/sub-page.ts";
 import { Drafts } from "#dashboard/flag-config/drafts/drafts.ts";
 import { FlagSummary } from "#dashboard/flags/flag-view/flag-summary.ts";
-import { Visits } from "#dashboard/flags/visits.ts";
+import { Visits, listHref } from "#dashboard/flags/visits.ts";
 import { canDelete, canEdit } from "#dashboard/projects/can-edit.ts";
 import { nameOf } from "#dashboard/projects/name-of.ts";
 import { GetOwnRole } from "#dashboard/projects/queries/project/get-own-role.ts";
@@ -23,7 +23,6 @@ import { Texts } from "#dashboard/texts/i18n.ts";
 import { SegmentInEnvironment } from "./segment-in-environment.ts";
 import { SegmentPropsSchema } from "./segment-props.ts";
 import { SegmentTabs } from "./segment-tabs.ts";
-import { segmentsHref } from "./segments-href.ts";
 
 /** A segment in the environment of the address, with links to its other environments and parts. The slot `deletion` is for the delete button, and `canDelete` says who sees it. */
 export const SegmentView = Html.component({
@@ -47,7 +46,6 @@ export const SegmentView = Html.component({
     const { environment, environments, now, people } = html.props;
     const { route, segment, user } = html.props;
     const { drafts, i18n, visits } = html.reads;
-    const { params, search } = route;
     const { text } = segmentsTexts(i18n);
     const state = Option.getOrUndefined(segmentIn(segment, environment.id));
 
@@ -60,10 +58,7 @@ export const SegmentView = Html.component({
           ]
         : undefined,
       back: {
-        href: segmentsHref(visits, {
-          env: search.env,
-          projectKey: params.projectKey,
-        }),
+        href: listHref(visits, route),
         label: text("title"),
       },
       children: [

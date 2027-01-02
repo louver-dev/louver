@@ -1,6 +1,5 @@
 import { servingIn } from "@louver/contracts/flag/serving";
 import type { Flag } from "@louver/contracts/flag/serving";
-import type { EntityKey } from "@louver/contracts/key";
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { CardLinks } from "@louver/ui/card-links";
 import * as Arr from "effect/Array";
@@ -8,8 +7,10 @@ import type * as Html from "effect/ui/html/Html";
 
 import type { AllDraftsSchema } from "#dashboard/flag-config/drafts/all-drafts.ts";
 import { DraftTag } from "#dashboard/flag-config/drafts/draft-marks.ts";
+import { environmentHref } from "#dashboard/flag-config/page-address.ts";
 import { StateIcon } from "#dashboard/flags/components/state-icon.ts";
 import { servingWords } from "#dashboard/flags/serving-words.ts";
+import type { AppRoute } from "#dashboard/routes.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /** The environments with what the flag serves in each. A press shows the flag in that environment. */
@@ -20,11 +21,11 @@ export const EnvironmentTabs = <M>(
     readonly drafts: typeof AllDraftsSchema.Type;
     readonly environments: readonly (typeof EnvironmentSchema.Type)[];
     readonly flag: Flag;
-    readonly hrefOf: (environmentKey: EntityKey) => string;
     readonly i18n: Translator;
+    readonly route: ReturnType<typeof AppRoute.Flag>;
   }
 ) => {
-  const { current, drafts, environments, flag, hrefOf, i18n } = options;
+  const { current, drafts, environments, flag, i18n, route } = options;
 
   return CardLinks(html, {
     items: Arr.map(environments, ({ id, key, name }) => {
@@ -67,7 +68,7 @@ export const EnvironmentTabs = <M>(
             )
             .children(StateIcon(html, serving.state), state),
         ],
-        href: hrefOf(key),
+        href: environmentHref(route, key),
         isCurrent: id === current.id,
       };
     }),

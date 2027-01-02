@@ -3,27 +3,23 @@ import type { EntityKey } from "@louver/contracts/key";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
 import * as Component from "effect/ui/Component";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { ListSearchSchema } from "#dashboard/domain/list-search.ts";
+import { ItemRoute } from "#dashboard/flag-config/page-address.ts";
 import { AppRoute, WorkspaceRoute } from "#dashboard/routes.ts";
 
 const Message = UiSchema.TaggedEnum({ ChangedRoute: {} });
 
-const LastListSchema = Schema.Option(
-  Schema.Struct({
-    projectKey: EntityKeySchema,
-    search: Schema.toType(ListSearchSchema),
-  })
-);
+const lastList = <S extends Schema.Constraint>(search: S) =>
+  Schema.Option(Schema.Struct({ projectKey: EntityKeySchema, search }));
 
 export const VisitsSchema = Schema.Struct({
   flags: Schema.Array(EntityKeySchema),
-  list: LastListSchema,
-  segments: Schema.Option(
-    Schema.Struct({ projectKey: EntityKeySchema, query: Schema.String })
-  ),
+  list: ListSearchSchema.pipe(Schema.toType, lastList),
+  segments: lastList(Schema.Struct({ query: Schema.String })),
 });
 
 type Route = typeof WorkspaceRoute.Type | undefined;
@@ -44,7 +40,7 @@ const segmentsAt = (route: Route) =>
   isSegments(route)
     ? Option.some({
         projectKey: route.params.projectKey,
-        query: route.search.query,
+        search: Struct.pick(route.search, ["query"]),
       })
     : Option.none();
 
@@ -83,26 +79,40 @@ export const Visits = Component.define({
   },
 });
 
-/** The address that leads from a flag back to the list as it was, in the environment `env`. */
-export const listHref = (
-  { list: last }: typeof VisitsSchema.Type,
-  options: {
-    readonly env?: EntityKey | undefined;
+const searchIn = <Search>(
+  last: Option.Option<{
     readonly projectKey: EntityKey;
-  }
-) => {
-  const { env, projectKey } = options;
-  const environment = env === undefined ? {} : { env };
-
-  return Option.filter(last, (list) => list.projectKey === projectKey).pipe(
-    Option.match({
-      onNone: () =>
-        AppRoute.Flags.href({ params: { projectKey }, search: environment }),
-      onSome: ({ search }) =>
-        AppRoute.Flags.href({
-          params: { projectKey },
-          search: { ...search, ...environment },
-        }),
-    })
+    readonly search: Search;
+  }>,
+  projectKey: EntityKey
+) =>
+  last.pipe(
+    Option.filter((list) => list.projectKey === projectKey),
+    Option.map(({ search }) => search),
+    Option.getOrUndefined
   );
-};
+
+/** The address that leads from the page of a flag or a segment back to the list as it was, in the same environment. */
+export const listHref = (
+  visits: typeof VisitsSchema.Type,
+  route: typeof ItemRoute.Type
+) =>
+  ItemRoute.match(route, {
+    Flag: ({ params, search }) =>
+      AppRoute.Flags.href({
+        params: Struct.pick(params, ["projectKey"]),
+        search: {
+          ...searchIn(visits.list, params.projectKey),
+          ...Struct.pick(search, ["env"]),
+        },
+      }),
+    Segment: ({ params, search }) =>
+      AppRoute.Segments.href({
+        params: Struct.pick(params, ["projectKey"]),
+        search: {
+          query: "",
+          ...searchIn(visits.segments, params.projectKey),
+          ...Struct.pick(search, ["env"]),
+        },
+      }),
+  });
