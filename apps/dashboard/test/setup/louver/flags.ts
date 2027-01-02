@@ -177,20 +177,6 @@ export const listHandlers = (
         Arr.filter(known, ({ id }) => id !== flagId)
       );
     }),
-    "flags.existing": ({ places, projectId }) =>
-      Effect.gen(function* () {
-        const { known } = yield* everythingIn(projectId);
-        const environments = yield* environmentsOf(projectId);
-        const inProject = Arr.map(environments, ({ id }) => id);
-        const flagIds = Arr.map(known.items, ({ id }) => id);
-
-        return Arr.filter(
-          places,
-          ({ environmentId, flagId }) =>
-            Arr.contains(inProject, environmentId) &&
-            Arr.contains(flagIds, flagId)
-        );
-      }),
     "flags.filterOptions": (question) =>
       Effect.map(everythingIn(question.projectId), ({ known }) =>
         filterOptions(known, question)
@@ -282,7 +268,6 @@ export const listHandlers = (
     | "flags.count"
     | "flags.create"
     | "flags.delete"
-    | "flags.existing"
     | "flags.filterOptions"
     | "flags.hits"
     | "flags.page"

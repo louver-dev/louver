@@ -38,7 +38,7 @@ const Message = UiSchema.TaggedEnum({
   PressedRetry: {},
 });
 
-/** The members, the uses or the history of a segment in an environment, with the draft of the person. */
+/** The members, the uses or the history of a segment in an environment, with the draft of the person. The browser history gets nothing of it, because the names of the open rows have keys of users. */
 export const SegmentParts = Html.component({
   message: Message,
   model: Schema.Struct({
@@ -51,6 +51,7 @@ export const SegmentParts = Html.component({
     ...SegmentPartSchema.fields,
   }),
   reads: { drafts: Drafts, i18n: Texts },
+  restore: false,
 }).make({
   init: () => ({ attempt: 0, rows: OpenRows.none }),
   update: {
@@ -148,6 +149,7 @@ export const SegmentParts = Html.component({
           canEdit,
           i18n,
           draft: entry.draft,
+          place,
           onEdit: (edit) => Message.EditedConfig({ edit }),
           onOpen: (open) => Message.ChangedOpenRows({ open }),
         }),

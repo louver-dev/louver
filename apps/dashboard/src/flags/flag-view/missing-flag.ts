@@ -7,7 +7,7 @@ import * as Html from "effect/ui/html/Html";
 import { Notice } from "#dashboard/components/notice.ts";
 import { StateFrame } from "#dashboard/components/page-state/state-frame.ts";
 import { reportMissingPage } from "#dashboard/components/placeholder/missing-page.ts";
-import { Drafts, hasLostDraft } from "#dashboard/flag-config/drafts/drafts.ts";
+import { Drafts, hasDraftFor } from "#dashboard/flag-config/drafts/drafts.ts";
 import { Visits, listHref } from "#dashboard/flags/visits.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
@@ -42,7 +42,7 @@ const MissingFlagNoDeps = Html.component({
             }).children(i18n.text("flag.missing.toList")),
           ],
           lead: i18n.text(
-            hasLostDraft(drafts, flag)
+            hasDraftFor(drafts, flag)
               ? "flag.missing.withDraft"
               : "flag.missing.lead"
           ),

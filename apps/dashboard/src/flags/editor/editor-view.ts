@@ -2,13 +2,17 @@ import type { EnvironmentId } from "@louver/contracts/id";
 import type { EntityKey } from "@louver/contracts/key";
 import type { ProjectSegmentSchema } from "@louver/contracts/segment/segment";
 import * as Option from "effect/Option";
+import * as Rec from "effect/Record";
 import type * as Html from "effect/ui/html/Html";
 
 import type { CheckFieldSchema } from "#dashboard/flag-config/check-fields.ts";
+import { keyOf } from "#dashboard/flag-config/drafts/all-drafts.ts";
+import type { AllDraftsSchema } from "#dashboard/flag-config/drafts/all-drafts.ts";
 import type { Owner } from "#dashboard/flag-config/drafts/owner.ts";
 import { editable } from "#dashboard/flag-config/editable/config.ts";
 import type { EditableConfig } from "#dashboard/flag-config/editable/config.ts";
 import { ruleMarks } from "#dashboard/flag-config/rule-marks.ts";
+import type { TargetSchema } from "#dashboard/flag-config/targets/targets.ts";
 import { segmentNameOf } from "#dashboard/projects/name-of.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
@@ -32,6 +36,8 @@ export interface EditorView {
   readonly i18n: Translator;
   readonly markOf: ReturnType<typeof ruleMarks>;
   readonly model: typeof EditorModelSchema.Type;
+  /** The keys to add to the exceptions, while the form for them is open. */
+  readonly newTarget: Option.Option<typeof TargetSchema.Type>;
   readonly open: readonly string[];
   /** Where a flag finds segments for its rules, with the addresses of the pages about them. */
   readonly segmentScope?: {
@@ -60,6 +66,13 @@ export const configIn = ({
     Option.getOrElse(() => editable(current.config))
   );
 
+/** What the person types into the form for new exceptions, while it is open. */
+export const newTargetIn = (
+  drafts: typeof AllDraftsSchema.Type,
+  { place }: Pick<typeof EditorPropsSchema.Type, "place">
+) =>
+  Rec.get(drafts.newTargets, keyOf(place)).pipe(Option.map(({ now }) => now));
+
 const scopeOf = ({
   env,
   environmentId,
@@ -81,11 +94,12 @@ const scopeOf = ({
 
 /** What the panel of an editor draws. */
 export const viewOf = (options: {
+  readonly drafts: typeof AllDraftsSchema.Type;
   readonly i18n: Translator;
   readonly model: EditorView["model"];
   readonly props: typeof EditorPropsSchema.Type;
 }) => {
-  const { i18n, model, props } = options;
+  const { drafts, i18n, model, props } = options;
 
   const { asked, decidingRow, draft, flag, open, scope, segments, used } =
     props;
@@ -99,6 +113,7 @@ export const viewOf = (options: {
     used,
     asks: asked.count,
     decidingRow,
+    newTarget: newTargetIn(drafts, props),
     config: configIn(props),
     markOf: Option.match(draft, {
       onNone: () => () => Option.none(),

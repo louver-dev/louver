@@ -1,4 +1,3 @@
-import type { ExistingSegmentsSchema } from "@louver/contracts/flag/list/existing";
 import type { ProjectId } from "@louver/contracts/id";
 import type { EntityKey } from "@louver/contracts/key";
 import type { SamePageSchema } from "@louver/contracts/list/answer";
@@ -16,17 +15,13 @@ import { SegmentPageSchema } from "@louver/contracts/segment/list/answer";
 import { segmentPageOf } from "@louver/contracts/segment/list/page";
 import { ListedSegmentSchema } from "@louver/contracts/segment/listed";
 import { ruleSegmentsOf } from "@louver/contracts/segment/rule-segments";
-import { Database } from "@louver/db/database";
-import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
-import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
-import { ProjectRows } from "#server/project/rows.ts";
 import { listMemory } from "#server/watch/list-memory.ts";
 import { namedItems } from "#server/watch/named-items.ts";
 import { itemByKey, visibleItems } from "#server/watch/visible-items.ts";
@@ -70,22 +65,11 @@ export class SegmentLists extends Context.Service<
     readonly byKeys: (
       question: typeof SegmentsQuestionSchema.Type
     ) => Effect.Effect<typeof SegmentsByKeySchema.Type, ProjectNotFound>;
-    /** Which of these places the project has: the segment and the environment are both there. */
-    readonly existing: (
-      question: typeof ExistingSegmentsSchema.Type
-    ) => Effect.Effect<
-      (typeof ExistingSegmentsSchema.Type)["places"],
-      ProjectNotFound
-    >;
   }
 >()("@louver/server/segment/lists/SegmentLists") {
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
-      const db = yield* Database;
-      const { listOfProject } = yield* ProjectRows;
-      const { environments, segments } = db.tables;
-
       const overviews = yield* SegmentOverviews;
 
       const lists = yield* listMemory({
@@ -115,47 +99,10 @@ export class SegmentLists extends Context.Service<
 
           return { ...ruleSegmentsOf(items, question), version };
         }),
-        existing: Effect.fn("SegmentLists.existing")(function* ({
-          places,
-          projectId,
-        }) {
-          const inProject = yield* listOfProject(
-            projectId,
-            segments,
-            db.select({ id: segments.id }).from(segments)
-          );
-
-          const around = yield* listOfProject(
-            projectId,
-            environments,
-            db.select({ id: environments.id }).from(environments)
-          );
-
-          const segmentIds = HashSet.fromIterable(
-            Arr.map(inProject, ({ id }) => id)
-          );
-
-          const environmentIds = HashSet.fromIterable(
-            Arr.map(around, ({ id }) => id)
-          );
-
-          return Arr.filter(
-            places,
-            ({ environmentId, segmentId }) =>
-              HashSet.has(segmentIds, segmentId) &&
-              HashSet.has(environmentIds, environmentId)
-          );
-        }),
         page: Effect.fn("SegmentLists.page")(function* (question) {
           return yield* lists.page(question);
         }),
       });
     })
-  ).pipe(
-    Layer.provide([
-      Digest.layerWebCrypto,
-      ProjectRows.layer,
-      SegmentOverviews.layer,
-    ])
-  );
+  ).pipe(Layer.provide([Digest.layerWebCrypto, SegmentOverviews.layer]));
 }

@@ -14,6 +14,7 @@ import { withNewCheckout } from "#test/setup/new-checkout.ts";
 import { button, cell, heading } from "#test/setup/pages/by-name.ts";
 import { createItem } from "#test/setup/pages/details-form.ts";
 import {
+  deleteBeta,
   goToBeta,
   renameBeta,
   replaceBeta,
@@ -245,6 +246,38 @@ layer(browserAt(page, withNewCheckout), { buildPerTest: true })(
         yield* app.expect(heading("This segment does not exist")).toExist();
 
         yield* app.expect(role("alertdialog")).toBeAbsent();
+      })
+    );
+
+    it.effect(
+      "says that changes cannot be saved after somebody deletes it",
+      () =>
+        Effect.gen(function* () {
+          const app = yield* openApp;
+
+          yield* addKeys(app, "ann");
+
+          yield* deleteBeta;
+
+          yield* app
+            .expect(Locator.text(/You cannot save your changes/u))
+            .toExist();
+        })
+    );
+
+    it.effect("says the same about keys that the person did not add", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(button("Add keys"));
+
+        yield* app.type(HtmlLocator.label("Keys"), "ann");
+
+        yield* deleteBeta;
+
+        yield* app
+          .expect(Locator.text(/You cannot save your changes/u))
+          .toExist();
       })
     );
 

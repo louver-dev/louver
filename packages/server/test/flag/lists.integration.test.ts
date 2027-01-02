@@ -1,13 +1,8 @@
 import { assert } from "@effect/vitest";
-import {
-  EnvironmentIdSchema,
-  FlagIdSchema,
-  ProjectIdSchema,
-} from "@louver/contracts/id";
+import { ProjectIdSchema } from "@louver/contracts/id";
 import { NameSchema } from "@louver/contracts/text";
 import { Access } from "@louver/server/access";
 import { Actor } from "@louver/server/actor";
-import { UserNames } from "@louver/server/audit";
 import { Flags } from "@louver/server/flags";
 import { Segments } from "@louver/server/segments";
 import * as Arr from "effect/Array";
@@ -49,14 +44,6 @@ const everythingIn = ({
     state: [],
     tag: [],
   }) as const;
-
-const placeOf = ({
-  environmentId,
-  flagId,
-}: Effect.Success<typeof createShop>["inProduction"]) => ({
-  environmentId,
-  flagId,
-});
 
 const askFor = Effect.fnUntraced(function* (
   question: Parameters<FlagLists["Service"]["page"]>[0]
@@ -143,8 +130,8 @@ onSqlite(WithLists, (it) => {
 onSqlite(WithLists, (it) => {
   it.effect("nobody gets a kept answer without access to the project", () =>
     Effect.gen(function* () {
-      const { existing, hits, options, page } = yield* FlagLists;
-      const { inProduction, projectId } = yield* createShop;
+      const { hits, options, page } = yield* FlagLists;
+      const { inProduction } = yield* createShop;
       const question = everythingIn(inProduction);
       const { digest } = yield* askFor(question);
 
@@ -154,7 +141,6 @@ onSqlite(WithLists, (it) => {
           outcomeOf(page({ ...question, known: digest })),
           outcomeOf(options({ ...question, filter: "tag", text: "" })),
           outcomeOf(hits({ ...question, opened: [] })),
-          outcomeOf(existing({ places: [placeOf(inProduction)], projectId })),
         ],
         { concurrency: 1 }
       ).pipe(
@@ -244,35 +230,6 @@ onSqlite(WithLists, (it) => {
     })
   );
 
-  it.effect("needs no names to say which flags exist", () =>
-    Effect.gen(function* () {
-      const { inProduction, projectId } = yield* createShop;
-      const missing = yield* newId;
-
-      const nobodyAsks = FlagLists.layer.pipe(
-        Layer.provide(
-          Layer.succeed(UserNames, () => Effect.die("Nobody needs a name"))
-        )
-      );
-
-      const existing = yield* Effect.flatMap(FlagLists, (lists) =>
-        lists.existing({
-          places: [
-            placeOf(inProduction),
-            { ...placeOf(inProduction), flagId: FlagIdSchema.make(missing) },
-            {
-              ...placeOf(inProduction),
-              environmentId: EnvironmentIdSchema.make(missing),
-            },
-          ],
-          projectId,
-        })
-      ).pipe(Effect.provide(nobodyAsks, { local: true }));
-
-      assert.deepStrictEqual(existing, [placeOf(inProduction)]);
-    })
-  );
-
   it.effect("a page has the names that people have now", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;
@@ -299,13 +256,11 @@ onSqlite(WithLists, (it) => {
     })
   );
 
-  it.effect("finds the hits, the options and the flags that exist", () =>
+  it.effect("finds the hits and the options", () =>
     Effect.gen(function* () {
-      const { existing, hits, options } = yield* FlagLists;
-      const { inProduction, projectId } = yield* createShop;
+      const { hits, options } = yield* FlagLists;
+      const { inProduction } = yield* createShop;
       const question = everythingIn(inProduction);
-
-      const deletedId = yield* Effect.map(newId, (id) => FlagIdSchema.make(id));
 
       const offered = yield* hits({ ...question, opened: [], query: "check" });
 
@@ -315,16 +270,9 @@ onSqlite(WithLists, (it) => {
         text: "check",
       });
 
-      const place = placeOf(inProduction);
-
-      const exists = yield* existing({
-        places: [place, { ...place, flagId: deletedId }],
-        projectId,
-      });
-
       assert.deepStrictEqual(
-        [offered.total, tags.options, exists],
-        [1, [{ count: 1, label: "checkout", value: "checkout" }], [place]]
+        [offered.total, tags.options],
+        [1, [{ count: 1, label: "checkout", value: "checkout" }]]
       );
     })
   );

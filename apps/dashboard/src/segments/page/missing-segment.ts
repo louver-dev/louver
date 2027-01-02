@@ -7,7 +7,7 @@ import * as Html from "effect/ui/html/Html";
 import { Notice } from "#dashboard/components/notice.ts";
 import { StateFrame } from "#dashboard/components/page-state/state-frame.ts";
 import { reportMissingPage } from "#dashboard/components/placeholder/missing-page.ts";
-import { Drafts, hasLostDraft } from "#dashboard/flag-config/drafts/drafts.ts";
+import { Drafts, hasDraftFor } from "#dashboard/flag-config/drafts/drafts.ts";
 import { Visits } from "#dashboard/flags/visits.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
@@ -32,7 +32,7 @@ const MissingSegmentNoDeps = Html.component({
     const { drafts, i18n, visits } = html.reads;
     const { text } = segmentsTexts(i18n);
 
-    const isLost = hasLostDraft(drafts, {
+    const isLost = hasDraftFor(drafts, {
       projectId: html.props.projectId,
       flagKey: params.segmentKey,
       shelf: "segments",

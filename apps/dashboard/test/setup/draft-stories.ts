@@ -4,13 +4,11 @@ import type { FlagConfig } from "@louver/core/ruleset/flag";
 import * as Arr from "effect/Array";
 import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
-import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Story from "effect/ui/testing/Story";
 
 import { ConfigEdit } from "#dashboard/flag-config/config-edit.ts";
 import { changesIn } from "#dashboard/flag-config/draft.ts";
-import type { DraftPlace } from "#dashboard/flag-config/drafts/all-drafts.ts";
 import {
   DraftStep,
   SaveAnswer,
@@ -21,15 +19,12 @@ import {
   entryAt,
   hasDraft,
   hasDrafts,
-  hasLostDraft,
 } from "#dashboard/flag-config/drafts/drafts.ts";
-import { unwritten } from "#dashboard/flag-config/drafts/kept-drafts.ts";
 import { RunSaveConfig } from "#dashboard/flag-config/drafts/run-save-config.ts";
-import { KeepDrafts } from "#dashboard/flag-config/drafts/stored/draft-storage.ts";
 import { untouched } from "#test/setup/louver/flag-configs.ts";
 import { beta } from "#test/setup/louver/segments/known.ts";
 
-import { kiosk, lena, production } from "./kiosk.ts";
+import { kiosk, production } from "./kiosk.ts";
 
 const flag = flagOf(1);
 
@@ -151,83 +146,30 @@ export const segmentPlace = {
   segmentId: beta.id,
 };
 
+const typeKey = (key: string) =>
+  DraftsMessage.TypedTarget({
+    place,
+    target: Option.some({ key, kind: "user", variant: "on" }),
+  });
+
 const changes = {
-  flags: switchOn,
-  segments: { ...switchOn, place: segmentPlace },
+  flags: [switchOn],
+  forms: [typeKey(""), typeKey("ann")],
+  segments: [{ ...switchOn, place: segmentPlace }],
 };
 
-/** What the server found when it looked for some places, or else for the flag and the segment. */
-export const found = (
-  existing: readonly DraftPlace[],
-  checked: typeof existing = [place, segmentPlace]
-) => DraftsMessage.CheckedPlaces({ checked, existing });
-
-/** What is left of the draft of a person who changes a flag or a segment, after these `messages`. */
-export const whatIsLeft = (
+/** Whether a person still has their changes to a flag or a segment, or what they filled into a form, after these `messages`. */
+export const isKeptAfter = (
   shelf: keyof typeof changes,
   ...messages: readonly (typeof DraftsMessage.Type)[]
-) => {
-  const { model } = Arr.reduce(
-    messages,
-    Story.start(Drafts, {}).send(changes[shelf]),
-    (story, message) => story.send(message)
-  ).current;
+) =>
+  hasDrafts(
+    Arr.reduce(
+      [...changes[shelf], ...messages],
+      Story.start(Drafts, {}),
+      (story, message) => story.send(message)
+    ).current.model
+  );
 
-  return {
-    isKept: hasDrafts(model),
-    isLost: hasLostDraft(model, {
-      flagKey: flag.key,
-      projectId: kiosk.id,
-      shelf,
-    }),
-  };
-};
-
-/** Says that the person deleted the flag, the segment or the project with this `id`. */
-export const { LostSubject } = DraftsMessage;
-
-/** What has happened to the drafts so far. */
-export type DraftsStory = Story.Steps<typeof Drafts>;
-
-const keepInBrowser = (story: DraftsStory) =>
-  story.resolve(KeepDrafts, unwritten(story.model));
-
-const signIn = (story: DraftsStory) =>
-  story.send(DraftsMessage.SignedIn({ userId: lena.id }));
-
-const restoreNothing = (story: DraftsStory) =>
-  story.send(DraftsMessage.RestoredDrafts({ drafts: {} }));
-
-const startDraft = (story: DraftsStory) =>
-  story.pipe(signIn, restoreNothing).send(switchOn).pipe(keepInBrowser);
-
-/** Every message that changes what the browser has to keep, after the messages that lead to it. */
-export const changesToKeep = {
-  CompletedSaveDraft: (story) =>
-    startDraft(story)
-      .send(save)
-      .pipe(keepInBrowser)
-      .resolve(RunSaveConfig, { revision: 2 }),
-  LostSubject: (story) => startDraft(story).send(LostSubject({ id: flag.id })),
-  PressedSave: (story) => startDraft(story).send(save),
-  RestoredDrafts: (story) => signIn(story).send(switchOn).pipe(restoreNothing),
-  SteppedDraft: (story) => startDraft(story).send(step(DraftStep.Discarded())),
-} satisfies Record<string, (story: DraftsStory) => DraftsStory>;
-
-/** The server says that the flag of the draft is gone. */
-export const loseFlag = (story: DraftsStory) =>
-  startDraft(story).send(found([]));
-
-/** What a tab writes to the browser after a `change`, and what the browser does not have yet. */
-export const writtenAfter = (change: (story: DraftsStory) => DraftsStory) => {
-  const { model, pending } = change(Story.start(Drafts, {})).current;
-
-  return {
-    missing: unwritten(model),
-    written: Arr.filterMap(pending, ({ command }) =>
-      command.name === "KeepDrafts"
-        ? Result.succeed(command.args)
-        : Result.failVoid
-    ),
-  };
-};
+/** `LostSubject` says that the person deleted the flag, the segment or the project with this `id`, and `ForgotDrafts` that they signed out. */
+export const { ForgotDrafts, LostSubject } = DraftsMessage;

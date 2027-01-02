@@ -19,13 +19,31 @@ import {
 } from "#test/setup/new-checkout.ts";
 import { button } from "#test/setup/pages/by-name.ts";
 import { currentDraft, flagSwitch } from "#test/setup/pages/flag-editor.ts";
-import { signOut } from "#test/setup/pages/signing-out.ts";
 
 const { role } = HtmlLocator;
 
 const dialog = role("dialog", { name: "Save in Production?" });
 
 const signedIn = browserAt(flagPage, withNewCheckout);
+
+const undoLostSave = Effect.gen(function* () {
+  const app = yield* openApp;
+  const mood = yield* ServerMood;
+
+  yield* app.click(flagSwitch);
+
+  yield* Ref.set(mood, "fading");
+
+  yield* saveDraft(app);
+
+  yield* Ref.set(mood, "well");
+
+  yield* app.click(button("Keep editing"));
+
+  yield* app.click(button("Undo"));
+
+  return app;
+});
 
 layer(signedIn, { buildPerTest: true })("a draft", (it) => {
   it.effect("is saved after a review, and a save can be undone", () =>
@@ -125,20 +143,7 @@ layer(signedIn, { buildPerTest: true })("a draft", (it) => {
 
   it.effect("keeps an undo when the lost save arrives after it", () =>
     Effect.gen(function* () {
-      const app = yield* openApp;
-      const mood = yield* ServerMood;
-
-      yield* app.click(flagSwitch);
-
-      yield* Ref.set(mood, "fading");
-
-      yield* saveDraft(app);
-
-      yield* Ref.set(mood, "well");
-
-      yield* app.click(button("Keep editing"));
-
-      yield* app.click(button("Undo"));
+      const app = yield* undoLostSave;
 
       yield* TestClock.adjust("11 seconds");
 
@@ -167,8 +172,12 @@ layer(signedIn, { buildPerTest: true })("a draft", (it) => {
   );
 });
 
-layer(signedIn, { buildPerTest: true })("a draft of a deleted flag", (it) => {
-  it.effect("is gone too, and the page says so", () =>
+const lostChanges = Locator.text(
+  "Somebody deleted it. You cannot save your changes to it any more."
+);
+
+layer(signedIn, { buildPerTest: true })("a deleted flag", (it) => {
+  it.effect("says that the changes of the person cannot be saved", () =>
     Effect.gen(function* () {
       const app = yield* openApp;
 
@@ -176,17 +185,41 @@ layer(signedIn, { buildPerTest: true })("a draft of a deleted flag", (it) => {
 
       yield* deleteNewCheckout;
 
+      yield* app.expect(lostChanges).toExist();
+    })
+  );
+
+  it.effect("says nothing of changes after the person discarded them", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.click(flagSwitch);
+
+      yield* app.click(button("Discard"));
+
+      yield* deleteNewCheckout;
+
       yield* app
-        .expect(
-          Locator.text(
-            "Somebody deleted it. Your unsaved changes to it are gone too."
-          )
-        )
+        .expect(role("heading", { name: "This flag does not exist" }))
         .toExist();
 
-      yield* signOut(app);
+      yield* app.expect(lostChanges).toBeAbsent();
+    })
+  );
 
-      yield* app.expect(role("alertdialog")).toBeAbsent();
+  it.effect("says nothing of changes after an undo of a lost save", () =>
+    Effect.gen(function* () {
+      const app = yield* undoLostSave;
+
+      yield* TestClock.adjust("11 seconds");
+
+      yield* deleteNewCheckout;
+
+      yield* app
+        .expect(role("heading", { name: "This flag does not exist" }))
+        .toExist();
+
+      yield* app.expect(lostChanges).toBeAbsent();
     })
   );
 });

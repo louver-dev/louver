@@ -24,7 +24,7 @@ import {
 } from "#dashboard/flag-config/draft.ts";
 import type { Draft } from "#dashboard/flag-config/draft.ts";
 
-import { Outcome, RefusalSchema, isUnsaved } from "./draft-entry.ts";
+import { Outcome, RefusalSchema } from "./draft-entry.ts";
 import type { DraftEntry } from "./draft-entry.ts";
 
 type CurrentConfig = typeof CurrentConfigSchema.Type;
@@ -55,8 +55,7 @@ export const SaveAnswer = UiSchema.TaggedEnum({
   Saved: { result: CurrentConfigSchema },
 });
 
-/** Whether a save can still arrive when the server has `revision`. Each save leads to one revision, so it is over with that one, no matter who saved it. */
-export const canArriveAfter =
+const canArriveAfter =
   (revision: number) =>
   ({ result }: DraftEntry["unanswered"][number]) =>
     result.revision > revision;
@@ -114,8 +113,10 @@ const isStillTrue = (entry: DraftEntry, newest: CurrentConfig) =>
   Outcome.matchOrElse(
     {
       Refused: () =>
-        isUnsaved(entry) &&
-        !Option.exists(entry.draft, (draft) => isOutdated(draft, newest)),
+        Option.exists(
+          entry.draft,
+          (draft) => changesIn(draft).isChanged && !isOutdated(draft, newest)
+        ),
       Saved: ({ revision }) => newest.revision <= revision,
     },
     () => true

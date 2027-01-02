@@ -1,6 +1,5 @@
 import { FlagPageSchema } from "@louver/contracts/flag/list/answer";
 import type { FilterOptionsSchema } from "@louver/contracts/flag/list/answer";
-import type { ExistingQuestionSchema } from "@louver/contracts/flag/list/existing";
 import type {
   FlagHitsSchema,
   HitsQuestionSchema,
@@ -20,9 +19,8 @@ import * as Struct from "effect/Struct";
 import { listMemory } from "#server/watch/list-memory.ts";
 import { namedItems } from "#server/watch/named-items.ts";
 
-import { existingPlaces } from "./existing.ts";
 import { peopleInFlag } from "./overview.ts";
-import { FlagOverviews, visibleOverviewReader } from "./overviews.ts";
+import { FlagOverviews } from "./overviews.ts";
 
 const ShownSchema = Schema.Struct(
   Struct.omit(FlagPageSchema.fields, ["_tag", "digest", "version"])
@@ -50,20 +48,11 @@ export class FlagLists extends Context.Service<
     readonly hits: (
       question: typeof HitsQuestionSchema.Type
     ) => Effect.Effect<typeof FlagHitsSchema.Type, ProjectNotFound>;
-    /** Which of these places the project has: the flag and the environment are both there. */
-    readonly existing: (
-      question: typeof ExistingQuestionSchema.Type
-    ) => Effect.Effect<
-      (typeof ExistingQuestionSchema.Type)["places"],
-      ProjectNotFound
-    >;
   }
 >()("@louver/server/flag/lists/FlagLists") {
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
-      const overviewOf = yield* visibleOverviewReader;
-
       const overviews = yield* FlagOverviews;
 
       const lists = yield* listMemory({
@@ -73,14 +62,6 @@ export class FlagLists extends Context.Service<
       });
 
       return FlagLists.of({
-        existing: Effect.fn("FlagLists.existing")(function* ({
-          places,
-          projectId,
-        }) {
-          const { items } = yield* overviewOf(projectId);
-
-          return existingPlaces(items, places);
-        }),
         hits: Effect.fn("FlagLists.hits")(function* (question) {
           const { content, version } = yield* lists.read(question.projectId);
 

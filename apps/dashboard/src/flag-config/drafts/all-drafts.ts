@@ -4,15 +4,18 @@ import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
+import { TargetSchema } from "#dashboard/flag-config/targets/targets.ts";
+
 import { DraftEntrySchema } from "./draft-entry.ts";
 
-/**
- * The drafts of every flag and every segment, by the project, the flag or the segment, and the
- * environment. Until `isRestored` is true, the page does not know yet what the browser has kept.
- */
+/** The drafts of every flag and every segment, by the project, the flag or the segment, and the environment. */
 export const AllDraftsSchema = Schema.Struct({
   entries: Schema.Record(Schema.String, DraftEntrySchema),
-  isRestored: Schema.Boolean,
+  /** What the form for new exceptions or members had at the `start`, and has now, while it is open. */
+  newTargets: Schema.Record(
+    Schema.String,
+    Schema.Struct({ now: TargetSchema, start: TargetSchema })
+  ),
 });
 
 /** An environment of a flag or of a segment. */

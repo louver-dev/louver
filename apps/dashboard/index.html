@@ -11,29 +11,6 @@
     <meta name="server-error" content="" />
     <link rel="icon" href="./src/favicon.svg" />
     <script>
-      try {
-        const { content } = document.querySelector('meta[name="base-path"]');
-        const prefix = `louver:draft:${content}/:`;
-
-        const drafts = Object.keys(localStorage)
-          .filter((key) => key.startsWith(prefix))
-          .map((key) => JSON.stringify(key.slice(key.lastIndexOf(":") + 1)));
-
-        if (drafts.length > 0) {
-          const sheet = new CSSStyleSheet();
-          const at = (name) => drafts.map((place) => `[${name}=${place}]`);
-
-          sheet.replaceSync(`
-            ${at("data-draft")} { visibility: hidden; }
-            ${at("data-draft-tag")} { display: contents; }
-          `);
-
-          document.adoptedStyleSheets.push(sheet);
-          setTimeout(() => sheet.deleteRule(0), 5000);
-        }
-      } catch {}
-    </script>
-    <script>
       {
         const button = 'button[type="button"]:not([aria-disabled="true"])';
         const root = document.documentElement;

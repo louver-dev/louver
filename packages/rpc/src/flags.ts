@@ -19,10 +19,6 @@ import {
 } from "@louver/contracts/flag/list/answer";
 import { FlagCountSchema } from "@louver/contracts/flag/list/count";
 import {
-  ExistingQuestionSchema,
-  FlagPlaceSchema,
-} from "@louver/contracts/flag/list/existing";
-import {
   FlagHitsSchema,
   HitsQuestionSchema,
 } from "@louver/contracts/flag/list/hits";
@@ -92,11 +88,6 @@ export const flags = RpcGroup.make(
     error: ProjectNotFound,
     payload: projectRef,
     success: FlagCountSchema,
-  }),
-  Rpc.make("existing", {
-    error: ProjectNotFound,
-    payload: ExistingQuestionSchema,
-    success: Schema.Array(FlagPlaceSchema),
   }),
   Rpc.make("get", {
     error: Schema.Union(flagMissing),

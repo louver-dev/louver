@@ -1,7 +1,5 @@
 import { assert } from "@effect/vitest";
-import { EnvironmentIdSchema } from "@louver/contracts/id";
 import type { ProjectIdSchema } from "@louver/contracts/id";
-import { SegmentIdSchema } from "@louver/contracts/segment/id";
 import { Access } from "@louver/server/access";
 import { Actor } from "@louver/server/actor";
 import { Flags } from "@louver/server/flags";
@@ -14,14 +12,13 @@ import * as Predicate from "effect/Predicate";
 
 import { SegmentLists } from "#server/segment/lists.ts";
 import { onSqlite } from "#test/setup/databases.ts";
+import type { createShop } from "#test/setup/shop.ts";
 import {
   Services,
   checkout,
-  createShop,
   createTesters,
   named,
   namesOnPage,
-  newId,
   newUser,
   outcomeOf,
   serving,
@@ -230,55 +227,5 @@ onSqlite(WithLists, (it) => {
 
       assert.deepStrictEqual(refused, ["ProjectNotFound", "ProjectNotFound"]);
     })
-  );
-
-  it.effect(
-    "tells a member which segments and environments a project has",
-    () =>
-      Effect.gen(function* () {
-        const segments = yield* Segments;
-        const { existing } = yield* SegmentLists;
-        const { inProduction, projectId } = yield* createShop;
-        const other = yield* createShop;
-        const { environmentId } = inProduction;
-
-        const own = yield* segments.create({ ...testers, projectId });
-
-        const foreign = yield* segments.create({
-          ...testers,
-          projectId: other.projectId,
-        });
-
-        const segmentId = yield* Effect.map(newId, (id) =>
-          SegmentIdSchema.make(id)
-        );
-
-        const missingEnvironment = yield* Effect.map(newId, (id) =>
-          EnvironmentIdSchema.make(id)
-        );
-
-        const place = { environmentId, segmentId: own.id };
-
-        const question = {
-          places: [
-            { ...place, segmentId },
-            { ...place, segmentId: foreign.id },
-            { ...place, environmentId: missingEnvironment },
-            { ...place, environmentId: other.inProduction.environmentId },
-            place,
-          ],
-          projectId,
-        };
-
-        const found = yield* existing(question);
-
-        const refused = yield* outcomeOf(existing(question)).pipe(
-          Effect.provideService(Access, { roles: Effect.succeed(new Map()) })
-        );
-
-        assert.deepStrictEqual(found, [place]);
-
-        assert.strictEqual(refused, "ProjectNotFound");
-      })
   );
 });

@@ -72,7 +72,8 @@ export const segmentsTextsEn = {
     lead: "Somebody deleted it, or the address is wrong.",
     title: "This segment does not exist",
     toList: "Show all segments",
-    withDraft: "Somebody deleted it. Your unsaved changes to it are gone too.",
+    withDraft:
+      "Somebody deleted it. You cannot save your changes to it any more.",
   },
   noEnvironment:
     "A segment has its own members in each environment, such as staging or production.",

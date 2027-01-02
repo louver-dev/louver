@@ -6,7 +6,13 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { PageLoads, browserAt, openApp } from "#test/setup/browser.ts";
+import { visitProfile } from "#test/setup/away.ts";
+import {
+  PageLoads,
+  browserAt,
+  openApp,
+  saveDraft,
+} from "#test/setup/browser.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import { flagPage, withNewCheckout } from "#test/setup/new-checkout.ts";
 import { flagSwitch } from "#test/setup/pages/flag-editor.ts";
@@ -16,7 +22,7 @@ import {
   signOut,
 } from "#test/setup/pages/signing-out.ts";
 
-const { role } = HtmlLocator;
+const { label, role } = HtmlLocator;
 
 const signOutButton = role("button", { name: "Sign out" });
 
@@ -57,6 +63,52 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
       })
     );
 
+    it.effect("does not ask about an empty form for exceptions", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const loads = yield* PageLoads;
+
+        yield* app.click(role("button", { name: "Add exception" }));
+
+        yield* signOut(app);
+
+        assert.deepStrictEqual(loads.all(), ["/sign-in"]);
+      })
+    );
+
+    it.effect("asks about an exception that has only a kind", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(role("button", { name: "Add exception" }));
+
+        yield* app.type(label("Kind"), "company");
+
+        yield* signOut(app);
+
+        yield* app.expect(lossOfDrafts).toExist();
+      })
+    );
+
+    it.effect("asks about keys that the person typed and did not add", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const newKeys = label("Keys");
+
+        yield* app.click(role("button", { name: "Add exception" }));
+
+        yield* app.type(newKeys, "ann, bob");
+
+        yield* visitProfile(app);
+
+        yield* app.expect(newKeys).toHaveValue("ann, bob");
+
+        yield* signOut(app);
+
+        yield* app.expect(lossOfDrafts).toExist();
+      })
+    );
+
     it.effect("keeps its question when the last draft gets saved", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
@@ -80,6 +132,56 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* app.expect(lossOfDrafts).toExist();
       })
+    );
+
+    it.effect(
+      "asks about a change that the person takes back during a save",
+      () =>
+        Effect.gen(function* () {
+          const app = yield* openApp;
+          const mood = yield* ServerMood;
+
+          yield* app.click(flagSwitch);
+
+          yield* app.click(role("button", { name: "Review change" }));
+
+          yield* Ref.set(mood, "late");
+
+          yield* app.click(role("button", { name: "Save in Production" }));
+
+          yield* app.click(role("button", { name: "Keep editing" }));
+
+          yield* app.click(role("button", { name: "Undo" }));
+
+          yield* signOut(app);
+
+          yield* app.expect(lossOfDrafts).toExist();
+        })
+    );
+
+    it.effect(
+      "asks about a change that the person takes back after the answer got lost",
+      () =>
+        Effect.gen(function* () {
+          const app = yield* openApp;
+          const mood = yield* ServerMood;
+
+          yield* app.click(flagSwitch);
+
+          yield* Ref.set(mood, "failing");
+
+          yield* saveDraft(app);
+
+          yield* app.click(role("button", { name: "Keep editing" }));
+
+          yield* app.click(role("button", { name: "Undo" }));
+
+          yield* app.expect(Locator.text("Draft")).toBeAbsent();
+
+          yield* signOut(app);
+
+          yield* app.expect(lossOfDrafts).toExist();
+        })
     );
 
     it.effect("keeps the drafts when the server does not answer", () =>
