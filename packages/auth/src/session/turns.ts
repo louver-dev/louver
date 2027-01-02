@@ -1,5 +1,6 @@
 import type { GenericEndpointContext } from "better-auth";
 import { APIError, getSessionFromCtx } from "better-auth/api";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
@@ -30,7 +31,12 @@ const findUserId = Effect.fnUntraced(function* (
     ? yield* callBetterAuth(() => internalAdapter.findVerificationValue(signIn))
     : undefined;
 
-  return Option.map(Option.fromNullishOr(pending), ({ value }) => value);
+  const now = yield* DateTime.nowAsDate;
+
+  return Option.fromNullishOr(pending).pipe(
+    Option.filter(({ expiresAt }) => expiresAt > now),
+    Option.map(({ value }) => value)
+  );
 });
 
 const startFor = Effect.fnUntraced(function* (userId: string) {

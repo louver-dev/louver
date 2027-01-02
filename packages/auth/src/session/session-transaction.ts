@@ -18,8 +18,12 @@ import { sessionCheck } from "#auth/session-check.ts";
 import { OuterCall, inOpenTransaction, noTransaction } from "./outer-call.ts";
 import { callBetterAuth } from "./request-context.ts";
 
+const linkPath = "/reset-password";
+
 const savesTogether = (path: string) =>
-  path === "/change-password" || Str.startsWith("/two-factor/")(path);
+  path === "/change-password" ||
+  path === linkPath ||
+  Str.startsWith("/two-factor/")(path);
 
 const sessionEnded = () =>
   new APIError("UNAUTHORIZED", {
@@ -30,17 +34,19 @@ const sessionEnded = () =>
  * Puts everything that one request about the password or a second factor saves into one transaction.
  * Better Auth reads the session and checks the password first, and saves with several writes later.
  * `begin` prepares the transaction, and the first write opens it. So nobody waits while Better Auth
- * checks the password.
+ * checks or hashes the password. That is why `disableCleanup` is on: Better Auth would otherwise
+ * delete expired links and codes before it hashes the password. `DailyCleanUp` deletes them.
  *
  * The transaction of a signed-in browser starts with the check that the session still exists, so a
  * request whose session ended saves nothing. A browser without a session sends the code of a
  * sign-in. The code uses up the started sign-in and stores the session, and a new password deletes
  * both. Because that is one transaction, a new password comes before all of it or after all of it.
+ * A link for a password works with and without a session. If saving fails, the link stays unused.
  *
  * `end` runs the last effect of the request as a part of the transaction, and then commits. It must
- * run outside the transaction. It rolls back if the effect failed, or if Better Auth refused a
- * signed-in browser. The count of wrong codes stays when Better Auth refuses a sign-in. If the call
- * ends without `end`, for example after an error or during a shutdown, nothing is saved.
+ * run outside the transaction. It rolls back if the effect failed, or if Better Auth refused the
+ * request. What a refused sign-in wrote stays, such as the count of wrong codes. If the call ends
+ * without `end`, for example after an error or during a shutdown, nothing is saved.
  */
 export const sessionTransactions = Effect.gen(function* () {
   const db = yield* Database;
@@ -80,10 +86,13 @@ export const sessionTransactions = Effect.gen(function* () {
       return;
     }
 
-    const session = yield* callBetterAuth(() => getSessionFromCtx(request));
-    const isSignIn = Predicate.isNullish(session);
+    const hasLink = request.path === linkPath;
 
-    const check = isSignIn
+    const session = hasLink
+      ? undefined
+      : yield* callBetterAuth(() => getSessionFromCtx(request));
+
+    const check = Predicate.isNullish(session)
       ? Effect.void
       : requireSession(session.session.token);
 
@@ -119,7 +128,7 @@ export const sessionTransactions = Effect.gen(function* () {
           onSome: ({ joined }) => joined,
         })
       ),
-      savesRefused: isSignIn,
+      savesRefused: !hasLink && Predicate.isNullish(session),
     });
   });
 

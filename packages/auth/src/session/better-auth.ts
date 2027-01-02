@@ -189,6 +189,7 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
       },
     },
     verification: {
+      disableCleanup: true,
       storeIdentifier: {
         hash: (identifier) => runPromise(secrets.hash(identifier)),
       },
