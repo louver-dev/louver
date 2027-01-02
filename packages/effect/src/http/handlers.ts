@@ -127,7 +127,7 @@ export const handlersOf = ({
     return send(eventsOfFlags(context));
   });
 
-  const sendToServer = Effect.gen(function* () {
+  const answerRules = Effect.gen(function* () {
     const { headers } = yield* HttpServerRequest.HttpServerRequest;
     const authorization = headers["authorization"] ?? "";
 
@@ -135,17 +135,18 @@ export const handlersOf = ({
       Str.replace(authorization, /^Bearer /iu, "")
     );
 
-    return kind === "server" ? send : yield* refuse("ServerKeyRequired");
+    return kind === "server"
+      ? send(eventsOfRules())
+      : yield* refuse("ServerKeyRequired");
   });
 
   const answerTo = {
-    contexts: Effect.as(sendToServer, HttpServerResponse.empty()),
     flags: answerFlags,
     nothing: refuse("NotFound"),
     preflight: Effect.succeed(
       HttpServerResponse.empty({ headers: answers.preflight })
     ),
-    rulesets: Effect.map(sendToServer, (send) => send(eventsOfRules())),
+    rulesets: answerRules,
   };
 
   const httpHandler = Effect.gen(function* () {

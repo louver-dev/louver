@@ -16,6 +16,7 @@ import { pastEveryProxy } from "#api/http/past-every-proxy.ts";
 
 import { SdkApi, SdkKeyAuth } from "./contract.ts";
 import { CurrentSdkKey } from "./current-key.ts";
+import { describedIn } from "./described-in.ts";
 import { sdkResponses } from "./events.ts";
 
 const auth = Layer.effect(
@@ -56,10 +57,15 @@ const handlers = HttpApiBuilder.group(
     );
 
     return group.handleAll({
-      contexts: ({ payload }) =>
-        Effect.flatMap(serverKey, ({ environmentId }) =>
-          describe(environmentId, payload)
-        ),
+      describedRulesets: Effect.fnUntraced(function* ({ request }) {
+        const key = yield* serverKey;
+
+        const problems = yield* describedIn(request, (contexts) =>
+          describe(key.environmentId, contexts)
+        );
+
+        return respondWith.rulesets(rulesetsOf(key), problems);
+      }),
       flags: ({ payload }) =>
         Effect.map(keys.authenticate(payload.sdkKey), (key) =>
           respondWith.flags(rulesetsOf(key), payload.context)
@@ -73,7 +79,7 @@ const handlers = HttpApiBuilder.group(
 const { json, status } = refusalFor("NotFound");
 
 const unknownAddress = Layer.mergeAll(
-  ...Arr.map(["GET", "POST", "PUT"] as const, (method) =>
+  ...Arr.map(["GET", "POST"] as const, (method) =>
     HttpRouter.add(
       method,
       "/louver/sdk/*",

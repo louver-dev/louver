@@ -55,6 +55,7 @@ const KeysSchema = Schema.Array(Schema.String);
 export const RulesetUpdateSchema = modelSchema<RulesetUpdate>()(
   Schema.Struct({
     ...RulesetFieldsSchema.fields,
+    problem: Schema.optionalKey(Schema.String),
     removed: Schema.optionalKey(
       Schema.Struct({ flags: KeysSchema, segments: KeysSchema })
     ),

@@ -234,7 +234,40 @@ onSqlite(WithAttributes, (it) => {
     }).pipe(Effect.provide(TestClock.layer()))
   );
 
-  it.effect("a full project takes nothing new, but knows who still sends", () =>
+  it.effect("keeps a value that an app described 29 days ago with others", () =>
+    Effect.gen(function* () {
+      const { deleteOld, describe } = yield* Attributes;
+      const { inProduction, projectId } = yield* createShop;
+
+      const sendAfter = Effect.fnUntraced(function* (
+        pause: "0 hours" | "23 hours",
+        plan: readonly string[]
+      ) {
+        yield* TestClock.adjust(pause);
+
+        yield* describe(inProduction.environmentId, { user: { plan } });
+      });
+
+      yield* sendAfter("0 hours", ["free"]);
+
+      yield* sendAfter("23 hours", ["free", "pro"]);
+
+      yield* sendAfter("23 hours", ["free", "pro"]);
+
+      yield* TestClock.adjust("29 days");
+
+      yield* deleteOld;
+
+      const left = yield* storedIn(projectId);
+
+      assert.sameMembers(left, ["user plan value free", "user plan value pro"]);
+    }).pipe(Effect.provide(TestClock.layer()))
+  );
+
+  it.effect.each([
+    { more: ["3", "4"], name: "a full project" },
+    { more: Arr.makeBy(2001, String), name: "a description that is too large" },
+  ])("$name stores nothing new, but what is there stays", ({ more }) =>
     Effect.gen(function* () {
       const { describe } = yield* Attributes;
       const { inProduction, projectId } = yield* createShop;
@@ -245,7 +278,7 @@ onSqlite(WithAttributes, (it) => {
       yield* TestClock.adjust("1 day");
 
       const outcome = yield* describe(inProduction.environmentId, {
-        user: { plan: ["0"], seats: ["3", "4"] },
+        user: { plan: ["0"], seats: more },
       }).pipe(outcomeOf);
 
       const rows = yield* rowsIn(projectId);

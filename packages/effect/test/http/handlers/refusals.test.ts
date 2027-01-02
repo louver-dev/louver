@@ -80,11 +80,6 @@ describe("the answers to an SDK", () => {
       status: "Forbidden",
     },
     {
-      name: "a description of the users, although nobody needs it here",
-      request: ({ server }) => sendDescription(server),
-      status: "NoContent",
-    },
-    {
       name: "a description of the users from a browser",
       request: ({ client }) => sendDescription(client),
       status: "Forbidden",

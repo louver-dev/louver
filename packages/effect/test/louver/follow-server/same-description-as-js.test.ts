@@ -40,19 +40,12 @@ const startRecorder = Effect.gen(function* () {
       type: headers["content-type"],
     });
 
-    return HttpServerResponse.empty();
+    return HttpServerResponse.stream(events);
   });
 
-  const routes = Layer.merge(
-    HttpRouter.add(
-      "GET",
-      "/louver/sdk/v1/rulesets",
-      HttpServerResponse.stream(events)
-    ),
-    HttpRouter.add("PUT", "/louver/sdk/v1/contexts", record)
-  );
+  const route = HttpRouter.add("POST", "/louver/sdk/v1/rulesets", record);
 
-  yield* HttpRouter.serve(routes, {
+  yield* HttpRouter.serve(route, {
     disableListenLog: true,
     disableLogger: true,
   }).pipe(Layer.build);
@@ -72,16 +65,18 @@ describe("what an app says about its users", () => {
     {
       connect: (url: string) =>
         Shop.layer(optionsFor(url)).pipe(Layer.build, Effect.asVoid),
+      body: '{"user":{"groups":["beta","staff"],"plan":["free","pro"],"seats":"number"}}',
       description: { user: shopUsers },
       name: "users",
     },
     {
       connect: (url: string) =>
         Teams.layer(optionsFor(url)).pipe(Layer.build, Effect.asVoid),
+      body: '{"team":{"size":"number"},"user":{"plan":["free","pro"]}}',
       description: { contexts: teamsAndUsers },
       name: "teams and users",
     },
-  ])("is the same with `@louver/js`: $name", ({ connect, description }) =>
+  ])("is the same with `@louver/js`: $name", ({ body, connect, description }) =>
     Effect.gen(function* () {
       const { received, url } = yield* startRecorder;
 
@@ -102,7 +97,7 @@ describe("what an app says about its users", () => {
 
       assert.deepStrictEqual(sent, sentByJs);
 
-      assert.include(sent.body, '"plan":["free","pro"]');
+      assert.strictEqual(sent.body, body);
     }).pipe(Effect.scoped, Effect.provide(NodeHttpServer.layerTest))
   );
 });

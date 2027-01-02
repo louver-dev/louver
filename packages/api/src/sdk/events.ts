@@ -8,6 +8,7 @@ import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Option from "effect/Option";
+import * as Predicate from "effect/Predicate";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
@@ -48,7 +49,44 @@ const changesFor = (context: EvaluationContext) =>
     ];
   });
 
-/** Makes the responses for the SDKs. `flags` sends the values of one context, and `rulesets` sends the rules. Both send everything first, and then only what is different from the rules that this connection got last. All connections share one timer, and all servers that go from the same rules to the same rules share the bytes. */
+const rulesEvent = (before: Ruleset | undefined, ruleset: Ruleset) =>
+  before === undefined
+    ? sharedEventOf(ruleset)
+    : sharedUpdatesTo(ruleset)(before);
+
+const problemEvent = (problem: string, { version }: Ruleset) =>
+  eventOf({
+    flags: {},
+    removed: { flags: [], segments: [] },
+    segments: {},
+    problem,
+    version,
+  });
+
+interface Sent {
+  readonly heldProblem?: string;
+  readonly ruleset?: Ruleset;
+}
+
+const nothingSent: Sent = {};
+
+const nextRules = ({ heldProblem, ruleset: before }: Sent, ruleset: Ruleset) =>
+  [
+    { ruleset },
+    [
+      rulesEvent(before, ruleset),
+      ...(heldProblem === undefined
+        ? []
+        : [problemEvent(heldProblem, ruleset)]),
+    ],
+  ] as const;
+
+const nextProblem = ({ ruleset }: Sent, problem: string) =>
+  ruleset === undefined
+    ? ([{ heldProblem: problem }, []] as const)
+    : ([{ ruleset }, [problemEvent(problem, ruleset)]] as const);
+
+/** Makes the responses for the SDKs. `flags` sends the values of one context, and `rulesets` sends the rules, and the `problems` of the app after the first ones. Both send everything first, and then only what is different from the rules that this connection got last. All connections share one timer, and all servers that go from the same rules to the same rules share the bytes. */
 export const sdkResponses = Effect.gen(function* () {
   const signsOfLife = yield* Stream.tick(keepAlive).pipe(
     Stream.drop(1),
@@ -66,17 +104,18 @@ export const sdkResponses = Effect.gen(function* () {
     flags: (rulesets: Stream.Stream<Ruleset>, context: EvaluationContext) =>
       rulesets.pipe(changesFor(context), respondWith),
 
-    rulesets: (rulesets: Stream.Stream<Ruleset>) =>
-      rulesets.pipe(
-        Stream.mapAccum(Option.none<Ruleset>, (before, ruleset) => [
-          Option.some(ruleset),
-          [
-            Option.match(before, {
-              onNone: () => sharedEventOf(ruleset),
-              onSome: (last) => sharedUpdatesTo(ruleset)(last),
-            }),
-          ],
-        ]),
+    rulesets: (
+      rulesets: Stream.Stream<Ruleset>,
+      problems: Stream.Stream<string> = Stream.empty
+    ) =>
+      Stream.merge(rulesets, problems, { haltStrategy: "left" }).pipe(
+        Stream.mapAccum(
+          () => nothingSent,
+          (sent, next) =>
+            Predicate.isString(next)
+              ? nextProblem(sent, next)
+              : nextRules(sent, next)
+        ),
         respondWith
       ),
   };

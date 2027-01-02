@@ -7,9 +7,11 @@ import { TooManyAttributes } from "@louver/contracts/sdk/contexts";
 import { Database } from "@louver/db/database";
 import { and, eq, lt } from "drizzle-orm";
 import * as Arr from "effect/Array";
+import * as Cache from "effect/Cache";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -21,6 +23,7 @@ import { ProjectRows } from "#server/project/rows.ts";
 
 const mostRows = 2000;
 const rowsAtOnce = 16;
+const mostInMemory = 100;
 
 const typesIn = (description: typeof AttributeDescriptionSchema.Type) =>
   Predicate.isString(description)
@@ -49,12 +52,12 @@ const identityOf = ({ attribute, kind, type, value }: Row) => [
 export class Attributes extends Context.Service<
   Attributes,
   {
-    /** Stores what an app says, for the whole project of its environment. Open pages load the project again if something is new, but the flags of the apps stay as they are. It writes the time of a known attribute only once a day. If the project gets too many attributes and values, it fails and stores nothing new. */
+    /** Stores what an app says, for the whole project of its environment. Open pages load the project again if something is new, but the flags of the apps stay as they are. It writes the time of a known attribute only once a day, and remembers for an hour what it stored, so many apps that start at once do not slow down the others. If the project gets too many attributes and values, it fails and stores nothing new. */
     readonly describe: (
       environmentId: EnvironmentId,
       contexts: typeof DescribedContextsSchema.Type
     ) => Effect.Effect<void, TooManyAttributes>;
-    /** Deletes what no app said for 30 days. */
+    /** Deletes what no app said for about 30 days. */
     readonly deleteOld: Effect.Effect<void>;
   }
 >()("@louver/server/attribute/attributes") {
@@ -183,33 +186,50 @@ export class Attributes extends Context.Service<
         );
       }).pipe(Effect.withSpan("Attributes.deleteOld"));
 
+      const describe = Effect.fn("Attributes.describe")(
+        ([environmentId, contexts]: Parameters<
+          Attributes["Service"]["describe"]
+        >) =>
+          db
+            .select({ projectId: environments.projectId })
+            .from(environments)
+            .where(eq(environments.id, environmentId))
+            .pipe(
+              Effect.flatMap(
+                Effect.forEach(
+                  ({ projectId }) => storeIfNeeded(projectId, rowsOf(contexts)),
+                  { concurrency: 1 }
+                )
+              ),
+              Effect.filterOrFail(
+                (stored) => !Arr.contains(stored, false),
+                () => new TooManyAttributes()
+              ),
+              Effect.asVoid
+            ),
+        Effect.catchTags({
+          EffectDrizzleQueryError: Effect.die,
+          ProjectNotFound: Effect.die,
+        })
+      );
+
+      const described = yield* Cache.makeWith(describe, {
+        capacity: mostInMemory,
+        timeToLive: Exit.match({
+          onFailure: () => "1 minute" as const,
+          onSuccess: () => "1 hour" as const,
+        }),
+      });
+
       return Attributes.of({
         deleteOld: Effect.orDie(deleteOld),
-        describe: Effect.fn("Attributes.describe")(
-          (environmentId, contexts) =>
-            db
-              .select({ projectId: environments.projectId })
-              .from(environments)
-              .where(eq(environments.id, environmentId))
-              .pipe(
-                Effect.flatMap(
-                  Effect.forEach(
-                    ({ projectId }) =>
-                      storeIfNeeded(projectId, rowsOf(contexts)),
-                    { concurrency: 1 }
-                  )
-                ),
-                Effect.filterOrFail(
-                  (stored) => !Arr.contains(stored, false),
-                  () => new TooManyAttributes()
-                ),
-                Effect.asVoid
-              ),
-          Effect.catchTags({
-            EffectDrizzleQueryError: Effect.die,
-            ProjectNotFound: Effect.die,
-          })
-        ),
+        describe: (...asked) => {
+          const [, contexts] = asked;
+
+          return rowsOf(contexts).length > mostRows
+            ? describe(asked)
+            : Cache.get(described, asked);
+        },
       });
     })
   ).pipe(Layer.provide(ProjectRows.layer));

@@ -17,6 +17,8 @@ const isRemoved = object<NonNullable<Removed>>({
 
 const isUpdate = object<RulesetUpdate>({
   flags: byKey(object<Flag>(flagFields)),
+  problem: (value, place): value is RulesetUpdate["problem"] =>
+    value === undefined || isFilledText(value, place),
   removed: (value, place): value is Removed =>
     value === undefined || isRemoved(value, place),
   segments: byKey(object<Segment>(segmentFields)),

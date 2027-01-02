@@ -7,12 +7,12 @@ export type AttributeDescription =
   | "number"
   | "text";
 
-/** The attributes of a user, or of another kind such as a team. Everybody has a `key`, so it is not an attribute. */
+/** The attributes of a user, or of another kind such as a team. Everybody has a `key`, so it is not an attribute. An app that gets its flags from a Louver server sends this to it, so write no names, emails or keys of users in it. */
 export type Description = Readonly<Record<string, AttributeDescription>> & {
   readonly key?: never;
 };
 
-/** The descriptions by kind, such as `user` and `team`. */
+/** The descriptions by kind, such as `user` and `team`. An app that gets its flags from a Louver server sends this to it, so write no names, emails or keys of users in it. */
 export type Descriptions = Readonly<Record<string, Description>>;
 
 /**
@@ -67,7 +67,7 @@ export type DescribedContexts<User, Contexts> =
       readonly contexts?: never;
     }
   | {
-      /** Like `user`, for an app that also has teams or devices: `{ user: { plan: ["free", "pro"] }, team: { size: "number" } }`. Name every kind here. `where` only accepts the attributes of `user`. If the flags come from a Louver server, the app sends this to it too, as with `user`. */
+      /** Like `user`, for an app that also has teams or devices: `{ user: { plan: ["free", "pro"] }, team: { size: "number" } }`. Name every kind here. `where` only accepts the attributes of `user`. If the flags come from a Louver server, the app sends this to it too, as with `user`, so write no names, emails or keys of users in it. */
       readonly contexts?: Contexts;
       readonly user?: never;
     };

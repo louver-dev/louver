@@ -19,7 +19,7 @@ const refusals = {
     status: 503,
   },
   NotFound: {
-    message: `Louver has no such address. Use GET at …${sdkPath}/rulesets, POST at …${sdkPath}/flags or PUT at …${sdkPath}/contexts`,
+    message: `Louver has no such address. Use GET or POST at …${sdkPath}/rulesets, or POST at …${sdkPath}/flags`,
     status: 404,
   },
   SdkKeyRejected: {
@@ -65,7 +65,7 @@ export const answers = {
 /**
  * Tells what a request asks for. The address can have any path before `/louver/sdk/`.
  *
- * @returns `preflight` if a browser asks whether it may send a request, `flags` for the values of one user, `rulesets` for all rules, `contexts` if an app describes its users, and `nothing` for other addresses.
+ * @returns `preflight` if a browser asks whether it may send a request, `flags` for the values of one user, `rulesets` for all rules, and `nothing` for other addresses.
  */
 export const subjectOf = ({
   method,
@@ -84,11 +84,8 @@ export const subjectOf = ({
     return "flags";
   }
 
-  if (method === "PUT" && path.endsWith(`${sdkPath}/contexts`)) {
-    return "contexts";
-  }
-
-  return method === "GET" && path.endsWith(`${sdkPath}/rulesets`)
+  return (method === "GET" || method === "POST") &&
+    path.endsWith(`${sdkPath}/rulesets`)
     ? "rulesets"
     : "nothing";
 };
