@@ -170,10 +170,16 @@ const AccessPartNoDeps = Definition.make({
       }),
     PressedRetry: (state) => state.run(pagedAccess.repeat(state)),
     SavedLimits: (state, { isAsking, ...answered }) => {
+      const { changing, lastSaved } = withSaved(
+        state.model,
+        answered,
+        loadedAt(state.queries)
+      );
+
       const saved = state.evolve({
+        changing,
         dialog: (dialog) => (isAsking ? "none" : dialog),
-        lastSaved: (lastSaved) =>
-          withSaved(lastSaved, answered, loadedAt(state.queries)),
+        lastSaved: () => lastSaved,
       });
 
       return isAsking

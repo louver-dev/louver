@@ -95,7 +95,13 @@ const ChangeLimitsNoDeps = Html.component({
       }
 
       if (result === "done") {
-        return answered.emit(Events.SavedLimits({ ...saved, isAsking }));
+        return answered.emit(
+          Events.SavedLimits({
+            ...saved,
+            isAsking:
+              isAsking && LimitsForm.holds(state.model.form, saved.limits),
+          })
+        );
       }
 
       return isAsking
@@ -169,6 +175,7 @@ const ChangeLimitsNoDeps = Html.component({
 /**
  * The form that changes what an assistant or a token can do. It starts with `limits` each time it
  * opens. Close it on `SavedLimits` and `FoundGone` if `isAsking` says that the person still waits for that answer.
+ * It is false for `SavedLimits` if the person changed something during the save. Then the form stays open.
  */
 export const ChangeLimits = ChangeLimitsNoDeps.pipe(
   Component.provide(SaveLimits.layer)

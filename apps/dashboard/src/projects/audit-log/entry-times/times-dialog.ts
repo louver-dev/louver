@@ -13,7 +13,10 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { hasArrived } from "#dashboard/api/known-items.ts";
 import { LouverClient } from "#dashboard/api/services/louver-client.ts";
-import { whenOpened } from "#dashboard/components/form/dialog-form.ts";
+import {
+  isOpenSince,
+  whenOpened,
+} from "#dashboard/components/form/dialog-form.ts";
 import { SayUnsaved } from "#dashboard/session/take-back.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
@@ -58,14 +61,6 @@ const canSettle = ({
   readonly model: { readonly hasAsked: boolean };
   readonly queries: { readonly answer: Answer };
 }) => model.hasAsked && hasArrived(queries.answer);
-
-const isOpenSince = (
-  state: {
-    readonly model: { readonly opening: number };
-    readonly props: { readonly isOpen: boolean };
-  },
-  opening: number
-) => state.props.isOpen && state.model.opening === opening;
 
 const TimesDialogNoDeps = Html.component({
   events: Events,

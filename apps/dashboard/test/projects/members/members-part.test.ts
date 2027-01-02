@@ -97,6 +97,8 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
 
         yield* app.click(addPerson);
 
+        yield* app.expect(role("dialog")).toBeAbsent();
+
         yield* app.expect(label("Role of Tom Keller")).toHaveValue("viewer");
 
         yield* app.click(button("Add member"));
@@ -178,6 +180,44 @@ layer(browserAt(url, withTwoToAdd))(
   (it) => {
     it.effect("leaves the form for the next person as it is", () =>
       tomComesLate(/^“Tom Keller” is a member now\.$/u)
+    );
+  }
+);
+
+layer(browserAt(url, { isSignedIn: true }))(
+  "the last person to add, who becomes a member while somebody picks another role",
+  (it) => {
+    it.effect("has the first role, and the form stays for the other one", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const asAdmin = role("radio", { name: /^Admin/u });
+
+        yield* addSomebody(app, tom);
+
+        yield* closeEarly(app, addPerson);
+
+        yield* addSomebody(app, tom);
+
+        yield* app.change(asAdmin, "admin");
+
+        yield* lateAnswer;
+
+        yield* app.expect(asAdmin).toBeChecked();
+
+        yield* app.click(addPerson);
+
+        yield* app
+          .expect(
+            Locator.text(
+              "“Tom Keller” is already a member, with the role “Viewer”."
+            )
+          )
+          .toExist();
+
+        yield* app.click(button("Add member"));
+
+        yield* app.expect(role("dialog")).toHaveText(/Everybody/u);
+      })
     );
   }
 );

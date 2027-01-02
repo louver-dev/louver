@@ -1,6 +1,8 @@
 import type { Button } from "@louver/ui/button";
 import { ErrorText } from "@louver/ui/error-text";
 import { Form } from "@louver/ui/form";
+import * as Equal from "effect/Equal";
+import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 import type * as Renderer from "effect/ui/Renderer";
 import type * as View from "effect/ui/View";
@@ -62,3 +64,26 @@ export const whenOpened =
     previous: { readonly isOpen: boolean }
   ) =>
     isOpen && !previous.isOpen ? message() : undefined;
+
+/**
+ * Whether a dialog is open, and its form still has in it what the person `sent`. It is also true if
+ * the person closed the dialog and wrote the same again. Ask this before an answer closes the dialog
+ * or shows a problem in it, because the person can change the form while the server works.
+ */
+export const isAsking = <Sent, Written extends Sent>(
+  { isOpen }: { readonly isOpen: boolean },
+  written: Option.Option<Written>,
+  sent: Sent
+) => isOpen && Option.exists(written, Equal.equals(sent));
+
+/** Whether a dialog that counts how often it opens is still open from the same `opening`. */
+export const isOpenSince = (
+  {
+    model,
+    props,
+  }: {
+    readonly model: { readonly opening: number };
+    readonly props: { readonly isOpen: boolean };
+  },
+  opening: number
+) => props.isOpen && model.opening === opening;

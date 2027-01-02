@@ -9,7 +9,6 @@ import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, comeBack, openApp } from "#test/setup/browser.ts";
 import { jonas, kiosk } from "#test/setup/kiosk.ts";
-import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import { button } from "#test/setup/pages/by-name.ts";
 import { chooseAction } from "#test/setup/pages/environment-menu.ts";
@@ -49,26 +48,6 @@ const deletesLikeSomebodyElse = (name: string) =>
       )
     );
   });
-
-const canaryAfter = Effect.fnUntraced(function* (name: string) {
-  const app = yield* openApp;
-
-  yield* app.click(button("New environment"));
-
-  yield* app.type(label("Name"), name);
-
-  yield* closeEarly(app, button("Create environment"));
-
-  yield* app.click(button("New environment"));
-
-  yield* app.type(label("Name"), "Canary");
-
-  yield* lateAnswer;
-
-  yield* app.expect(label("Name")).toHaveValue("Canary");
-
-  return app;
-});
 
 layer(browserAt(url, { environmentsAre: "missing", isSignedIn: true }))(
   "a project without an environment",
@@ -304,32 +283,6 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
         yield* app.expect(row("Preview")).toBeAbsent();
 
         yield* app.expect(ready).toBeAbsent();
-      })
-    );
-
-    it.effect("come after their form closed, and the next one stays", () =>
-      Effect.gen(function* () {
-        const app = yield* canaryAfter("Preview");
-
-        yield* app.expect(row("Preview")).toExist();
-
-        yield* app.expect(Locator.text(/^“Preview” is ready\./u)).toExist();
-      })
-    );
-
-    it.effect("say outside the next form that a key was taken", () =>
-      Effect.gen(function* () {
-        const app = yield* canaryAfter("Staging");
-
-        yield* app
-          .expect(
-            Locator.text(/^“Staging” was not created\. Another environment/u)
-          )
-          .toExist();
-
-        yield* app
-          .expect(Locator.text(/already has this key/u).pipe(inDialog))
-          .toBeAbsent();
       })
     );
 

@@ -1,6 +1,5 @@
 import { ProjectIdSchema } from "@louver/contracts/id";
 import { EntityKeySchema } from "@louver/contracts/key";
-import type { EntityKey } from "@louver/contracts/key";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { ManagementRpcs } from "@louver/rpc/management";
 import { Dialog } from "@louver/ui/dialog";
@@ -15,6 +14,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { LouverClient } from "#dashboard/api/services/louver-client.ts";
 import {
   DialogForm,
+  isAsking,
   whenOpened,
 } from "#dashboard/components/form/dialog-form.ts";
 import {
@@ -66,19 +66,14 @@ const FormElement = Html.ref("CreateEnvironmentForm", "form");
 
 const start = () => ({
   form: NameAndKeyForm.empty(),
-  isCreated: false,
   problem: Option.none(),
 });
-
-const isAbout = (form: typeof NameAndKeyForm.State.Type, key: EntityKey) =>
-  Option.exists(NameAndKeyForm.value(form), (sent) => sent.key === key);
 
 const CreateEnvironmentNoDeps = Html.component({
   events: Events,
   message: Message,
   model: Schema.Struct({
     form: NameAndKeyForm.State,
-    isCreated: Schema.Boolean,
     problem: Schema.Option(ChangeProblemSchema),
   }),
   name: "CreateEnvironment",
@@ -93,7 +88,9 @@ const CreateEnvironmentNoDeps = Html.component({
         form: (form) => NameAndKeyForm.change(form, field, text),
       }),
     FailedRunCreateEnvironment: (state, { key, name, problem }) => {
-      if (!state.props.isOpen || !isAbout(state.model.form, key)) {
+      const written = NameAndKeyForm.value(state.model.form);
+
+      if (!isAsking(state.props, written, { key, name })) {
         return state.emit(Events.RefusedEnvironment({ name, problem }));
       }
 
@@ -110,10 +107,6 @@ const CreateEnvironmentNoDeps = Html.component({
     Opened: (state) => state.set(start()),
     RequestedClose: (state) => state.emit(Events.RequestedClose()),
     SubmittedForm: (state) => {
-      if (state.model.isCreated) {
-        return state.model;
-      }
-
       const form = NameAndKeyForm.submit(state.model.form);
 
       const checked = state.evolve({
@@ -140,12 +133,15 @@ const CreateEnvironmentNoDeps = Html.component({
       });
     },
     SucceededRunCreateEnvironment: (state, { environment }) => {
-      const isSent = isAbout(state.model.form, environment.key);
-      const isAsking = state.props.isOpen && isSent;
+      const { key, name } = environment;
+      const written = NameAndKeyForm.value(state.model.form);
 
-      return state
-        .evolve({ isCreated: (isCreated) => isCreated || isSent })
-        .emit(Events.CreatedEnvironment({ environment, isAsking }));
+      return state.emit(
+        Events.CreatedEnvironment({
+          environment,
+          isAsking: isAsking(state.props, written, { key, name }),
+        })
+      );
     },
   },
   view: (html, { form, problem }) => {

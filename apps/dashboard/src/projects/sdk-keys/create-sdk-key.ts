@@ -13,6 +13,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { ShownOnce } from "#dashboard/components/copy/shown-once.ts";
 import {
   DialogForm,
+  isAsking,
   whenOpened,
 } from "#dashboard/components/form/dialog-form.ts";
 import { NameForm } from "#dashboard/components/form/name-form.ts";
@@ -56,9 +57,6 @@ const start = () => ({
   secret: Option.none(),
 });
 
-const isAbout = (form: typeof NameForm.State.Type, name: string) =>
-  Option.contains(NameForm.value(form), name);
-
 const Definition = Html.component({
   events: Events,
   message: Message,
@@ -85,7 +83,7 @@ const CreateSdkKeyNoDeps = Definition.make({
     ChangedName: (state, { name }) =>
       state.evolve({ form: NameForm.change(name) }),
     FailedRunCreateSdkKey: (state, { name, problem }) =>
-      state.props.isOpen && isAbout(state.model.form, name)
+      isAsking(state.props, NameForm.value(state.model.form), name)
         ? state.evolve({ problem: Option.some(problem) })
         : state.emit(Events.RefusedSdkKey({ name, problem })),
     Opened: (state) =>
@@ -124,7 +122,10 @@ const CreateSdkKeyNoDeps = Definition.make({
     SucceededRunCreateSdkKey: (state, { sdkKey, secret }) =>
       state
         .set({
-          ...(isAbout(state.model.form, sdkKey.name) ? start() : state.model),
+          ...(Option.contains(NameForm.value(state.model.form), sdkKey.name) &&
+          state.model.kind === sdkKey.kind
+            ? start()
+            : state.model),
           createdKind: Option.some(sdkKey.kind),
           secret: Option.some(secret),
         })

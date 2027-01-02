@@ -19,6 +19,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { LouverClient } from "#dashboard/api/services/louver-client.ts";
 import {
   DialogForm,
+  isOpenSince,
   whenOpened,
 } from "#dashboard/components/form/dialog-form.ts";
 import {
@@ -71,17 +72,6 @@ const Message = UiSchema.TaggedEnum({
 
 const start = () => ({ form: AttributeForm.empty(), problem: Option.none() });
 
-const isOpenSince = (
-  {
-    model,
-    props,
-  }: {
-    readonly model: { readonly opening: number };
-    readonly props: { readonly isOpen: boolean };
-  },
-  { opening }: typeof SentSchema.Type
-) => props.isOpen && model.opening === opening;
-
 const isWritten = (
   form: typeof AttributeForm.State.Type,
   { opening: _opening, ...sent }: typeof SentSchema.Type
@@ -106,7 +96,7 @@ const EnterAttributeNoDeps = Html.component({
     ChangedField: (state, { field, text }) =>
       state.evolve({ form: AttributeForm.change(field, text) }),
     FailedRunEnterAttribute: (state, { problem, sent }) =>
-      isOpenSince(state, sent)
+      isOpenSince(state, sent.opening)
         ? state.evolve({ problem: Option.some(problem) })
         : state.emit(
             Events.RefusedAttribute({ name: sent.attribute, problem })
@@ -144,7 +134,8 @@ const EnterAttributeNoDeps = Html.component({
       state.emit(
         Events.EnteredAttribute({
           isAsking:
-            isOpenSince(state, sent) && isWritten(state.model.form, sent),
+            isOpenSince(state, sent.opening) &&
+            isWritten(state.model.form, sent),
           name: sent.attribute,
         })
       ),
