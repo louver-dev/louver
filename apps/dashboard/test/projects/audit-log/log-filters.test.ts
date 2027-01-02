@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
+import * as Arr from "effect/Array";
 
 import { AppRoute } from "#dashboard/routes.ts";
 import { filtersFor, subjectsAt } from "#test/projects/audit-log-logic.ts";
@@ -21,7 +22,7 @@ describe("a full filter", () => {
 });
 
 describe("the filter for the kind of change", () => {
-  it("offers sign-ins and mails only in the log of the installation", () => {
+  it("offers what belongs to no project only in the log of the installation", () => {
     const inProject = subjectsAt(
       AppRoute.AuditLog({
         params: { projectKey: kiosk.key },
@@ -33,14 +34,15 @@ describe("the filter for the kind of change", () => {
       AppRoute.InstallationLog({ search: { about: [], person: [] } })
     );
 
-    expect(inInstallation).toContain("Sign-ins");
-
-    expect(inInstallation).toContain("Mails");
+    expect(Arr.difference(inInstallation, inProject)).toStrictEqual([
+      "Users",
+      "Sign-ins",
+      "Tokens",
+      "Assistants",
+      "Mails",
+      "Audit log",
+    ]);
 
     expect(inProject).toContain("Flags");
-
-    expect(inProject).not.toContain("Sign-ins");
-
-    expect(inProject).not.toContain("Mails");
   });
 });

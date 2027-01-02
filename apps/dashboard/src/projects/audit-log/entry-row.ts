@@ -16,6 +16,7 @@ const icons = {
   accessToken: "assistant",
   assistant: "assistant",
   attribute: "settings",
+  auditLog: "log",
   environment: "settings",
   flag: "flag",
   mail: "mail",

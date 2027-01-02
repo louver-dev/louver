@@ -12,6 +12,7 @@ import { send } from "#test/setup/send.ts";
 
 const idFields = new Map<AuditSubject, string>([
   ["attribute", "attribute"],
+  ["auditLog", "_tag"],
   ["mail", "_tag"],
   ["member", "userId"],
   ["signIn", "userId"],

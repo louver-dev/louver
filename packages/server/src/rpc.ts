@@ -14,6 +14,7 @@ import { FlagLookup } from "#server/flag/lookup.ts";
 import { SegmentUses } from "#server/flag/segment-uses.ts";
 import { ProjectList } from "#server/project-list/project-list.ts";
 import { AuditLog } from "#server/project/audit-log.ts";
+import { EntryTimes } from "#server/project/entry-times.ts";
 import { Environments } from "#server/project/environments.ts";
 import { Members } from "#server/project/members.ts";
 import { NamedAuditLog } from "#server/project/named-audit-log.ts";
@@ -28,6 +29,7 @@ export const ManagementHandlers = ManagementRpcs.toLayer(
   Effect.gen(function* () {
     const attributes = yield* Attributes;
     const auditLog = yield* NamedAuditLog;
+    const entryTimes = yield* EntryTimes;
     const environments = yield* Environments;
 
     const { flags, lists, lookup } = yield* Effect.all(
@@ -52,6 +54,8 @@ export const ManagementHandlers = ManagementRpcs.toLayer(
       "attributes.page": attributes.page,
       "auditLog.ofInstallation": auditLog.ofInstallation,
       "auditLog.ofProject": auditLog.ofProject,
+      "auditLog.setTimes": entryTimes.set,
+      "auditLog.times": entryTimes.load,
       "environments.create": environments.create,
       "environments.delete": environments.delete,
       "environments.list": ({ projectId }) => environments.list(projectId),
@@ -103,6 +107,7 @@ export const ManagementHandlers = ManagementRpcs.toLayer(
   Layer.provide([
     Attributes.layer,
     NamedAuditLog.layer.pipe(Layer.provide(AuditLog.layer)),
+    EntryTimes.layer,
     Environments.layer,
     FlagLists.layer,
     FlagLookup.layer,

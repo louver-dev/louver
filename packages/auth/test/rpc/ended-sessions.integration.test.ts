@@ -87,6 +87,9 @@ const changesOf = Effect.fnUntraced(function* ({
       name,
       projectId,
     }).pipe(outcomeOf),
+    "time of the audit log": rpc("auditLog.setTimes", {
+      signIns: "forever",
+    }).pipe(outcomeOf),
     user: rpc("users.create", {
       ...somebody,
       language: "en",
@@ -141,6 +144,7 @@ onSqlite(Services.pipe(Layer.provideMerge(Overtaking)), (it) => {
     "other project",
     "role in a project",
     "SDK key",
+    "time of the audit log",
     "user",
   ] as const)("a session that ended saves no %s", (what) =>
     refuses(what, "signOut")

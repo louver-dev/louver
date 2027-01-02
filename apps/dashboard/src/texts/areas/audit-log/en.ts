@@ -20,6 +20,10 @@ export const auditLogTextsEn = {
         readOnly: "{{person}} allowed an assistant only to read.",
       },
     },
+    auditLog: {
+      timesSet:
+        "{{person}} changed how long entries stay. Sign-ins: {{signIns}}, all others: {{others}}.",
+    },
     mailBrand: {
       saved: "{{person}} changed the name or the logo in the mails.",
     },
@@ -134,7 +138,7 @@ export const auditLogTextsEn = {
   },
   lead: "Who changed what, and when. What an assistant or a token changes is here under the name of its person.",
   missing: {
-    lead: "This log has no change at this address.",
+    lead: "This log has no change at this address. Maybe it was so old that Louver deleted it.",
     title: "Change not found",
   },
   more: "Show older",
@@ -249,17 +253,13 @@ export const auditLogTextsEn = {
   },
   removedPerson: "Removed person",
   role: { admin: "Admin", editor: "Editor", viewer: "Viewer" },
-  scope: {
-    installation: "Everything",
-    label: "Changes of",
-    project: "This project",
-  },
   shown_one: "{{count}} change shown",
   shown_other: "{{count}} changes shown",
   subject: {
     accessToken: "Tokens",
     assistant: "Assistants",
     attribute: "Attributes",
+    auditLog: "Audit log",
     environment: "Environments",
     flag: "Flags",
     mail: "Mails",

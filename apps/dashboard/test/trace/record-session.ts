@@ -13,7 +13,7 @@ import {
 } from "#dashboard/session/tab-session.ts";
 import type { TabSessionSchema } from "#dashboard/session/tab-session.ts";
 
-import { recordWorld } from "./record-world.ts";
+import { recordWorld, stepsOf } from "./record-world.ts";
 
 const ann = UserIdSchema.make("ann");
 
@@ -81,10 +81,7 @@ const shows = (stage: World["tab"]["stage"]) => (world: World) =>
 
 const showsPerson = shows("signedIn");
 
-const when =
-  (isPossible: (world: World) => boolean, next: (world: World) => World) =>
-  (world: World) =>
-    isPossible(world) ? Option.some(next(world)) : Option.none();
+const when = stepsOf<World>();
 
 const signIn = (person: UserId) =>
   when(

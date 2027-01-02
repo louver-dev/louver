@@ -1,3 +1,4 @@
+import { defaultEntryTimes } from "@louver/contracts/audit/entry-times";
 import {
   AuditEventSchema,
   AuditRecordIdSchema,
@@ -15,6 +16,8 @@ import { namedRecord } from "@louver/rpc/named-record";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
+import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
@@ -112,6 +115,16 @@ export const takeNameOut = (
     ),
   ]);
 
+const timesIn = (entries: readonly Entry[]) =>
+  Arr.findLast(entries, ({ event }) =>
+    Option.liftPredicate(event, AuditEventSchema.guards["auditLog.timesSet"])
+  ).pipe(
+    Option.match({
+      onNone: () => defaultEntryTimes,
+      onSome: ({ others, signIns }) => ({ others, signIns }),
+    })
+  );
+
 /** The projects, environments, flags, segments and people that exist. */
 export type Existing = Effect.Effect<
   Parameters<typeof namedRecord>[1],
@@ -119,7 +132,7 @@ export type Existing = Effect.Effect<
   CurrentUser
 >;
 
-/** The handlers for the audit log, which read `log` at every request. Its entries have the names of what is `existing`. */
+/** The handlers for the audit log, which read `log` at every request. Its entries have the names of what is `existing`. The last change of the times in it counts. */
 export const logHandlers = (
   log: Ref.Ref<readonly Entry[]>,
   existing: Existing
@@ -135,6 +148,39 @@ export const logHandlers = (
   });
 
   return {
+    "auditLog.times": Effect.fnUntraced(function* (changed) {
+      const now = yield* DateTime.now;
+      const entries = yield* Ref.get(log);
+      const saved = timesIn(entries);
+      const { others, signIns } = { ...saved, ...changed };
+
+      const old = Arr.countBy(entries, ({ createdAt, event }) => {
+        const time = subjectOf(event) === "signIn" ? signIns : others;
+
+        return (
+          time !== "forever" &&
+          createdAt <
+            now.pipe(DateTime.subtractDuration(time), DateTime.toDateUtc)
+        );
+      });
+
+      return { old, saved };
+    }),
+    "auditLog.setTimes": (changed) =>
+      Ref.update(log, (entries) => {
+        const before = timesIn(entries);
+        const times = { ...before, ...changed };
+
+        return Equal.equals(before, times)
+          ? entries
+          : [
+              ...entries,
+              entryOf(
+                entries.length + 1,
+                AuditEventSchema.cases["auditLog.timesSet"].make(times)
+              ),
+            ];
+      }),
     "auditLog.ofInstallation": (page) => named(page),
     "auditLog.ofProject": ({ projectId, ...page }) => named(page, projectId),
   } satisfies HandlersOf<"auditLog">;

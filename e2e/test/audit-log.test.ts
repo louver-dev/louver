@@ -146,6 +146,34 @@ test.describe("the audit log", () => {
     await expect(menu.getByRole("checkbox", { checked: true })).toHaveCount(2);
   });
 
+  test("an owner changes how long sign-ins stay, and finds it again after a reload", async ({
+    page,
+    shop: _shop,
+  }) => {
+    const opener = page.getByRole("button", { name: "How long entries stay" });
+    const signIns = page.getByRole("combobox", { name: "Sign-ins" });
+
+    await page.goto("/audit-log");
+
+    await opener.click();
+
+    await signIns.selectOption("1 year");
+
+    await page.getByRole("button", { exact: true, name: "Save" }).click();
+
+    await expect(opener).toBeFocused();
+
+    await reload(page);
+
+    await expect(page.getByRole("region", { name: "Changes" })).toContainText(
+      "changed how long entries stay. Sign-ins: 1 year, all others: forever."
+    );
+
+    await opener.click();
+
+    await expect(signIns).toHaveValue("365 days");
+  });
+
   test.describe("in a small window", () => {
     test.use({ viewport: { height: 800, width: 640 } });
 

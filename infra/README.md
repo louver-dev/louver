@@ -13,7 +13,7 @@ You manage the flags in the dashboard or with an AI assistant, such as Claude.
 - Add environments to a project, and limit the changes in one of them to admins
 - Create and delete the SDK keys of your apps
 - Invite users, also [by mail](#send-mails), and give them a role in each project
-- Read who changed what and when, in the audit log and in the history of each flag and segment. For owners, the audit log also shows who signed in and who set a new password. It keeps the names of people after you remove them, until an owner takes a name out
+- Read who changed what and when, in the audit log and in the history of each flag and segment. For owners, the audit log also shows who signed in and who set a new password. It keeps the names of people after you remove them, until an owner takes a name out or Louver deletes the old entries
 - Connect assistants, and create access tokens for scripts
 - As an owner, delete the key of a user from all flags and segments, [also from older versions](#delete-the-key-of-a-user)
 
@@ -312,11 +312,24 @@ All of this is in the database of Louver:
 - **Your flags**: projects, environments, flags and segments, with all older versions. A flag and a segment can have keys of the users of your apps, if somebody puts them there. An owner can [delete such a key everywhere](#delete-the-key-of-a-user).
 - **Access**: hashes of the SDK keys and access tokens, and the connected assistants.
 - **Mails**: the name and the logos that your mails show. Until a mail is delivered, also for which user it is and in which language, but not its text.
-- **The audit log**: who signed in, and who changed what. It keeps the name of a person whom you remove. An owner can take the name out, either when they remove the person or later in the audit log of the installation. The entries stay, with the ID of the person but without the name. Nobody can undo this, but a backup from before still has the name.
+- **The audit log**: who signed in, and who changed what. It keeps the name of a person whom you remove. An owner can take the name out, either when they remove the person or later in the audit log of the installation. The entries stay, with the ID of the person but without the name. Nobody can undo this, but a backup from before still has the name. Louver deletes sign-ins after 90 days and keeps all other entries forever. An owner [can change both times](#how-long-the-audit-log-keeps-entries).
 - **The attributes that your apps describe in their code**, such as `plan` with the texts `free` and `pro`, and the day when an app last sent them. Write no data of a user into such a description. Louver deletes what no app sent for about 30 days.
 - **The attributes that somebody entered in the settings of a project.** They stay until somebody deletes them there. So enter no data of a user, such as an email.
 
 Louver does not store who uses your apps. It gets the key and the attributes of a user to find the values of the flags, and keeps them only as long as the app is connected.
+
+### How long the audit log keeps entries
+
+Each entry of the audit log says who did something, what it was, and when. There are two times:
+
+- **Sign-ins** stay for 90 days.
+- **All other entries** stay forever, for example changes of flags, members, users and access tokens.
+
+To change a time, an owner opens the audit log, picks "Everything", and presses "How long entries stay". The times count for the whole installation, so also for the audit logs of all projects. Before you save, the dialog shows how many entries are older right now. The audit log says who changed the times.
+
+Once a day, Louver deletes the entries that are older. If you save a longer time before that, the entries stay that are young enough for it. What is deleted can still be in [the log of the server, your backups and the file of the database](#the-data-of-the-people-who-use-the-dashboard).
+
+The history of a flag or a segment does not need the audit log. It keeps all versions, also if the entries are gone, and shows the name of the person who saved them as long as that person has an account. After you remove somebody, only the audit log in the database still has their name.
 
 ### Delete the key of a user
 
@@ -348,10 +361,10 @@ This is everything that Louver stores about a person who has an account. The tab
 | Roles in projects | `louver_members` | Until somebody takes the role away | Gone |
 | Which flags they maintain | `louver_flags` | Until the flag has another maintainer | The ID stays |
 | Which versions of a flag or a segment they saved | `louver_flag_revisions`, `louver_segment_revisions` | Until somebody deletes the flag, the segment or the environment | The ID stays |
-| What they did, each sign-in with its time and method, and what others did to their account | `louver_audit_log` | It stays | The ID stays, and the name until an owner takes it out |
+| What they did, each sign-in with its time and method, and what others did to their account | `louver_audit_log` | Sign-ins for 90 days, all else forever, if no owner [changes these times](#how-long-the-audit-log-keeps-entries) | The same. The ID stays as long as the entry, and the name too, until an owner takes it out |
 
-- **The ID** has no name and no email in it. It shows when somebody created the account, or it is `first-owner` for the first user. It also shows that the same person did several things. As long as the name is in the audit log, it says who that was.
-- **Once a day**, Louver deletes what expired, such as links and codes for signing in. They stop working at once, but a row can stay up to a day longer. If Louver does not run, it does this after the next start. After an assistant is disconnected, the consent of the person can stay for about a day. After you remove them, a code for an assistant can stay that long. Both have the ID and no name.
+- **The ID** has no name and no email in it. It shows when somebody created the account, or it is `first-owner` for the first user. It also shows that the same person did several things. As long as the name is in the audit log, it says who that was. After you remove a person, their name goes with the last entry that has it.
+- **Once a day**, Louver deletes what expired, such as links and codes for signing in, and the entries of the audit log that are too old. An expired link or code stops working at once, but a row can stay up to a day longer. If Louver does not run, it does this after the next start. After an assistant is disconnected, the consent of the person can stay for about a day. After you remove them, a code for an assistant can stay that long. Both have the ID and no name.
 - **IP addresses** are only in `louver_rate_limits`. Louver counts the requests there that have to do with signing in, for example a sign-in, a new password or the connection of an assistant, each with the address and the path. Louver deletes a count once a day, if the last request is more than an hour old. Nothing there says who it was.
 - **What somebody typed** stays where it is, for example "Laptop of Ada" as the name of an SDK key. Louver cannot know who is meant.
 
@@ -378,13 +391,14 @@ Some data of a removed person can still be in other places:
 
 Everybody who uses the dashboard can download what Louver stores about them: open the profile and press "Download my data". An owner can do this for every other user: open "Users", and pick "Download data" in the menu of the person. The audit log then says who asked for whose data. Do this before you remove a user, because it does not work after that.
 
-The file is JSON. It has the name and the email, the roles, the flags that the person maintains, the sessions, the names and limits of the access tokens, the connected assistants, the number of wrong codes for two-factor authentication and until when they lock it, the mails that did not leave yet, and the entries of the audit log by this person or about them. Other people have no names and no IDs in it.
+The file is JSON. It has the name and the email, the roles, the flags that the person maintains, the sessions, the names and limits of the access tokens, the connected assistants, the number of wrong codes for two-factor authentication and until when they lock it, the mails that did not leave yet, and the entries that the audit log still has by this person or about them. Other people have no names and no IDs in it.
 
 Some things are not in the file:
 
 - **Passwords, codes and the tokens themselves**, because they let somebody sign in.
 - **What people typed**, for example the name of this person in the description of a flag.
 - **The counts for an IP address**, because they do not say who it was.
+- **Entries of the audit log that Louver has deleted**, because they were [too old](#how-long-the-audit-log-keeps-entries).
 - **The logs and your backups.**
 
 ## Update and back up

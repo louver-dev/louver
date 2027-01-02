@@ -1,0 +1,368 @@
+// An owner picks how long two kinds of entries of the audit log stay, and saves. Other owners save
+// at any time, and the page hears of that later. A save takes time, its answer can get lost, and
+// the owner can pick again meanwhile. What was sent stays on the page until an answer of the server
+// is newer than the save. Only then the page knows what is still open.
+//
+// A save only has the times that the owner wants to change. An owner who goes back to what they saw
+// before wants no change, also when somebody else has saved another time since. A time that is
+// saved already is no change either. To save it again would undo what others have saved.
+//
+// Left out: a dialog that closes or opens during a save, a pick before the times have loaded, and a
+// server that saves after the page has asked what is saved.
+type Kind;
+
+type Time;
+
+const KEEPS_WHAT_THE_OWNER_SAW: Bool;
+const FORGETS_WHAT_IS_TAKEN_BACK: Bool;
+const FORGETS_WHAT_IS_CONFIRMED: Bool;
+const COMPARES_AFTER_A_LOST_ANSWER: Bool;
+const KEEPS_NEW_PICKS: Bool;
+
+type Request =
+    | Nothing
+    | Sent
+    | Served
+    // The page knows that it is saved.
+    | Confirmed
+    // The answer is lost, so the page does not know whether it is saved.
+    | Unsure
+
+struct Pick {
+    // What the page showed before.
+    from: Time,
+    to: Time,
+}
+
+struct Page {
+    // The saved times that the page has heard of.
+    known: Map<Kind, Time>,
+    picked: Map<Kind, Option<Pick>>,
+    sent: Map<Kind, Option<Pick>>,
+}
+
+impl Page {
+    fn nothing(self) -> Map<Kind, Option<Pick>> {
+        {kind -> None for kind: Kind}
+    }
+
+    // What the page shows when nothing is picked on top of the save that is on its way.
+    fn base(self, kind: Kind) -> Time {
+        match self.sent[kind] {
+            Some(pick) => pick.to,
+            None => self.known[kind],
+        }
+    }
+
+    fn shown(self, kind: Kind) -> Time {
+        match self.picked[kind] {
+            Some(pick) => pick.to,
+            None => self.base(kind),
+        }
+    }
+
+    // Where a new pick starts.
+    fn start(self, kind: Kind) -> Time {
+        match self.picked[kind] {
+            Some(pick) => if KEEPS_WHAT_THE_OWNER_SAW { pick.from } else { self.base(kind) },
+            None => self.base(kind),
+        }
+    }
+}
+
+struct State {
+    saved: Map<Kind, Time>,
+    page: Page,
+    request: Request,
+    // What the owner wants to change and does not know to be saved.
+    wanted: Map<Kind, Option<Time>>,
+    // What was there before that change, as far as the owner knows.
+    saw: Map<Kind, Time>,
+    // A save has changed a time that the owner did not want to change.
+    meddled: Bool,
+}
+
+impl State {
+    action init() -> State {
+        any time: Time {
+            State {
+                saved: {kind -> time for kind: Kind},
+                page:
+                    Page {
+                        known: {kind -> time for kind: Kind},
+                        picked: {kind -> None for kind: Kind},
+                        sent: {kind -> None for kind: Kind},
+                    },
+                request: Nothing,
+                wanted: {kind -> None for kind: Kind},
+                saw: {kind -> time for kind: Kind},
+                meddled: false,
+            }
+        }
+    }
+
+    // The server may have the last save for this kind, and the owner does not know it yet.
+    fn is_open(self, kind: Kind) -> Bool {
+        self.page.sent[kind] != None && self.request != Confirmed
+    }
+
+    fn has_sent(self, kind: Kind, time: Time) -> Bool {
+        match self.page.sent[kind] {
+            Some(pick) => pick.to == time,
+            None => false,
+        }
+    }
+
+    action pick(self, kind: Kind, time: Time) -> State {
+        require self.page.shown(kind) != time;
+        let start = self.page.start(kind);
+        let saw = if self.wanted[kind] == None { self.page.shown(kind) } else { self.saw[kind] };
+        Self {
+            ..self,
+            page:
+                Page {
+                    ..self.page,
+                    picked:
+                        self.page.picked.update(
+                            kind,
+                            if start == time && FORGETS_WHAT_IS_TAKEN_BACK {
+                                None
+                            } else {
+                                Some(Pick { from: start, to: time })
+                            }
+                        ),
+                },
+            wanted:
+                self.wanted.update(
+                    kind,
+                    if saw == time && !self.is_open(kind) { None } else { Some(time) }
+                ),
+            saw: self.saw.update(kind, saw),
+        }
+    }
+
+    action save(self) -> State {
+        require self.request == Nothing;
+        require exists kind: Kind {
+            self.page.picked[kind] != None
+        };
+        Self {
+            ..self,
+            request: Sent,
+            page:
+                Page {
+                    ..self.page,
+                    picked: {kind -> None for kind: Kind},
+                    sent: self.page.picked,
+                },
+        }
+    }
+
+    action serve(self) -> State {
+        require self.request == Sent;
+        Self {
+            ..self,
+            request: Served,
+            saved:
+                {
+                    kind -> match self.page.sent[kind] {
+                        Some(pick) => pick.to,
+                        None => self.saved[kind],
+                    } for kind: Kind
+                },
+            meddled:
+                self.meddled
+                || exists kind: Kind {
+                    self.page.sent[kind] != None
+                    && !self.has_sent(kind, self.saved[kind])
+                    && self.wanted[kind] == None
+                },
+        }
+    }
+
+    // What the owner still wants to change after they know that a save has worked for these kinds.
+    fn wanted_after(self, is_saved: Map<Kind, Bool>) -> Map<Kind, Option<Time>> {
+        {
+            kind -> match self.wanted[kind] {
+                Some(time) => if is_saved[kind] && self.has_sent(kind, time) {
+                    None
+                } else if !is_saved[kind] && self.saw[kind] == time {
+                    None
+                } else {
+                    Some(time)
+                },
+                None => None,
+            } for kind: Kind
+        }
+    }
+
+    fn saw_after(self, is_saved: Map<Kind, Bool>) -> Map<Kind, Time> {
+        {
+            kind -> match self.page.sent[kind] {
+                Some(pick) => if is_saved[kind] { pick.to } else { self.saw[kind] },
+                None => self.saw[kind],
+            } for kind: Kind
+        }
+    }
+
+    action receive(self) -> State {
+        require self.request == Served;
+        let is_saved = {kind -> self.page.sent[kind] != None for kind: Kind};
+        Self {
+            ..self,
+            request: Confirmed,
+            page:
+                Page {
+                    ..self.page,
+                    picked: if KEEPS_NEW_PICKS { self.page.picked } else { self.page.nothing() },
+                },
+            wanted: self.wanted_after(is_saved),
+            saw: self.saw_after(is_saved),
+        }
+    }
+
+    // The request or its answer gets lost.
+    action lose(self) -> State {
+        require self.request == Sent || self.request == Served;
+        Self {
+            ..self,
+            request: Unsure,
+        }
+    }
+
+    // A part of a save that is over and that the server does not have, as far as the page can tell.
+    fn is_missing(self, kind: Kind) -> Bool {
+        self.page.sent[kind] != None
+        && if self.request == Confirmed {
+            !FORGETS_WHAT_IS_CONFIRMED
+        } else {
+            !COMPARES_AFTER_A_LOST_ANSWER || !self.has_sent(kind, self.saved[kind])
+        }
+    }
+
+    // What waits for the next save, once the page knows how the last one ended.
+    fn still_open(self, kind: Kind) -> Option<Pick> {
+        if !self.is_missing(kind) {
+            self.page.picked[kind]
+        } else {
+            match (self.page.sent[kind], self.page.picked[kind]) {
+                (Some(lost), Some(pick)) => if lost.from == pick.to {
+                    None
+                } else {
+                    Some(Pick { from: lost.from, to: pick.to })
+                },
+                (lost, _) => lost,
+            }
+        }
+    }
+
+    action refresh(self) -> State {
+        require self.page.known != self.saved
+        || self.request == Confirmed
+        || self.request == Unsure;
+        let is_over = self.request == Confirmed || self.request == Unsure;
+        let is_saved = {kind -> self.has_sent(kind, self.saved[kind]) for kind: Kind};
+        Self {
+            ..self,
+            request: if is_over { Nothing } else { self.request },
+            page:
+                Page {
+                    known: self.saved,
+                    picked:
+                        if is_over {
+                            {kind -> self.still_open(kind) for kind: Kind}
+                        } else {
+                            self.page.picked
+                        },
+                    sent: if is_over { self.page.nothing() } else { self.page.sent },
+                },
+            wanted: if self.request == Unsure { self.wanted_after(is_saved) } else { self.wanted },
+            saw: if self.request == Unsure { self.saw_after(is_saved) } else { self.saw },
+        }
+    }
+
+    action others_save(self, kind: Kind, time: Time) -> State {
+        require self.saved[kind] != time;
+        Self {
+            ..self,
+            saved: self.saved.update(kind, time),
+        }
+    }
+
+    action next(self) -> State {
+        any {
+            self.save(),
+            self.serve(),
+            self.receive(),
+            self.lose(),
+            self.refresh(),
+            any kind: Kind,
+            time: Time { self.pick(kind, time), self.others_save(kind, time), },
+        }
+    }
+
+    fn changes_only_what_the_owner_wants(self) -> Bool {
+        !self.meddled
+    }
+
+    fn shows_what_the_owner_wants(self) -> Bool {
+        all kind: Kind {
+            match self.wanted[kind] {
+                Some(time) => self.page.shown(kind) == time,
+                None => true,
+            }
+        }
+    }
+}
+
+model picks {
+    type Kind = {others, sign_ins};
+    type Time = {days, forever};
+    const KEEPS_WHAT_THE_OWNER_SAW = true;
+    const FORGETS_WHAT_IS_TAKEN_BACK = true;
+    const FORGETS_WHAT_IS_CONFIRMED = true;
+    const COMPARES_AFTER_A_LOST_ANSWER = true;
+    const KEEPS_NEW_PICKS = true;
+    init = State::init;
+    next = State::next;
+    invariants = [
+        State::changes_only_what_the_owner_wants,
+        State::shows_what_the_owner_wants,
+    ];
+    symmetry = [
+        Kind,
+        Time,
+    ];
+}
+
+model compares_with_what_is_saved_now {
+    ..picks;
+    const KEEPS_WHAT_THE_OWNER_SAW = false;
+    expect = invariant(State::changes_only_what_the_owner_wants);
+}
+
+model saves_what_was_taken_back {
+    ..picks;
+    const FORGETS_WHAT_IS_TAKEN_BACK = false;
+    expect = invariant(State::changes_only_what_the_owner_wants);
+}
+
+model saves_a_confirmed_time_again {
+    ..picks;
+    const FORGETS_WHAT_IS_CONFIRMED = false;
+    invariants = [State::changes_only_what_the_owner_wants];
+    expect = invariant(State::changes_only_what_the_owner_wants);
+}
+
+model saves_again_after_a_lost_answer {
+    ..picks;
+    const COMPARES_AFTER_A_LOST_ANSWER = false;
+    invariants = [State::changes_only_what_the_owner_wants];
+    expect = invariant(State::changes_only_what_the_owner_wants);
+}
+
+model drops_a_pick_during_a_save {
+    ..picks;
+    const KEEPS_NEW_PICKS = false;
+    expect = invariant(State::shows_what_the_owner_wants);
+}

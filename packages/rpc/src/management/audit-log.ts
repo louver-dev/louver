@@ -1,3 +1,7 @@
+import {
+  ChangedTimesSchema,
+  EntryTimesSchema,
+} from "@louver/contracts/audit/entry-times";
 import { AuditRecordIdSchema } from "@louver/contracts/audit/event";
 import { AuditFilterSchema } from "@louver/contracts/audit/filter";
 import { ProjectIdSchema } from "@louver/contracts/id";
@@ -27,5 +31,11 @@ export const auditLog = RpcGroup.make(
     error: Forbidden,
     payload: page,
     success,
-  })
+  }),
+  Rpc.make("times", {
+    error: Forbidden,
+    payload: ChangedTimesSchema,
+    success: Schema.Struct({ old: Schema.Natural, saved: EntryTimesSchema }),
+  }),
+  Rpc.make("setTimes", { error: Forbidden, payload: ChangedTimesSchema })
 ).prefix("auditLog.");

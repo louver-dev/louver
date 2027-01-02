@@ -17,6 +17,7 @@
     "./audit-log": "./src/project/audit-log.ts",
     "./caller-session": "./src/project/caller-session.ts",
     "./digest": "./src/watch/digest.ts",
+    "./entry-times": "./src/project/entry-times.ts",
     "./environments": "./src/project/environments.ts",
     "./flags": "./src/flag/flags.ts",
     "./maintainer": "./src/flag/maintainer.ts",
