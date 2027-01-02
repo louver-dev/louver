@@ -32,7 +32,8 @@ export class RemoveAccess extends Command.Service<RemoveAccess>()(
             Assistant: ({ id }) => disconnect({ assistantId: id }),
             Token: ({ id }) => deleteToken({ accessTokenId: id }),
           }),
-          changeAccess
+          changeAccess,
+          Effect.map((result) => result !== "failed")
         );
     })
   ).pipe(Layer.provide([RunDeleteToken.live, RunDisconnect.live]));

@@ -7,22 +7,19 @@ import type * as Html from "effect/ui/html/Html";
 import { distinctNames } from "#dashboard/assistants/distinct-names.ts";
 import { Subject } from "#dashboard/assistants/subject.ts";
 import { assistantsTexts } from "#dashboard/texts/areas/assistants/assistants-texts.ts";
-import type { Translator } from "#dashboard/texts/i18n.ts";
 
 import { AccessTable } from "./access-table.ts";
+import type { AccessButtons } from "./access-table.ts";
 
 /** The access tokens of the user, each with what it can do and a button that asks to delete it. */
 export const TokenTable = <M>(
   html: Html.H<M>,
-  options: {
-    readonly i18n: Translator;
+  options: AccessButtons<M> & {
     readonly items: readonly (typeof TokenRowSchema.Type)[];
-    readonly labelledBy: string;
     readonly now: Date;
-    readonly onAsk: (subject: typeof Subject.Type) => M;
   }
 ) => {
-  const { i18n, items, labelledBy, now, onAsk } = options;
+  const { i18n, items, labelledBy, now, onAsk, onChange } = options;
   const texts = assistantsTexts(i18n);
 
   const expiry = (at: Date) => {
@@ -42,6 +39,7 @@ export const TokenTable = <M>(
     i18n,
     labelledBy,
     onAsk,
+    onChange,
     columns: [
       texts.text("tokens.token"),
       texts.text("tokens.createdAt"),

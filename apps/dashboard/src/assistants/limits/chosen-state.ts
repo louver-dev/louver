@@ -72,19 +72,15 @@ const chosenQuestions = (
  * one is on its way, but after a pause it can show an old one as if it were new, so only `newest`,
  * which forgets its answers in every pause, says whether the form can be sent.
  */
-export const limitsQueries = <Model>(
-  choiceOf: (model: Model) => Option.Option<LimitsChoice>
+export const limitsQueries = <At>(
+  choiceOf: (page: At) => Option.Option<LimitsChoice>
 ) => {
-  const asked = ({
-    model,
-    queries,
-  }: {
-    readonly model: Model;
-    readonly queries: Pick<LimitsAnswers, "projects">;
-  }) =>
-    Option.match(choiceOf(model), {
+  const asked = (
+    page: At & { readonly queries: Pick<LimitsAnswers, "projects"> }
+  ) =>
+    Option.match(choiceOf(page), {
       onNone: () => [],
-      onSome: (choice) => chosenQuestions(choice, queries.projects),
+      onSome: (choice) => chosenQuestions(choice, page.queries.projects),
     });
 
   return {

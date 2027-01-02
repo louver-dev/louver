@@ -7,11 +7,13 @@ const isGone = Schema.is(
   Schema.Union([AccessTokenNotFound, AssistantNotFound])
 );
 
-/** Runs a change of an assistant or a token, and says whether it worked. It also did for one that is already gone. */
+/** How a change of an assistant or a token ended. It is `gone` if somebody removed it before, and the change `failed` if nobody knows whether it worked. */
+export const ChangeResultSchema = Schema.Literals(["done", "failed", "gone"]);
+
+/** Runs a change of an assistant or a token, and says how it ended. */
 export const changeAccess = <A, E, R>(change: Effect.Effect<A, E, R>) =>
   change.pipe(
-    Effect.asVoid,
-    Effect.catchIf(isGone, () => Effect.void),
-    Effect.as(true),
-    Effect.orElseSucceed(() => false)
+    Effect.as("done" as const),
+    Effect.catchIf(isGone, () => Effect.succeed("gone" as const)),
+    Effect.orElseSucceed(() => "failed" as const)
   );
