@@ -1,5 +1,6 @@
 import type { AccessLimits } from "@louver/contracts/user/access-limits";
 import { noLimits } from "@louver/contracts/user/access-limits";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import type * as HttpClient from "effect/http/HttpClient";
@@ -23,23 +24,58 @@ export const description = {
   token_endpoint_auth_method: "none",
 };
 
-const website = { isDown: false };
+const website = { answer: Effect.void, isDown: false, lifetime: 3600 };
 
 const reversal = "\u202E";
 
 /** Every address that Louver fetches describes an assistant with that address. Its name tries to reverse the text around it. */
 export const AssistantWebsite = Layer.succeed(FetchHttpClient.Fetch, (input) =>
-  Promise.resolve(
-    website.isDown
-      ? new Response(undefined, {
-          status: HttpStatus.fromLiteral("ServiceUnavailable"),
-        })
-      : Response.json({
-          ...description,
-          client_id: new Request(input).url,
-          client_name: `${reversal}${description.client_name}`,
-        })
+  website.answer.pipe(
+    Effect.map(() =>
+      website.isDown
+        ? new Response(undefined, {
+            status: HttpStatus.fromLiteral("ServiceUnavailable"),
+          })
+        : Response.json(
+            {
+              ...description,
+              client_id: new Request(input).url,
+              client_name: `${reversal}${description.client_name}`,
+            },
+            { headers: { "cache-control": `max-age=${website.lifetime}` } }
+          )
+    ),
+    Effect.runPromise
   )
+);
+
+/** Louver must ask the website of the assistant each time. After `hold`, the website answers only after `answer`, and `asked` ends when Louver asks. */
+export const slowWebsite = Effect.acquireRelease(
+  Effect.gen(function* () {
+    const asked = yield* Deferred.make<undefined>();
+    const answered = yield* Deferred.make<undefined>();
+
+    website.lifetime = 0;
+
+    return {
+      answer: Deferred.succeed(answered, undefined),
+      asked: Deferred.await(asked),
+      hold: Effect.sync(() => {
+        website.answer = Deferred.succeed(asked, undefined).pipe(
+          Effect.andThen(Deferred.await(answered))
+        );
+      }),
+    };
+  }),
+  ({ answer }) =>
+    Effect.andThen(
+      answer,
+      Effect.sync(() => {
+        website.answer = Effect.void;
+
+        website.lifetime = 3600;
+      })
+    )
 );
 
 /** The website of the assistant answers no request until the test ends. */

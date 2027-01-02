@@ -22,7 +22,7 @@ import { AuthTables } from "#auth/auth-tables.ts";
 import type { AuthConfig } from "./better-auth.ts";
 import { basePath, betterAuthFor, clientIpHeader } from "./better-auth.ts";
 import { queryFor } from "./consent.ts";
-import { FollowUps } from "./follow-ups.ts";
+import { FollowUps } from "./follow-ups/follow-ups.ts";
 import { logAnswer } from "./log-answer.ts";
 import { resourceMetadataPath } from "./plugins/oauth.ts";
 import { callBetterAuth } from "./request-context.ts";

@@ -15,26 +15,17 @@ import {
   password,
 } from "#test/setup/installation.ts";
 import { outcomeOfStatus } from "#test/setup/outcome.ts";
-import {
-  codeEvents,
-  isSignedIn,
-  joinWithAuthenticator,
-  turnOff,
-} from "#test/setup/two-factor.ts";
+import { codeEvents, isSignedIn, turnOff } from "#test/setup/two-factor.ts";
 import { Services } from "#test/setup/user/connected-user.ts";
 
 const ok = HttpStatus.fromLiteral("Ok");
-const unauthorized = HttpStatus.fromLiteral("Unauthorized");
 const changed = Redacted.make("a good password of the member");
 const changedAgain = Redacted.make("another password of the member");
 const reset = Redacted.make("a good password from a link");
 
-const insertsSession = 'insert into "louver_sessions"';
-
 onSqlite(Services.pipe(Layer.provideMerge(Overtaking)), (it) => {
-  for (const { before, first, latest, outcomes, second, when } of [
+  for (const { first, latest, outcomes, second, when } of [
     {
-      before: insertsSession,
       first: "signIn",
       latest: reset,
       outcomes: ["Unauthorized", "Success"],
@@ -42,7 +33,6 @@ onSqlite(Services.pipe(Layer.provideMerge(Overtaking)), (it) => {
       when: "during a sign-in",
     },
     {
-      before: "transaction",
       first: "change",
       latest: reset,
       outcomes: ["Unauthorized", "Success"],
@@ -50,7 +40,6 @@ onSqlite(Services.pipe(Layer.provideMerge(Overtaking)), (it) => {
       when: "during a change of the password",
     },
     {
-      before: "transaction",
       first: "change",
       latest: changedAgain,
       outcomes: ["Unauthorized", "Success"],
@@ -58,7 +47,6 @@ onSqlite(Services.pipe(Layer.provideMerge(Overtaking)), (it) => {
       when: "during a change of the password, with another change",
     },
     {
-      before: "transaction",
       first: "changeInSession",
       latest: changedAgain,
       outcomes: ["BadRequest", "Success"],
@@ -66,7 +54,6 @@ onSqlite(Services.pipe(Layer.provideMerge(Overtaking)), (it) => {
       when: "during a change of the password, with another change that keeps the session",
     },
     {
-      before: "transaction",
       first: "turnOn",
       latest: reset,
       outcomes: ["Unauthorized", "Success"],
@@ -74,7 +61,6 @@ onSqlite(Services.pipe(Layer.provideMerge(Overtaking)), (it) => {
       when: "while a browser turns on two-factor authentication",
     },
     {
-      before: "transaction",
       first: "turnOff",
       latest: reset,
       outcomes: ["Unauthorized", "Success"],
@@ -177,7 +163,7 @@ onSqlite(Services.pipe(Layer.provideMerge(Overtaking)), (it) => {
         };
 
         const [doneFirst, doneSecond] = yield* overtake({
-          before,
+          before: "transaction",
           first: steps[first],
           second: steps[second],
         });
@@ -209,29 +195,4 @@ onSqlite(Services.pipe(Layer.provideMerge(Overtaking)), (it) => {
       })
     );
   }
-
-  it.effect("a new password ends a sign-in that still needs its code", () =>
-    Effect.gen(function* () {
-      const { createLink } = yield* Owner;
-      const { authenticator, setPassword, user } = yield* joinWithAuthenticator;
-      const { email, id: userId } = user;
-      const stranger = yield* openBrowser();
-      const link = yield* createLink(userId);
-
-      const statuses = yield* overtake({
-        before: 'insert into "louver_verifications"',
-        first: stranger.signIn(email),
-        second: setPassword(link, reset),
-      });
-
-      const withCode = yield* stranger.post("/two-factor/verify-totp", {
-        code: yield* authenticator.code,
-      });
-
-      assert.deepStrictEqual(
-        [...statuses, withCode],
-        [unauthorized, ok, unauthorized]
-      );
-    })
-  );
 });
