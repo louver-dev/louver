@@ -10,5 +10,5 @@ write(C) :- ts:names(C, B), ts:binding_init(B, W), write(W).
 found(Method, File, Line) :-
   write(C), ts:expr(C, _, call, Method, File, Line),
   matchesRegex(Method, "^(limit|orderBy)$"),
-  matchesRegex(File, "^packages/(db|server)/").
+  matchesRegex(File, "^packages/(auth|db|server)/").
 found(Method, File, Line)

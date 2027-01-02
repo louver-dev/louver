@@ -1,20 +1,33 @@
 import { assert } from "@effect/vitest";
+import { NameSchema } from "@louver/contracts/text";
 import { noLimits } from "@louver/contracts/user/access-limits";
 import { Overtaking, overtake } from "@louver/db/test-overtake";
 import { onSqlite } from "@louver/server/test-databases";
+import * as Arr from "effect/Array";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as Str from "effect/String";
 
 import { authorize, authorizeParameters } from "#test/setup/assistant.ts";
 import { startAuthenticator } from "#test/setup/authenticator.ts";
-import { Services } from "#test/setup/connected-user.ts";
-import { endingsOf, savedAccess, withoutTable } from "#test/setup/endings.ts";
-import { join, password } from "#test/setup/installation.ts";
+import { Services, connectUser } from "#test/setup/connected-user.ts";
+import {
+  endingsOf,
+  savedAccess,
+  withoutDeletesIn,
+  withoutTable,
+} from "#test/setup/endings.ts";
+import {
+  Owner,
+  join,
+  openBrowser,
+  password,
+} from "#test/setup/installation.ts";
 import type { Browser } from "#test/setup/two-factor.ts";
 import {
   isSignedIn,
@@ -40,6 +53,16 @@ const newPassword = (revokeOtherSessions: boolean) => (browser: Browser) =>
     currentPassword: ownPassword,
     newPassword: Redacted.value(latest),
     revokeOtherSessions,
+  });
+
+const entriesOfAccess = ({ auditEvents }: Effect.Success<typeof savedAccess>) =>
+  Arr.filter(auditEvents, ({ subject }) => subject !== "user");
+
+const createToken = ({ rpc }: Effect.Success<ReturnType<typeof join>>) =>
+  rpc("accessTokens.create", {
+    expiresAt: Option.none(),
+    limits: noLimits,
+    name: NameSchema.make("Script"),
   });
 
 const confirmCode = Effect.fnUntraced(function* ({ client, post }: Browser) {
@@ -166,6 +189,58 @@ onSqlite(Services.pipe(Layer.provideMerge(Overtaking)), (it) => {
         assert.deepStrictEqual([failed, next], [internalServerError, ok]);
 
         assert.deepStrictEqual(after, before);
+      })
+  );
+
+  it.effect(
+    "a new password that cannot end the other sessions saves nothing",
+    () =>
+      Effect.gen(function* () {
+        const user = yield* connectUser();
+        const elsewhere = yield* openBrowser();
+
+        yield* createToken(user);
+
+        yield* elsewhere.signIn(user.user.email);
+
+        const before = yield* savedAccess;
+
+        const status = yield* newPassword(false)(user).pipe(
+          withoutDeletesIn("louver_sessions")
+        );
+
+        const after = yield* savedAccess;
+
+        assert.strictEqual(status, internalServerError);
+
+        assert.deepStrictEqual(after, before);
+      })
+  );
+
+  it.effect(
+    "tokens and assistants end together after a new password from a link",
+    () =>
+      Effect.gen(function* () {
+        const user = yield* connectUser();
+        const { createLink } = yield* Owner;
+
+        yield* createToken(user);
+
+        const link = yield* createLink(user.user.id);
+        const before = yield* savedAccess;
+
+        const status = yield* user
+          .setPassword(link, latest)
+          .pipe(withoutDeletesIn("louver_access_tokens"));
+
+        const after = yield* savedAccess;
+
+        assert.strictEqual(status, internalServerError);
+
+        assert.deepStrictEqual(
+          [after.accessTokens, after.assistants, entriesOfAccess(after)],
+          [before.accessTokens, before.assistants, entriesOfAccess(before)]
+        );
       })
   );
 

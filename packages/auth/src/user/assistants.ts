@@ -6,6 +6,7 @@ import {
 } from "@louver/contracts/user/assistant";
 import type { UserId } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
+import { requireSession } from "@louver/server/caller-session";
 import { and, eq, gt, isNull, max } from "drizzle-orm";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 import * as Arr from "effect/Array";
@@ -137,16 +138,18 @@ export class Assistants extends Context.Service<
         limit: (userId, assistantId, limits) =>
           connections.limit({ assistantId, userId }, limits),
 
-        disconnect: Effect.fn("Assistants.disconnect")((userId, assistantId) =>
-          db
-            .transaction(
-              Effect.filterOrFail(
-                connections.end({ assistantId, userId }),
-                Arr.isReadonlyArrayNonEmpty,
-                () => new AssistantNotFound({ assistantId })
+        disconnect: Effect.fn("Assistants.disconnect")(
+          (userId, assistantId) => {
+            const notFound = () => new AssistantNotFound({ assistantId });
+
+            return db.transaction(
+              requireSession(notFound).pipe(
+                Effect.andThen(connections.end({ assistantId, userId })),
+                Effect.filterOrFail(Arr.isReadonlyArrayNonEmpty, notFound),
+                Effect.asVoid
               )
-            )
-            .pipe(Effect.asVoid)
+            );
+          }
         ),
       });
     })

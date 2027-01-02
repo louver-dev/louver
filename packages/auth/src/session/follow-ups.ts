@@ -3,6 +3,7 @@ import type { UserId } from "@louver/contracts/user/user";
 import { UserIdSchema } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
 import type { LouverDatabase } from "@louver/db/louver-database";
+import { Actor } from "@louver/server/actor";
 import { CallerSession } from "@louver/server/caller-session";
 import { and, eq, ne } from "drizzle-orm";
 import * as Context from "effect/Context";
@@ -116,24 +117,26 @@ export class FollowUps extends Context.Service<
       const checkSession = yield* sessionCheck;
 
       const passwordChanged = (userId: UserId, keptToken = "") =>
-        db.transaction(
-          Effect.all(
-            [
-              connections.end({ userId }),
-              accessTokens.deleteAll(userId),
-              links.revoke(userId),
-              db
-                .delete(sessions)
-                .where(
-                  and(
-                    eq(sessions.userId, userId),
-                    ne(sessions.token, keptToken)
-                  )
-                ),
-            ],
-            { concurrency: 1, discard: true }
+        db
+          .transaction(
+            Effect.all(
+              [
+                connections.end({ userId }),
+                accessTokens.deleteAll(userId),
+                links.revoke(userId),
+                db
+                  .delete(sessions)
+                  .where(
+                    and(
+                      eq(sessions.userId, userId),
+                      ne(sessions.token, keptToken)
+                    )
+                  ),
+              ],
+              { concurrency: 1, discard: true }
+            )
           )
-        );
+          .pipe(Effect.provideService(Actor, userId));
 
       const run = Effect.fnUntraced(function* (request: FollowedUp) {
         if (request.path === "/change-password") {

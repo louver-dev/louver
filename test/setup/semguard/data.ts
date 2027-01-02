@@ -105,10 +105,13 @@ export const dataFixtures = {
     files: {
       "packages/server/src/queries/limited-write.ts":
         "const { update } = db;\nconst renamed = update(flags).set(name).limit(1);\nconst gone = db.delete(flags).orderBy(flags.id);\nconst kept = db.delete(flags);\nconst few = kept.limit(1);\n",
+      "packages/auth/src/queries/limited-write.ts":
+        "const gone = db.delete(sessions).limit(1);\n",
       "packages/server/src/queries/chosen-rows.ts":
         "const oldest = db.select().from(flags).orderBy(flags.id).limit(1);\nconst gone = db.delete(flags).where(inArray(flags.id, oldest));\n",
     },
     findings: [
+      "packages/auth/src/queries/limited-write.ts:1",
       "packages/server/src/queries/limited-write.ts:2",
       "packages/server/src/queries/limited-write.ts:3",
       "packages/server/src/queries/limited-write.ts:5",
@@ -171,6 +174,67 @@ export const dataFixtures = {
       "packages/api/src/secrets/checked.ts:3",
       "packages/contracts/src/secrets/plain.ts:2",
       "packages/rpc/src/secrets/optional.ts:2",
+    ],
+  },
+  "transaction-checks-session": {
+    files: {
+      "packages/server/src/sessions/rights.ts":
+        "const save = (projectId, needs, change) =>\n  db.transaction(\n    lock(projectId).pipe(\n      Effect.tap(() => requireRole(projectId, needs)),\n      Effect.andThen(change)\n    )\n  );\nconst clean = (change) => db.transaction(requireOwner.pipe(Effect.andThen(change)));\n",
+      "packages/auth/src/sessions/user-id.ts":
+        'const rename = Effect.fn("rename")((userId, name) =>\n  db.transaction(db.update(users).set({ name }).where(eq(users.id, userId)))\n);\nconst agree = Effect.fn("agree")(\n  function* ({ clientId, userId }) {\n    yield* db.insert(assistants).values({ clientId, userId });\n  },\n  (body) => body.pipe(db.transaction)\n);\nconst end = (userId) => db.transaction(Effect.all([links.revoke(userId), sessions.end()]));\nconst stop = Effect.fn("stop")(function* (userId) {\n  const session = yield* requireSession(notFound);\n  yield* db.transaction(links.revoke(userId, session));\n});\n',
+      "packages/auth/src/sessions/caller.ts":
+        'const rename = (input) =>\n  db.transaction(db.update(users).set(input.name).where(eq(users.id, input.userId)));\nconst leave = Effect.fn("leave")(function* (member) {\n  yield* db.delete(members).where(eq(members.userId, member.userId));\n}, (write) => db.transaction(write));\nconst save = (row) =>\n  db.transaction(Effect.gen(function* () {\n    yield* db.insert(revisions).values({ row, actorId: yield* Actor });\n  }));\nconst forget = Effect.gen(function* () {\n  const { id } = yield* CurrentUser;\n  yield* db.transaction(db.delete(drafts).where(eq(drafts.owner, id)));\n});\nconst inOrder = (change) => db.transaction(lock.pipe(Effect.andThen(change)));\nconst hide = (name) => inOrder(audit.record(events.hidden.make({ name })));\nconst alone = (change) => db.transaction(change.pipe(Effect.orDie));\nconst note = (name) => Effect.andThen(save(name), audit.record(events.shown.make({ name })));\nconst show = (name) => alone(note(name));\n',
+      "packages/auth/src/sessions/log.ts":
+        'const insert = Effect.fnUntraced(function* (name) {\n  yield* db.insert(groups).values({ name });\n  yield* audit.record(events.created.make({ name }));\n});\nconst create = Effect.fn("create")(function* (name) {\n  yield* insert(name);\n}, (write) => db.transaction(write));\n',
+      "packages/auth/src/sessions/other-context.ts":
+        "const change = (effect) =>\n  db.transaction(\n    requireOwner.pipe(\n      Effect.andThen(Effect.provideService(effect, CallerSession, Effect.void))\n    )\n  );\nconst end = (userId) => db.transaction(connections.end({ userId })).pipe(Effect.provideService(Clock, now));\nconst both = (userId) =>\n  Effect.andThen(\n    db.transaction(links.revoke(userId)),\n    Effect.provideService(mails.add(userId), Actor, userId)\n  );\nconst expire = Effect.fn(function* (userId) {\n  yield* links.revoke(userId);\n}, (body, userId) =>\n  db.transaction(body).pipe(\n    Effect.andThen(Effect.provideService(mails.add(userId), Actor, userId))\n  ));\n",
+      "packages/auth/src/sessions/chosen.ts":
+        "const changes = {\n  keep: (userId) => requireSession(notFound).pipe(Effect.andThen(renew(userId))),\n  remove: (userId) => erase(userId),\n};\nconst keep = (userId) => db.transaction(changes.keep(userId));\nconst remove = (userId) => db.transaction(changes.remove(userId));\nconst typed = {\n  keep: (userId) => requireSession(notFound).pipe(Effect.andThen(renew(userId))),\n  remove: (userId) => erase(userId),\n} as const satisfies Record<string, Change>;\nconst end = (userId) => db.transaction(typed.remove(userId));\nconst stay = (userId) => db.transaction(typed.keep(userId));\n",
+      "packages/auth/src/sessions/current-user.ts":
+        "const forget = Effect.gen(function* () {\n  const user = yield* CurrentUser;\n  yield* db.transaction(drafts.remove(user.id));\n});\nconst leave = db.transaction(Effect.andThen(CurrentUser, ({ id }) => members.remove(id)));\nconst hide = Effect.andThen(CurrentUser, ({ id }) => db.transaction(drafts.hide(id)));\nconst show = CurrentUser.pipe(Effect.flatMap(({ id }) => db.transaction(drafts.show(id))));\nconst open = CurrentUser.pipe(Effect.andThen(drafts.find), Effect.andThen((draft) => db.transaction(drafts.open(draft))));\nconst by = (id, change) => db.transaction(change).pipe(Effect.provideService(Actor, id));\nconst leaveAll = (id) => by(id, Effect.andThen(CurrentUser, (user) => members.remove(user.id)));\nconst get = CurrentUser.pipe(\n  Effect.andThen(drafts.find),\n  Effect.tapError((error) => db.transaction(metrics.count(error.code)))\n);\nconst rename = Effect.gen(function* () {\n  const { id } = yield* CurrentUser;\n  yield* db.transaction(users.rename(id)).pipe(Effect.provideService(Actor, id));\n});\n",
+      "packages/auth/src/sessions/handed.ts":
+        "const save = (change) => db.transaction(lock.pipe(Effect.andThen(change)));\nconst remove = (name) => save(requireOwner.pipe(Effect.andThen(erase(name))));\nconst inOrder = (change) => db.transaction(lock.pipe(Effect.andThen(change)));\nconst leave = (userId) => inOrder(members.remove(userId));\nconst alone = (change) => db.transaction(change.pipe(Effect.orDie));\nconst rename = (input) => alone(users.rename(input.userId));\nconst first = (change) => db.transaction(change);\nconst safely = (work) => first(work.pipe(Effect.orDie));\nconst stop = (userId) => safely(links.revoke(userId));\nconst own = (change) => db.transaction(change);\nconst run = (work) => own(work);\nconst purge = (name) => run(requireOwner.pipe(Effect.andThen(erase(name))));\n",
+      "packages/auth/src/sessions/checked.ts":
+        'const save = (projectId, needs, change) =>\n  db.transaction(\n    requireSession(() => new Forbidden({ needs })).pipe(\n      Effect.andThen(requireRole(projectId, needs)),\n      Effect.andThen(change)\n    )\n  );\nconst change = (changed, event) =>\n  db.transaction(requireSession(notFound).pipe(Effect.andThen(changed), Effect.andThen(audit.record(event))));\nconst agree = Effect.fn("agree")(\n  function* ({ clientId, userId }) {\n    yield* Effect.flatten(CallerSession);\n    yield* db.insert(assistants).values({ clientId, userId });\n  },\n  (body) => body.pipe(db.transaction)\n);\n',
+      "packages/auth/src/sessions/says-who.ts":
+        'const insert = Effect.fnUntraced(function* (user) {\n  yield* db.insert(users).values(user);\n  yield* audit.record(events.created.make({ userId: user.id }));\n});\nconst setUp = Effect.fn("setUp")(function* (user) {\n  return yield* db.transaction(insert(user));\n}, Effect.provideService(Actor, undefined));\nconst end = (userId) => db.transaction(connections.end({ userId })).pipe(Effect.provideService(Actor, userId));\nconst start = Effect.fn("start")(function* (code) {\n  yield* db.transaction(Effect.gen(function* () {\n    const { userId } = yield* connect(code);\n    yield* audit.record(events.connected.make({ userId })).pipe(Effect.provideService(Actor, userId));\n  }));\n});\nconst stop = (userId) => Effect.provideService(db.transaction(links.revoke(userId)), Actor, userId);\nconst keep = (code) => db.transaction(connect(code).pipe(Effect.andThen((row) => tokens.keep(row.userId))));\nconst renew = (code) => db.transaction(connect(code).pipe(Effect.andThen(({ userId }) => tokens.keep(userId))));\nconst save = (row, by) =>\n  db.transaction(Effect.gen(function* () {\n    yield* db.insert(revisions).values({ row, actorId: yield* Actor });\n  }).pipe(Effect.provideService(Actor, by)));\nconst alone = (change) => db.transaction(change.pipe(Effect.orDie));\nconst close = (userId) => alone(links.revoke(userId).pipe(Effect.provideService(Actor, userId)));\nconst copy = (code) => connect(code).pipe(Effect.andThen(({ userId }) => alone(tokens.keep(userId))));\nconst move = (code) => connect(code).pipe(Effect.andThen((row) => alone(tokens.keep(row.userId))));\nconst reset = (userId) => links.revoke(userId);\nconst leaveLink = (userId) => alone(reset(userId).pipe(Effect.provideService(Actor, userId)));\nconst gone = audit.record(events.gone.make({}));\nconst turn = (by) => gone.pipe(Effect.provideService(Actor, by), db.transaction);\nconst drop = (by) => alone(gone).pipe(Effect.provideService(Actor, by));\nconst erase = (id) => db.delete(tokens).where(eq(tokens.owner, id));\nconst clean = (old) => db.transaction(erase(old));\nconst leave = (userId) =>\n  db.transaction(requireSession(notFound).pipe(Effect.andThen(erase(userId))));\nconst agree = Effect.fn("agree")(\n  function* ({ clientId, userId }) {\n    yield* db.insert(assistants).values({ clientId, userId });\n  },\n  (body, { userId }) => body.pipe(db.transaction, Effect.provideService(Actor, userId))\n);\nconst recordedBy = (userId, change) =>\n  db.transaction(change).pipe(Effect.provideService(Actor, userId));\nconst forget = (by) => recordedBy(by, audit.record(event));\nconst noted = (by, note, change) =>\n  db.transaction(change.pipe(Effect.provideService(Actor, by), Effect.andThen(notes.save(note))));\nconst block = (by) => noted(by, "blocked", audit.record(event));\nconst asked = (work, by) => alone(work).pipe(Effect.provideService(Actor, by));\nconst quit = (by) => asked(audit.record(event), by);\nconst revoke = Effect.fn("revoke")(\n  function* ({ userId }) {\n    yield* links.revoke(userId);\n  },\n  (body) => db.transaction(body),\n  (body, { userId }) => body.pipe(Effect.provideService(Actor, userId))\n);\nconst cancel = Effect.fn("cancel")(\n  function* ({ userId }) {\n    yield* links.revoke(userId);\n  },\n  (body, { userId }) => {\n    const safe = body.pipe(Effect.orDie);\n    return db.transaction(safe).pipe(Effect.provideService(Actor, userId));\n  }\n);\n',
+      "packages/server/src/sessions/app.ts":
+        "const store = Effect.fnUntraced(function* (projectId, sent) {\n  yield* db.insert(attributes).values(sent);\n  yield* renew(projectId);\n});\nconst send = (projectId, sent) => db.transaction(store(projectId, sent));\n",
+      "packages/auth/test/sessions/user-id.ts":
+        "const end = (userId) => db.transaction(links.revoke(userId));\n",
+    },
+    findings: [
+      "packages/server/src/sessions/rights.ts:2",
+      "packages/server/src/sessions/rights.ts:8",
+      "packages/auth/src/sessions/user-id.ts:2",
+      "packages/auth/src/sessions/user-id.ts:8",
+      "packages/auth/src/sessions/user-id.ts:10",
+      "packages/auth/src/sessions/user-id.ts:13",
+      "packages/auth/src/sessions/caller.ts:2",
+      "packages/auth/src/sessions/caller.ts:5",
+      "packages/auth/src/sessions/caller.ts:7",
+      "packages/auth/src/sessions/caller.ts:12",
+      "packages/auth/src/sessions/caller.ts:14",
+      "packages/auth/src/sessions/caller.ts:16",
+      "packages/auth/src/sessions/chosen.ts:6",
+      "packages/auth/src/sessions/chosen.ts:11",
+      "packages/auth/src/sessions/current-user.ts:3",
+      "packages/auth/src/sessions/current-user.ts:5",
+      "packages/auth/src/sessions/current-user.ts:6",
+      "packages/auth/src/sessions/current-user.ts:7",
+      "packages/auth/src/sessions/current-user.ts:8",
+      "packages/auth/src/sessions/current-user.ts:9",
+      "packages/auth/src/sessions/current-user.ts:17",
+      "packages/auth/src/sessions/handed.ts:1",
+      "packages/auth/src/sessions/handed.ts:3",
+      "packages/auth/src/sessions/handed.ts:5",
+      "packages/auth/src/sessions/handed.ts:7",
+      "packages/auth/src/sessions/handed.ts:10",
+      "packages/auth/src/sessions/log.ts:7",
+      "packages/auth/src/sessions/other-context.ts:2",
+      "packages/auth/src/sessions/other-context.ts:7",
+      "packages/auth/src/sessions/other-context.ts:10",
+      "packages/auth/src/sessions/other-context.ts:16",
     ],
   },
   "transaction-runs-one-by-one": {

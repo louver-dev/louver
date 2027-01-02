@@ -19,6 +19,7 @@ import {
 } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
 import type { ProjectRoles } from "@louver/server/access";
+import { Actor } from "@louver/server/actor";
 import { Audit, events } from "@louver/server/audit";
 import { requireSession } from "@louver/server/caller-session";
 import type { HoldUser } from "@louver/server/members";
@@ -170,6 +171,7 @@ export class Users extends Context.Service<
               })
             );
           },
+          Effect.provideService(Actor, undefined),
           Effect.catchTag("UniqueViolation", () => new AlreadySetUp())
         ),
 
