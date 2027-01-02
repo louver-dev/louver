@@ -4,24 +4,17 @@ import {
 } from "@louver/contracts/list/users/members";
 import { UserRpcs } from "@louver/rpc/users";
 import * as Query from "effect/ui/Query";
-import * as UiRpc from "effect/ui/UiRpc";
 
-import type { LouverClient } from "#dashboard/api/services/louver-client.ts";
-import {
-  askForRows,
-  pagedQuery,
-} from "#dashboard/projects/queries/paged/answer.ts";
+import { LouverClient } from "#dashboard/api/services/louver-client.ts";
+import { pagedQuery } from "#dashboard/projects/queries/paged/answer.ts";
 
-const { error } = UiRpc.schemas({ group: UserRpcs, tag: "users.ofProject" });
-
-const definition = pagedQuery({
-  error,
+const { definition, fetcher } = pagedQuery({
   answer: MemberPageSchema,
+  client: LouverClient,
+  group: UserRpcs,
   question: MembersQuestionSchema,
+  tag: "users.ofProject",
 });
-
-/** The first people who can open a project, the `question` that they answer, and how many rows the page `asked` for. */
-export const ShownMembersSchema = definition.success;
 
 /** The first `rows` of the people who can open a project, with their roles. */
 export class ListMembers extends Query.Service<ListMembers>()(
@@ -29,9 +22,9 @@ export class ListMembers extends Query.Service<ListMembers>()(
   definition
 ) {
   static readonly layer = this.toLayer<never, LouverClient, Query.Cache>(
-    askForRows(
-      (asked) => ListMembers.peek(asked),
-      (client, request) => client["users.ofProject"](request)
-    )
+    fetcher(this)
   );
 }
+
+/** The first people who can open a project, the `question` that they answer, and how many rows the page `asked` for. */
+export const ShownMembersSchema = definition.success;
