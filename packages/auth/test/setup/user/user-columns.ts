@@ -35,6 +35,7 @@ export const notInFile = {
   louver_attributes: "attribute kind last_sent_at project_id type value",
   louver_audit_events: "actor_id created_at environment_id event id project_id",
   louver_audit_log: "environment_id id project_id subject",
+  louver_entered_attributes: "attribute kind project_id type value",
   louver_environments:
     "admins_only created_at id key name project_id version version_id",
   louver_flag_configs: "environment_id flag_id revision",

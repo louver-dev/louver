@@ -10,7 +10,7 @@ import * as Html from "effect/ui/html/Html";
 import { Empty } from "#dashboard/components/placeholder/empty.ts";
 import { MissingEnvironment } from "#dashboard/projects/components/missing-environment.ts";
 import { environmentAt } from "#dashboard/projects/environment-at.ts";
-import { EnvironmentLinks } from "#dashboard/projects/environment-links.ts";
+import { EnvironmentLinks } from "#dashboard/projects/environments/environment-links.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import { settingsTexts } from "#dashboard/texts/areas/settings/settings-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";

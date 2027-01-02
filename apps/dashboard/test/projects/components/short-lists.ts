@@ -12,7 +12,8 @@ import { uses, usesIn, usesPart } from "#test/setup/pages/uses-part.ts";
 
 const { role } = HtmlLocator;
 
-const { assistants, members, sdkKeys, segments, tokens, users } = lists;
+const { assistants, attributes, members, sdkKeys, segments, tokens, users } =
+  lists;
 
 const searchOf = (name: string) => role("searchbox", { name });
 const signedIn = { isSignedIn: true };
@@ -82,6 +83,19 @@ export const shortLists = [
       ...signedIn,
       sdkKeys: [{ lastCharacters: "Q001", name: NameSchema.make("App") }],
     },
+  },
+  {
+    address: attributes.address,
+    count: heading("Attributes 1"),
+    empty: {
+      start: signedIn,
+      text: Locator.text(
+        "No app has described the attributes of its users yet. Enter one here, and rules can use it without typing."
+      ),
+    },
+    name: "attributes",
+    search: searchOf(attributes.search),
+    start: attributes.withRows(1),
   },
   {
     address: assistants.address,

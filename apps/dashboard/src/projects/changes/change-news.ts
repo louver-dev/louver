@@ -11,7 +11,9 @@ import { whyUnchanged } from "./why-unchanged.ts";
 /** What the last change did to something on a list. */
 export const ChangeNews = UiSchema.TaggedEnum({
   Deleted: { name: Schema.String },
+  Gone: { name: Schema.String },
   NotCreated: { name: Schema.String, problem: ChangeProblemSchema },
+  Saved: { name: Schema.String },
   Unchanged: { name: Schema.String, problem: ChangeProblemSchema },
 });
 
@@ -59,7 +61,9 @@ export const changeNews = (
     Option.map(
       ChangeNews.match({
         Deleted: (about) => texts.text("deleted", about),
+        Gone: (about) => texts.text("gone", about),
         NotCreated: (about) => problemNews(i18n, "notCreated", about),
+        Saved: (about) => texts.text("saved", about),
         Unchanged: (about) => problemNews(i18n, "unchanged", about),
       })
     ),

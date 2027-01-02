@@ -25,6 +25,3 @@ export class ListSdkKeys extends Query.Service<ListSdkKeys>()(
     fetcher(this)
   );
 }
-
-/** The first SDK keys of an environment, the `question` that they answer, and how many rows the page `asked` for. */
-export const ShownSdkKeysSchema = definition.success;

@@ -15,7 +15,7 @@ const late =
   "Louver did not get the whole description of your users in 10 seconds. It tries again with the next connection";
 
 const tooMany =
-  "The project has too many attributes and values, so Louver did not store the new ones of this app. Describe an attribute with many values as `text`. Louver deletes what no app sent for 30 days";
+  "The project has too many attributes and values, so Louver did not store the new ones of this app. Describe an attribute with many values as `text`. You can delete old attributes in the settings of the project, and Louver deletes what no app sent for 30 days";
 
 const failed =
   "Louver could not store the description of your users. It tries again with the next connection, or in a day";

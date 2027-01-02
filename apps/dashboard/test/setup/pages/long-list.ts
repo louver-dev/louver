@@ -12,6 +12,7 @@ import { jonas, kiosk, lena, personOf } from "#test/setup/kiosk.ts";
 import type { EndOfList } from "#test/setup/list-stories.ts";
 import type { Start } from "#test/setup/louver.ts";
 import { withAccess } from "#test/setup/louver/access.ts";
+import { attributesOf } from "#test/setup/louver/rules/attributes.ts";
 import { segmentOf } from "#test/setup/louver/segments/known.ts";
 
 import { button, link, rowheader } from "./by-name.ts";
@@ -118,6 +119,11 @@ const peopleOf = (size: number) =>
 const memberOf = ({ id }: typeof jonas) =>
   MemberSchema.make({ projectId: kiosk.id, role: "viewer", userId: id });
 
+const endAfter = (de: string, en: string) => ({
+  de: `Die Liste endet nach 50 ${de}. Die übrigen findest du mit der Suche.`,
+  en: `This list ends after 50 ${en}. Search to find the others.`,
+});
+
 const segmentsTitle = "Segments in Production";
 
 /** Every list with a table that loads in parts, without the flags, which have rows and tests of their own. `row` has Jonas and Lena first in the members, and Lena first in the users. */
@@ -125,10 +131,7 @@ export const lists = {
   assistants: {
     address: "/assistants",
     call: "assistants.page",
-    end: {
-      de: "Die Liste endet nach 50 Assistenten. Die übrigen findest du mit der Suche.",
-      en: "This list ends after 50 assistants. Search to find the others.",
-    },
+    end: endAfter("Assistenten", "assistants"),
     found: "/assistants?assistants=ASSISTANT+117",
     headings: {
       all: "Connected 120",
@@ -146,13 +149,41 @@ export const lists = {
     titleOfNone: "toExist",
     withRows: (assistants) => withAccess({ assistants, tokens: 3 }),
   },
+  attributes: {
+    address: "/projects/kiosk/settings?view=attributes",
+    call: "attributes.page",
+    end: endAfter("Attributen", "attributes"),
+    found: "/projects/kiosk/settings?query=plan-117&view=attributes",
+    headings: {
+      all: "Attributes 120",
+      none: "No attribute found",
+    },
+    link: {
+      address: "/projects/kiosk/settings?query=PLAN-2&view=attributes",
+      counted: { de: "11 von 120 Attributen", en: "11 of 120 attributes" },
+      first: 2,
+    },
+    more: { de: "Mehr Attribute zeigen", en: "Show more attributes" },
+    query: "plan-117",
+    row: (place) => rowheader(new RegExp(`^plan-${place}(?!\\d)`, "u")),
+    search: "Search attributes",
+    titleOfNone: "toExist",
+    withRows: (size) => ({
+      attributes: attributesOf(
+        Arr.makeBy(size, (index) => ({
+          attribute: `plan-${index + 1}`,
+          kind: "user",
+          types: [],
+          values: ["free", "pro"],
+        }))
+      ),
+      isSignedIn: true,
+    }),
+  },
   members: {
     address: "/projects/kiosk/settings?view=members",
     call: "users.ofProject",
-    end: {
-      de: "Die Liste endet nach 50 Mitgliedern. Die übrigen findest du mit der Suche.",
-      en: "This list ends after 50 members. Search to find the others.",
-    },
+    end: endAfter("Mitgliedern", "members"),
     found: "/projects/kiosk/settings?query=PERSON-115%40&view=members",
     headings: {
       all: "Members 120",
@@ -179,10 +210,7 @@ export const lists = {
   sdkKeys: {
     address: "/projects/kiosk/settings?view=sdk-keys",
     call: "sdkKeys.page",
-    end: {
-      de: "Die Liste endet nach 50 Keys. Die übrigen findest du mit der Suche.",
-      en: "This list ends after 50 keys. Search to find the others.",
-    },
+    end: endAfter("Keys", "keys"),
     found: "/projects/kiosk/settings?query=Q117&view=sdk-keys",
     headings: {
       all: "SDK keys 120",
@@ -209,10 +237,7 @@ export const lists = {
   segments: {
     address: "/projects/kiosk/segments",
     call: "segments.page",
-    end: {
-      de: "Die Liste endet nach 50 Segmenten. Die übrigen findest du mit der Suche.",
-      en: "This list ends after 50 segments. Search to find the others.",
-    },
+    end: endAfter("Segmenten", "segments"),
     found: "/projects/kiosk/segments?query=segment+117",
     headings: {
       all: segmentsTitle,
@@ -236,10 +261,7 @@ export const lists = {
   tokens: {
     address: "/assistants",
     call: "accessTokens.page",
-    end: {
-      de: "Die Liste endet nach 50 Tokens. Die übrigen findest du mit der Suche.",
-      en: "This list ends after 50 tokens. Search to find the others.",
-    },
+    end: endAfter("Tokens", "tokens"),
     found: "/assistants?tokens=TOKEN+117",
     headings: {
       all: "Personal tokens 120",
@@ -260,10 +282,7 @@ export const lists = {
   users: {
     address: "/users",
     call: "users.page",
-    end: {
-      de: "Die Liste endet nach 50 Nutzern. Die übrigen findest du mit der Suche.",
-      en: "This list ends after 50 users. Search to find the others.",
-    },
+    end: endAfter("Nutzern", "users"),
     found: "/users?query=PERSON-116%40",
     headings: {
       all: "All users 120",

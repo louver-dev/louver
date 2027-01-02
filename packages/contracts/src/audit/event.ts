@@ -9,6 +9,7 @@ import {
 import { UuidSchema } from "#contracts/internal/uuid.ts";
 import { EntityKeySchema } from "#contracts/key.ts";
 import { ProjectRoleSchema } from "#contracts/project/access.ts";
+import { AttributeRefSchema } from "#contracts/sdk/contexts.ts";
 import { SdkKeySchema } from "#contracts/sdk/key.ts";
 import { SegmentIdSchema } from "#contracts/segment/id.ts";
 import { AccessLimitsSchema } from "#contracts/user/access-limits.ts";
@@ -31,6 +32,8 @@ const sdkKey = {
   lastCharacters: Schema.optionalKey(SdkKeySchema.fields.lastCharacters),
 };
 
+const attribute = { ...project, ...AttributeRefSchema.fields };
+
 const user = {
   userId: UserIdSchema,
   userName: Schema.optionalKey(Schema.String),
@@ -49,7 +52,7 @@ const aboutEnvironment = { ...environment, ...withKey };
 const aboutFlag = { ...flag, ...withKey };
 const aboutSegment = { ...segment, ...withKey };
 
-/** What somebody changed. `key` is the key of the project, environment, flag, or segment that the event is about, so you can name it after somebody deleted it. `environmentKey` and `userName` do the same for the environment and the person of an event. Old events do not have all of these fields. If your app has its own users, no event has a `userName`. After `user.nameRemoved`, no entry has the name of this user any more. `contextKey.deleted` says in how many flags, segments and older versions of the project somebody deleted a key that an app sends, but not which key. */
+/** What somebody changed. `key` is the key of the project, environment, flag, or segment that the event is about, so you can name it after somebody deleted it. `environmentKey` and `userName` do the same for the environment and the person of an event. Old events do not have all of these fields. If your app has its own users, no event has a `userName`. After `user.nameRemoved`, no entry has the name of this user any more. `contextKey.deleted` says in how many flags, segments and older versions of the project somebody deleted a key that an app sends, but not which key. `attribute.entered` and `attribute.deleted` are about an attribute that somebody entered or deleted in the dashboard, and not about what an app describes. They do not say which values it has. */
 export const AuditEventSchema = Schema.TaggedUnion({
   "project.created": aboutProject,
   "project.renamed": aboutProject,
@@ -65,6 +68,8 @@ export const AuditEventSchema = Schema.TaggedUnion({
   "member.removed": member,
   "sdkKey.created": sdkKey,
   "sdkKey.deleted": sdkKey,
+  "attribute.entered": attribute,
+  "attribute.deleted": attribute,
   "flag.created": aboutFlag,
   "flag.updated": aboutFlag,
   "flag.deleted": aboutFlag,
@@ -109,6 +114,7 @@ export const AuditSubjectSchema = Schema.Literals([
   "environment",
   "member",
   "sdkKey",
+  "attribute",
   "flag",
   "segment",
   "user",
@@ -132,6 +138,8 @@ const subjects = {
   "member.removed": "member",
   "sdkKey.created": "sdkKey",
   "sdkKey.deleted": "sdkKey",
+  "attribute.entered": "attribute",
+  "attribute.deleted": "attribute",
   "flag.created": "flag",
   "flag.updated": "flag",
   "flag.deleted": "flag",

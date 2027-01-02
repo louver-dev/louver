@@ -9,14 +9,16 @@ import { SectionAround } from "#dashboard/components/list-section.ts";
 import type { SectionOptions } from "#dashboard/components/list-section.ts";
 import type { AnswerSchema } from "#dashboard/projects/queries/paged/loaded.ts";
 
-import { RetriedSearch } from "./kept-current.ts";
+import { KeptCurrent, RetriedSearch } from "./kept-current.ts";
 
 /**
  * `SectionAround` for a list from `pagedRows`. `shown` is what its `read` gives, `result` is its
  * `current` query, and `list` draws the page. If the list has something, the title says how much.
  *
  * It says when the rows can be old, or when a search does not get through, but not when the server
- * refuses the person. After a failure it sends `onRetry` from time to time: then load the list again.
+ * refuses the person. After a failure it sends `onRetry` from time to time: then load the list again. With
+ * `watched` it sends `onOutdated` after each change of the project: then also forget the answers to all
+ * other searches, because they are old too.
  */
 export const PagedSection = <
   M,
@@ -28,6 +30,11 @@ export const PagedSection = <
   options: SectionOptions<M, B> & {
     readonly list: (page: Page) => View.Content<M, R>;
     readonly result: Parameters<typeof RetriedSearch>[1]["results"][number];
+    /** For a list of a project that changes with it: what `KeptCurrent` needs. */
+    readonly watched?: Pick<
+      Parameters<typeof KeptCurrent>[1],
+      "newest" | "shown"
+    > & { readonly onOutdated: M };
     readonly shown: {
       readonly answer: typeof AnswerSchema.Type;
       readonly isOld: boolean;
@@ -35,7 +42,7 @@ export const PagedSection = <
     };
   }
 ) => {
-  const { i18n, list, onRetry, result, shown } = options;
+  const { i18n, list, onRetry, result, shown, watched } = options;
 
   const page = Option.fromUndefinedOr(shown.page);
 
@@ -61,6 +68,8 @@ export const PagedSection = <
           ? i18n.text("connection.cannotSearch")
           : undefined,
     }),
-    RetriedSearch(html, { onRetry, results: [result] }),
+    watched === undefined
+      ? RetriedSearch(html, { onRetry, results: [result] })
+      : KeptCurrent(html, { ...watched, onFailed: onRetry }),
   ] as const;
 };

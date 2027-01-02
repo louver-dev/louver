@@ -9,6 +9,7 @@ export const settingsTextsDe: Translation<typeof settingsTextsEn> = {
   createdAt: "Erstellt",
   delete: "Löschen",
   deleted: "„{{name}}“ ist gelöscht.",
+  gone: "„{{name}}“ steht nicht mehr in dieser Liste.",
   nameMissing: "Gib einen Namen ein.",
   nameTooLong: "Höchstens 100 Zeichen.",
   notCreated: "„{{name}}“ wurde nicht angelegt. {{problem}}",
@@ -17,10 +18,66 @@ export const settingsTextsDe: Translation<typeof settingsTextsEn> = {
     "Du kannst diese Einstellungen nur lesen. Ändern können sie Admins des Projekts und Owner.",
   rename: "Umbenennen",
   save: "Namen speichern",
+  saved: "„{{name}}“ ist gespeichert.",
   title: "Einstellungen",
   unanswered:
     "Louver hat nicht geantwortet. Deine Änderung bei „{{name}}“ ist vielleicht trotzdem angekommen.",
   unchanged: "„{{name}}“ ist unverändert. {{problem}}",
+  attributes: {
+    attribute: "Attribut",
+    attributeHint: "wie deine App es sendet",
+    attributeInvalid:
+      "Höchstens 256 Zeichen, und nicht „key“, denn das hat jeder Nutzer schon.",
+    attributeMissing: "Gib den Namen des Attributs ein.",
+    countOf_one: "{{shown}} von {{count}} Attribut",
+    countOf_other: "{{shown}} von {{count}} Attributen",
+    deleteTitle: "„{{name}}“ von {{kind}} löschen?",
+    enter: "Neues Attribut",
+    enterLead:
+      "Für alles, was noch keine App beschreibt. Gibt es das Attribut schon, kommt das hier dazu. Alle in diesem Projekt können es lesen, also gib keine Daten echter Personen ein.",
+    kind: "Art",
+    kindHint: "wer es hat, zum Beispiel user oder team",
+    kindInvalid:
+      "Nutze höchstens 128 Buchstaben, Ziffern, Punkte, Unterstriche und Bindestriche. Beginne mit einem Buchstaben oder einer Ziffer.",
+    kindMissing: "Gib eine Art ein.",
+    lead: "Der Editor schlägt sie für Regeln vor. Die meisten beschreiben deine Apps von selbst.",
+    more: "Mehr Attribute zeigen",
+    mostShown:
+      "Die Liste endet nach {{rows}} Attributen. Die übrigen findest du mit der Suche.",
+    noHits: "„{{query}}“ steht in keinem Namen, keiner Art und keinem Wert.",
+    noHitsTitle: "Kein Attribut gefunden",
+    none: "Noch keine App hat die Attribute ihrer Nutzer beschrieben. Trag hier eins ein, dann schlägt der Editor es für Regeln vor.",
+    noneToRead: "Noch keine App hat die Attribute ihrer Nutzer beschrieben.",
+    readOnly:
+      "Du kannst die Attribute nur lesen. Ändern können sie Editoren und Admins des Projekts und Owner.",
+    search: "Attribute suchen",
+    source: "Von",
+    submit: "Attribut speichern",
+    title: "Attribute",
+    type: "Was es sein kann",
+    values: "Werte",
+    valuesHint: "mit Kommas",
+    valuesMissing: "Gib mindestens einen Wert ein.",
+    valueTooLong: "Ein Wert hat höchstens 256 Zeichen.",
+    deleteTexts: {
+      app: "Regeln mit diesem Attribut bleiben. Läuft noch eine App, die es beschreibt, kommt es innerhalb eines Tages zurück.",
+      both: "Regeln mit diesem Attribut bleiben. Läuft noch eine App, die es beschreibt, kommt es innerhalb eines Tages zurück, aber ohne das, was Personen eingetragen haben.",
+      person: "Regeln mit diesem Attribut bleiben.",
+    },
+    sources: { app: "Apps", both: "Apps und Personen", person: "Personen" },
+    typeHints: {
+      boolean: "Zum Beispiel, ob jemand testet.",
+      number: "Zum Beispiel ein Alter.",
+      text: "Zum Beispiel eine Stadt.",
+      values: "Zum Beispiel free oder pro.",
+    },
+    types: {
+      boolean: "Ja oder Nein",
+      number: "Jede Zahl",
+      text: "Jeder Text",
+      values: "Einer von wenigen Werten",
+    },
+  },
   environments: {
     adminsOnly: "Nur Admins dürfen ändern",
     adminsOnlyIn: "Nur Admins ändern Flags und Segmente in {{name}}",
@@ -103,6 +160,7 @@ export const settingsTextsDe: Translation<typeof settingsTextsEn> = {
     roles: { admin: "Admin", editor: "Editor", viewer: "Viewer" },
   },
   part: {
+    attributes: "Attribute",
     environments: "Umgebungen",
     members: "Mitglieder",
     project: "Projekt",
@@ -110,6 +168,9 @@ export const settingsTextsDe: Translation<typeof settingsTextsEn> = {
   },
   problem: {
     forbidden: "Das können nur Admins des Projekts und Owner ändern.",
+    notEditor:
+      "Das können nur Editoren und Admins des Projekts und Owner ändern.",
+    full: "In diesem Projekt haben Personen zu viele Attribute und Werte eingetragen. Lösche zuerst einige davon.",
     missing: "Jemand anderes hat es inzwischen gelöscht.",
   },
   project: {

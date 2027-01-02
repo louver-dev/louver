@@ -103,7 +103,7 @@ const program = Effect.gen(function* () {
   yield* Effect.log(yield* flags.get(newCheckout, { user })); // false, because nobody turned it on yet
 
   yield* as({ id: "17", role: "editor" }).turnOn(newCheckout, {
-    users: ["4711"],
+    where: { plan: ["pro"] },
   });
 
   yield* Effect.log(yield* flags.get(newCheckout, { user })); // true
@@ -114,7 +114,9 @@ const AppLive = Flags.live.pipe(Layer.provide(ClientLive));
 NodeRuntime.runMain(program.pipe(Effect.provide(AppLive)));
 ```
 
-`key` is an id of the user that never changes. Louver uses it for `users` and `percent`. Do not take an email as the key, because Louver saves the keys in `users` with the flags. You can add any other attributes, such as `plan`.
+`where` turns the flag on for a group: here for all users with the plan `pro`, also for those who come later. `plan` is an attribute of your users. You choose their names and values, and pass them to `get`.
+
+`key` is an id of the user that never changes. Louver uses it for `percent` and for `users`, which names single people. Do not take an email as the key, because Louver saves the keys in `users` with the flags.
 
 `get` never fails. If `load` fails, you get the last value, or the default value of the flag, and the log has a warning. It has the name and the code of the error, but not its message, because that can contain data of your users. To see more, log the error of your own `load`, or check what it returns.
 
@@ -294,21 +296,32 @@ Changes of the same process arrive at once. While somebody runs a stream, Louver
 
 When one of these effects ends without an error, your database has the change.
 
-Each `turnOn`, or `serve` with the same value, replaces the one before it:
+Start with a group, and name single people only for an exception, such as a tester who has another plan:
 
 ```ts
 const program = Effect.gen(function* () {
   const { as } = yield* Flags.Changes;
   const editor = as({ id: "17", role: "editor" });
 
-  yield* editor.turnOn(newCheckout); // everyone
-  yield* editor.turnOn(newCheckout, { percent: 20 }); // 20 percent of all users
   yield* editor.turnOn(newCheckout, { where: { plan: ["pro", "team"] } }); // users with one of these plans
-  yield* editor.turnOn(newCheckout, { users: ["4711", "4712"] }); // only these two
+  yield* editor.turnOn(newCheckout, {
+    where: { plan: ["pro", "team"] },
+    percent: 20,
+  }); // 20 percent of them
+  yield* editor.turnOn(newCheckout, {
+    where: { plan: ["pro", "team"] },
+    users: ["4711"],
+  }); // all of them, and this tester
+  yield* editor.turnOn(newCheckout, { percent: 20 }); // 20 percent of all users
+  yield* editor.turnOn(newCheckout); // everyone
 });
 ```
 
-If you raise `percent` and keep the other options, the users who have the flag keep it.
+Each `turnOn`, or `serve` with the same value, replaces the one before it.
+
+A new user with the plan `pro` belongs to the group at once. A list of keys does not grow by itself, so you have to change it for each new user.
+
+If you raise `percent` and keep the other options, the users who have the flag keep it. If several flags need the same group, save it once with `changeSegment`.
 
 Do not change a flag inside a transaction of your app either. If the transaction is undone, Louver does not know that.
 
@@ -446,7 +459,7 @@ flags.get(newCheckout, { user: { key: "4711", plan: "pr0" } });
 
 If your app also has teams or devices, write `contexts: { user: { … }, team: { … } }` instead of `user`.
 
-If your flags come from a Louver server, the app also sends this description to it: the name of each attribute, its type, and all texts of a list. The dashboard then offers these attributes and values for rules, and marks a rule with another one. Louver keeps it for the project until no app sent it for 30 days. So write no names, emails or keys of users in it. This app never sends the users themselves.
+If your flags come from a Louver server, the app also sends this description to it: the name of each attribute, its type, and all texts of a list. The dashboard then offers these attributes and values for rules, and marks a rule with another one. Louver keeps it for the project until no app sent it for 30 days. So write no names, emails or keys of users in it. This app never sends the users themselves. What no app describes, a person can enter in the settings of the project.
 
 ## Use flags with other values
 

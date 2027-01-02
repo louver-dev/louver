@@ -79,8 +79,7 @@ const ownRoleIn = (projectId: ProjectId) =>
     );
   });
 
-/** The id of the SDK key at this place. */
-export const sdkKeyId = (index: number) =>
+const sdkKeyId = (index: number) =>
   SdkKeyIdSchema.make(
     `019c0000-0000-7000-8000-${Str.padStart(12, "0")(String(301 + index))}`
   );

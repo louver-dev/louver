@@ -2,7 +2,7 @@ import { it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { noPlaces } from "#test/setup/louver/context-keys.ts";
+import { noPlaces } from "#test/setup/louver/rules/context-keys.ts";
 
 import {
   ada,

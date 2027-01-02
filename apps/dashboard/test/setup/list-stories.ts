@@ -14,9 +14,9 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { AccessTable } from "#dashboard/assistants/components/access/table.ts";
 import { FlagTable } from "#dashboard/flags/components/flag-table.ts";
+import { SettingsList } from "#dashboard/projects/components/settings-list.ts";
 import { MemberTable } from "#dashboard/projects/members/member-table.ts";
-import { SdkKeyTable } from "#dashboard/projects/sdk-keys/sdk-key-table.ts";
-import { preferencesAddress } from "#dashboard/routes.ts";
+import { AppRoute, preferencesAddress } from "#dashboard/routes.ts";
 import { SegmentTable } from "#dashboard/segments/list/segment-table.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 import { UserTable } from "#dashboard/users/components/user-table.ts";
@@ -24,7 +24,6 @@ import { UserTable } from "#dashboard/users/components/user-table.ts";
 import { kiosk, personOf, production } from "./kiosk.ts";
 import { assistantOf, tokenOf } from "./louver/access.ts";
 import { segmentOf } from "./louver/segments/known.ts";
-import { sdkKeyId } from "./louver/settings.ts";
 
 const question: FlagQuestion = {
   environmentId: production.id,
@@ -93,22 +92,13 @@ const longestMembers = {
   })),
 };
 
-const longestSdkKeys = {
-  ...longestUsers,
-  question: {
-    environmentId: production.id,
-    projectId: kiosk.id,
-    query: "",
-  },
-  rows: Arr.makeBy(50, (index) => ({
-    createdAt,
-    environmentId: production.id,
-    id: sdkKeyId(index),
-    kind: "client" as const,
-    lastCharacters: "x7Qa",
-    name: production.name,
-  })),
-};
+const longestSettings = Arr.makeBy(50, (index) => ({
+  cells: ["Client", "Jan 1, 2026"] as const,
+  key: String(index),
+  label: production.name,
+  note: "ends in x7Qa",
+  title: production.name,
+}));
 
 const longestAccess = {
   assistants: {
@@ -137,6 +127,7 @@ const LongestList = Html.component({
     language: Schema.Literals(["de", "en"]),
     of: Schema.Literals([
       "assistants",
+      "attributes",
       "flags",
       "members",
       "sdkKeys",
@@ -188,12 +179,22 @@ const LongestList = Html.component({
       });
     }
 
-    if (html.props.of === "sdkKeys") {
-      return SdkKeyTable(html, {
-        ...shared,
-        labelledBy: "",
-        onDelete: () => pressed,
-        page: longestSdkKeys,
+    if (html.props.of === "sdkKeys" || html.props.of === "attributes") {
+      return SettingsList(html, {
+        onEmit: { PressedDelete: () => pressed, WantedMore: () => pressed },
+        props: {
+          answer: "answered",
+          canDelete: true,
+          columns: ["Name", "Kind", "Created"],
+          labelledBy: "",
+          page: longestUsers,
+          part: html.props.of,
+          route: AppRoute.Settings({
+            params: { projectKey: kiosk.key },
+            search: {},
+          }),
+          rows: longestSettings,
+        },
       });
     }
 

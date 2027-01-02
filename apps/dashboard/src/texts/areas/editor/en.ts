@@ -151,8 +151,8 @@ export const editorTextsEn = {
   unknown: {
     attribute: "No app describes “{{name}}”. Check the spelling.",
     operator:
-      "This comparison never fits “{{name}}”, as apps describe it. Pick another one.",
-    quotes: "Apps describe “{{name}}” as text. Write {{values}}, with quotes.",
+      "This comparison never fits what is known about “{{name}}”. Pick another one.",
+    quotes: "“{{name}}” is known as text. Write {{values}}, with quotes.",
     values: "No app describes the value {{values}} for “{{name}}”.",
   },
   value: "Value",

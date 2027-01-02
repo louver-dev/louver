@@ -11,6 +11,7 @@ import * as Equal from "effect/Equal";
 import { send } from "#test/setup/send.ts";
 
 const idFields = new Map<AuditSubject, string>([
+  ["attribute", "attribute"],
   ["mail", "_tag"],
   ["member", "userId"],
   ["signIn", "userId"],

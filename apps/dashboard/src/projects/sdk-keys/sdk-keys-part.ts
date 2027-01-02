@@ -28,6 +28,7 @@ import {
   ChangeQuestion,
 } from "#dashboard/projects/changes/change-question.ts";
 import { PagedSection } from "#dashboard/projects/components/paged-section.ts";
+import { SettingsList } from "#dashboard/projects/components/settings-list.ts";
 import {
   afterAnswer,
   newestSchema,
@@ -39,7 +40,6 @@ import { Texts } from "#dashboard/texts/i18n.ts";
 
 import { CreateSdkKey } from "./create-sdk-key.ts";
 import { pagedSdkKeys } from "./paged-sdk-keys.ts";
-import { SdkKeyList } from "./sdk-key-list.ts";
 
 const Message = UiSchema.TaggedEnum({
   ArrivedKeys: {},
@@ -48,7 +48,7 @@ const Message = UiSchema.TaggedEnum({
   DeletedSdkKey: { isAsking: Schema.Boolean, name: Schema.String },
   FinishedCreation: {},
   PressedCreate: {},
-  PressedDelete: { sdkKey: SdkKeySchema },
+  PressedDelete: { key: Schema.String },
   PressedRetry: {},
   RefusedDeletion: { name: Schema.String, problem: ChangeProblemSchema },
   RefusedSdkKey: { name: Schema.String, problem: ChangeProblemSchema },
@@ -128,10 +128,13 @@ const SdkKeysPartNoDeps = Html.component({
         .run(...focusAfter(Title, "none")),
     PressedCreate: (state) =>
       state.evolve({ ...opening("create"), newest: Option.none() }),
-    PressedDelete: (state, { sdkKey }) =>
+    PressedDelete: (state, { key }) =>
       state.evolve({
         ...opening("delete"),
-        asked: Option.some(sdkKey),
+        asked: Arr.findFirst(
+          pagedSdkKeys.read(state).page?.rows ?? [],
+          ({ id }) => id === key
+        ),
         newest: Option.none(),
       }),
     PressedRetry: (state) => state.run(pagedSdkKeys.repeat(state)),
@@ -190,17 +193,38 @@ const SdkKeysPartNoDeps = Html.component({
         list: (loaded) =>
           loaded.total === 0
             ? nothing
-            : SdkKeyList(html, {
+            : SettingsList(html, {
                 onEmit: {
                   PressedDelete: (pressed) => Message.PressedDelete(pressed),
                   WantedMore: () => Message.WantedMore(),
                 },
                 props: {
                   answer,
-                  canManage,
                   route,
+                  canDelete: canManage,
+                  columns: [
+                    texts.text("sdkKeys.key"),
+                    texts.text("sdkKeys.kind"),
+                    texts.text("createdAt"),
+                  ],
                   labelledBy: "sdk-keys",
                   page: loaded,
+                  part: "sdkKeys",
+                  rows: Arr.map(
+                    loaded.rows,
+                    ({ createdAt, id, kind, lastCharacters, name }) => ({
+                      cells: [
+                        texts.text(`sdkKeys.kinds.${kind}`),
+                        i18n.date(createdAt),
+                      ],
+                      key: id,
+                      label: name,
+                      note: texts.text("sdkKeys.lastCharacters", {
+                        characters: lastCharacters,
+                      }),
+                      title: name,
+                    })
+                  ),
                 },
               }),
         news: Arr.join(

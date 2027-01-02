@@ -82,6 +82,12 @@ export const auditLogTextsDe: Translation<typeof auditLogTextsEn> = {
     title: "Filtern",
   },
   installation: {
+    attribute: {
+      deleted:
+        "{{person}} hat <project/> das Attribut <attribute/> von <kind/> gelöscht.",
+      entered:
+        "{{person}} hat <project/> das Attribut <attribute/> von <kind/> eingetragen.",
+    },
     contextKey: {
       deleted:
         "{{person}} hat <project/> einen Schlüssel gelöscht. Dabei geändert: Flags: {{flags}}, Segmente: {{segments}}, ältere Stände: {{olderVersions}}.",
@@ -200,6 +206,11 @@ export const auditLogTextsDe: Translation<typeof auditLogTextsEn> = {
     },
   },
   project: {
+    attribute: {
+      deleted: "{{person}} hat das Attribut <attribute/> von <kind/> gelöscht.",
+      entered:
+        "{{person}} hat das Attribut <attribute/> von <kind/> eingetragen.",
+    },
     contextKey: {
       deleted:
         "{{person}} hat einen Schlüssel gelöscht. Dabei geändert: Flags: {{flags}}, Segmente: {{segments}}, ältere Stände: {{olderVersions}}.",
@@ -264,6 +275,7 @@ export const auditLogTextsDe: Translation<typeof auditLogTextsEn> = {
   subject: {
     accessToken: "Tokens",
     assistant: "Assistenten",
+    attribute: "Attribute",
     environment: "Umgebungen",
     flag: "Flags",
     mail: "Mails",

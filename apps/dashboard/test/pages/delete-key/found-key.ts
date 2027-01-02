@@ -13,8 +13,8 @@ import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, openApp } from "#test/setup/browser.ts";
 import { kiosk, lena, production } from "#test/setup/kiosk.ts";
-import type { startContextKeys } from "#test/setup/louver/context-keys.ts";
-import { noPlaces } from "#test/setup/louver/context-keys.ts";
+import type { startContextKeys } from "#test/setup/louver/rules/context-keys.ts";
+import { noPlaces } from "#test/setup/louver/rules/context-keys.ts";
 import { ServerRequests } from "#test/setup/louver/server-mood.ts";
 import { button } from "#test/setup/pages/by-name.ts";
 

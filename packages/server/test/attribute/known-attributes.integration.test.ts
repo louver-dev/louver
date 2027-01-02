@@ -67,11 +67,17 @@ onSqlite(Attributes.layer.pipe(Layer.provideMerge(Services)), (it) => {
       const { projectId } = yield* createShop;
       const { provideTo, queries, together } = yield* spyOnDatabase;
 
-      yield* Effect.flatMap(Attributes, ({ list }) => list({ projectId })).pipe(
-        provideTo(Attributes.layer)
-      );
+      yield* Effect.flatMap(Attributes, ({ list, page }) =>
+        Effect.andThen(
+          list({ projectId }),
+          page({ projectId, query: "", rows: 50 })
+        )
+      ).pipe(provideTo(Attributes.layer));
 
-      assert.deepStrictEqual([together, queries.mock.calls.length], [[2], 2]);
+      assert.deepStrictEqual(
+        [together, queries.mock.calls.length],
+        [[3, 3], 6]
+      );
     })
   );
 });

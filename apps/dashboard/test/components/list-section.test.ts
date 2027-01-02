@@ -44,6 +44,10 @@ const removals = {
     confirm: "Disconnect",
     openers: [button("Disconnect: Assistant 3")],
   }),
+  attributes: removalIn(lists.attributes, {
+    confirm: "Delete",
+    openers: [button("Delete: plan-3 (user)")],
+  }),
   environments: {
     address: "/projects/kiosk/settings",
     ask: Effect.fnUntraced(function* (app: App) {

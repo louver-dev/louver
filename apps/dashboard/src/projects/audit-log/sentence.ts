@@ -125,6 +125,12 @@ const hrefOf = (event: AuditEvent, things: Things, isOwner: boolean) => {
   const targets = {
     accessToken: Option.none,
     assistant: Option.none,
+    attribute: () =>
+      Predicate.isTagged(event, "attribute.entered")
+        ? settings(project, {
+            search: { query: event.attribute, view: "attributes" },
+          })
+        : Option.none(),
     environment: () => settings(environment, {}),
     flag: () =>
       Option.map(
@@ -198,6 +204,9 @@ const countsIn = (event: AuditEvent, i18n: Translator) => {
   };
 };
 
+const BoldWord = <M>(html: Html.H<M>, text: string) =>
+  html.bdi.class("font-semibold wrap-anywhere").children(text);
+
 /** Says in one sentence who changed what. The name of what it is about leads there, if it still exists. */
 export const sentenceOf = <M>(
   html: Html.H<M>,
@@ -261,11 +270,24 @@ export const sentenceOf = <M>(
   const parts = texts.rich(
     sentenceKey(event, { isSelf, scope }),
     {
+      attribute: () =>
+        "attribute" in event
+          ? [
+              Option.match(href, {
+                onNone: () => BoldWord(html, event.attribute),
+                onSome: (address) =>
+                  TextLink(html, { href: address }).children(
+                    BoldWord(html, event.attribute)
+                  ),
+              }),
+            ]
+          : [],
       characters: () => [
         html.bdi.class("font-mono").children(`…${characters}`),
       ],
       environment: name("environment", "environment"),
       flag: name("flag", "flag"),
+      kind: () => ("attribute" in event ? [BoldWord(html, event.kind)] : []),
       project: phrase("project", "project"),
       role: () => ("role" in event ? [texts.text(`role.${event.role}`)] : []),
       segment: name("segment", "segment"),

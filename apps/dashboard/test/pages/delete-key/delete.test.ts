@@ -9,7 +9,7 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { alert } from "#test/setup/browser.ts";
-import { noPlaces } from "#test/setup/louver/context-keys.ts";
+import { noPlaces } from "#test/setup/louver/rules/context-keys.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import { button, heading, link } from "#test/setup/pages/by-name.ts";
 
