@@ -6,7 +6,6 @@ import type { UnwantedKey } from "@louver/core/ruleset/without-key";
 import { Database } from "@louver/db/database";
 import type { SQL } from "drizzle-orm";
 import { and, eq, gt, isNotNull, isNull, sql } from "drizzle-orm";
-import type { EffectDrizzleQueryError as QueryFailed } from "drizzle-orm/effect-core/errors";
 import type { AnySQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
@@ -32,10 +31,6 @@ import { inOnePortion, inPages, mostInMemory, withPauses } from "./portions.ts";
 /** Where flags or segments and their versions are, and how to change one. */
 export interface Source<Id extends string, Config> {
   readonly placesIn: (config: Config) => KeyPlaces;
-  readonly replace: (
-    row: SQL,
-    changes: { readonly config: Config; readonly keyDeletedAt: Date }
-  ) => Effect.Effect<unknown, QueryFailed>;
   /** Saves a new version of the flag or the segment with this id. */
   readonly save: (
     id: Id,
@@ -47,14 +42,6 @@ export interface Source<Id extends string, Config> {
     }
   ) => Effect.Effect<unknown>;
   readonly tables: RevisionTables<Id, Config> & {
-    readonly revisions: {
-      readonly environmentId: AnySQLiteColumn<{
-        data: EnvironmentId;
-        notNull: true;
-      }>;
-      readonly revision: AnySQLiteColumn<{ data: number; notNull: true }>;
-    };
-    readonly thingId: AnySQLiteColumn<{ data: Id; notNull: true }>;
     readonly things: SQLiteTable & {
       readonly id: AnySQLiteColumn<{ data: Id; notNull: true }>;
       readonly key: AnySQLiteColumn<{ data: EntityKey; notNull: true }>;
@@ -75,19 +62,11 @@ export interface Source<Id extends string, Config> {
 export const savedVersions = Effect.fnUntraced(function* <
   Id extends string,
   Config,
->({
-  cleanerFor,
-  placesIn,
-  replace,
-  save,
-  tables,
-  texts,
-  type,
-}: Source<Id, Config>) {
+>({ cleanerFor, placesIn, save, tables, texts, type }: Source<Id, Config>) {
   const db = yield* Database;
   const { environments, projects } = db.tables;
   const { configs, idColumn, isCurrent, revisions } = tables;
-  const { thingId, things } = tables;
+  const { savedIdColumn, things } = tables;
   const rowOfVersion = sql`${revisions}.rowid`.mapWith(Number);
   const rowOfThing = sql`${things}.rowid`.mapWith(Number);
 
@@ -118,7 +97,7 @@ export const savedVersions = Effect.fnUntraced(function* <
             size: sql`octet_length(${revisions.config})`.mapWith(Number),
           })
           .from(revisions)
-          .innerJoin(things, eq(things.id, thingId))
+          .innerJoin(things, eq(things.id, savedIdColumn))
           .innerJoin(projects, eq(projects.id, things.projectId))
           .innerJoin(environments, eq(environments.id, revisions.environmentId))
           .leftJoin(configs, isCurrent)
@@ -186,10 +165,10 @@ export const savedVersions = Effect.fnUntraced(function* <
       });
     }
 
-    yield* replace(eq(rowOfVersion, row), {
-      config: left,
-      keyDeletedAt: yield* DateTime.nowAsDate,
-    });
+    yield* db
+      .update(revisions)
+      .set({ config: left, keyDeletedAt: yield* DateTime.nowAsDate })
+      .where(eq(rowOfVersion, row));
 
     return [{ ...thingOf(version), isInUse }];
   });

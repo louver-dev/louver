@@ -1,200 +1,98 @@
-import type { RevisionConflict } from "@louver/contracts/flag/config";
 import { InvalidConfig } from "@louver/contracts/invalid-input";
-import type { EntityKey } from "@louver/contracts/key";
-import type { Forbidden } from "@louver/contracts/project/access";
 import { EnvironmentNotFound } from "@louver/contracts/project/environment";
-import type { ProjectNotFound } from "@louver/contracts/project/project";
 import { SegmentSchema } from "@louver/contracts/ruleset/segment";
-import type {
-  CurrentSegmentConfigSchema,
-  SegmentConfigRefSchema,
-  SegmentRevisionSchema,
-} from "@louver/contracts/segment/config";
-import type { ProjectSegmentSchema } from "@louver/contracts/segment/segment";
+import type { SegmentConfigRefSchema } from "@louver/contracts/segment/config";
 import { SegmentNotFound } from "@louver/contracts/segment/segment";
+import type { Segment } from "@louver/core/ruleset/segment";
 import { Database } from "@louver/db/database";
 import { and, eq } from "drizzle-orm";
-import type { EffectDrizzleQueryError as QueryFailed } from "drizzle-orm/effect-core/errors";
-import * as Context from "effect/Context";
-import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
 
-import { Actor } from "#server/audit/actor.ts";
-import { Audit, events } from "#server/audit/audit.ts";
+import { events } from "#server/audit/audit.ts";
 import { issuesOf } from "#server/input/issues.ts";
-import { ProjectRows, nextRevision } from "#server/project/rows.ts";
+import { configStore } from "#server/ruleset/config-store.ts";
 import {
   emptySegment,
   isCurrentSegmentRevision,
 } from "#server/ruleset/current-config.ts";
-import { revisionPage } from "#server/ruleset/revision-page.ts";
+import { savedSegments } from "#server/ruleset/current-revisions.ts";
 
 const decodeSegment = Schema.decodeEffect(SegmentSchema, { errors: "all" });
 
 type ConfigRef = typeof SegmentConfigRefSchema.Type;
 
-type CurrentConfig = typeof CurrentSegmentConfigSchema.Type;
+/** The configuration of a segment in each environment. A segment that nobody has configured is empty and has revision 0. */
+export const segmentConfigStore = Effect.gen(function* () {
+  const db = yield* Database;
 
-type Missing = EnvironmentNotFound | SegmentNotFound;
+  const { environments, segmentConfigs, segmentRevisions, segments } =
+    db.tables;
 
-type Refused = Forbidden | InvalidConfig | ProjectNotFound | RevisionConflict;
+  const read = Effect.fnUntraced(function* ({
+    environmentId,
+    projectId,
+    segmentId,
+  }: ConfigRef) {
+    const [row] = yield* db
+      .select({
+        config: segmentRevisions.config,
+        environmentKey: environments.key,
+        key: segments.key,
+        revision: segmentRevisions.revision,
+      })
+      .from(segments)
+      .leftJoin(
+        environments,
+        and(
+          eq(environments.id, environmentId),
+          eq(environments.projectId, segments.projectId)
+        )
+      )
+      .leftJoin(
+        segmentConfigs,
+        and(
+          eq(segmentConfigs.segmentId, segments.id),
+          eq(segmentConfigs.environmentId, environments.id)
+        )
+      )
+      .leftJoin(segmentRevisions, isCurrentSegmentRevision(db.tables))
+      .where(
+        and(eq(segments.id, segmentId), eq(segments.projectId, projectId))
+      );
 
-/** The configuration of a segment in each environment. Only `save` checks the role of the caller. */
-export class SegmentConfigs extends Context.Service<
-  SegmentConfigs,
-  {
-    /** Returns the current configuration. A segment that nobody has configured is empty and has revision 0. */
-    readonly read: (ref: ConfigRef) => Effect.Effect<
-      CurrentConfig &
-        Pick<typeof ProjectSegmentSchema.Type, "key"> & {
-          readonly environmentKey: EntityKey;
-        },
-      Missing | QueryFailed
-    >;
-    /** Returns one page of the saved revisions, newest first. A page with large configs is shorter. */
-    readonly history: (
-      ref: ConfigRef & { readonly before?: number }
-    ) => Effect.Effect<
-      readonly (typeof SegmentRevisionSchema.Type)[],
-      Missing | QueryFailed
-    >;
-    readonly save: (
-      input: ConfigRef &
-        Pick<CurrentConfig, "config"> & { readonly expectedRevision: number }
-    ) => Effect.Effect<CurrentConfig, Missing | Refused>;
-  }
->()("@louver/server/segment/configs/SegmentConfigs") {
-  static readonly layer = Layer.effect(
-    this,
-    Effect.gen(function* () {
-      const db = yield* Database;
-      const audit = yield* Audit;
-      const { changeServed, writeProject } = yield* ProjectRows;
+    if (row === undefined) {
+      return yield* new SegmentNotFound({ segmentId });
+    }
 
-      const { environments, segmentConfigs, segmentRevisions, segments } =
-        db.tables;
+    if (row.environmentKey === null) {
+      return yield* new EnvironmentNotFound({ environmentId });
+    }
 
-      const read = Effect.fnUntraced(function* ({
-        environmentId,
-        projectId,
-        segmentId,
-      }: ConfigRef) {
-        const [row] = yield* db
-          .select({
-            config: segmentRevisions.config,
-            environmentKey: environments.key,
-            key: segments.key,
-            revision: segmentRevisions.revision,
-          })
-          .from(segments)
-          .leftJoin(
-            environments,
-            and(
-              eq(environments.id, environmentId),
-              eq(environments.projectId, segments.projectId)
-            )
-          )
-          .leftJoin(
-            segmentConfigs,
-            and(
-              eq(segmentConfigs.segmentId, segments.id),
-              eq(segmentConfigs.environmentId, environments.id)
-            )
-          )
-          .leftJoin(segmentRevisions, isCurrentSegmentRevision(db.tables))
-          .where(
-            and(eq(segments.id, segmentId), eq(segments.projectId, projectId))
-          );
+    return {
+      config: row.config ?? emptySegment,
+      environmentKey: row.environmentKey,
+      key: row.key,
+      revision: row.revision ?? 0,
+    };
+  });
 
-        if (row === undefined) {
-          return yield* new SegmentNotFound({ segmentId });
-        }
-
-        if (row.environmentKey === null) {
-          return yield* new EnvironmentNotFound({ environmentId });
-        }
-
-        return {
-          config: row.config ?? emptySegment,
-          environmentKey: row.environmentKey,
-          key: row.key,
-          revision: row.revision ?? 0,
-        };
-      });
-
-      const history = Effect.fnUntraced(function* ({
-        before,
-        ...ref
-      }: ConfigRef & { readonly before?: number }) {
-        yield* read(ref);
-
-        return yield* revisionPage(db.select, segmentRevisions, {
-          before,
-          saved: and(
-            eq(segmentRevisions.segmentId, ref.segmentId),
-            eq(segmentRevisions.environmentId, ref.environmentId)
-          ),
-        });
-      });
-
-      const write = Effect.fnUntraced(function* ({
-        config,
-        expectedRevision,
-        ...ref
-      }: Parameters<SegmentConfigs["Service"]["save"]>[0]) {
-        const { environmentKey, key, revision: current } = yield* read(ref);
-
-        const revision = yield* nextRevision({
-          current,
-          expected: expectedRevision,
-        });
-
-        const valid = yield* decodeSegment(config).pipe(
-          Effect.mapError(
-            (invalid) => new InvalidConfig({ issues: issuesOf(invalid) })
-          )
-        );
-
-        const { environmentId, projectId, segmentId } = ref;
-
-        yield* db.insert(segmentRevisions).values({
-          actorId: yield* Actor,
-          config: valid,
-          createdAt: yield* DateTime.nowAsDate,
-          environmentId,
-          revision,
-          segmentId,
-        });
-
-        yield* db
-          .insert(segmentConfigs)
-          .values({ environmentId, revision, segmentId })
-          .onConflictDoUpdate({
-            set: { revision },
-            target: [segmentConfigs.segmentId, segmentConfigs.environmentId],
-          });
-
-        yield* changeServed(projectId, environmentId);
-
-        yield* audit.record(
-          events["segmentConfig.saved"].make({
-            ...ref,
-            environmentKey,
-            key,
-            revision,
-          })
-        );
-
-        return { config: valid, revision };
-      });
-
-      return SegmentConfigs.of({
-        history,
-        read,
-        save: (input) => writeProject(input.projectId, "editor", write(input)),
-      });
-    })
-  ).pipe(Layer.provide(ProjectRows.layer));
-}
+  return yield* configStore({
+    read,
+    check: (config: Segment) =>
+      Effect.mapError(
+        decodeSegment(config),
+        (invalid) => new InvalidConfig({ issues: issuesOf(invalid) })
+      ),
+    eventOf: (ref: ConfigRef, { environmentKey, key }, revision) =>
+      events["segmentConfig.saved"].make({
+        ...Struct.pick(ref, ["environmentId", "projectId", "segmentId"]),
+        environmentKey,
+        key,
+        revision,
+      }),
+    idOf: ({ segmentId }) => segmentId,
+    tables: savedSegments(db.tables),
+  });
+});

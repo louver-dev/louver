@@ -26,13 +26,12 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as Struct from "effect/Struct";
 
 import { Audit, events } from "#server/audit/audit.ts";
-import { requireVisible } from "#server/project/access.ts";
+import { readVisible } from "#server/project/read-visible.ts";
 import { ProjectRows, nextRevision } from "#server/project/rows.ts";
 
-import { SegmentConfigs } from "./configs.ts";
+import { segmentConfigStore } from "./configs.ts";
 import { visibleSegmentsReader } from "./overview.ts";
 import { unusedSegmentCheck } from "./uses.ts";
 
@@ -112,7 +111,7 @@ export class Segments extends Context.Service<
       const { changeServed, listOfProject, raiseVersions, writeProject } =
         yield* ProjectRows;
 
-      const configs = yield* SegmentConfigs;
+      const configs = yield* segmentConfigStore;
       const readOverview = yield* visibleSegmentsReader;
       const requireUnused = yield* unusedSegmentCheck;
       const { segments } = db.tables;
@@ -138,9 +137,8 @@ export class Segments extends Context.Service<
 
         overview: Effect.fn("Segments.overview")(readOverview),
 
-        get: Effect.fn("Segments.get")(
-          (ref) => Effect.andThen(requireVisible(ref.projectId), find(ref)),
-          Effect.catchTag("EffectDrizzleQueryError", Effect.die)
+        get: Effect.fn("Segments.get")((ref) =>
+          readVisible(ref.projectId, find(ref))
         ),
 
         create: Effect.fn("Segments.create")(({ projectId, ...input }) =>
@@ -221,32 +219,12 @@ export class Segments extends Context.Service<
           )
         ),
 
-        getConfig: Effect.fn("Segments.getConfig")(
-          (ref) =>
-            requireVisible(ref.projectId).pipe(
-              Effect.andThen(configs.read(ref)),
-              Effect.map(Struct.pick(["config", "revision"]))
-            ),
-          Effect.catchTag("EffectDrizzleQueryError", Effect.die)
-        ),
+        getConfig: Effect.fn("Segments.getConfig")(configs.get),
 
         saveConfig: Effect.fn("Segments.saveConfig")(configs.save),
 
-        history: Effect.fn("Segments.history")(
-          (input) =>
-            Effect.andThen(
-              requireVisible(input.projectId),
-              configs.history(input)
-            ),
-          Effect.catchTag("EffectDrizzleQueryError", Effect.die)
-        ),
+        history: Effect.fn("Segments.history")(configs.history),
       });
     })
-  ).pipe(
-    Layer.provide([
-      ProjectRows.layer,
-      SecureRandom.layerWebCrypto,
-      SegmentConfigs.layer,
-    ])
-  );
+  ).pipe(Layer.provide([ProjectRows.layer, SecureRandom.layerWebCrypto]));
 }

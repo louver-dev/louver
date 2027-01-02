@@ -65,12 +65,18 @@ export interface RevisionTables<Id, Config> {
     }>;
     readonly revision: AnySQLiteColumn<{ data: number; notNull: true }>;
   };
+  /** The column of `configs` with the ID of the flag or segment. */
   readonly idColumn: AnySQLiteColumn<{ data: Id; notNull: true }>;
+  /** The name of the column with this ID, which is the same in both tables. */
+  readonly idName: "flagId" | "segmentId";
   readonly isCurrent: SQL | undefined;
-  readonly revisions: SQLiteTable & {
+  /** The same column of `revisions`. */
+  readonly savedIdColumn: AnySQLiteColumn<{ data: Id; notNull: true }>;
+  readonly revisions: RevisionTables<Id, Config>["configs"] & {
     readonly actorId: AnySQLiteColumn<{ data: string; notNull: false }>;
     readonly config: AnySQLiteColumn<{ data: Config; notNull: true }>;
     readonly createdAt: AnySQLiteColumn<{ data: Date; notNull: true }>;
+    readonly keyDeletedAt: AnySQLiteColumn<{ data: Date; notNull: false }>;
   };
 }
 
@@ -79,8 +85,10 @@ export const savedFlags = (tables: Tables) =>
   ({
     configs: tables.flagConfigs,
     idColumn: tables.flagConfigs.flagId,
+    idName: "flagId",
     isCurrent: isCurrentRevision(tables),
     revisions: tables.flagRevisions,
+    savedIdColumn: tables.flagRevisions.flagId,
   }) satisfies RevisionTables<string, FlagConfig>;
 
 /** Reads the configurations of segments with `currentRevisionsReader`. */
@@ -88,8 +96,10 @@ export const savedSegments = (tables: Tables) =>
   ({
     configs: tables.segmentConfigs,
     idColumn: tables.segmentConfigs.segmentId,
+    idName: "segmentId",
     isCurrent: isCurrentSegmentRevision(tables),
     revisions: tables.segmentRevisions,
+    savedIdColumn: tables.segmentRevisions.segmentId,
   }) satisfies RevisionTables<string, Segment>;
 
 /** Creates a reader of the current revision of each flag or segment in the given environments of a project. It returns what `keep` takes from each one. Pass what it returned last: it then loads the configurations that somebody saved since then, and all other values stay the same objects. If more than 50 are new, or some in several environments, it can load a few that it knows, too. It recognizes a saved configuration by its revision number and the millisecond when it was saved. The clock can go back, but two cases stay unnoticed until the next save or a restart: somebody edits a configuration directly in the database, or somebody restores a backup and then saves the same flag or segment with the same revision number in the same millisecond as the lost save. */

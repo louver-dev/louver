@@ -10,12 +10,12 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Struct from "effect/Struct";
 
-import { FlagConfigs } from "#server/flag/configs.ts";
+import { flagConfigStore } from "#server/flag/configs.ts";
 import {
   savedFlags,
   savedSegments,
 } from "#server/ruleset/current-revisions.ts";
-import { SegmentConfigs } from "#server/segment/configs.ts";
+import { segmentConfigStore } from "#server/segment/configs.ts";
 
 import type { KeySource } from "./key-source.ts";
 import { textsInJson } from "./key-text.ts";
@@ -38,9 +38,9 @@ const servedIn = ({ fallthrough, offVariant, rules, targets }: FlagConfig) => [
 export const sourcesOfKeys = Effect.gen(function* () {
   const db = yield* Database;
   const otherIdsFor = yield* otherIdsMaker;
-  const flagConfigs = yield* FlagConfigs;
-  const segmentConfigs = yield* SegmentConfigs;
-  const { flagRevisions, flags, segmentRevisions, segments } = db.tables;
+  const flagConfigs = yield* flagConfigStore;
+  const segmentConfigs = yield* segmentConfigStore;
+  const { flags, segments } = db.tables;
 
   const sources: readonly KeySource[] = yield* Effect.all(
     [
@@ -56,15 +56,9 @@ export const sourcesOfKeys = Effect.gen(function* () {
           lists: config.targets,
           variants: servedIn(config),
         }),
-        replace: (row, changes) =>
-          db.update(flagRevisions).set(changes).where(row),
         save: (flagId, version) =>
           flagConfigs.save({ ...version, flagId }).pipe(Effect.orDie),
-        tables: {
-          ...savedFlags(db.tables),
-          thingId: flagRevisions.flagId,
-          things: flags,
-        },
+        tables: { ...savedFlags(db.tables), things: flags },
         texts: sql<string>`concat_ws(char(31), ${flags.key}, ${flags.name}, ${flags.description}, ${textsInJson(flags.tags)}, ${textsInJson(flags.variants)})`,
         type: "flag",
       }),
@@ -76,15 +70,9 @@ export const sourcesOfKeys = Effect.gen(function* () {
           lists: Arr.appendAll(included, excluded),
           variants: [],
         }),
-        replace: (row, changes) =>
-          db.update(segmentRevisions).set(changes).where(row),
         save: (segmentId, version) =>
           segmentConfigs.save({ ...version, segmentId }).pipe(Effect.orDie),
-        tables: {
-          ...savedSegments(db.tables),
-          thingId: segmentRevisions.segmentId,
-          things: segments,
-        },
+        tables: { ...savedSegments(db.tables), things: segments },
         texts: sql<string>`concat_ws(char(31), ${segments.key}, ${segments.name}, ${segments.description})`,
         type: "segment",
       }),
