@@ -21,7 +21,6 @@ import {
   changeNews,
   opening,
   whenBack,
-  whenRightsGo,
 } from "#dashboard/projects/changes/change-news.ts";
 import { ChangeProblemSchema } from "#dashboard/projects/changes/change-problem.ts";
 import {
@@ -48,7 +47,6 @@ const Message = UiSchema.TaggedEnum({
   CreatedSdkKey: { sdkKey: SdkKeySchema },
   DeletedSdkKey: { isAsking: Schema.Boolean, name: Schema.String },
   FinishedCreation: {},
-  LostRights: {},
   PressedCreate: {},
   PressedDelete: { sdkKey: SdkKeySchema },
   PressedRetry: {},
@@ -96,10 +94,9 @@ const SdkKeysPartNoDeps = Html.component({
     news: Option.none(),
   }),
   onPropsChange: (props, previous) =>
-    whenRightsGo(() => Message.LostRights())(props, previous) ??
-    (props.route.search.query === previous.route.search.query
+    props.route.search.query === previous.route.search.query
       ? undefined
-      : Message.ChangedSearch()),
+      : Message.ChangedSearch(),
   subscriptions: (page) => [pagedSdkKeys.isReturning(page) && Router.unsettled],
   update: {
     ArrivedKeys: (state) =>
@@ -129,7 +126,6 @@ const SdkKeysPartNoDeps = Html.component({
       state
         .evolve({ dialog: "none", hasNewKey: false })
         .run(...focusAfter(Title, "none")),
-    LostRights: (state) => state.run(...focusAfter(Title, state.model.dialog)),
     PressedCreate: (state) =>
       state.evolve({ ...opening("create"), newest: Option.none() }),
     PressedDelete: (state, { sdkKey }) =>

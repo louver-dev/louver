@@ -18,7 +18,6 @@ import {
   opening,
   problemNews,
   whenBack,
-  whenRightsGo,
 } from "#dashboard/projects/changes/change-news.ts";
 import {
   ChangeProblemSchema,
@@ -58,7 +57,6 @@ const Message = UiSchema.TaggedEnum({
     name: Schema.String,
     role: ProjectRoleSchema,
   },
-  LostRights: {},
   MadeChange: { change: Change, isAsking: Schema.Boolean },
   PickedRole: { ...PickedSchema.fields, role: ProjectRoleSchema },
   PressedAdd: {},
@@ -99,7 +97,6 @@ const MembersPartNoDeps = Definition.make({
     dialog: "none",
     news: Option.none(),
   }),
-  onPropsChange: whenRightsGo(() => Message.LostRights()),
   subscriptions: (page) => [pagedMembers.isReturning(page) && Router.unsettled],
   update: {
     AddedMember: (state, { isAsking, name }) =>
@@ -113,7 +110,6 @@ const MembersPartNoDeps = Definition.make({
         dialog: (dialog) => (isAsking ? "none" : dialog),
         news: Option.some(News.FoundMember({ name, role })),
       }),
-    LostRights: (state) => state.run(...focusAfter(Title, state.model.dialog)),
     MadeChange: (state, { change, isAsking }) => {
       const next = state.evolve({
         dialog: (dialog) => (isAsking ? "none" : dialog),

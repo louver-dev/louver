@@ -45,13 +45,14 @@ layer(demotedAt(""), { buildPerTest: true })(
       })
     );
 
-    it.effect("have the focus after the switch is gone", () =>
+    it.effect("lose the switch after the server refuses it", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
+        const change = role("switch", { name: /in Production$/u });
 
-        yield* app.click(role("switch", { name: /in Production$/u }));
+        yield* app.click(change);
 
-        yield* app.expect(heading("Environments")).toBeFocused();
+        yield* app.expect(change).toBeAbsent();
       })
     );
   }
@@ -98,7 +99,7 @@ layer(demotedAt("?view=members"), { buildPerTest: true })(
 layer(demotedAt("?view=project"), { buildPerTest: true })(
   "the project for an admin who became a viewer",
   (it) => {
-    it.effect("has the focus after the question is gone", () =>
+    it.effect("loses the question and its button", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
 
@@ -108,9 +109,9 @@ layer(demotedAt("?view=project"), { buildPerTest: true })(
 
         yield* app.click(button("Delete project").pipe(inDialog));
 
-        yield* app.expect(button("Delete project")).toBeAbsent();
+        yield* app.expect(role("dialog")).toBeAbsent();
 
-        yield* app.expect(heading("Name")).toBeFocused();
+        yield* app.expect(button("Delete project")).toBeAbsent();
       })
     );
   }

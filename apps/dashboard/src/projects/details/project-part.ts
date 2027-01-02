@@ -1,30 +1,23 @@
 import { ProjectSchema } from "@louver/contracts/project/project";
 import { CopyText } from "@louver/ui/copy-text";
+import { KeepFocus } from "@louver/ui/keep-focus";
 import * as Schema from "effect/Schema";
-import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
-import * as HtmlCommand from "effect/ui/html/HtmlCommand";
-import * as UiSchema from "effect/ui/UiSchema";
 
 import { copyTexts } from "#dashboard/components/copy/copy-texts.ts";
 import { PagePart } from "#dashboard/components/page-state/page-part.ts";
-import { whenRightsGo } from "#dashboard/projects/changes/change-news.ts";
 import { settingsTexts } from "#dashboard/texts/areas/settings/settings-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
 import { DeleteProject } from "./delete-project.ts";
 import { RenameProject } from "./rename-project.ts";
 
-const Message = UiSchema.TaggedEnum({ LostRights: {} });
-
-const NameTitle = Html.ref("ProjectNameTitle", "h2");
-
 /**
  * The name and the key of a project, and the button that deletes it. The `contents` stand in the
  * question before that and say what goes away with the project.
  */
 export const ProjectPart = Html.component({
-  message: Message,
+  message: Schema.Never,
   model: Schema.Struct({}),
   name: "ProjectPart",
   props: Schema.Struct({ canManage: Schema.Boolean, project: ProjectSchema }),
@@ -32,51 +25,49 @@ export const ProjectPart = Html.component({
   slots: ["contents"],
 }).make({
   init: () => ({}),
-  onPropsChange: whenRightsGo(() => Message.LostRights()),
-  update: {
-    LostRights: (state) =>
-      state.run(HtmlCommand.focus(NameTitle, () => Component.noop)),
-  },
+  update: (state) => state.model,
   view: (html) => {
     const { canManage, project } = html.props;
     const { i18n } = html.reads;
     const texts = settingsTexts(i18n);
 
-    return html.div.class("mt-6").children(
-      PagePart(html, {
-        children: [
-          canManage
-            ? RenameProject(html, {
-                props: { labelledBy: "project-name", project },
-              })
-            : html.p.class("wrap-anywhere").children(project.name),
-        ],
-        id: "project-name",
-        title: texts.text("project.nameTitle"),
-        titleRef: NameTitle,
-      }),
-      PagePart(html, {
-        children: [
-          CopyText(html, {
-            props: { texts: copyTexts(i18n), value: project.key },
-          }),
-        ],
-        id: "project-key",
-        lead: texts.text("project.keyLead"),
-        title: texts.text("project.keyTitle"),
-      }),
-      canManage &&
+    return html.div
+      .onMount(KeepFocus({ next: "h2" }))
+      .class("mt-6")
+      .children(
         PagePart(html, {
           children: [
-            DeleteProject(html, {
-              props: { project },
-              slots: { contents: html.slots.contents },
+            canManage
+              ? RenameProject(html, {
+                  props: { labelledBy: "project-name", project },
+                })
+              : html.p.class("wrap-anywhere").children(project.name),
+          ],
+          id: "project-name",
+          title: texts.text("project.nameTitle"),
+        }),
+        PagePart(html, {
+          children: [
+            CopyText(html, {
+              props: { texts: copyTexts(i18n), value: project.key },
             }),
           ],
-          id: "project-removal",
-          lead: texts.text("project.removalLead"),
-          title: texts.text("project.removalTitle"),
-        })
-    );
+          id: "project-key",
+          lead: texts.text("project.keyLead"),
+          title: texts.text("project.keyTitle"),
+        }),
+        canManage &&
+          PagePart(html, {
+            children: [
+              DeleteProject(html, {
+                props: { project },
+                slots: { contents: html.slots.contents },
+              }),
+            ],
+            id: "project-removal",
+            lead: texts.text("project.removalLead"),
+            title: texts.text("project.removalTitle"),
+          })
+      );
   },
 });
