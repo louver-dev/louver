@@ -145,3 +145,23 @@ it.live("a new text has a limit, and an old longer one stays usable", () =>
     assert.include(description, "2000");
   }).pipe(Effect.scoped, Effect.provide(App))
 );
+
+it.live("a flag with too many variants is refused with the limit", () =>
+  Effect.gen(function* () {
+    const { call } = yield* connect("editor");
+
+    const created = yield* call("create_flag", {
+      ...newCheckout,
+      defaultVariants: { off: "plan-0", on: "plan-1" },
+      variants: Arr.makeBy(51, (index) => ({
+        id: `plan-${index}`,
+        value: index,
+      })),
+    });
+
+    assert.deepStrictEqual(created, {
+      refused:
+        "The input is not valid, so nothing was saved. Correct these fields and call the tool again:\n- variants: This flag can have at most 50 variants",
+    });
+  }).pipe(Effect.scoped, Effect.provide(App))
+);

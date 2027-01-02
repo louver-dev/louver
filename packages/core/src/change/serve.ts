@@ -11,7 +11,12 @@ import { isBoolean, isNumber } from "#core/scalar.ts";
 
 import { assertJson, copyJson } from "./assert-json.ts";
 import { checkOptions, failAt } from "./check-options.ts";
-import { changeFlag, otherValue, withValue } from "./flag-steps.ts";
+import {
+  changeFlag,
+  dropUnusedVariants,
+  otherValue,
+  withValue,
+} from "./flag-steps.ts";
 import { RulesWouldBeLostError } from "./rules-would-be-lost-error.ts";
 
 /** Attributes of a user, such as `{ plan: "pro" }`. All of them have to match. With a list of values for one attribute, one of them is enough. */
@@ -215,7 +220,7 @@ const readOptions = (given: ServeOptions) => {
 };
 
 /**
- * Turns a flag on and serves a value. Everyone else gets the default value of the flag, or `false` if the value is `true`.
+ * Turns a flag on and serves a value. Everyone else gets the default value of the flag, or `false` if the value is `true`. If the flag is full, old values of earlier calls go.
  *
  * @param flag - The flag in the code of the app.
  * @param served - The value, and who gets it.
@@ -246,7 +251,7 @@ export const serve = <Value>(
 
     const served = shareOf(weight, on.id, off.id);
 
-    return {
+    const next = {
       ...on.flag,
       fallthrough: groups === undefined ? served : everyone(off.id),
       offVariant: off.id,
@@ -258,6 +263,8 @@ export const serve = <Value>(
       })),
       targets:
         keys.length === 0 ? [] : [{ keys, kind: "user", variant: on.id }],
-    };
+    } satisfies SavedFlag;
+
+    return dropUnusedVariants(next, before);
   });
 };

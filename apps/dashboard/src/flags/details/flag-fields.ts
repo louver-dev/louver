@@ -25,6 +25,8 @@ export const FlagFields = <M, E extends View.Children<M> = never>(
     readonly existing?: E | undefined;
     readonly form: FlagFormState;
     readonly i18n: Translator;
+    /** What the server has, for a flag that is there. */
+    readonly now?: FlagFormState | undefined;
     readonly onEdit: (edit: typeof Edit.Type) => M;
   }
 ) => {

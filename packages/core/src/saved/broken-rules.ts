@@ -50,30 +50,31 @@ const problemsOfServe = (serve: Serve, at: string) => {
       ];
 };
 
-const problemsOfFlag = (
-  { fallthrough, offVariant, rules, tags, targets, variants }: SavedFlag,
-  segments: SavedFlags["segments"]
-) => {
+const servesOf = ({
+  fallthrough,
+  rules,
+}: Pick<SavedFlag, "fallthrough" | "rules">) => [
+  ...rules.map(({ serve }, index) => ({ at: `rules[${index}].serve`, serve })),
+  { at: "fallthrough", serve: fallthrough },
+];
+
+/** Finds every place in a flag that names a variant. */
+export const findVariantUses = (
+  flag: Pick<SavedFlag, "fallthrough" | "offVariant" | "rules" | "targets">
+) => [
+  { at: "offVariant", id: flag.offVariant },
+  ...flag.targets.map(({ variant }, index) => ({
+    at: `targets[${index}].variant`,
+    id: variant,
+  })),
+  ...servesOf(flag).flatMap(({ at, serve }) => servedVariants(serve, at)),
+];
+
+const problemsOfFlag = (flag: SavedFlag, segments: SavedFlags["segments"]) => {
+  const { rules, tags, targets, variants } = flag;
   const known = new Set(variants.map(({ id }) => id));
 
-  const serves = [
-    ...rules.map(({ serve }, index) => ({
-      at: `rules[${index}].serve`,
-      serve,
-    })),
-    { at: "fallthrough", serve: fallthrough },
-  ];
-
-  const uses = [
-    { at: "offVariant", id: offVariant },
-    ...targets.map(({ variant }, index) => ({
-      at: `targets[${index}].variant`,
-      id: variant,
-    })),
-    ...serves.flatMap(({ at, serve }) => servedVariants(serve, at)),
-  ];
-
-  const missingVariants = uses.flatMap(({ at, id }) =>
+  const missingVariants = findVariantUses(flag).flatMap(({ at, id }) =>
     known.has(id) ? [] : [{ at, problem: `variant "${id}" does not exist` }]
   );
 
@@ -113,7 +114,7 @@ const problemsOfFlag = (
       ),
       () => "already has an exception"
     ),
-    ...serves.flatMap(({ at, serve }) => problemsOfServe(serve, at)),
+    ...servesOf(flag).flatMap(({ at, serve }) => problemsOfServe(serve, at)),
     ...missingVariants,
     ...missingSegments,
   ];

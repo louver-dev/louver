@@ -9,3 +9,9 @@ export const maxTags = 20;
 
 /** The most characters of a tag. */
 export const maxTagLength = 50;
+
+/** The most variants of a flag. */
+export const maxVariants = 50;
+
+/** The most variants that a change can leave. A flag that already has more can keep them, but not get more. */
+export const mostVariants = (before: number) => Math.max(maxVariants, before);

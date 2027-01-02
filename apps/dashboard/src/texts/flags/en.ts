@@ -51,6 +51,11 @@ export const flagTextsEn = {
     variant: "Variant {{number}}",
     variantTaken: "Another variant already has this name.",
     variants: "Variants",
+    variantsFull: "A flag has at most {{most}} variants.",
+    variantsKept:
+      "A flag has at most {{most}} variants. This one is older and can keep its {{kept}}, but not get more.",
+    variantsSpare:
+      "This flag can have at most {{most}} variants. Remove {{spare}} before you save.",
     variantsHint: 'Write each value as JSON: "blue", 42 or {"size": 3}.',
   },
   flags: {
