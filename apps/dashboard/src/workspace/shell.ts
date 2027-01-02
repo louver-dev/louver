@@ -13,7 +13,10 @@ import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as Subscription from "effect/ui/Subscription";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { oneOpen } from "#dashboard/components/page-state/one-open.ts";
+import {
+  afterBack,
+  oneOpen,
+} from "#dashboard/components/page-state/open-menus.ts";
 import { WhenChanged } from "#dashboard/components/page-state/when-changed.ts";
 import { Question } from "#dashboard/components/question.ts";
 import type { SigningOutSchema } from "#dashboard/flag-config/drafts/signing-out.ts";
@@ -21,14 +24,13 @@ import {
   SigningOut,
   SigningOutMessage,
 } from "#dashboard/flag-config/drafts/signing-out.ts";
-import { hasAllProjects } from "#dashboard/projects/queries/projects/find-projects.ts";
 import { AppRoute, WorkspaceRoute } from "#dashboard/routes.ts";
 import { Session } from "#dashboard/session/services/session.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
 
 import { Account } from "./account.ts";
-import { Navigation } from "./navigation.ts";
+import { Navigation, projectMenuKind } from "./navigation.ts";
 import { sameArea } from "./project-menu/project-menu.ts";
 
 const Events = UiSchema.TaggedEnum({
@@ -73,6 +75,7 @@ const Definition = Html.component({
     user: Schema.optional(UserSchema),
   }),
   reads: { i18n: Texts, signingOut: SigningOut },
+  restore: false,
   slots: ["page"],
 });
 
@@ -227,7 +230,13 @@ const view = Definition.view((html, { isDrawerOpen, openMenu }) => {
       WhenChanged(html, {
         key: "project-menu",
         onEmit: { ChangedValue: () => Message.ChangedProjectMenu() },
-        props: { value: hasAllProjects(projects) },
+        props: {
+          value: projectMenuKind({
+            isOwner: user?.owner === true,
+            project,
+            projects,
+          }),
+        },
       })
     );
 });
@@ -238,6 +247,7 @@ const ShellNoDeps = Definition.make({
     openMenu: Option.none(),
   }),
   subscriptions: () => [
+    afterBack(Message.ChangedPage()),
     Subscription.make(
       "ExtendSession",
       Stream.fromEffectDrain(Session.use(({ extend }) => Effect.ignore(extend)))

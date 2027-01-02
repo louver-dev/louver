@@ -16,7 +16,6 @@ import {
   comeBack,
   goToAuditLog,
   openApp,
-  savedPage,
 } from "#test/setup/browser.ts";
 import { bakery, kiosk, staging } from "#test/setup/kiosk.ts";
 import { lateAnswer } from "#test/setup/louver/late-answer.ts";
@@ -234,27 +233,6 @@ layer(segments, { buildPerTest: true })("the search beside a page", (it) => {
       yield* comeBack;
 
       yield* app.expect(role("option")).toBeAbsent();
-    })
-  );
-
-  it.effect("does not keep the flags that it knows for the way back", () =>
-    Effect.gen(function* () {
-      const app = yield* openApp;
-      const router = yield* Router.Router;
-
-      yield* app.click(search);
-
-      yield* findCheckout(app);
-
-      yield* goToAuditLog(kiosk);
-
-      yield* router.back;
-
-      const saved = yield* savedPage;
-
-      expect(saved).toContain("JumpSearch");
-
-      expect(saved).not.toContain("New checkout");
     })
   );
 });

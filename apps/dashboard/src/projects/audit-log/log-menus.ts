@@ -57,10 +57,10 @@ const ModelSchema = Schema.Struct({
   ),
 });
 
-const { ToggledMenu } = MenuChangeSchema.guards;
+const { ToggledMenu, WentBack } = MenuChangeSchema.guards;
 
 const isClosingMenu = (change: typeof MenuChangeSchema.Type) =>
-  ToggledMenu(change) && !change.isOpen;
+  WentBack(change) || (ToggledMenu(change) && !change.isOpen);
 
 /** Loads the names of the picked people and the people that the filter found again. */
 export const RefreshPeople = loadAgain(

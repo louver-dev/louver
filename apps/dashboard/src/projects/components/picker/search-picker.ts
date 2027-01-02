@@ -10,6 +10,7 @@ import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as Subscription from "effect/ui/Subscription";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { afterBack } from "#dashboard/components/page-state/open-menus.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
 import { FoundRowsSchema, PickerRowSchema } from "./found-rows.ts";
@@ -37,6 +38,7 @@ const Message = UiSchema.TaggedEnum({
   Toggled: { isOpen: Schema.Boolean },
   TypedQuery: { query: Schema.String },
   WantedMore: {},
+  WentBack: {},
 });
 
 const Field = Html.ref("SearchPicker", "button");
@@ -116,6 +118,12 @@ const submit = Definition.update("ReachedAnswer", (state) => {
   );
 });
 
+const toggle = Definition.update("Toggled", (state, { isOpen }) =>
+  isOpen
+    ? state.evolve({ isOpen }).emit(Events.Opened())
+    : state.evolve({ isOpen, isSubmitted: false }).emit(Events.LeftField())
+);
+
 /**
  * A field that opens a list with a search. The caller keeps the `query`, asks the server for the rows
  * that fit, and gives them as `found`. The list says that they load only if it takes long, and Enter
@@ -125,8 +133,8 @@ const submit = Definition.update("ReachedAnswer", (state) => {
  * Load the first rows on `Opened`, and more of them on `WantedMore`. Take `isShown` back to close the
  * list. A pick closes it too, unless it `staysOpen`: then say with `busy` which row is on its way.
  * `Searched` comes when the person types, and again when they press Enter before the answer is there.
- * `LeftField` says that the person left the field or closed the list without a choice. Keep the rows
- * and the `query` until `Closed`.
+ * `LeftField` says that the person left the field or closed the list without a choice, also with Back.
+ * Keep the rows and the `query` until `Closed`.
  */
 export const SearchPicker = Definition.make({
   init: (state) => {
@@ -146,6 +154,7 @@ export const SearchPicker = Definition.make({
     return !isShown && previous.isShown ? Message.HidList() : undefined;
   },
   subscriptions: ({ model: { isSubmitted }, props: { found, isShown } }) => [
+    afterBack(Message.WentBack()),
     longWait(isShown && found.isWaiting, Message.PassedTime()),
     isSubmitted &&
       !found.isWaiting &&
@@ -168,10 +177,7 @@ export const SearchPicker = Definition.make({
         ? submit(state, Message.ReachedAnswer())
         : state.model,
     ReachedAnswer: submit,
-    Toggled: (state, { isOpen }) =>
-      isOpen
-        ? state.evolve({ isOpen }).emit(Events.Opened())
-        : state.evolve({ isOpen, isSubmitted: false }).emit(Events.LeftField()),
+    Toggled: toggle,
     TypedQuery: (state, { query }) =>
       state
         .evolve({
@@ -180,6 +186,10 @@ export const SearchPicker = Definition.make({
         })
         .emit(Events.Searched({ query })),
     WantedMore: (state) => state.emit(Events.WantedMore()),
+    WentBack: (state) =>
+      state.model.isOpen
+        ? toggle(state, Message.Toggled({ isOpen: false }))
+        : state.model,
   },
   view: (html, { isOpen, isSlow }) => {
     const { busy, error, found, isLabelHidden, label, look } = html.props;

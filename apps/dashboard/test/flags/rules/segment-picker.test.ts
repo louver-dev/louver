@@ -6,7 +6,7 @@ import * as HtmlMount from "effect/ui/html/HtmlMount";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { visitProfile } from "#test/setup/away.ts";
+import { leaveFor, visitProfile } from "#test/setup/away.ts";
 import { browserAt, openApp, saveDraft } from "#test/setup/browser.ts";
 import { segmentOf } from "#test/setup/louver/segments/known.ts";
 import { ServerCalls, ServerMood } from "#test/setup/louver/server-mood.ts";
@@ -274,6 +274,22 @@ layer(browserAt(flagPage, many), { buildPerTest: true })(
         yield* app.expect(field).toHaveAttribute("aria-expanded", "false");
 
         yield* app.expect(missing).toExist();
+      })
+    );
+
+    it.effect("does not miss anything after Back if nobody opened it", () =>
+      Effect.gen(function* () {
+        const router = yield* Router.Router;
+
+        yield* leaveFor(`${flagPage}#content`);
+
+        const app = yield* openRule;
+
+        yield* router.back;
+
+        yield* app.expect(field).toHaveText("Choose a segment");
+
+        yield* app.expect(missing).toBeAbsent();
       })
     );
 

@@ -16,7 +16,10 @@ import {
   focusAfter,
   focusAfterClose,
 } from "#dashboard/components/list-section.ts";
-import { oneOpen } from "#dashboard/components/page-state/one-open.ts";
+import {
+  afterBack,
+  oneOpen,
+} from "#dashboard/components/page-state/open-menus.ts";
 import {
   ChangeNews,
   changeNews,
@@ -43,7 +46,6 @@ const DialogSchema = Schema.Literals(["create", "delete", "none", "rename"]);
 
 const Message = UiSchema.TaggedEnum({
   ArrivedEnvironments: { ids: Schema.Array(EnvironmentIdSchema) },
-  ChangedRights: {},
   CreatedEnvironment: {
     environment: EnvironmentSchema,
     isAsking: Schema.Boolean,
@@ -53,6 +55,7 @@ const Message = UiSchema.TaggedEnum({
     isAsking: Schema.Boolean,
     name: Schema.String,
   },
+  LostMenu: {},
   PickedAction: {
     action: Schema.Literals(["delete", "rename"]),
     environment: EnvironmentSchema,
@@ -104,13 +107,13 @@ const EnvironmentsPartNoDeps = Definition.make({
     subject: Option.none(),
   }),
   onPropsChange: ({ canManage }, previous) =>
-    canManage === previous.canManage ? undefined : Message.ChangedRights(),
+    canManage === previous.canManage ? undefined : Message.LostMenu(),
+  subscriptions: () => [afterBack(Message.LostMenu())],
   update: {
     ArrivedEnvironments: (state, { ids }) =>
       state.evolve({
         created: Option.filter(({ id }) => Arr.contains(ids, id)),
       }),
-    ChangedRights: (state) => state.evolve({ openMenu: Option.none() }),
     CreatedEnvironment: (state, { environment, isAsking }) => {
       const next = state.evolve({ created: Option.some(environment) });
 
@@ -129,6 +132,7 @@ const EnvironmentsPartNoDeps = Definition.make({
 
       return isAsking ? next.run(...focusAfter(Title, "none")) : next;
     },
+    LostMenu: (state) => state.evolve({ openMenu: Option.none() }),
     PickedAction: (state, { action, environment }) =>
       state.evolve({
         ...opening(action),
