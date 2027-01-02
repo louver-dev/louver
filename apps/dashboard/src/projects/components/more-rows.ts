@@ -9,6 +9,7 @@ import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as HtmlMount from "effect/ui/html/HtmlMount";
 import * as Mount from "effect/ui/Mount";
+import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { BusyStatus } from "#dashboard/components/form/busy-status.ts";
@@ -26,6 +27,7 @@ const Message = UiSchema.TaggedEnum({
   ArrivedRows: { place: Schema.Natural },
   BlurredButton: {},
   FocusedButton: {},
+  MadeRoom: {},
   NearedEnd: { isNear: Schema.Boolean },
   PressedMore: {},
 });
@@ -36,6 +38,7 @@ const RowsToCome = Html.component({
   events: Events,
   message: Message,
   model: Schema.Struct({
+    hasRoom: Schema.Boolean,
     isOnButton: Schema.Boolean,
     isWaiting: Schema.Boolean,
   }),
@@ -52,7 +55,7 @@ const RowsToCome = Html.component({
   reads: { i18n: Texts },
   restore: false,
 }).make({
-  init: () => ({ isOnButton: false, isWaiting: false }),
+  init: () => ({ hasRoom: false, isOnButton: false, isWaiting: false }),
   onPropsChange: (props, previous) => {
     if (!Equal.equals(props.question, previous.question)) {
       return Message.ArrivedList();
@@ -64,6 +67,7 @@ const RowsToCome = Html.component({
         })
       : undefined;
   },
+  subscriptions: ({ model }) => [!model.hasRoom && Router.unsettled],
   update: {
     ArrivedList: (state) => state.evolve({ isWaiting: false }),
     ArrivedRows: (state, { place }) => {
@@ -76,6 +80,7 @@ const RowsToCome = Html.component({
     },
     BlurredButton: (state) => state.evolve({ isOnButton: false }),
     FocusedButton: (state) => state.evolve({ isOnButton: true }),
+    MadeRoom: (state) => state.evolve({ hasRoom: true }),
     NearedEnd: (state, { isNear }) =>
       isNear ? state.emit(Events.WantedMore()) : state.model,
     PressedMore: (state) =>
@@ -92,7 +97,11 @@ const RowsToCome = Html.component({
 
     return html.div
       .class("flex grow flex-col [overflow-anchor:none]")
-      .onMount(KeepRoom({ question: Hash.hash(question) }))
+      .onMount(
+        KeepRoom({ question: Hash.hash([more, question]) }).pipe(
+          Mount.map(() => Message.MadeRoom())
+        )
+      )
       .children(
         left > 0 && [
           BusyStatus(html, { i18n, isBusy: isWaiting }),

@@ -1,50 +1,8 @@
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
+import { inviteNora, noraEmail, startAsNora } from "#test/setup/nora.ts";
 import { escapeQuestion, shopTest as test } from "#test/setup/shop.ts";
-
-const email = "nora@kiosk.example";
-const passphrase = "correct horse battery";
-
-const invite = async (page: Page) => {
-  const dialog = page.getByRole("dialog");
-
-  await page.getByRole("link", { name: "Users" }).click();
-
-  await expect(page).toHaveURL("/users");
-
-  await page.getByRole("button", { name: "Invite user" }).click();
-
-  await expect(dialog.getByLabel("Name")).toBeFocused();
-
-  await dialog.getByLabel("Name").fill("Nora Lind");
-
-  await dialog.getByLabel("Email").fill(email);
-
-  await dialog.getByRole("button", { name: "Create link" }).click();
-
-  await expect(dialog.getByRole("button", { name: "Copy" })).toBeFocused();
-
-  const link = await dialog.getByLabel("Link").inputValue();
-
-  await dialog.getByRole("button", { name: "Done" }).click();
-
-  return link;
-};
-
-const setPassword = async (visitor: Page, link: string) => {
-  await visitor.goto(link);
-
-  await visitor.getByLabel("New password").fill(passphrase);
-
-  await visitor.getByRole("button", { name: "Save password" }).click();
-
-  await visitor.getByLabel("Email").fill(email);
-
-  await visitor.getByLabel("Password", { exact: true }).fill(passphrase);
-
-  await visitor.getByRole("button", { name: "Sign in" }).click();
-};
 
 const addToKiosk = async (page: Page) => {
   const dialog = page.getByRole("dialog");
@@ -57,7 +15,7 @@ const addToKiosk = async (page: Page) => {
 
   await dialog.getByRole("combobox", { name: "Person" }).click();
 
-  await page.getByRole("combobox", { name: "Search people" }).fill(email);
+  await page.getByRole("combobox", { name: "Search people" }).fill(noraEmail);
 
   await page.getByRole("option", { name: "Nora Lind" }).click();
 
@@ -72,11 +30,11 @@ test.describe("the users of an installation", () => {
     shop: _shop,
     visitor,
   }) => {
-    const link = await invite(page);
+    const link = await inviteNora(page);
 
     expect(await page.content()).not.toContain(new URL(link).hash);
 
-    await setPassword(visitor, link);
+    await startAsNora(visitor, link);
 
     await expect(
       visitor.getByRole("heading", { name: "No project yet" })

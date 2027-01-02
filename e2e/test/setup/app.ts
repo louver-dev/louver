@@ -146,7 +146,19 @@ export const test = base.extend<{
             text
           );
 
-        if (isProblem && !isFromTest && !isMissingFile && !isSlowPreload) {
+        const isCancelledFont =
+          /^\[JavaScript Error: "downloadable font: download failed .+ status=2152398850 source: /u.test(
+            text
+          );
+
+        const isHarmless = [
+          isFromTest,
+          isMissingFile,
+          isSlowPreload,
+          isCancelledFont,
+        ].includes(true);
+
+        if (isProblem && !isHarmless) {
           problems.push(text);
         }
       });

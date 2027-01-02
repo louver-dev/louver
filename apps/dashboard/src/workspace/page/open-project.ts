@@ -280,7 +280,7 @@ export const openProject = {
       }),
     };
   },
-  /** What the history of the browser gives back: which project was the last one, but not what the server said about it. */
+  /** What Back gives back in an open tab: which project was the last one, but not what the server said about it. */
   restored: (model: Workspace["model"], { route }: Workspace["props"]) =>
     LastProject.opened(wantedKey({ model, props: { route } })),
   subscriptions: <First, Single>(

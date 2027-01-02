@@ -61,7 +61,7 @@ export const ConfigPropsSchema = Schema.Struct({
   segmentsFailed: Schema.Boolean,
 });
 
-/** The rules, the variants or the history of a flag in an environment, with the draft of the person. The `aside` stands beside them, or below where there is little room. The browser history gets nothing of it, because the names of the open rows have keys of users. */
+/** The rules, the variants or the history of a flag in an environment, with the draft of the person. The `aside` stands beside them, or below where there is little room. */
 export const ConfigParts = Html.component({
   message: Message,
   model: Schema.Struct({
@@ -77,7 +77,6 @@ export const ConfigParts = Html.component({
     used: EditorPropsSchema.fields.used,
   }),
   reads: { drafts: Drafts, i18n: Texts },
-  restore: false,
   slots: ["aside"],
 }).make({
   init: () => ({ attempt: 0, ...OpenRows.none }),

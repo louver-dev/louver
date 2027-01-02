@@ -111,7 +111,7 @@ layer(browserAt(list, many), { buildPerTest: true })(
       })
     );
 
-    it.effect("does not go into the browser history", () =>
+    it.effect("is not kept for the way back", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
         const router = yield* Router.Router;

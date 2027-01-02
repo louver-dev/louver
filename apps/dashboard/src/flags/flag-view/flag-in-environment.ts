@@ -110,7 +110,6 @@ export const FlagInEnvironment = Html.component({
       args: askedBy,
       onChange: () => Message.ArrivedSegments(),
       query: SegmentsByKey,
-      restore: false,
     },
     version: {
       args: ({ props }) => ({ projectId: props.flag.projectId }),
@@ -118,7 +117,6 @@ export const FlagInEnvironment = Html.component({
     },
   },
   reads: { drafts: Drafts },
-  restore: ({ attempt }) => ({ attempt }),
 }).make({
   init: () => ({ attempt: 0 }),
   update: {

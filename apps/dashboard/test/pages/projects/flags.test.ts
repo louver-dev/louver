@@ -11,6 +11,7 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
+import { KeepRoom } from "#dashboard/projects/components/keep-room.ts";
 import {
   browserAt,
   comeBack,
@@ -132,6 +133,8 @@ layer(browserAt(flagsUrl, { flags, isSignedIn: true }), {
       expect(settling.pollUnsafe()).toBeUndefined();
 
       yield* TestClock.adjust("1 minute");
+
+      yield* app.mounted(KeepRoom, true);
 
       yield* Fiber.join(settling);
 

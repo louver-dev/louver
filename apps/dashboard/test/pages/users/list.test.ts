@@ -11,6 +11,7 @@ import * as HtmlPlay from "effect/ui/html/testing/HtmlPlay";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
+import { KeepRoom } from "#dashboard/projects/components/keep-room.ts";
 import { leaveFor, retryWhenWell, visitProfile } from "#test/setup/away.ts";
 import {
   alert,
@@ -146,13 +147,15 @@ layer(browserAt("/users", many), { buildPerTest: true })(
 
         yield* TestClock.adjust("1 minute");
 
+        yield* app.mounted(KeepRoom, true);
+
         yield* Fiber.join(settling);
 
         yield* app.expect(person(99)).toExist();
       })
     );
 
-    it.effect("does not go into the browser history", () =>
+    it.effect("is not kept for the way back", () =>
       Effect.gen(function* () {
         const app = yield* openUsers;
 
