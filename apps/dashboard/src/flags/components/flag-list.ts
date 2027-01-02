@@ -60,8 +60,14 @@ const onArrange = (next: ListSearch) => Message.ArrangedList({ search: next });
 
 const onReset = (next: ListSearch) => Message.ResetFilters({ search: next });
 
-const { onClosed, onClosedSheet, onSearch, onToggle, onToggleSheet } =
-  menuHandlers((change) => Message.ChangedMenus({ change }));
+const {
+  onClosed,
+  onClosedSheet,
+  onSearch,
+  onToggle,
+  onToggleSheet,
+  subscriptions,
+} = menuHandlers((change) => Message.ChangedMenus({ change }));
 
 const PropsSchema = Schema.Struct({
   answer: AnswerSchema,
@@ -77,8 +83,8 @@ const PropsSchema = Schema.Struct({
  * The flags of a project in one environment, with the search, the filters and the order that the
  * address says. The button for a new flag goes into the slot `create`. `page` is what the server
  * answered last, and `answer` says whether that is for this address. `environment` is the one that
- * the flags are from. Without `page` it shows nothing, and keeps what the person had open until it is
- * there. `WantedMore` asks for more rows, and can come several times.
+ * the flags are from. Without `page` it shows nothing. `WantedMore` asks for more rows, and can come
+ * several times.
  */
 export const FlagList = Html.component({
   events: Events,
@@ -94,8 +100,10 @@ export const FlagList = Html.component({
     tag: optionsQuery("tag"),
   },
   reads: { drafts: Drafts, i18n: Texts },
+  restore: false,
   slots: ["create"],
 }).make({
+  subscriptions,
   init: () => closedMenus,
   update: {
     ArrangedList: (state, { search }) =>

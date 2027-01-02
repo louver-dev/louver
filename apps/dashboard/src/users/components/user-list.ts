@@ -5,7 +5,10 @@ import * as Schema from "effect/Schema";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { oneOpen } from "#dashboard/components/page-state/one-open.ts";
+import {
+  afterBack,
+  oneOpen,
+} from "#dashboard/components/page-state/open-menus.ts";
 import { WhenChanged } from "#dashboard/components/page-state/when-changed.ts";
 import { ListWithSearch } from "#dashboard/projects/components/list-with-search.ts";
 import { AnswerSchema } from "#dashboard/projects/queries/paged/loaded.ts";
@@ -61,6 +64,7 @@ export const UserList = Html.component({
   restore: false,
 }).make({
   init: () => ({ openMenu: Option.none() }),
+  subscriptions: () => [afterBack(Message.LostMenu())],
   update: {
     FocusedUser: (state, { place }) =>
       state.evolve({ firstNew: place }).run(focusNextUser),

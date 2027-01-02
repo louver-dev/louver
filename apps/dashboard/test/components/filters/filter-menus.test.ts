@@ -7,8 +7,14 @@ import {
   closedMenus,
 } from "#dashboard/components/filters/filter-menus.ts";
 
-const { ClosedMenu, ClosedSheet, Searched, ToggledMenu, ToggledSheet } =
-  MenuChangeSchema.cases;
+const {
+  ClosedMenu,
+  ClosedSheet,
+  Searched,
+  ToggledMenu,
+  ToggledSheet,
+  WentBack,
+} = MenuChangeSchema.cases;
 
 const typed = [
   ToggledMenu.make({ filter: "tag", isOpen: true }),
@@ -47,6 +53,12 @@ describe(changedMenus, () => {
       "a menu that opened again",
       [...typed, closeTag, ...typed, tagIsGone],
       { tag: "bill" },
+    ],
+    ["a menu after Back", [...typed, WentBack.make({})], { tag: "bill" }],
+    [
+      "a menu that is gone after Back",
+      [...typed, WentBack.make({}), tagIsGone],
+      {},
     ],
     [
       "a closing sheet",

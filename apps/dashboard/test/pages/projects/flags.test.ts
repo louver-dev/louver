@@ -36,6 +36,11 @@ const flagsUrl = "/projects/kiosk/flags";
 
 const search = role("searchbox", { name: "Search flags" });
 const tagSearch = label("Search Tag");
+
+const tagFilter = role("button", { name: "Tag" }).pipe(
+  Locator.inside(role("group", { name: "Filter" }))
+);
+
 const lastDrawn = role("link", { name: "Flag 100" });
 const retry = role("button", { name: "Try again" });
 const connectionLost = Locator.text("Connection lost.", { exact: false });
@@ -54,11 +59,7 @@ const leaveAndReturn = Effect.fnUntraced(function* (
 
   yield* app.expect(lastDrawn).toExist();
 
-  yield* app.click(
-    role("button", { name: "Tag" }).pipe(
-      Locator.inside(role("group", { name: "Filter" }))
-    )
-  );
+  yield* app.click(tagFilter);
 
   yield* app.type(tagSearch, "tag 1");
 
@@ -78,36 +79,38 @@ const settledUrl = Router.Router.pipe(
   Effect.map(Option.map(({ location }) => location.url))
 );
 
-const isAsBefore = Effect.fnUntraced(function* (
+const hasItsRows = Effect.fnUntraced(function* (
   app: Effect.Success<typeof openApp>
 ) {
   yield* app.expect(lastDrawn).toExist();
 
-  yield* app.expect(tagSearch).toHaveValue("tag 1");
+  yield* app.expect(tagFilter).toHaveAttribute("aria-expanded", "false");
 });
 
 layer(browserAt(flagsUrl, { flags, isSignedIn: true }), {
   buildPerTest: true,
 })("the list of flags that a person comes back to much later", (it) => {
-  it.effect("is as before after they left again while it loaded", () =>
-    Effect.gen(function* () {
-      const app = yield* openApp;
-      const router = yield* Router.Router;
+  it.effect(
+    "has its rows, and no open filter, after they left again while it loaded",
+    () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const router = yield* Router.Router;
 
-      yield* leaveAndReturn(app, "late");
+        yield* leaveAndReturn(app, "late");
 
-      yield* app.expect(lastDrawn).toBeAbsent();
+        yield* app.expect(lastDrawn).toBeAbsent();
 
-      yield* router.forward;
+        yield* router.forward;
 
-      yield* app.expect(auditLog).toExist();
+        yield* app.expect(auditLog).toExist();
 
-      yield* router.back;
+        yield* router.back;
 
-      yield* TestClock.adjust("1 minute");
+        yield* TestClock.adjust("1 minute");
 
-      yield* isAsBefore(app);
-    })
+        yield* hasItsRows(app);
+      })
   );
 
   it.effect("ends the way back only when it is there", () =>
@@ -142,27 +145,29 @@ layer(browserAt(flagsUrl, { flags, isSignedIn: true }), {
     })
   );
 
-  it.effect("is as before after it loaded only at the third attempt", () =>
-    Effect.gen(function* () {
-      const app = yield* openApp;
-      const server = yield* ServerMood;
+  it.effect(
+    "has its rows, and no open filter, after it loaded only at the third attempt",
+    () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const server = yield* ServerMood;
 
-      yield* leaveAndReturn(app, "flagless");
+        yield* leaveAndReturn(app, "flagless");
 
-      yield* app.click(retry);
+        yield* app.click(retry);
 
-      yield* TestClock.adjust("1 second");
+        yield* TestClock.adjust("1 second");
 
-      yield* app.expect(retry).toHaveAttribute("aria-disabled", false);
+        yield* app.expect(retry).toHaveAttribute("aria-disabled", false);
 
-      yield* Ref.set(server, "well");
+        yield* Ref.set(server, "well");
 
-      yield* app.click(retry);
+        yield* app.click(retry);
 
-      yield* TestClock.adjust("1 second");
+        yield* TestClock.adjust("1 second");
 
-      yield* isAsBefore(app);
-    })
+        yield* hasItsRows(app);
+      })
   );
 
   it.effect("still has the first flags after more of them did not load", () =>

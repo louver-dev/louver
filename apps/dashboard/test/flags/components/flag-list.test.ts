@@ -103,7 +103,7 @@ const checkout = role("link", { name: "New checkout" });
 
 const tagFilter = Locator.inside(
   role("group", { name: "Filter" }),
-  role("button", { name: "Tag" })
+  role("button", { name: /^Tag/u })
 );
 
 const applePay = role("link", { name: "Apple Pay" });
@@ -173,6 +173,27 @@ layer(flagsPage, { buildPerTest: true })("the filters of the list", (it) => {
       yield* app.expect(checkout).toExist();
 
       yield* app.expect(applePay).toExist();
+    })
+  );
+
+  it.effect("keeps a filter open after a pick, and closes it after Back", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const router = yield* Router.Router;
+
+      yield* app.click(tagFilter);
+
+      yield* app.click(role("checkbox", { name: "Billing 1" }));
+
+      yield* app.expect(checkout).toBeAbsent();
+
+      yield* app.expect(tagFilter).toHaveAttribute("aria-expanded", "true");
+
+      yield* router.back;
+
+      yield* app.expect(checkout).toExist();
+
+      yield* app.expect(tagFilter).toHaveAttribute("aria-expanded", "false");
     })
   );
 

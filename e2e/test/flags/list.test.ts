@@ -38,6 +38,52 @@ test.describe("the list of flags", () => {
     await expect(page.getByText("25 flags", { exact: true })).toBeVisible();
   });
 
+  test("an open filter closes after Back, and the keyboard goes on at its button", async ({
+    page,
+    shop: _shop,
+  }) => {
+    await visit(page, list);
+
+    const filter = page.getByRole("button", { name: /^State/u });
+
+    await filter.click();
+
+    await page.getByRole("checkbox", { name: /^Off/u }).click();
+
+    await expect(page).toHaveURL(flagsThatAreOff);
+
+    await expect(filter).toHaveAttribute("aria-expanded", "true");
+
+    await page.goBack();
+
+    await expect(filter).toHaveAttribute("aria-expanded", "false");
+
+    await expect(filter).toBeFocused();
+  });
+
+  test("the sheet with the filters closes after Back, and the keyboard goes on at its button", async ({
+    page,
+    shop: _shop,
+  }) => {
+    await page.setViewportSize({ height: 844, width: 390 });
+
+    await visit(page, list);
+
+    const opener = page.getByRole("button", { name: /^Filter/u });
+
+    await opener.click();
+
+    await page.getByRole("checkbox", { name: /^Off/u }).click();
+
+    await expect(page).toHaveURL(flagsThatAreOff);
+
+    await page.goBack();
+
+    await expect(page.getByRole("dialog")).toBeHidden();
+
+    await expect(opener).toBeFocused();
+  });
+
   test("a tablet gets fewer columns, and a phone gets one sheet with the filters", async ({
     page,
     shop: _shop,

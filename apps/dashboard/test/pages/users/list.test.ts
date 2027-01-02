@@ -54,6 +54,24 @@ layer(browserAt("/users", many), { buildPerTest: true })(
       })
     );
 
+    it.effect("has the menu of a user closed after Back", () =>
+      Effect.gen(function* () {
+        const app = yield* openUsers;
+        const router = yield* Router.Router;
+        const menu = button("Actions for Person 2");
+
+        yield* router.push(AppRoute.Users({ search: { query: "person" } }));
+
+        yield* app.click(menu);
+
+        yield* app.expect(menu).toHaveAttribute("aria-expanded", "true");
+
+        yield* router.back;
+
+        yield* app.expect(menu).toHaveAttribute("aria-expanded", "false");
+      })
+    );
+
     it.effect("ends the way back only when all of them are there", () =>
       Effect.gen(function* () {
         const app = yield* openUsers;

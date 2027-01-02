@@ -4,9 +4,10 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as HtmlMount from "effect/ui/html/HtmlMount";
+import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { returnMuchLater } from "#test/setup/away.ts";
+import { leaveFor, returnMuchLater } from "#test/setup/away.ts";
 import { browserAt, openApp } from "#test/setup/browser.ts";
 import { bakery, jonas, kiosk, lena, personOf } from "#test/setup/kiosk.ts";
 import { ServerCalls } from "#test/setup/louver/server-mood.ts";
@@ -128,7 +129,8 @@ layer(
   browserAt("/projects/kiosk/settings?view=members", {
     isSignedIn: true,
     people: [lena, jonas, ...crowd],
-  })
+  }),
+  { buildPerTest: true }
 )("a new member among 119 people", (it) => {
   it.effect("shows with the email, and is also found by it", () =>
     Effect.gen(function* () {
@@ -155,6 +157,27 @@ layer(
       yield* app
         .expect(personField("Person"))
         .toHaveText("Person 117 person-117@kiosk.example");
+    })
+  );
+
+  it.effect("is not on offer after Back, while the form stays", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const router = yield* Router.Router;
+
+      yield* leaveFor("/projects/kiosk/settings?view=members&env=staging");
+
+      yield* app.click(button("Add member"));
+
+      yield* openPeople(app, "Person");
+
+      yield* app.expect(personIn("Person", /^Person 1 /u)).toExist();
+
+      yield* router.back;
+
+      yield* app.expect(personIn("Person")).toBeAbsent();
+
+      yield* app.expect(personField("Person")).toExist();
     })
   );
 });
