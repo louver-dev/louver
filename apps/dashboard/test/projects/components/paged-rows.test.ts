@@ -1,4 +1,5 @@
 import { describe, expect, layer } from "@effect/vitest";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Record from "effect/Record";
 import * as Ref from "effect/Ref";
@@ -21,6 +22,8 @@ import {
 } from "#test/setup/pages/long-list.ts";
 import { english } from "#test/setup/translators.ts";
 
+import { shortLists } from "./short-lists.ts";
+
 const { role } = HtmlLocator;
 
 const languages = ["en", "de"] as const;
@@ -28,7 +31,7 @@ const waiting = Locator.attr("aria-busy", "true");
 const notice = Locator.text(english.text("connection.cannotSearch"));
 
 describe.each(Record.toEntries(lists))("the list of %s", (name, list) => {
-  const { headings, row, searchOfTen, titleOfNone, withRows } = list;
+  const { headings, row, titleOfNone, withRows } = list;
   const { address, counted, first } = list.link;
   const more = button(list.more.en);
   const search = role("searchbox", { name: list.search });
@@ -50,34 +53,6 @@ describe.each(Record.toEntries(lists))("the list of %s", (name, list) => {
 
           yield* play.expect(button(list.more[language])).toBeAbsent();
         })
-    );
-  });
-
-  layer(browserAt(list.address, withRows(10)))("ten rows", (it) => {
-    it.effect("are all there, with the title of a short list", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-
-        yield* expectEnd(app, row, 10);
-
-        yield* app.expect(heading(headings.ten)).toExist();
-
-        yield* app.expect(search)[searchOfTen]();
-      })
-    );
-  });
-
-  layer(browserAt(list.address, withRows(11)))("eleven rows", (it) => {
-    it.effect("have a search, and the title of a long list", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-
-        yield* app.expect(row(11)).toExist();
-
-        yield* app.expect(heading(headings.eleven)).toExist();
-
-        yield* app.expect(search).toExist();
-      })
     );
   });
 
@@ -267,3 +242,41 @@ describe.each(Record.toEntries(lists))("the list of %s", (name, list) => {
     }
   );
 });
+
+describe.each(shortLists)(
+  "the list of $name",
+  ({ address, count, search, start }) => {
+    layer(browserAt(address, start))("one row", (it) => {
+      it.effect("has a search, and says that it is one", () =>
+        Effect.gen(function* () {
+          const app = yield* openApp;
+
+          yield* app.expect(search).toExist();
+
+          yield* app.expect(count).toExist();
+        })
+      );
+    });
+  }
+);
+
+const emptyLists = Arr.flatMap(shortLists, ({ empty, ...list }) =>
+  empty === undefined ? [] : [{ ...list, ...empty }]
+);
+
+describe.each(emptyLists)(
+  "the list of $name",
+  ({ address, search, start, text }) => {
+    layer(browserAt(address, start))("no row", (it) => {
+      it.effect("has a text, and no search", () =>
+        Effect.gen(function* () {
+          const app = yield* openApp;
+
+          yield* app.expect(text).toExist();
+
+          yield* app.expect(search).toBeAbsent();
+        })
+      );
+    });
+  }
+);

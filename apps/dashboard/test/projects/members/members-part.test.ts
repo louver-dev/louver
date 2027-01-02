@@ -117,7 +117,7 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
 
         yield* app.expect(row("Mira")).toBeAbsent();
 
-        yield* app.expect(role("heading", { name: "Members" })).toBeFocused();
+        yield* app.expect(role("heading", { name: "Members 2" })).toBeFocused();
       })
     );
   }
@@ -264,7 +264,7 @@ layer(forAdmin, { buildPerTest: true })("an admin", (it) => {
 
       yield* app.expect(button("Add member")).toBeAbsent();
 
-      yield* app.expect(role("heading", { name: "Members" })).toBeFocused();
+      yield* app.expect(role("heading", { name: "Members 3" })).toBeFocused();
     })
   );
 

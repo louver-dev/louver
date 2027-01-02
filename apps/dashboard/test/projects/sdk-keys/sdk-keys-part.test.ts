@@ -47,7 +47,9 @@ layer(browserAt(`${url}&env=staging`, { isSignedIn: true }))(
 
         yield* app.click(button("Done"));
 
-        yield* app.expect(role("heading", { name: "SDK keys" })).toBeFocused();
+        yield* app
+          .expect(role("heading", { name: "SDK keys 1" }))
+          .toBeFocused();
 
         yield* app.expect(row).toHaveText(/ends in Zm4Q.*Client/u);
 

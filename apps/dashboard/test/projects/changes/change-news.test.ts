@@ -89,7 +89,7 @@ layer(demotedAt("?view=members"), { buildPerTest: true })(
 
         yield* app.click(button("Cancel"));
 
-        yield* app.expect(heading("Members")).toBeFocused();
+        yield* app.expect(heading("Members 2")).toBeFocused();
       })
     );
   }

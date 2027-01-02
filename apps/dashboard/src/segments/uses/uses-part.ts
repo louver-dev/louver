@@ -15,7 +15,6 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { TellRetry } from "#dashboard/api/tell-retry.ts";
 import {
   ListSearch,
-  isLongList,
   typeSearch,
 } from "#dashboard/components/filters/list-search.ts";
 import { MoreRow } from "#dashboard/components/form/more-row.ts";
@@ -76,7 +75,6 @@ const searchedFor = (uses: Uses) =>
 const ModelSchema = Schema.Struct({
   firstNew: Schema.Natural,
   hasReturned: Schema.Boolean,
-  hasSearched: Schema.Boolean,
   held: Schema.optional(UsesQuestionSchema),
   isOnMore: Schema.Boolean,
   rows: Schema.Natural,
@@ -149,10 +147,9 @@ export const UsesPart = Html.component({
     rows: Math.min(model.rows, held?.rows ?? model.rows),
   }),
 }).make({
-  init: ({ props: { route } }) => ({
+  init: () => ({
     ...start,
     hasReturned: false,
-    hasSearched: route.search.flags !== undefined,
     isOnMore: false,
   }),
   onPropsChange: ({ route }, previous) =>
@@ -192,7 +189,7 @@ export const UsesPart = Html.component({
         : next;
     },
     BlurredMore: (state) => state.evolve({ isOnMore: false }),
-    ChangedSearch: (state) => state.evolve({ ...start, hasSearched: true }),
+    ChangedSearch: (state) => state.evolve(start),
     FocusedMore: (state) => state.evolve({ isOnMore: true }),
     PressedMore: (state) => {
       const next = state.run(
@@ -223,7 +220,7 @@ export const UsesPart = Html.component({
       ),
   },
   view: (html, model) => {
-    const { firstNew, hasSearched } = model;
+    const { firstNew } = model;
     const { environment, projectKey, route } = html.props;
     const { i18n } = html.reads;
     const { text } = segmentsTexts(i18n);
@@ -254,18 +251,13 @@ export const UsesPart = Html.component({
       },
     });
 
-    const isSearchable = Option.match(place, {
-      onNone: () => hasSearched && shown.pipe(AsyncResult.value, Option.isNone),
-      onSome: ({ total }) => hasSearched || isLongList(total),
-    });
-
     return html.section
       .attr("aria-label", Option.isSome(place) ? text("view.uses") : undefined)
       .children(
         html.div
           .class("flex flex-wrap items-center gap-x-4 gap-y-3 not-last:mb-3")
           .children(
-            isSearchable &&
+            Option.isSome(place) &&
               ListSearch(html, {
                 i18n,
                 label: text("uses.search"),

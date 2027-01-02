@@ -211,7 +211,7 @@ const expiring = Struct.assign(tokenOf(1), {
 
 const withExpiring = browserAt("/assistants", {
   access: {
-    tokens: [expiring, ...Arr.makeBy(10, (index) => tokenOf(index + 2))],
+    tokens: [expiring, tokenOf(2)],
   },
   isSignedIn: true,
 });

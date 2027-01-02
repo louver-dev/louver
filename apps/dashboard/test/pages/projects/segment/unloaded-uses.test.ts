@@ -163,7 +163,7 @@ layer(browserAt(uses, inUseByMany), {
 layer(browserAt(`${uses}&flags=nothing`, inUseByMany))(
   "a link with a search in the flags of a segment that does not get through",
   (it) => {
-    it.effect("keeps the search", () =>
+    it.effect("has the search once there is an answer", () =>
       Effect.gen(function* () {
         const server = yield* ServerMood;
 
@@ -172,6 +172,10 @@ layer(browserAt(`${uses}&flags=nothing`, inUseByMany))(
         const app = yield* openApp;
 
         yield* app.expect(button("Try again")).toExist();
+
+        yield* app.expect(search).toBeAbsent();
+
+        yield* retryWhenWell(app);
 
         yield* app.expect(search).toHaveValue("nothing");
       })

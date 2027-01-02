@@ -60,7 +60,7 @@ layer(browserAt(uses, inUseByMany), { buildPerTest: true })(
 );
 
 for (const kind of ["assistants", "tokens"] as const) {
-  layer(browserAt("/assistants", withAccess({ assistants: 11, tokens: 11 })))(
+  layer(browserAt("/assistants", withAccess({ assistants: 1, tokens: 1 })))(
     `a token that somebody pastes into the search for ${kind}`,
     (it) => {
       it.effect("does not get into the address", () =>

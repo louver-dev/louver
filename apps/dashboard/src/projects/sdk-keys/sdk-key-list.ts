@@ -63,7 +63,6 @@ export const SdkKeyList = Html.component({
       props: {
         answer,
         page,
-        hasAlways: false,
         place: { field: "query", route },
         texts: {
           countOf: text("sdkKeys.countOf", {

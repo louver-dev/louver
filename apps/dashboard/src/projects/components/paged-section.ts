@@ -5,7 +5,6 @@ import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
 
 import { ConnectionNotice } from "#dashboard/components/connection-notice.ts";
-import { isLongList } from "#dashboard/components/filters/list-search.ts";
 import { SectionAround } from "#dashboard/components/list-section.ts";
 import type { SectionOptions } from "#dashboard/components/list-section.ts";
 import type { AnswerSchema } from "#dashboard/projects/queries/paged/loaded.ts";
@@ -14,7 +13,7 @@ import { RetriedSearch } from "./kept-current.ts";
 
 /**
  * `SectionAround` for a list from `pagedRows`. `shown` is what its `read` gives, `result` is its
- * `current` query, and `list` draws the page.
+ * `current` query, and `list` draws the page. If the list has something, the title says how much.
  *
  * It says when the rows can be old, or when a search does not get through, but not when the server
  * refuses the person. After a failure it sends `onRetry` from time to time: then load the list again.
@@ -27,8 +26,6 @@ export const PagedSection = <
 >(
   html: Html.H<M>,
   options: SectionOptions<M, B> & {
-    /** Shows how long the list is beside the title, also if it is short. */
-    readonly isAlwaysCounted?: boolean;
     readonly list: (page: Page) => View.Content<M, R>;
     readonly result: Parameters<typeof RetriedSearch>[1]["results"][number];
     readonly shown: {
@@ -38,14 +35,7 @@ export const PagedSection = <
     };
   }
 ) => {
-  const {
-    i18n,
-    isAlwaysCounted = false,
-    list,
-    onRetry,
-    result,
-    shown,
-  } = options;
+  const { i18n, list, onRetry, result, shown } = options;
 
   const page = Option.fromUndefinedOr(shown.page);
 
@@ -59,7 +49,7 @@ export const PagedSection = <
       content: Option.map(page, list),
       count: page.pipe(
         Option.map(({ total }) => total),
-        Option.filter((total) => isAlwaysCounted || isLongList(total)),
+        Option.filter((total) => total > 0),
         Option.getOrUndefined
       ),
     }),

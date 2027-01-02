@@ -296,7 +296,7 @@ for (const { limitElsewhere, name, search, text } of [
 ]) {
   const searchField = role("searchbox", { name: search });
 
-  layer(browserAt("/assistants", withAccess({ assistants: 11, tokens: 11 })), {
+  layer(browserAt("/assistants", withAccess({ assistants: 3, tokens: 3 })), {
     buildPerTest: true,
   })(`the limits of ${name}, which a search showed before`, (it) => {
     it.effect("open as they were saved beside older rows", () =>

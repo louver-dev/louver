@@ -34,7 +34,6 @@ export const AccessList = <M>(
     props: {
       answer,
       page,
-      hasAlways: false,
       place: { field: kind, route },
       texts: {
         countOf: text(`${kind}.countOf`, {

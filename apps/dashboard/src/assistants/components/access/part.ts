@@ -214,7 +214,6 @@ const AccessPartNoDeps = Definition.make({
               }),
             ]
           : undefined,
-      isAlwaysCounted: kind === "assistants",
       lead: kind === "tokens" ? text("tokens.lead") : undefined,
       list: (page) =>
         AccessList(html, {
