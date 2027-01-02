@@ -229,9 +229,21 @@ layer(connected, { buildPerTest: true })("the form for limits", (it) => {
 
         yield* Effect.addFinalizer(() => TestClock.adjust("1 minute"));
 
-        yield* TestClock.adjust("20 seconds");
+        yield* app.click(ofClaude("1", "Read and change"));
+
+        yield* app.change(field("Read only"), { checked: true });
+
+        yield* app.change(allProjects, { checked: false });
+
+        yield* app.change(named("Bakery"), { checked: true });
+
+        yield* closeEarly(app, save);
 
         yield* app.click(ofClaude("2", "Read only, Kiosk"));
+
+        yield* lateAnswer;
+
+        yield* TestClock.adjust("20 seconds");
 
         yield* app.change(field("Read and change"), { checked: true });
 

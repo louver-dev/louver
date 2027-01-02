@@ -12,7 +12,7 @@ export const LimitedSchema = Schema.Struct({
   subject: Subject,
 });
 
-/** The limits in a form. `replaced` is what a save from this form replaces: what the row said when the form opened, and what the form opened with. */
+/** The limits in a form. `replaced` is what a save from this form replaces: what the row said when the form opened, what the form opened with, and what was saved from it since. */
 export const ChangingSchema = Schema.Struct({
   ...LimitedSchema.fields,
   replaced: Schema.Array(AccessLimitsSchema),
@@ -31,12 +31,28 @@ export const LastSavedSchema = Schema.Record(
   Schema.Struct({ ...SavedSchema.fields, shownAt: Schema.Finite })
 );
 
-/** Keeps a save whose answer came while the page showed rows that arrived at `shownAt`. */
+/**
+ * Keeps a save whose answer came while the page showed rows that arrived at `shownAt`. A form about the
+ * same subject can still be open. The next save from it also replaces what was `saved` now.
+ */
 export const withSaved = (
-  lastSaved: typeof LastSavedSchema.Type,
+  {
+    changing,
+    lastSaved,
+  }: {
+    readonly changing: Option.Option<typeof ChangingSchema.Type>;
+    readonly lastSaved: typeof LastSavedSchema.Type;
+  },
   saved: typeof SavedSchema.Type,
   shownAt: number
-) => Record.set(lastSaved, saved.subject.id, { ...saved, shownAt });
+) => ({
+  changing: Option.map(changing, (form) =>
+    form.subject.id === saved.subject.id
+      ? { ...form, replaced: Arr.append(form.replaced, saved.limits) }
+      : form
+  ),
+  lastSaved: Record.set(lastSaved, saved.subject.id, { ...saved, shownAt }),
+});
 
 /**
  * What a form opens with for the row that somebody `pressed`, which arrived at `loadedAt`. A row from

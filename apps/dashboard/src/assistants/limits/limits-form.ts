@@ -1,6 +1,8 @@
 import { ProjectIdSchema } from "@louver/contracts/id";
 import type { AccessLimits } from "@louver/contracts/user/access-limits";
 import * as Arr from "effect/Array";
+import * as Equal from "effect/Equal";
+import * as HashSet from "effect/HashSet";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as UiSchema from "effect/ui/UiSchema";
@@ -32,6 +34,16 @@ const edit = ({ projects, readOnly }: AccessLimits) => ({
   isSubmitted: false,
 });
 
+const limitsOf = (form: LimitsFormState) => ({
+  projects: form.hasAllProjects ? ("all" as const) : form.chosen,
+  readOnly: form.readOnly,
+});
+
+const inAnyOrder = ({ projects, readOnly }: AccessLimits) => ({
+  projects: projects === "all" ? projects : HashSet.fromIterable(projects),
+  readOnly,
+});
+
 /** What an assistant or a token can do at most, while a user chooses it. A new one can only read. */
 export const LimitsForm = {
   /** Starts with these limits. */
@@ -54,6 +66,9 @@ export const LimitsForm = {
       }),
     }),
   }),
+  /** Whether the form has these limits in it. The order of the projects does not matter. */
+  holds: (form: LimitsFormState, limits: AccessLimits) =>
+    Equal.equals(inAnyOrder(limitsOf(form)), inAnyOrder(limits)),
   init: () => edit({ projects: "all", readOnly: true }),
   /** Whether the user wanted to send the form during the check that still runs. */
   isEarly: ({ early }: LimitsFormState, { check, isCurrent }: ChosenState) =>
@@ -68,11 +83,5 @@ export const LimitsForm = {
   }),
   /** The limits to send. There are none while the answers are not there or too old, or while the user has to choose a project. A chosen project that the user cannot see at the moment stays chosen. */
   value: (form: LimitsFormState, { isCurrent, isEnough }: ChosenState) =>
-    Option.liftPredicate(
-      {
-        projects: form.hasAllProjects ? ("all" as const) : form.chosen,
-        readOnly: form.readOnly,
-      },
-      () => isCurrent && isEnough
-    ),
+    Option.liftPredicate(limitsOf(form), () => isCurrent && isEnough),
 };

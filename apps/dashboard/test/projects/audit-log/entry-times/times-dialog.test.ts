@@ -20,6 +20,10 @@ const { dialog, loss, noLoss, opener, others, problem, save, signIns } =
 
 const anyLoss = Locator.text(/^Right now/u);
 
+const inDialog = Locator.inside(dialog);
+
+const unavailable = Locator.text(/^Louver does not answer/u);
+
 const news = button("Show 1 new change");
 
 const sentence = (times: string) =>
@@ -79,6 +83,10 @@ layer(
       yield* app.expect(anyLoss).toBeAbsent();
 
       yield* app.expect(save).toHaveAttribute("aria-disabled", "true");
+
+      yield* lateAnswer;
+
+      yield* app.expect(unavailable.pipe(inDialog)).toExist();
 
       yield* Ref.set(mood, "well");
 

@@ -43,7 +43,7 @@ export const TimesQuestion = <M>(
     readonly times: typeof PickedTimesSchema.Type;
   }
 ) => {
-  const { answer, i18n, isBusy, onSubmit, times } = options;
+  const { answer, hasFailed, i18n, isBusy, onSubmit, times } = options;
   const { text } = installationLogTexts(i18n);
 
   const changes = changesIn(times);
@@ -56,6 +56,16 @@ export const TimesQuestion = <M>(
     Option.map((found) => text("entryTimes.old", { count: found.old })),
     Option.getOrUndefined
   );
+
+  const statusText = () => {
+    if (status === "ready") {
+      return old;
+    }
+
+    return hasFailed && status === "connection"
+      ? undefined
+      : i18n.text(`unavailable.${status}`);
+  };
 
   const select = (kind: keyof typeof EntryTimesSchema.Type) =>
     SelectField(html, {
@@ -82,12 +92,10 @@ export const TimesQuestion = <M>(
           html.p
             .attr("role", "status")
             .class("text-pretty empty:sr-only")
-            .children(
-              status === "ready" ? old : i18n.text(`unavailable.${status}`)
-            ),
+            .children(statusText()),
         ],
         isBlocked: status !== "ready" || times.stage !== "idle",
-        problem: options.hasFailed ? i18n.text("form.unanswered") : undefined,
+        problem: hasFailed ? i18n.text("form.unanswered") : undefined,
         submit: text("entryTimes.save"),
       }),
       RetriedSearch(html, { onRetry: options.onRetry, results: [answer] }),

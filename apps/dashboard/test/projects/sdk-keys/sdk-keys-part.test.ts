@@ -59,6 +59,8 @@ layer(browserAt(`${url}&env=staging`, { isSignedIn: true }))(
 
         yield* app.expect(secret).toBeAbsent();
 
+        yield* app.expect(keyName).toHaveValue("");
+
         yield* app.click(button("Cancel"));
 
         yield* app.click(button("Delete: Checkout"));
@@ -139,7 +141,7 @@ const tillAfterCheckout = Effect.gen(function* () {
   return app;
 });
 
-layer(browserAt(url, { isSignedIn: true }))(
+layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
   "an SDK key that comes while the form for the next one is open",
   (it) => {
     it.effect("shows its secret, and the form keeps what stands in it", () =>
@@ -153,6 +155,32 @@ layer(browserAt(url, { isSignedIn: true }))(
         yield* app.click(button("New SDK key"));
 
         yield* app.expect(keyName).toHaveValue("Till");
+      })
+    );
+
+    it.effect("shows its secret, and the form keeps another kind", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const mood = yield* ServerMood;
+        const forClient = role("radio", { name: /^Client/u });
+
+        yield* nameNewKey(app, "Checkout");
+
+        yield* Ref.set(mood, "late");
+
+        yield* app.click(button("Create key"));
+
+        yield* app.change(forClient, "client");
+
+        yield* lateAnswer;
+
+        yield* app.click(button("Done"));
+
+        yield* app.click(button("New SDK key"));
+
+        yield* app.expect(keyName).toHaveValue("Checkout");
+
+        yield* app.expect(forClient).toBeChecked();
       })
     );
   }

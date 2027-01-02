@@ -49,7 +49,7 @@ const Message = UiSchema.TaggedEnum({
   PickedRole: { role: ProjectRoleSchema },
   RequestedClose: {},
   SubmittedForm: {},
-  SucceededRunAddMember: { person: PersonSchema },
+  SucceededRunAddMember: { person: PersonSchema, role: ProjectRoleSchema },
 });
 
 const FormElement = Html.ref("AddMemberForm", "form");
@@ -61,28 +61,18 @@ const start = () => ({
   role: "viewer" as const,
 });
 
-interface Picking {
-  readonly person: Option.Option<typeof PersonSchema.Type>;
-}
-
-const isPicked = ({ person }: Picking, { id }: typeof PersonSchema.Type) =>
-  Option.exists(person, (picked) => picked.id === id);
-
-const withoutPerson = <Form extends Picking>(
-  form: Form,
-  person: typeof PersonSchema.Type
-) => (isPicked(form, person) ? start() : form);
-
 const isAsking = (
   {
     model,
     props,
   }: {
-    readonly model: Picking;
+    readonly model: {
+      readonly person: Option.Option<typeof PersonSchema.Type>;
+    };
     readonly props: { readonly isOpen: boolean };
   },
-  person: typeof PersonSchema.Type
-) => props.isOpen && isPicked(model, person);
+  { id }: typeof PersonSchema.Type
+) => props.isOpen && Option.exists(model.person, (picked) => picked.id === id);
 
 const AddMemberNoDeps = Html.component({
   events: Events,
@@ -109,14 +99,15 @@ const AddMemberNoDeps = Html.component({
       isAsking(state, person)
         ? state.evolve({ problem: Option.some(problem) })
         : state.emit(Events.RefusedMember({ name: person.name, problem })),
-    FoundMember: (state, { person, role }) =>
-      state.set(withoutPerson(state.model, person)).emit(
-        Events.FoundMember({
-          isAsking: isAsking(state, person),
-          name: person.name,
-          role,
-        })
-      ),
+    FoundMember: (state, { person, role }) => {
+      const isAnswer = isAsking(state, person);
+
+      return state
+        .set(isAnswer ? start() : state.model)
+        .emit(
+          Events.FoundMember({ isAsking: isAnswer, name: person.name, role })
+        );
+    },
     PickedPerson: (state, { person }) =>
       state.evolve({ person: Option.some(person) }),
     PickedRole: (state, { role }) => state.evolve({ role }),
@@ -140,22 +131,24 @@ const AddMemberNoDeps = Html.component({
                         person,
                         problem: changeProblem(error),
                       }),
-                onSuccess: () => Message.SucceededRunAddMember({ person }),
+                onSuccess: () =>
+                  Message.SucceededRunAddMember({ person, role }),
               })
             )
           ),
       });
     },
-    SucceededRunAddMember: (state, { person }) =>
-      state.set(withoutPerson(state.model, person)).emit(
-        Events.AddedMember({
-          isAsking: isAsking(state, person),
-          name: person.name,
-        })
-      ),
+    SucceededRunAddMember: (state, { person, role }) => {
+      const isSaved = state.model.role === role && isAsking(state, person);
+
+      return state
+        .set(isSaved ? start() : state.model)
+        .emit(Events.AddedMember({ isAsking: isSaved, name: person.name }));
+    },
   },
   view: (html, { hasTried, person, problem, role }) => {
-    const { isEverybodyHere, isOpen, isOwner, projectId } = html.props;
+    const { isOpen, isOwner, projectId } = html.props;
+    const isEverybodyHere = html.props.isEverybodyHere && Option.isNone(person);
     const { i18n } = html.reads;
     const texts = settingsTexts(i18n);
 
@@ -233,9 +226,10 @@ const AddMemberNoDeps = Html.component({
 /**
  * The form that gives a person their first role in a project, empty each time it opens. `FoundMember`
  * says that the person is already a member, and with which role. The person
- * can close the form while the server works, and pick somebody else. So only with `isAsking` the form
- * is still about the person of the event, and `RefusedMember` comes instead of a problem in the form.
- * With `isEverybodyHere` nobody is left to add. Then it says so, and an owner gets a link to the users.
+ * can close the form while the server works, and pick somebody else or another role. So only with
+ * `isAsking` the form still asks what the event answers, and `RefusedMember` comes instead of a problem
+ * in the form. With `isEverybodyHere` nobody is left to add. Then a form without a person says so, and
+ * an owner gets a link to the users.
  */
 export const AddMember = AddMemberNoDeps.pipe(
   Component.provide(changeLayer(RunAddMember))

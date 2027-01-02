@@ -46,13 +46,18 @@ const Events = UiSchema.TaggedEnum({
 const Message = UiSchema.TaggedEnum({
   ChangedName: { name: Schema.String },
   FailedRunRenameEnvironment: {
-    environment: EnvironmentSchema,
+    environmentId: EnvironmentIdSchema,
+    name: Schema.String,
     problem: ChangeProblemSchema,
+    savedName: Schema.String,
   },
   Opened: {},
   RequestedClose: {},
   SubmittedForm: {},
-  SucceededRunRenameEnvironment: { environmentId: EnvironmentIdSchema },
+  SucceededRunRenameEnvironment: {
+    environmentId: EnvironmentIdSchema,
+    name: Schema.String,
+  },
 });
 
 const FormElement = Html.ref("RenameEnvironmentForm", "form");
@@ -60,8 +65,12 @@ const FormElement = Html.ref("RenameEnvironmentForm", "form");
 const start = ({ name }: { readonly name: string }) => ({
   form: NameForm.init(name),
   problem: Option.none(),
+  savedName: name,
   waitsFor: Option.none(),
 });
+
+const holds = (form: typeof NameForm.State.Type, name: string) =>
+  Option.contains(NameForm.value(form), name);
 
 const RenameEnvironmentNoDeps = Html.component({
   events: Events,
@@ -69,6 +78,7 @@ const RenameEnvironmentNoDeps = Html.component({
   model: Schema.Struct({
     form: NameForm.State,
     problem: Schema.Option(ChangeProblemSchema),
+    savedName: Schema.String,
     waitsFor: Schema.Option(EnvironmentIdSchema),
   }),
   name: "RenameEnvironment",
@@ -86,54 +96,66 @@ const RenameEnvironmentNoDeps = Html.component({
         form: NameForm.change(name),
         problem: Option.none(),
       }),
-    FailedRunRenameEnvironment: (state, { environment, problem }) => {
-      if (!Option.contains(state.model.waitsFor, environment.id)) {
-        return state.emit(
-          Events.RefusedRename({ name: environment.name, problem })
-        );
+    FailedRunRenameEnvironment: (
+      state,
+      { environmentId, name, problem, savedName }
+    ) => {
+      if (!Option.contains(state.model.waitsFor, environmentId)) {
+        return state.emit(Events.RefusedRename({ name: savedName, problem }));
       }
 
       const refused = state.evolve({ problem: Option.some(problem) });
 
-      return problem === "nameTaken"
+      if (problem !== "nameTaken") {
+        return refused;
+      }
+
+      return holds(state.model.form, name)
         ? refused.run(focusInvalid(FormElement))
-        : refused;
+        : state.model;
     },
     Opened: (state) => state.set(start(state.props.environment)),
     RequestedClose: (state) =>
       state.evolve({ waitsFor: Option.none() }).emit(Events.RequestedClose()),
     SubmittedForm: (state) => {
-      const { environment } = state.props;
-      const { form, name } = NameForm.send(state.model.form);
+      const { id: environmentId, projectId } = state.props.environment;
+      const { savedName } = state.model;
+      const { form, name: sent } = NameForm.send(state.model.form);
       const next = state.evolve({ form: () => form, problem: Option.none() });
 
-      if (Option.isNone(name)) {
+      if (Option.isNone(sent)) {
         return next;
       }
 
-      const { id: environmentId, projectId } = environment;
+      const { value: name } = sent;
 
       return next.evolve({ waitsFor: Option.some(environmentId) }).run(
-        RunRenameEnvironment.make({
-          environmentId,
-          projectId,
-          name: name.value,
-        }).pipe(
+        RunRenameEnvironment.make({ environmentId, name, projectId }).pipe(
           answer({
             onProblem: (problem) =>
-              Message.FailedRunRenameEnvironment({ environment, problem }),
+              Message.FailedRunRenameEnvironment({
+                environmentId,
+                name,
+                problem,
+                savedName,
+              }),
             onSuccess: () =>
-              Message.SucceededRunRenameEnvironment({ environmentId }),
+              Message.SucceededRunRenameEnvironment({ environmentId, name }),
           })
         )
       );
     },
-    SucceededRunRenameEnvironment: (state, { environmentId }) =>
-      Option.contains(state.model.waitsFor, environmentId)
+    SucceededRunRenameEnvironment: (state, { environmentId, name }) => {
+      if (!Option.contains(state.model.waitsFor, environmentId)) {
+        return state.model;
+      }
+
+      return holds(state.model.form, name)
         ? state.emit(Events.RequestedClose())
-        : state.model,
+        : state.evolve({ savedName: name });
+    },
   },
-  view: (html, { form, problem }) => {
+  view: (html, { form, problem, savedName }) => {
     const { environment, isOpen } = html.props;
     const { i18n } = html.reads;
     const texts = settingsTexts(i18n);
@@ -165,14 +187,15 @@ const RenameEnvironmentNoDeps = Html.component({
         }),
       ],
       onToggle: () => Message.RequestedClose(),
-      title: texts.text("environments.renameTitle", { name: environment.name }),
+      title: texts.text("environments.renameTitle", { name: savedName }),
     });
   },
 });
 
 /**
- * The form for another name of an environment. The key stays as it is. `RefusedRename` comes when the
- * person closed the form before the server said no.
+ * The form for another name of an environment. The key stays as it is. It stays open if the person
+ * changed the name again during the save. `RefusedRename` comes when the person closed the form before
+ * the server said no.
  */
 export const RenameEnvironment = RenameEnvironmentNoDeps.pipe(
   Component.provide(changeLayer(RunRenameEnvironment))
