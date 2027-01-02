@@ -1,7 +1,7 @@
 import { Dialog } from "@louver/ui/dialog";
 import { ErrorText } from "@louver/ui/error-text";
 import { SelectField, TextField } from "@louver/ui/field";
-import { Form } from "@louver/ui/form";
+import { Form, HeldFields } from "@louver/ui/form";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -79,9 +79,15 @@ const CreateTokenNoDeps = Definition.make({
   init: start,
   update: {
     ChangedLimits: (state, { change }) =>
-      state.evolve({ form: (form) => TokenForm.changeLimits(form, change) }),
+      state.model.isSending
+        ? state.model
+        : state.evolve({
+            form: (form) => TokenForm.changeLimits(form, change),
+          }),
     ChangedName: (state, { name }) =>
-      state.evolve({ form: (form) => TokenForm.changeName(form, name) }),
+      state.model.isSending
+        ? state.model
+        : state.evolve({ form: (form) => TokenForm.changeName(form, name) }),
     FailedSendNewToken: (state) =>
       state.model.isOpen
         ? state.evolve({ hasFailed: true, isSending: false })
@@ -94,9 +100,15 @@ const CreateTokenNoDeps = Definition.make({
           })
         : state.set(start()).run(SayUnsaved.make()),
     PickedLifetime: (state, { lifetime }) =>
-      state.evolve({ form: (form) => ({ ...form, lifetime }) }),
+      state.model.isSending
+        ? state.model
+        : state.evolve({ form: (form) => ({ ...form, lifetime }) }),
     PressedRetry: (state) => state.run(RefreshProjects.make()),
     SubmittedForm: (state) => {
+      if (state.model.isSending) {
+        return state.model;
+      }
+
       const known = chosenState(state.model.form.limits, state.queries);
       const form = TokenForm.submit(state.model.form, known);
       const next = state.evolve({ form: () => form, hasFailed: false });
@@ -158,11 +170,13 @@ const CreateTokenNoDeps = Definition.make({
         onChange: (change) => NewTokenMessage.ChangedLimits({ change }),
         onRetry: NewTokenMessage.PressedRetry(),
       }),
+    ];
+
+    const problems = () =>
       ErrorText(html).children(
         hasFailed && i18n.text("form.unanswered"),
         form.lifetime === "latest" && texts.text("createToken.limited")
-      ),
-    ];
+      );
 
     return Dialog(html, {
       isOpen,
@@ -170,7 +184,8 @@ const CreateTokenNoDeps = Definition.make({
         !isCreated &&
           Form(html, {
             children: [
-              ...fields(),
+              HeldFields(html, { isHeld: isSending }).children(...fields()),
+              problems(),
               DialogButtons(html, {
                 close,
                 i18n,
@@ -204,7 +219,7 @@ const CreateTokenNoDeps = Definition.make({
   },
 });
 
-/** The button that opens the form for a new access token. The dialog then shows the secret once, and forgets it when it closes. While the server works, it opens with the same form again. */
+/** The button that opens the form for a new access token. The dialog then shows the secret once, and forgets it when it closes. While the server works, the form takes no changes, and it opens with the same form again. */
 export const CreateToken = CreateTokenNoDeps.pipe(
   Component.provide(SendNewToken.layer)
 );

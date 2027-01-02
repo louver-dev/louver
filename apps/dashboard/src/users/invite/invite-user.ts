@@ -3,7 +3,7 @@ import { Check } from "@louver/ui/choices";
 import { Dialog } from "@louver/ui/dialog";
 import { ErrorText } from "@louver/ui/error-text";
 import { TextField } from "@louver/ui/field";
-import { Form, focusInvalid } from "@louver/ui/form";
+import { Form, HeldFields, focusInvalid } from "@louver/ui/form";
 import * as Bool from "effect/Boolean";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
@@ -96,11 +96,14 @@ const Definition = Html.component({
 const fields = Definition.fragment(
   (
     html,
-    options: Pick<ReturnType<typeof start>, "form" | "isOwner"> & {
+    options: Pick<
+      ReturnType<typeof start>,
+      "form" | "isOwner" | "isSending"
+    > & {
       readonly failure: Option.Option<typeof ChangeProblemSchema.Type>;
     }
   ) => {
-    const { failure, form, isOwner } = options;
+    const { failure, form, isOwner, isSending } = options;
     const { i18n } = html.reads;
     const texts = usersTexts(i18n);
 
@@ -121,22 +124,24 @@ const fields = Definition.fragment(
       });
 
     return [
-      field("name", html.input.attrs({ autocapitalize: "words" })),
-      field(
-        "email",
-        html.input.attrs({
-          autocapitalize: "none",
-          autocorrect: "off",
-          spellcheck: "false",
-          type: "email",
+      HeldFields(html, { isHeld: isSending }).children(
+        field("name", html.input.attrs({ autocapitalize: "words" })),
+        field(
+          "email",
+          html.input.attrs({
+            autocapitalize: "none",
+            autocorrect: "off",
+            spellcheck: "false",
+            type: "email",
+          })
+        ),
+        Check(html, {
+          hint: texts.text("invite.ownerHint"),
+          isPicked: isOwner,
+          label: texts.text("owner"),
+          onPick: Message.ToggledOwner(),
         })
       ),
-      Check(html, {
-        hint: texts.text("invite.ownerHint"),
-        isPicked: isOwner,
-        label: texts.text("owner"),
-        onPick: Message.ToggledOwner(),
-      }),
       ErrorText(html).children(
         failure.pipe(
           Option.map((reason) => texts.text(`problem.${reason}`)),
@@ -151,7 +156,11 @@ const InviteUserNoDeps = Definition.make({
   init: start,
   update: {
     ChangedField: (state, { field, value }) =>
-      state.evolve({ form: (form) => InviteForm.change(form, field, value) }),
+      state.model.isSending
+        ? state.model
+        : state.evolve({
+            form: (form) => InviteForm.change(form, field, value),
+          }),
     FailedRunCreateUser: (state, { failure }) =>
       state.model.isOpen
         ? state.evolve({ failure: Option.some(failure), isSending: false })
@@ -163,6 +172,10 @@ const InviteUserNoDeps = Definition.make({
             .run(focusInvalid(FormElement))
         : state.set(start()).run(SayUnsaved.make()),
     SubmittedForm: (state) => {
+      if (state.model.isSending) {
+        return state.model;
+      }
+
       const form = InviteForm.submit(state.model.form);
       const { isOwner } = state.model;
       const next = state.evolve({ failure: Option.none(), form: () => form });
@@ -219,7 +232,8 @@ const InviteUserNoDeps = Definition.make({
         onSome: (invited) => closed.emit(Events.InvitedUser(invited)),
       });
     },
-    ToggledOwner: (state) => state.evolve({ isOwner: Bool.not }),
+    ToggledOwner: (state) =>
+      state.model.isSending ? state.model : state.evolve({ isOwner: Bool.not }),
   },
   view: (html, { failure, form, invited, link, ...model }) => {
     const { isOpen, isOwner, isSending, mailedTo } = model;
@@ -233,7 +247,7 @@ const InviteUserNoDeps = Definition.make({
           onNone: () => [
             Form(html, {
               children: [
-                ...fields(html, { failure, form, isOwner }),
+                ...fields(html, { failure, form, isOwner, isSending }),
                 DialogButtons(html, {
                   close,
                   i18n,
@@ -274,7 +288,7 @@ const InviteUserNoDeps = Definition.make({
   },
 });
 
-/** The button that opens the form for a new user. The dialog then shows the link once, and `InvitedUser` comes when it closes. While the server works, it opens with the same form again. */
+/** The button that opens the form for a new user. The dialog then shows the link once, and `InvitedUser` comes when it closes. While the server works, the form takes no changes, and it opens with the same form again. */
 export const InviteUser = InviteUserNoDeps.pipe(
   Component.provide(RunCreateUser.live)
 );
