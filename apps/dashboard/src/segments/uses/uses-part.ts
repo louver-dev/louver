@@ -214,7 +214,13 @@ export const UsesPart = Html.component({
       return next.evolve({ firstNew: rows, rows: moreRows(rows) });
     },
     TypedSearch: (state, { typed }) =>
-      state.run(...typeSearch(state.props.route, typed, SearchInput)),
+      state.run(
+        ...typeSearch(
+          { field: "flags", route: state.props.route },
+          typed,
+          SearchInput
+        )
+      ),
   },
   view: (html, model) => {
     const { firstNew, hasSearched } = model;

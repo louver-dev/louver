@@ -1,3 +1,7 @@
+import {
+  assistantsPageOf,
+  tokensPageOf,
+} from "@louver/contracts/list/access/page";
 import { reachIn } from "@louver/contracts/list/access/reach";
 import type { ProjectSchema } from "@louver/contracts/project/project";
 import { NameSchema } from "@louver/contracts/text";
@@ -61,8 +65,38 @@ export const releaseToken = AccessTokenSchema.make({
   expiresAt: Option.none(),
 });
 
+/** The assistant with this number, which starts with 1. Each has a name of its own. */
+export const assistantOf = (number: number) =>
+  AssistantSchema.make({
+    ...claudeTwice[0],
+    id: AssistantIdSchema.make(Str.padStart(64, "0")(String(number))),
+    name: `Assistant ${number}`,
+  });
+
+/** The token with this number, which starts with 1. Each has a name of its own. */
+export const tokenOf = (number: number) =>
+  AccessTokenSchema.make({
+    ...releaseToken,
+    id: AccessTokenIdSchema.make(
+      `019c0000-0000-7000-9000-${Str.padStart(12, "0")(String(number))}`
+    ),
+    name: NameSchema.make(`Token ${number}`),
+  });
+
+/** A person with so many assistants and tokens. */
+export const withAccess = (size: {
+  readonly assistants: number;
+  readonly tokens: number;
+}) => ({
+  access: {
+    assistants: Arr.makeBy(size.assistants, (index) => assistantOf(index + 1)),
+    tokens: Arr.makeBy(size.tokens, (index) => tokenOf(index + 1)),
+  },
+  isSignedIn: true,
+});
+
 /** The secret of every new token. */
-export const newSecret = `louver_token_${Str.repeat(43)("s")}`;
+export const newSecret = `louver_token_${Str.repeat(39)("s")}Zm4Q`;
 
 const latestExpiry = day("1970-01-31T00:00:00Z");
 
@@ -113,13 +147,27 @@ export const startAccess = Effect.fnUntraced(function* (
   const assistants = yield* Ref.make(start.assistants ?? []);
   const tokens = yield* Ref.make(start.tokens ?? []);
 
-  const listed = <Item extends { readonly limits: AccessLimits }>(
-    items: Ref.Ref<readonly Item[]>
+  const paged = <
+    Item extends { readonly limits: AccessLimits },
+    Found extends { readonly limits: AccessLimits },
+  >(
+    items: Ref.Ref<readonly Item[]>,
+    pageOf: (all: readonly Item[]) => {
+      readonly count: number;
+      readonly rows: readonly Found[];
+      readonly total: number;
+    }
   ) =>
     Effect.zipWith(Ref.get(items), projects, (all, visible) => {
+      const page = pageOf(all);
       const add = withReach(visible);
 
-      return Arr.map(all, (item) => add(item));
+      return {
+        _tag: "Page" as const,
+        ...page,
+        digest: "",
+        rows: Arr.map(page.rows, (row) => add(row)),
+      };
     });
 
   const handlers = {
@@ -163,7 +211,8 @@ export const startAccess = Effect.fnUntraced(function* (
         { id: accessTokenId, limits },
         new AccessTokenNotFound({ accessTokenId })
       ),
-    "accessTokens.list": () => listed(tokens),
+    "accessTokens.page": (question) =>
+      paged(tokens, (all) => tokensPageOf(all, question)),
     "assistants.disconnect": Effect.fnUntraced(function* (ref) {
       const all = yield* Ref.get(assistants);
       const others = Arr.filter(all, ({ id }) => id !== ref.assistantId);
@@ -180,7 +229,8 @@ export const startAccess = Effect.fnUntraced(function* (
         { id, limits },
         new AssistantNotFound({ assistantId: id })
       ),
-    "assistants.list": () => listed(assistants),
+    "assistants.page": (question) =>
+      paged(assistants, (all) => assistantsPageOf(all, question)),
   } satisfies HandlersOf<"accessTokens" | "assistants">;
 
   return {

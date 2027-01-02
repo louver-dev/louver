@@ -1,11 +1,8 @@
 import { AccessLimitsSchema } from "@louver/contracts/user/access-limits";
 import * as Arr from "effect/Array";
-import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
-import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
-import * as Struct from "effect/Struct";
 
 import { Subject } from "#dashboard/assistants/subject.ts";
 
@@ -21,48 +18,44 @@ export const ChangingSchema = Schema.Struct({
   replaced: Schema.Array(AccessLimitsSchema),
 });
 
-/** The limits that somebody saved last, for each id of an assistant or a token. */
+/** Limits that somebody saved, and when the browser sent them and got the answer, in milliseconds. */
+export const SavedSchema = Schema.Struct({
+  ...ChangingSchema.fields,
+  answeredAt: Schema.Finite,
+  sentAt: Schema.Finite,
+});
+
+/** The last save for each id of an assistant or a token. `shownAt` is when the rows arrived that the page showed at the answer. */
 export const LastSavedSchema = Schema.Record(
   Schema.String,
-  Schema.Struct({
-    ...Struct.omit(ChangingSchema.fields, ["subject"]),
-    loadedAt: Schema.Option(Schema.Finite),
-  })
+  Schema.Struct({ ...SavedSchema.fields, shownAt: Schema.Finite })
 );
 
-const loadedAt = (list: AsyncResult.AsyncResult<unknown, unknown>) =>
-  (AsyncResult.isFailure(list)
-    ? list.previousSuccess
-    : Option.liftPredicate(list, AsyncResult.isSuccess)
-  ).pipe(Option.map(({ timestamp }) => timestamp));
-
-/** Adds limits whose save was just answered. `list` is the list around them at this time. */
+/** Keeps a save whose answer came while the page showed rows that arrived at `shownAt`. */
 export const withSaved = (
   lastSaved: typeof LastSavedSchema.Type,
-  { limits, replaced, subject }: typeof ChangingSchema.Type,
-  list: AsyncResult.AsyncResult<unknown, unknown>
-) =>
-  Record.set(lastSaved, subject.id, {
-    limits,
-    replaced,
-    loadedAt: loadedAt(list),
-  });
+  saved: typeof SavedSchema.Type,
+  shownAt: number
+) => Record.set(lastSaved, saved.subject.id, { ...saved, shownAt });
 
 /**
- * What a form opens with for the row that somebody `pressed`: the limits of the last save if the list
- * has not loaded since then and the row still says what this save replaced, and otherwise the ones of
- * the row.
+ * What a form opens with for the row that somebody `pressed`, which arrived at `loadedAt`. A row from
+ * before the last save is old, so the form opens with what was saved. Nobody knows the order if the
+ * row arrived during the save, or if the page showed it at the answer: the first rows have the time
+ * of the server, whose clock can differ. Then the row is old if it still says what the save
+ * replaced. Every other row is newer than the save.
  */
 export const changingFor = (
   { limits: listed, subject }: typeof LimitedSchema.Type,
   lastSaved: typeof LastSavedSchema.Type,
-  list: AsyncResult.AsyncResult<unknown, unknown>
+  loadedAt: number
 ) => {
   const limits = Record.get(lastSaved, subject.id).pipe(
     Option.filter(
-      (saved) =>
-        Equal.equals(saved.loadedAt, loadedAt(list)) &&
-        Arr.contains(saved.replaced, listed)
+      ({ answeredAt, replaced, sentAt, shownAt }) =>
+        loadedAt < sentAt ||
+        ((loadedAt <= answeredAt || loadedAt === shownAt) &&
+          Arr.contains(replaced, listed))
     ),
     Option.match({ onNone: () => listed, onSome: (saved) => saved.limits })
   );

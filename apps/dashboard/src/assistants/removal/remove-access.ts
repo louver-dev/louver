@@ -6,7 +6,7 @@ import * as Command from "effect/ui/Command";
 
 import { changeAccess } from "#dashboard/assistants/change-access.ts";
 import { Subject } from "#dashboard/assistants/subject.ts";
-import { staleAccess } from "#dashboard/session/queries/access.ts";
+import { ListAccess } from "#dashboard/projects/queries/project/list-access.ts";
 
 import { RunDeleteToken } from "./run-delete-token.ts";
 import { RunDisconnect } from "./run-disconnect.ts";
@@ -17,7 +17,7 @@ export class RemoveAccess extends Command.Service<RemoveAccess>()(
   {
     args: { subject: Subject },
     group: ["subject"],
-    invalidates: staleAccess,
+    invalidates: () => [ListAccess],
     success: Schema.Boolean,
   }
 ) {

@@ -19,7 +19,7 @@ import { limitsTexts } from "#dashboard/texts/areas/limits/limits-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
 import { chosenState, limitsQueries } from "./chosen-state.ts";
-import { ChangingSchema } from "./last-saved.ts";
+import { ChangingSchema, SavedSchema } from "./last-saved.ts";
 import { LimitsFields } from "./limits-fields.ts";
 import { LimitsChange, LimitsForm } from "./limits-form.ts";
 import type { LimitsFormState } from "./limits-form.ts";
@@ -28,12 +28,18 @@ import { SaveLimits } from "./save-limits.ts";
 const Events = UiSchema.TaggedEnum({
   FoundGone: { isAsking: Schema.Boolean, subject: Subject },
   RequestedClose: {},
-  SavedLimits: { ...ChangingSchema.fields, isAsking: Schema.Boolean },
+  SavedLimits: {
+    ...SavedSchema.fields,
+    isAsking: Schema.Boolean,
+  },
 });
 
 const Message = UiSchema.TaggedEnum({
   ChangedLimits: { change: LimitsChange },
-  CompletedSaveLimits: { ...ChangingSchema.fields, result: ChangeResultSchema },
+  CompletedSaveLimits: {
+    ...SavedSchema.fields,
+    result: ChangeResultSchema,
+  },
   Opened: {},
   PressedRetry: {},
   RequestedClose: {},
@@ -112,11 +118,11 @@ const ChangeLimitsNoDeps = Html.component({
         onSome: (limits) =>
           next.evolve({ waitsFor: Option.some(subject) }).run(
             SaveLimits.make({ limits, subject }).pipe(
-              Command.map((result) =>
+              Command.map((answer) =>
                 Message.CompletedSaveLimits({
+                  ...answer,
                   limits,
                   replaced,
-                  result,
                   subject,
                 })
               )

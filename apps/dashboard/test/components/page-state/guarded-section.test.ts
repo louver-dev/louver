@@ -21,7 +21,7 @@ for (const { address, title, section } of [
   },
   {
     address: "/assistants",
-    section: role("heading", { name: "Connect an assistant" }),
+    section: Locator.text("No assistant is connected yet."),
     title: "Assistants (MCP)",
   },
 ]) {

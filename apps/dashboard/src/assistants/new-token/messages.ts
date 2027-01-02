@@ -1,4 +1,7 @@
-import { AccessTokenSecretSchema } from "@louver/contracts/user/access-token";
+import {
+  AccessTokenSchema,
+  AccessTokenSecretSchema,
+} from "@louver/contracts/user/access-token";
 import * as Schema from "effect/Schema";
 import * as UiSchema from "effect/ui/UiSchema";
 
@@ -14,6 +17,13 @@ export const NewTokenMessage = UiSchema.TaggedEnum({
   PickedLifetime: { lifetime: LifetimeSchema },
   PressedRetry: {},
   SubmittedForm: {},
-  SucceededSendNewToken: { secret: AccessTokenSecretSchema },
+  SucceededSendNewToken: {
+    secret: AccessTokenSecretSchema,
+    token: AccessTokenSchema,
+  },
   Toggled: { isOpen: Schema.Boolean },
+});
+
+export const NewTokenEvent = UiSchema.TaggedEnum({
+  CreatedToken: { token: AccessTokenSchema },
 });

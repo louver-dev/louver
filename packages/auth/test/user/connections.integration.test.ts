@@ -24,6 +24,7 @@ import {
 } from "#test/setup/assistant.ts";
 import {
   Services,
+  assistantsOf,
   connectUser,
   outcomeWith,
   refreshWith,
@@ -44,7 +45,7 @@ onSqlite(Services, (it) => {
       const tokens = yield* receiveTokens(assistant, address);
       const { status } = yield* refreshWith(assistant, tokens);
       const outcomeOfLateToken = yield* outcomeWith(tokens.access_token);
-      const connections = yield* rpc("assistants.list", undefined);
+      const connections = yield* assistantsOf(rpc);
 
       assert.strictEqual(outcomeOfLateToken, "Unauthorized");
 
@@ -59,7 +60,7 @@ onSqlite(Services, (it) => {
       const { assistant, client: browser, rpc, user } = yield* connectUser();
       const db = yield* Database;
       const address = yield* allow(browser);
-      const [connected] = yield* rpc("assistants.list", undefined);
+      const [connected] = yield* assistantsOf(rpc);
 
       assert.isDefined(connected);
 
@@ -253,7 +254,7 @@ onSqlite(Services, (it) => {
           scope: "mcp",
         });
 
-        const [connected] = yield* rpc("assistants.list", undefined);
+        const [connected] = yield* assistantsOf(rpc);
 
         assert.isDefined(connected);
 
@@ -271,7 +272,7 @@ onSqlite(Services, (it) => {
           .values(Arr.map(tokens, Struct.omit(["sessionId"])));
 
         const outcomeOfLateToken = yield* outcomeWith(token);
-        const connections = yield* rpc("assistants.list", undefined);
+        const connections = yield* assistantsOf(rpc);
 
         assert.strictEqual(outcomeOfLateToken, "Unauthorized");
 

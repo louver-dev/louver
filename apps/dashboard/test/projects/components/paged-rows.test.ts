@@ -24,7 +24,6 @@ import { english } from "#test/setup/translators.ts";
 const { role } = HtmlLocator;
 
 const languages = ["en", "de"] as const;
-const clear = button("Clear the search").pipe(Locator.inside(role("search")));
 const waiting = Locator.attr("aria-busy", "true");
 const notice = Locator.text(english.text("connection.cannotSearch"));
 
@@ -33,6 +32,11 @@ describe.each(Record.toEntries(lists))("the list of %s", (name, list) => {
   const { address, counted, first } = list.link;
   const more = button(list.more.en);
   const search = role("searchbox", { name: list.search });
+
+  const clear = button("Clear the search").pipe(
+    Locator.inside(role("search", { name: list.search }))
+  );
+
   const many = withRows(120);
 
   layer(browserAt("/"))("too many rows", (it) => {

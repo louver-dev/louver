@@ -11,6 +11,7 @@ import type { openApp } from "#test/setup/browser.ts";
 import { jonas, kiosk, lena, personOf } from "#test/setup/kiosk.ts";
 import type { EndOfList } from "#test/setup/list-stories.ts";
 import type { Start } from "#test/setup/louver.ts";
+import { withAccess } from "#test/setup/louver/access.ts";
 import { segmentOf } from "#test/setup/louver/segments/known.ts";
 
 import { button, link, rowheader } from "./by-name.ts";
@@ -127,6 +128,33 @@ const segmentsTitle = "Segments in Production";
 
 /** Every list with a table that loads in parts, without the flags, which have rows and tests of their own. `row` has Jonas and Lena first in the members, and Lena first in the users. */
 export const lists = {
+  assistants: {
+    address: "/assistants",
+    call: "assistants.page",
+    end: {
+      de: "Die Liste endet nach 50 Assistenten. Die übrigen findest du mit der Suche.",
+      en: "This list ends after 50 assistants. Search to find the others.",
+    },
+    found: "/assistants?assistants=ASSISTANT+117",
+    headings: {
+      all: "Connected 120",
+      eleven: "Connected 11",
+      none: "No assistant found",
+      ten: "Connected 10",
+    },
+    link: {
+      address: "/assistants?assistants=ASSISTANT+2",
+      counted: { de: "11 von 120 Assistenten", en: "11 of 120 assistants" },
+      first: 2,
+    },
+    more: { de: "Mehr Assistenten zeigen", en: "Show more assistants" },
+    query: "ASSISTANT 117",
+    row: (place) => rowheader(new RegExp(`^Assistant ${place}(?!\\d)`, "u")),
+    search: "Search assistants",
+    searchOfTen: "toBeAbsent",
+    titleOfNone: "toExist",
+    withRows: (assistants) => withAccess({ assistants, tokens: 3 }),
+  },
   members: {
     address: "/projects/kiosk/settings?view=members",
     call: "users.ofProject",
@@ -222,6 +250,33 @@ export const lists = {
       isSignedIn: true,
       moreSegments: Arr.makeBy(size - 1, (index) => segmentOf(index + 2)),
     }),
+  },
+  tokens: {
+    address: "/assistants",
+    call: "accessTokens.page",
+    end: {
+      de: "Die Liste endet nach 50 Tokens. Die übrigen findest du mit der Suche.",
+      en: "This list ends after 50 tokens. Search to find the others.",
+    },
+    found: "/assistants?tokens=TOKEN+117",
+    headings: {
+      all: "Personal tokens 120",
+      eleven: "Personal tokens 11",
+      none: "No token found",
+      ten: "Personal tokens",
+    },
+    link: {
+      address: "/assistants?tokens=TOKEN+2",
+      counted: { de: "11 von 120 Tokens", en: "11 of 120 tokens" },
+      first: 2,
+    },
+    more: { de: "Mehr Tokens zeigen", en: "Show more tokens" },
+    query: "TOKEN 117",
+    row: (place) => rowheader(new RegExp(`^Token ${place}(?!\\d)`, "u")),
+    search: "Search tokens",
+    searchOfTen: "toBeAbsent",
+    titleOfNone: "toExist",
+    withRows: (tokens) => withAccess({ tokens, assistants: 3 }),
   },
   users: {
     address: "/users",

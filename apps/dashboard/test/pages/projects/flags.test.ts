@@ -34,7 +34,7 @@ const flags = Arr.makeBy(120, (index) =>
 
 const flagsUrl = "/projects/kiosk/flags";
 
-const search = label("Search flags");
+const search = role("searchbox", { name: "Search flags" });
 const tagSearch = label("Search Tag");
 const lastDrawn = role("link", { name: "Flag 100" });
 const retry = role("button", { name: "Try again" });

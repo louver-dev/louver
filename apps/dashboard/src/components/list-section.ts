@@ -173,27 +173,20 @@ export const ListSection = <
     readonly empty: string;
     /** Stands below `empty`, such as the button that adds the first item. */
     readonly emptyAction?: F | undefined;
-    /** Shows the number of items beside the title. */
-    readonly hasCount?: boolean;
     readonly list: (loaded: {
       readonly items: Arr.NonEmptyReadonlyArray<A>;
       readonly now: Date;
     }) => View.Content<M, R>;
     readonly result: AsyncResult.AsyncResult<readonly A[], E>;
   }
-) => {
-  const loaded = loadedList(options.result);
-
-  return SectionAround(html, {
+) =>
+  SectionAround(html, {
     ...options,
-    content: Option.map(loaded, ({ items, now }) =>
-      Arr.isReadonlyArrayNonEmpty(items)
-        ? options.list({ items, now })
-        : SectionNote(html, options.empty, options.emptyAction)
+    content: loadedList(options.result).pipe(
+      Option.map(({ items, now }) =>
+        Arr.isReadonlyArrayNonEmpty(items)
+          ? options.list({ items, now })
+          : SectionNote(html, options.empty, options.emptyAction)
+      )
     ),
-    count:
-      options.hasCount === true
-        ? Option.getOrUndefined(loaded)?.items.length
-        : undefined,
   });
-};

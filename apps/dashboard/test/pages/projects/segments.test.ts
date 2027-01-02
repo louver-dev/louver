@@ -23,7 +23,7 @@ import {
 
 const { label, role } = HtmlLocator;
 
-const search = label("Search segments");
+const search = role("searchbox", { name: "Search segments" });
 const list = "/projects/kiosk/segments";
 const signedIn = { isSignedIn: true };
 

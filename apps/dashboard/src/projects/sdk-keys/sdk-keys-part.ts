@@ -29,17 +29,17 @@ import {
   ChangeQuestion,
 } from "#dashboard/projects/changes/change-question.ts";
 import { PagedSection } from "#dashboard/projects/components/paged-section.ts";
+import {
+  afterAnswer,
+  newestSchema,
+} from "#dashboard/projects/queries/paged/newest.ts";
 import { ListSdkKeys } from "#dashboard/projects/queries/project/list-sdk-keys.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import { settingsTexts } from "#dashboard/texts/areas/settings/settings-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
 import { CreateSdkKey } from "./create-sdk-key.ts";
-import {
-  NewestKeySchema,
-  afterAnswer,
-  pagedSdkKeys,
-} from "./paged-sdk-keys.ts";
+import { pagedSdkKeys } from "./paged-sdk-keys.ts";
 import { SdkKeyList } from "./sdk-key-list.ts";
 
 const Message = UiSchema.TaggedEnum({
@@ -70,7 +70,7 @@ const SdkKeysPartNoDeps = Html.component({
     asked: Schema.Option(SdkKeySchema),
     dialog: Schema.Literals(["create", "delete", "none"]),
     hasNewKey: Schema.Boolean,
-    newest: NewestKeySchema,
+    newest: newestSchema(SdkKeySchema),
     news: Schema.Option(ChangeNews),
   }),
   name: "SdkKeysPart",
@@ -112,7 +112,7 @@ const SdkKeysPartNoDeps = Html.component({
       state.evolve({
         dialog: (dialog) => (dialog === "none" ? "create" : dialog),
         hasNewKey: true,
-        newest: Option.some({ isMissed: false, sdkKey }),
+        newest: Option.some({ isMissed: false, item: sdkKey }),
       }),
     DeletedSdkKey: (state, { isAsking, name }) => {
       const dialog = isAsking ? afterQuestion(state.model) : state.model.dialog;
@@ -162,7 +162,7 @@ const SdkKeysPartNoDeps = Html.component({
 
     const added = newest.pipe(
       Option.filter(({ isMissed }) => isMissed),
-      Option.map(({ sdkKey: { lastCharacters, name } }) =>
+      Option.map(({ item: { lastCharacters, name } }) =>
         texts.text("sdkKeys.added", { characters: lastCharacters, name })
       )
     );

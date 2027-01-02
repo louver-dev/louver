@@ -22,7 +22,7 @@ type App = Effect.Success<typeof openApp>;
 const url = "/projects/kiosk/settings?view=sdk-keys";
 const row = role("row", { name: /Checkout/u });
 const secret = label("SDK key");
-const isThere = Locator.text("“Checkout” is there now. It ends in Zm4Q.");
+const isThere = Locator.text("“Checkout” is created. It ends in Zm4Q.");
 
 layer(browserAt(`${url}&env=staging`, { isSignedIn: true }))(
   "the SDK keys of an environment",
@@ -362,7 +362,7 @@ layer(browserAt(url, { isSignedIn: true, sdkKeys: fifty }), {
       yield* app
         .expect(
           Locator.text(
-            "Louver did not answer. Your change for “App 1” may still have arrived. “Checkout” is there now. It ends in Zm4Q."
+            "Louver did not answer. Your change for “App 1” may still have arrived. “Checkout” is created. It ends in Zm4Q."
           )
         )
         .toExist();
