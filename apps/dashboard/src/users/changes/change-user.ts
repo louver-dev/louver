@@ -6,11 +6,8 @@ import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
 import * as Router from "effect/ui/Router";
 
-import { ListRevisions } from "#dashboard/flags/queries/list-revisions.ts";
-import { ListEntries } from "#dashboard/projects/audit-log/list-entries.ts";
-import { staleFlags } from "#dashboard/projects/queries/flags/list-flags.ts";
 import { GetOwnRole } from "#dashboard/projects/queries/project/get-own-role.ts";
-import { stalePeople } from "#dashboard/projects/queries/project/stale-people.ts";
+import { staleNames } from "#dashboard/projects/queries/project/stale-names.ts";
 import { staleProjects } from "#dashboard/projects/queries/projects/stale-projects.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import { changeLayer } from "#dashboard/session/change-layer.ts";
@@ -18,6 +15,7 @@ import { GetCurrentUser } from "#dashboard/session/queries/get-current-user.ts";
 
 import { Change, ChangeProblemSchema, changeProblem } from "./change.ts";
 import { RunRemoveTwoFactor } from "./run-remove-two-factor.ts";
+import { RunRemoveUserWithName } from "./run-remove-user-with-name.ts";
 import { RunRemoveUser } from "./run-remove-user.ts";
 import { RunSetOwner } from "./run-set-owner.ts";
 
@@ -29,14 +27,16 @@ import { RunSetOwner } from "./run-set-owner.ts";
 export class ChangeUser extends Command.Service<ChangeUser>()(
   "users/ChangeUser",
   {
-    args: { change: Change, isOwn: Schema.Boolean },
-    group: ["change"],
+    args: {
+      change: Change,
+      isOwn: Schema.Boolean,
+      /** Whether the audit log also loses the name of a user whom this change removes. */
+      removeName: Schema.Boolean,
+    },
+    group: ["change", "removeName"],
     invalidates: ({ isOwn }) => [
       GetOwnRole,
-      ListEntries,
-      ListRevisions,
-      ...staleFlags(),
-      ...stalePeople(),
+      ...staleNames(),
       ...(isOwn ? [GetCurrentUser, ...staleProjects()] : []),
     ],
     success: Schema.Option(ChangeProblemSchema),
@@ -46,16 +46,21 @@ export class ChangeUser extends Command.Service<ChangeUser>()(
     Effect.gen(function* () {
       const remove = yield* RunRemoveUser;
       const removeTwoFactor = yield* RunRemoveTwoFactor;
+      const removeWithName = yield* RunRemoveUserWithName;
       const router = yield* Router.Router;
       const setOwner = yield* RunSetOwner;
 
-      const send = Change.match({
-        GiveOwner: ({ person }) => setOwner({ owner: true, userId: person.id }),
-        Remove: ({ person }) => remove({ userId: person.id }),
-        RemoveTwoFactor: ({ person }) => removeTwoFactor({ userId: person.id }),
-        TakeOwner: ({ person }) =>
-          setOwner({ owner: false, userId: person.id }),
-      });
+      const send = (change: typeof Change.Type, removeName: boolean) =>
+        Change.match(change, {
+          GiveOwner: ({ person }) =>
+            setOwner({ owner: true, userId: person.id }),
+          Remove: ({ person }) =>
+            (removeName ? removeWithName : remove)({ userId: person.id }),
+          RemoveTwoFactor: ({ person }) =>
+            removeTwoFactor({ userId: person.id }),
+          TakeOwner: ({ person }) =>
+            setOwner({ owner: false, userId: person.id }),
+        });
 
       const goOn = Change.match({
         GiveOwner: () => Effect.void,
@@ -67,8 +72,8 @@ export class ChangeUser extends Command.Service<ChangeUser>()(
         TakeOwner: () => router.replace(AppRoute.Profile()),
       });
 
-      return ({ change, isOwn }) =>
-        send(change).pipe(
+      return ({ change, isOwn, removeName }) =>
+        send(change, removeName).pipe(
           Effect.andThen(isOwn ? goOn(change) : Effect.void),
           Effect.match({
             onFailure: Fn.flow(changeProblem, Option.some),
@@ -79,6 +84,7 @@ export class ChangeUser extends Command.Service<ChangeUser>()(
   ).pipe(
     Layer.provide([
       changeLayer(RunRemoveTwoFactor),
+      RunRemoveUserWithName.live,
       RunRemoveUser.live,
       changeLayer(RunSetOwner),
     ])

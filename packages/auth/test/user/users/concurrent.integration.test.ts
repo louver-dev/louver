@@ -4,6 +4,7 @@ import { EntityKeySchema } from "@louver/contracts/key";
 import { NameSchema } from "@louver/contracts/text";
 import { EmailSchema } from "@louver/contracts/user/user";
 import type { UserSchema } from "@louver/contracts/user/user";
+import { columnsWith } from "@louver/db/test-find-text";
 import { Overtaking, overtake } from "@louver/db/test-overtake";
 import { onSqlite } from "@louver/server/test-databases";
 import { outcomeOf } from "@louver/server/test-shop";
@@ -64,6 +65,28 @@ onSqlite(InstallationWithOwner.pipe(Layer.provideMerge(Overtaking)), (it) => {
       ]);
 
       assert.strictEqual(answer, "Unauthorized");
+    })
+  );
+
+  it.effect("a sign-in does not bring back the name of a removed user", () =>
+    Effect.gen(function* () {
+      const { rpc: askOwner } = yield* Owner;
+      const { user } = yield* join();
+      const { signIn } = yield* openBrowser();
+
+      const [, removal] = yield* overtake({
+        before: "transaction",
+        first: signIn(user.email),
+        second: outcomeOf(
+          askOwner("users.removeWithName", { userId: user.id })
+        ),
+      });
+
+      const places = yield* columnsWith(user.name);
+
+      assert.strictEqual(removal, "Success");
+
+      assert.deepStrictEqual(places, []);
     })
   );
 

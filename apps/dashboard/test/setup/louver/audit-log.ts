@@ -1,9 +1,9 @@
 import {
+  AuditEventSchema,
   AuditRecordIdSchema,
   AuditRecordSchema,
   subjectOf,
 } from "@louver/contracts/audit/event";
-import type { AuditEventSchema } from "@louver/contracts/audit/event";
 import {
   AuditFilterSchema,
   auditPageSize,
@@ -19,6 +19,7 @@ import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
+import { withoutNames } from "#dashboard/projects/audit-log/name-removal/removal.ts";
 import { lena } from "#test/setup/kiosk.ts";
 
 import type { HandlersOf } from "./calls.ts";
@@ -97,6 +98,19 @@ const pageOf = (
       from === undefined || entries[0]?.id === from ? entries : []
     )
   );
+
+/** Takes the name of a person out of every entry, as an owner can after the removal, and adds that to the log. */
+export const takeNameOut = (
+  log: Ref.Ref<readonly Entry[]>,
+  userId: typeof lena.id
+) =>
+  Ref.update(log, (entries) => [
+    ...withoutNames(entries, [userId]),
+    entryOf(
+      entries.length + 1,
+      AuditEventSchema.cases["user.nameRemoved"].make({ userId })
+    ),
+  ]);
 
 /** The projects, environments, flags, segments and people that exist. */
 export type Existing = Effect.Effect<

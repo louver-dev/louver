@@ -11,6 +11,7 @@ import * as UiRpc from "effect/ui/UiRpc";
 import { LouverClient } from "#dashboard/api/services/louver-client.ts";
 import { DraftPlaceSchema } from "#dashboard/flag-config/drafts/all-drafts.ts";
 import { configOfSegment } from "#dashboard/flag-config/drafts/segment-config.ts";
+import { ShowsNames } from "#dashboard/projects/queries/project/stale-names.ts";
 
 const { error: flagError, success } = UiRpc.schemas({
   group: ManagementRpcs,
@@ -53,6 +54,7 @@ export class ListRevisions extends Query.InfiniteService<ListRevisions>()(
         Option.filter((revision) => revision > 1)
       ),
     staleTime: "1 minute",
+    tags: [ShowsNames],
   }
 ) {
   static readonly layer = this.toLayer(

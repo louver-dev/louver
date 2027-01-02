@@ -108,7 +108,9 @@ const management = UserRpcs.toLayer(
       "users.rename": ({ name }) =>
         Effect.flatMap(CurrentUser, ({ id }) => users.rename(id, name)),
       "users.remove": ({ userId }) => users.remove(userId),
+      "users.removeName": ({ userId }) => users.removeName(userId),
       "users.removeTwoFactor": ({ userId }) => twoFactor.remove(userId),
+      "users.removeWithName": ({ userId }) => users.removeWithName(userId),
       "users.setOwner": users.setOwner,
     };
   })

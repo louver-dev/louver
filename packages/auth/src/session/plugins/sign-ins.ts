@@ -1,4 +1,5 @@
 import { UserIdSchema } from "@louver/contracts/user/user";
+import { Database } from "@louver/db/database";
 import { Actor } from "@louver/server/actor";
 import { Audit, events } from "@louver/server/audit";
 import type { BetterAuthPlugin } from "better-auth";
@@ -49,6 +50,7 @@ const methods = {
  * Auth can also refuse a sign-in after it started the session.
  */
 export const signInPlugins = Effect.fnUntraced(function* (hostname: string) {
+  const db = yield* Database;
   const audit = yield* Audit;
   const runPromise = yield* requestRunner();
 
@@ -61,8 +63,12 @@ export const signInPlugins = Effect.fnUntraced(function* (hostname: string) {
     const user = Struct.pick(context.newSession.user, ["id", "name"]);
     const userId = user.id;
 
-    return audit
-      .record(events["user.signedIn"].make({ method: methods[path], userId }))
+    return db
+      .transaction(
+        audit.record(
+          events["user.signedIn"].make({ method: methods[path], userId })
+        )
+      )
       .pipe(
         Effect.provideService(Actor, userId),
         Effect.andThen(

@@ -15,10 +15,7 @@ import * as UiStruct from "effect/ui/UiStruct";
 import { LouverClient } from "#dashboard/api/services/louver-client.ts";
 import { FormEnd } from "#dashboard/components/form/form-end.ts";
 import { NameForm } from "#dashboard/components/form/name-form.ts";
-import { ListRevisions } from "#dashboard/flags/queries/list-revisions.ts";
-import { ListEntries } from "#dashboard/projects/audit-log/list-entries.ts";
-import { staleFlags } from "#dashboard/projects/queries/flags/list-flags.ts";
-import { stalePeople } from "#dashboard/projects/queries/project/stale-people.ts";
+import { staleNames } from "#dashboard/projects/queries/project/stale-names.ts";
 import { changeLayer } from "#dashboard/session/change-layer.ts";
 import { GetCurrentUser } from "#dashboard/session/queries/get-current-user.ts";
 import { profileTexts } from "#dashboard/texts/areas/profile/profile-texts.ts";
@@ -27,13 +24,7 @@ import { Texts } from "#dashboard/texts/i18n.ts";
 class RunRename extends UiRpc.CommandService<RunRename>()("session/RunRename", {
   client: LouverClient,
   group: UserRpcs,
-  invalidates: () => [
-    GetCurrentUser,
-    ListEntries,
-    ListRevisions,
-    ...staleFlags(),
-    ...stalePeople(),
-  ],
+  invalidates: () => [GetCurrentUser, ...staleNames()],
   tag: "users.rename",
 }) {}
 

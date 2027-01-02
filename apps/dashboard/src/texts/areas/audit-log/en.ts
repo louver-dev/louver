@@ -40,6 +40,7 @@ export const auditLogTextsEn = {
       passwordLinkCreated:
         "{{person}} created a link for a new password for <user/>.",
       passwordLinkUsed: "{{person}} set a new password with a link.",
+      nameRemoved: "{{person}} took the name of <user/> out of the audit log.",
       removed: "{{person}} removed <theUser/> from this installation.",
       renamed: "{{person}} changed the name of <user/>.",
       renamedSelf: "{{person}} changed their own name.",
@@ -255,6 +256,13 @@ export const auditLogTextsEn = {
     segment: "Segments",
     signIn: "Sign-ins",
     user: "Users",
+  },
+  takeOut: {
+    action: "Take out the name",
+    actionFor: "Take out the name {{name}}",
+    question:
+      "The entries stay, but without the name. You cannot undo this. What somebody typed stays too, for example a name in a description.",
+    title: "Take the name {{name}} out of the audit log?",
   },
   title: "Audit log",
   today: "Today, {{day}}",

@@ -35,6 +35,7 @@ import {
   logMenus,
 } from "#dashboard/projects/audit-log/log-menus.ts";
 import { LogToolbar } from "#dashboard/projects/audit-log/log-toolbar.ts";
+import { Nameless } from "#dashboard/projects/audit-log/name-removal/removal.ts";
 import { RetriedSearch } from "#dashboard/projects/components/kept-current.ts";
 import { ListEnvironments } from "#dashboard/projects/queries/project/list-environments.ts";
 import { AppRoute } from "#dashboard/routes.ts";
@@ -43,6 +44,7 @@ import { Texts } from "#dashboard/texts/i18n.ts";
 
 const Message = UiSchema.TaggedEnum({
   ArrangedLog: { isReset: Schema.Boolean, search: LogSearchSchema },
+  ArrivedNames: {},
   ChangedMenus: { change: MenuChangeSchema },
   WaitedLong: {},
 });
@@ -72,9 +74,9 @@ export const AuditLogPage = Html.component({
       query: ListEnvironments,
     },
     now: { args: () => ({}), query: CurrentTime },
-    ...logMenus.queries,
+    ...logMenus.queries(() => Message.ArrivedNames()),
   },
-  reads: { i18n: Texts },
+  reads: { i18n: Texts, nameless: Nameless },
 }).make({
   head: ({ reads }) => [Head.title(auditLogTexts(reads.i18n).text("title"))],
   init: () => logMenus.init,
@@ -84,13 +86,15 @@ export const AuditLogPage = Html.component({
 
       return isReset ? arranged.run(focusEntries) : arranged;
     },
+    ArrivedNames: (state) => state.evolve(logMenus.heard(state)),
     ChangedMenus: (state, { change }) => logMenus.change(state, change),
     WaitedLong: (state) => state.run(RefreshPeople.make()),
   },
-  view: (html, { chosen, isSheetOpen, looks, open }) => {
+  view: (html, model) => {
+    const { chosen, isSheetOpen, looks, open } = model;
     const { project, route, user } = html.props;
     const { environments, insiders, names, now, people } = html.queries;
-    const { i18n } = html.reads;
+    const { i18n, nameless } = html.reads;
     const texts = auditLogTexts(i18n);
     const search = logSearchOf(route);
 
@@ -102,6 +106,7 @@ export const AuditLogPage = Html.component({
       insiders,
       names,
       people,
+      nameless: [...nameless, ...logMenus.goneFrom(model, html.props)],
       typed: looks["person"],
     });
 
@@ -197,6 +202,7 @@ export const AuditLogPage = Html.component({
                   props: {
                     project,
                     search,
+                    nameless,
                     isOwner: user.owner,
                     now: AsyncResult.value(now),
                   },

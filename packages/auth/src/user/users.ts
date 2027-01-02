@@ -36,6 +36,8 @@ import { Mails } from "#auth/mails/mails.ts";
 import { PasswordLinks } from "#auth/password-links.ts";
 
 import { passwords } from "./passwords.ts";
+import { userRemoval } from "./user-removal.ts";
+import type { UserRemoval } from "./user-removal.ts";
 import { UserWrites } from "./writes.ts";
 
 type User = typeof UserSchema.Type;
@@ -91,11 +93,7 @@ export class Users extends Context.Service<
     readonly setOwner: (
       user: Pick<User, "owner"> & { readonly userId: UserId }
     ) => Effect.Effect<User, Forbidden | LastOwner | UserNotFound>;
-    /** Deletes the user, ends all their sessions, and removes them from all projects. */
-    readonly remove: (
-      userId: UserId
-    ) => Effect.Effect<void, Forbidden | LastOwner | UserNotFound>;
-  }
+  } & UserRemoval
 >()("@louver/auth/user/users") {
   static readonly layer = Layer.effect(
     this,
@@ -105,6 +103,7 @@ export class Users extends Context.Service<
       const links = yield* PasswordLinks;
       const mails = yield* Mails;
       const members = yield* Members;
+      const removal = yield* userRemoval;
       const { accounts, users } = yield* AuthTables;
       const { hash } = yield* passwords;
       const { uuidV7 } = yield* SecureRandom.SecureRandom;
@@ -132,6 +131,7 @@ export class Users extends Context.Service<
       });
 
       return Users.of({
+        ...removal,
         isSetUp,
 
         setUp: Effect.fn("Users.setUp")(
@@ -262,29 +262,6 @@ export class Users extends Context.Service<
               );
 
               return user;
-            })
-          )
-        ),
-
-        remove: Effect.fn("Users.remove")((userId) =>
-          write(
-            Effect.gen(function* () {
-              yield* requireOtherOwner(userId);
-
-              yield* audit.record(events["user.removed"].make({ userId }));
-
-              const removed = yield* db
-                .delete(users)
-                .where(eq(users.id, userId))
-                .returning({ id: users.id });
-
-              if (removed.length === 0) {
-                return yield* new UserNotFound({ userId });
-              }
-
-              yield* links.revoke(userId);
-
-              return yield* members.removeUser(userId);
             })
           )
         ),

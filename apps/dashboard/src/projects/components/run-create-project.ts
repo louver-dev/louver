@@ -2,7 +2,7 @@ import { ManagementRpcs } from "@louver/rpc/management";
 import * as UiRpc from "effect/ui/UiRpc";
 
 import { LouverClient } from "#dashboard/api/services/louver-client.ts";
-import { ListEntries } from "#dashboard/projects/audit-log/list-entries.ts";
+import { ListEntries } from "#dashboard/projects/queries/project/list-entries.ts";
 import { staleProjects } from "#dashboard/projects/queries/projects/stale-projects.ts";
 
 /** Creates a project with its first environments. */

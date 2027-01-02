@@ -51,6 +51,7 @@ const filtersAt = (route: typeof LogRoute.Type) => {
     environments: AsyncResult.initial(true),
     i18n: english,
     insiders: AsyncResult.initial(true),
+    nameless: [],
     names: AsyncResult.success([lena]),
     people: AsyncResult.initial(true),
     typed: "",

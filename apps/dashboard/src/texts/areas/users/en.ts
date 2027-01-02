@@ -81,6 +81,9 @@ export const usersTextsEn = {
   remove: {
     action: "Remove",
     done: "{{name}} is removed.",
+    name: "Also take the name out of the audit log",
+    nameHint:
+      "The entries stay, but without the name. You cannot undo this. What somebody typed stays too, for example a name in a description.",
     ownQuestion:
       "You are signed out at once, and your access tokens, assistants and roles are gone. What you changed stays in the history. Only an owner can invite you again.",
     ownTitle: "Remove your own account?",

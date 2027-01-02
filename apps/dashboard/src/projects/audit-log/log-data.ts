@@ -18,8 +18,7 @@ export interface LogQueries {
   readonly environments: Query.Result<typeof ListEnvironments>;
 }
 
-/** The ids of the picked environments. There are none until the environments have loaded. */
-export const pickedIn = (
+const pickedIn = (
   search: LogSearch,
   environments: Query.Result<typeof ListEnvironments>
 ) =>
@@ -35,6 +34,37 @@ const isWithoutHit = (
   Arr.isReadonlyArrayNonEmpty(search.env) &&
   AsyncResult.isSuccess(environments) &&
   Arr.isReadonlyArrayEmpty(pickedIn(search, environments));
+
+/** What the log asks the server for. It waits for the `environments` if the `search` has one of them. */
+export const wantedEntries = (
+  {
+    project,
+    search,
+  }: {
+    readonly project: typeof ProjectSchema.Type | undefined;
+    readonly search: LogSearch;
+  },
+  environments: Query.Result<typeof ListEnvironments>
+) => {
+  const environmentIds = pickedIn(search, environments);
+
+  const filters = {
+    environmentIds,
+    actorIds: search.person,
+    from: search.entry,
+    subjects: search.about,
+  };
+
+  const wanted =
+    search.scope === "installation" || project === undefined
+      ? filters
+      : { ...filters, projectId: project.id };
+
+  return Arr.isReadonlyArrayNonEmpty(search.env) &&
+    Arr.isReadonlyArrayEmpty(environmentIds)
+    ? undefined
+    : wanted;
+};
 
 /** Whether there is no entry to show, because none fits or none has loaded yet. */
 export const isWithoutEntry = (search: LogSearch, queries: LogQueries) =>

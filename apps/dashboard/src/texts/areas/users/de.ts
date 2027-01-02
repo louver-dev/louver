@@ -85,6 +85,9 @@ export const usersTextsDe: Translation<typeof usersTextsEn> = {
   remove: {
     action: "Entfernen",
     done: "{{name}} ist entfernt.",
+    name: "Auch den Namen aus dem Protokoll nehmen",
+    nameHint:
+      "Die Einträge bleiben, aber ohne den Namen. Das lässt sich nicht rückgängig machen. Auch was jemand geschrieben hat, bleibt, zum Beispiel ein Name in einer Beschreibung.",
     ownQuestion:
       "Du wirst sofort abgemeldet, und deine Tokens, Assistenten und Rollen sind weg. Was du geändert hast, bleibt im Verlauf. Nur ein Owner kann dich wieder einladen.",
     ownTitle: "Dein eigenes Konto entfernen?",

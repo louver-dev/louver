@@ -3,9 +3,9 @@ import * as UiRpc from "effect/ui/UiRpc";
 
 import { LouverClient } from "#dashboard/api/services/louver-client.ts";
 import { ListRevisions } from "#dashboard/flags/queries/list-revisions.ts";
-import { ListEntries } from "#dashboard/projects/audit-log/list-entries.ts";
 import { GetConfig } from "#dashboard/projects/queries/flags/get-config.ts";
 import { staleFlags } from "#dashboard/projects/queries/flags/list-flags.ts";
+import { ListEntries } from "#dashboard/projects/queries/project/list-entries.ts";
 import { GetSegmentConfig } from "#dashboard/projects/queries/segments/get-segment-config.ts";
 import { GetSegmentConfigs } from "#dashboard/projects/queries/segments/get-segment-configs.ts";
 import { SegmentsByKey } from "#dashboard/projects/queries/segments/segments-by-key.ts";

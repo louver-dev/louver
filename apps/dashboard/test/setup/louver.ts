@@ -13,7 +13,11 @@ import * as RpcServer from "effect/rpc/RpcServer";
 import * as Str from "effect/String";
 
 import { startAccess } from "#test/setup/louver/access.ts";
-import { logHandlers, logOf } from "#test/setup/louver/audit-log.ts";
+import {
+  logHandlers,
+  logOf,
+  takeNameOut,
+} from "#test/setup/louver/audit-log.ts";
 import type { Entry } from "#test/setup/louver/audit-log.ts";
 import { dashboardCalls } from "#test/setup/louver/calls.ts";
 import { consentRoutes } from "#test/setup/louver/consent.ts";
@@ -55,6 +59,7 @@ export const louverRoutes = (start: Start = {}) =>
   Effect.gen(function* () {
     const isSetUp = yield* Ref.make(start.isSetUp ?? true);
     const isSignedIn = yield* Ref.make(start.isSignedIn ?? false);
+    const log = start.log ?? logOf([]);
     const settings = yield* startSettings(start);
 
     const otherBrowser = start.otherBrowser ?? (yield* Ref.make(true));
@@ -84,7 +89,7 @@ export const louverRoutes = (start: Start = {}) =>
       ...access.handlers,
       ...flags.handlers,
       ...logHandlers(
-        start.log ?? logOf([]),
+        log,
         Effect.gen(function* () {
           const names = yield* people.names;
           const visible = yield* projects.visible;
@@ -114,6 +119,12 @@ export const louverRoutes = (start: Start = {}) =>
         settings.handlers["environments.delete"],
         Effect.tap(flags.raiseVersion)
       ),
+      "users.removeName": ({ userId }) => takeNameOut(log, userId),
+      "users.removeWithName": ({ userId }) =>
+        people.handlers["users.remove"]({ userId }).pipe(
+          Effect.catchTag("UserNotFound", () => Effect.void),
+          Effect.andThen(takeNameOut(log, userId))
+        ),
       "setup.isDone": () => Ref.get(isSetUp),
       "setup.run": Effect.fnUntraced(function* ({ code }) {
         if (Redacted.value(code) !== setupCode) {

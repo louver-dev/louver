@@ -1,4 +1,5 @@
 import { UserSchema } from "@louver/contracts/user/user";
+import { Check } from "@louver/ui/choices";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
@@ -41,12 +42,14 @@ const Message = UiSchema.TaggedEnum({
   CompletedChangeUser: {
     change: Change,
     problem: Schema.Option(ChangeProblemSchema),
+    removeName: Schema.Boolean,
   },
   CompletedFindAddress: { address: Schema.String },
   ConfirmedChange: {},
   InvitedUser: InvitedSchema.fields,
   LostPerson: {},
   PressedRetry: {},
+  ToggledName: {},
   ToggledQuestion: { isOpen: Schema.Boolean },
   WantedMore: {},
 });
@@ -79,6 +82,7 @@ const Definition = Html.component({
       })
     ),
     problem: Schema.Option(ChangeProblemSchema),
+    removeName: Schema.Boolean,
   }),
   name: "UsersOverview",
   props: Schema.Struct({
@@ -105,6 +109,7 @@ const UsersOverviewNoDeps = Definition.make({
     link: { number: 0, person: Option.none() },
     news: Option.none(),
     problem: Option.none(),
+    removeName: false,
   }),
   subscriptions: (page) => [pagedUsers.isReturning(page) && Router.unsettled],
   update: {
@@ -115,6 +120,7 @@ const UsersOverviewNoDeps = Definition.make({
         isAsking: true,
         news: Option.none(),
         problem: Option.none(),
+        removeName: false,
       }),
     AskedLink: (state, { person }) =>
       state.evolve({
@@ -126,14 +132,14 @@ const UsersOverviewNoDeps = Definition.make({
       }),
     ClosedNextStep: (state) =>
       state.evolve({ invited: Option.none() }).run(focusTitle),
-    CompletedChangeUser: (state, { change, problem }) => {
+    CompletedChangeUser: (state, { change, problem, removeName }) => {
       const { asked, isAsking } = state.model;
 
       const isInSight =
         isAsking && Option.exists(asked, (other) => isSame(other, change));
 
       if (Option.isSome(problem) && isInSight) {
-        return state.evolve({ problem });
+        return state.evolve({ problem, removeName });
       }
 
       const informed = state.evolve({
@@ -148,25 +154,31 @@ const UsersOverviewNoDeps = Definition.make({
       return isInSight ? informed.run(focusTitle) : informed;
     },
     CompletedFindAddress: (state, { address }) => state.evolve({ address }),
-    ConfirmedChange: (state) =>
-      Option.match(state.model.asked, {
+    ConfirmedChange: (state) => {
+      const { asked, removeName } = state.model;
+
+      return Option.match(asked, {
         onNone: () => state.model,
         onSome: (change) =>
           state.evolve({ problem: Option.none() }).run(
             ChangeUser.make({
               change,
+              removeName,
               isOwn: change.person.id === state.props.user.id,
             }).pipe(
               Command.map((problem) =>
-                Message.CompletedChangeUser({ change, problem })
+                Message.CompletedChangeUser({ change, problem, removeName })
               )
             )
           ),
-      }),
+      });
+    },
     InvitedUser: (state, invited) =>
       state.evolve({ invited: Option.some(invited), news: Option.none() }),
     LostPerson: (state) => state.run(focusTitle),
     PressedRetry: (state) => state.run(pagedUsers.retry(state)),
+    ToggledName: (state) =>
+      state.evolve({ removeName: (isPicked) => !isPicked }),
     ToggledQuestion: (state, { isOpen }) => {
       const next = state.evolve({ isAsking: isOpen });
 
@@ -257,18 +269,36 @@ const UsersOverviewNoDeps = Definition.make({
         }),
         Option.match(asked, {
           onNone: () => false,
-          onSome: (change) =>
-            Question(html, {
+          onSome: (change) => {
+            const isRunning = (removeName: boolean) =>
+              html.isRunning(ChangeUser, { change, removeName });
+
+            const isTaking = isRunning(true);
+            const isBusy = isTaking || isRunning(false);
+
+            return Question(html, {
               ...changeWords(i18n, change, isOwn(change)),
+              children: Change.guards.Remove(change)
+                ? [
+                    Check(html, {
+                      hint: texts.text("remove.nameHint"),
+                      isDisabled: isBusy,
+                      isPicked: isBusy ? isTaking : model.removeName,
+                      label: texts.text("remove.name"),
+                      onPick: Message.ToggledName(),
+                    }),
+                  ]
+                : undefined,
               i18n,
-              isBusy: html.isRunning(ChangeUser, { change }),
+              isBusy,
               isOpen: isAsking,
               onConfirm: Message.ConfirmedChange(),
               onToggle: (isOpen) => Message.ToggledQuestion({ isOpen }),
               problem: Option.map(model.problem, (reason) =>
                 texts.text(`problem.${reason}`)
               ).pipe(Option.getOrUndefined),
-            }),
+            });
+          },
         })
       );
   },

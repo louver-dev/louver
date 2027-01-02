@@ -12,7 +12,7 @@ You manage the flags in the dashboard or with an AI assistant, such as Claude.
 - Add environments to a project, and limit the changes in one of them to admins
 - Create and delete the SDK keys of your apps
 - Invite users, also [by mail](#send-mails), and give them a role in each project
-- Read who changed what and when, in the audit log and in the history of each flag and segment. For owners, the audit log also shows who signed in and who set a new password. It keeps the names of people after you remove them
+- Read who changed what and when, in the audit log and in the history of each flag and segment. For owners, the audit log also shows who signed in and who set a new password. It keeps the names of people after you remove them, until an owner takes a name out
 - Connect assistants, and create access tokens for scripts
 - As an owner, delete the key of a user from all flags and segments, [also from older versions](#delete-the-key-of-a-user)
 
@@ -311,7 +311,7 @@ All of this is in the database of Louver:
 - **Your flags**: projects, environments, flags and segments, with all older versions. A flag and a segment can have keys of the users of your apps, if somebody puts them there. An owner can [delete such a key everywhere](#delete-the-key-of-a-user).
 - **Access**: hashes of the SDK keys and access tokens, and the connected assistants.
 - **Mails**: the name and the logos that your mails show. Until a mail is delivered, also for which user it is and in which language, but not its text.
-- **The audit log**: who signed in, and who changed what.
+- **The audit log**: who signed in, and who changed what. It keeps the name of a person whom you remove. An owner can take the name out, either when they remove the person or later in the audit log of the installation. The entries stay, with the ID of the person but without the name. Nobody can undo this, but a backup from before still has the name.
 - **The attributes that your apps describe in their code**, such as `plan` with the texts `free` and `pro`, and the day when an app last sent them. Write no data of a user into such a description. Louver deletes what no app sent for about 30 days.
 
 Louver does not store who uses your apps. It gets the key and the attributes of a user to find the values of the flags, and keeps them only as long as the app is connected.
