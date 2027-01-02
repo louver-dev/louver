@@ -115,17 +115,15 @@ const MembersPartNoDeps = Definition.make({
       }),
     LostRights: (state) => state.run(...focusAfter(Title, state.model.dialog)),
     MadeChange: (state, { change, isAsking }) => {
-      const dialog = isAsking ? "none" : state.model.dialog;
+      const next = state.evolve({
+        dialog: (dialog) => (isAsking ? "none" : dialog),
+        news: (news) =>
+          Change.guards.RemoveMember(change)
+            ? Option.some(News.Removed({ name: change.name }))
+            : news,
+      });
 
-      return state
-        .evolve({
-          dialog: () => dialog,
-          news: (news) =>
-            Change.guards.RemoveMember(change)
-              ? Option.some(News.Removed({ name: change.name }))
-              : news,
-        })
-        .run(...focusAfter(Title, dialog));
+      return isAsking ? next.run(...focusAfter(Title, "none")) : next;
     },
     PickedRole: (state, { name, role, userId }) => {
       const { project, user } = state.props;

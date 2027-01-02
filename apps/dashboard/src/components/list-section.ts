@@ -1,3 +1,4 @@
+import { KeepFocus } from "@louver/ui/keep-focus";
 import { Panel } from "@louver/ui/panel";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
@@ -59,8 +60,10 @@ const failure = <M>(
     );
 
 /**
- * For `state.run(...)` after a row is gone: focuses the title of its `ListSection`. With another
- * `dialog` than `"none"` open, the focus stays there.
+ * For `state.run(...)` after the person's own dialog did its work and closed: focuses the title of the
+ * `ListSection`. With another `dialog` than `"none"` open, the focus stays there. Leave it out if the
+ * answer comes after the person closed the dialog, because they can be somewhere else by then. The
+ * section itself focuses its title when a button or a menu with the focus goes away.
  */
 export const focusAfter = (
   title: Renderer.Ref<HTMLHeadingElement>,
@@ -86,7 +89,7 @@ export interface SectionOptions<M, B> {
   readonly news: string | undefined;
   readonly onRetry: M;
   readonly title: string;
-  /** Focus the title after the row with the focus is gone. */
+  /** For `focusAfter` and `focusAfterClose`. */
   readonly titleRef: Renderer.Ref<HTMLHeadingElement>;
 }
 
@@ -117,6 +120,7 @@ export const SectionAround = <
       .children(i18n.number(count));
 
   return html.section
+    .onMount(KeepFocus({ next: "h2" }))
     .attr("aria-labelledby", id)
     .class("mt-8 max-w-230")
     .children(

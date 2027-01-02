@@ -4,6 +4,7 @@ import * as Effect from "effect/Effect";
 import * as Record from "effect/Record";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
+import * as HtmlMount from "effect/ui/html/HtmlMount";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as HtmlPlay from "effect/ui/html/testing/HtmlPlay";
 import * as Router from "effect/ui/Router";
@@ -20,6 +21,7 @@ import {
   lists,
   scrollThrough,
 } from "#test/setup/pages/long-list.ts";
+import type { ListStory } from "#test/setup/pages/long-list.ts";
 import { english } from "#test/setup/translators.ts";
 
 import { shortLists } from "./short-lists.ts";
@@ -29,6 +31,8 @@ const { role } = HtmlLocator;
 const languages = ["en", "de"] as const;
 const waiting = Locator.attr("aria-busy", "true");
 const notice = Locator.text(english.text("connection.cannotSearch"));
+
+const wordOf = ({ query }: ListStory) => /^[a-z]+/iu.exec(query)?.[0] ?? "";
 
 describe.each(Record.toEntries(lists))("the list of %s", (name, list) => {
   const { headings, row, titleOfNone, withRows } = list;
@@ -78,6 +82,38 @@ describe.each(Record.toEntries(lists))("the list of %s", (name, list) => {
           const app = yield* openApp;
 
           yield* askTwiceForMore(app, { more, row });
+        })
+      );
+
+      it.effect("lead the keyboard on once when the button goes away", () =>
+        Effect.gen(function* () {
+          const app = yield* openApp;
+
+          yield* app.focus(more);
+
+          yield* app.mounted(HtmlMount.OnScreen, true);
+
+          yield* app.expect(more).toBeFocused();
+
+          yield* app.mounted(HtmlMount.OnScreen, true);
+
+          yield* app.expect(more).toBeAbsent();
+
+          yield* app.expect(row(101)).toBeFocused();
+
+          yield* app.focus(search);
+
+          yield* app.type(search, wordOf(list));
+
+          yield* app.expect(more).toExist();
+
+          yield* app.mounted(HtmlMount.OnScreen, true);
+
+          yield* app.mounted(HtmlMount.OnScreen, true);
+
+          yield* app.expect(more).toBeAbsent();
+
+          yield* app.expect(search).toBeFocused();
         })
       );
 

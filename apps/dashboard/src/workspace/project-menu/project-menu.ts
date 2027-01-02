@@ -139,7 +139,7 @@ export const ProjectMenu = <M>(
   options: ProjectMenuOptions<M>
 ) =>
   html.div
-    .onMount(KeepFocus())
+    .onMount(KeepFocus({ next: "button" }))
     .children(
       hasAllProjects(options.projects)
         ? ShortMenu(html, options)
