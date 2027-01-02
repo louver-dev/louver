@@ -1,3 +1,4 @@
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -5,6 +6,7 @@ import * as Stream from "effect/Stream";
 import * as Mount from "effect/ui/Mount";
 
 const dialog = '[role="alertdialog"], [role="dialog"]';
+const openModal = '[aria-modal="true"]:not([inert])';
 
 const watch = (
   place: HTMLElement,
@@ -23,6 +25,12 @@ const watch = (
       return around !== null && !around.contains(place);
     });
 
+  const isBehindModal = () =>
+    Arr.some(
+      Arr.fromIterable(page.querySelectorAll(openModal)),
+      (modal) => !modal.contains(place)
+    );
+
   const focusedHere = () =>
     Option.filter(focused(), (element) => place.contains(element)).pipe(
       Option.map((element) => ({
@@ -37,7 +45,7 @@ const watch = (
   const changes = new MutationObserver(() => {
     const gone = Option.filter(last, ({ element }) => !element.isConnected);
 
-    if (Option.isNone(gone) || isInDialog()) {
+    if (Option.isNone(gone) || isInDialog() || isBehindModal()) {
       return;
     }
 
@@ -92,7 +100,7 @@ const watch = (
  * away, the first element that fits the CSS selector `next` gets the focus. With the selector `row`, the
  * element around it gets the focus first, as long as it stays. Give it a `tabindex`. `KeepFocus` does
  * nothing if the person is somewhere else by then, or pressed on a text. If the button goes away while
- * the dialog that it opened is open, the focus moves when the dialog closes.
+ * the dialog that it opened is open or about to take the focus, the focus moves when the dialog closes.
  */
 export const KeepFocus = Mount.makeStream(
   "KeepFocus",

@@ -25,6 +25,11 @@ const placeIn = <E extends Element>(parent: Element, element: E) =>
       })
   );
 
+/** An empty place in the page of a real browser, without the styles of the components. So nothing fades out, and what closes is gone at once. */
+export const plainPlace = Effect.suspend(() =>
+  placeIn(document.body, document.createElement("div"))
+);
+
 /** An empty place in the page of a real browser, which has the styles of the components of this package. Both are gone at the end of the scope. */
 export const styledPlace = Effect.gen(function* () {
   const compiler = yield* Effect.promise(() => compile(tailwind));
@@ -36,5 +41,5 @@ export const styledPlace = Effect.gen(function* () {
 
   yield* placeIn(document.head, sheet);
 
-  return yield* placeIn(document.body, document.createElement("div"));
+  return yield* plainPlace;
 });
