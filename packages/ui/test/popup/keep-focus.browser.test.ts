@@ -1,33 +1,86 @@
 import { expect, it } from "@effect/vitest";
+import { Button } from "@louver/ui/button";
+import { Dialog } from "@louver/ui/dialog";
+import { Drawer } from "@louver/ui/drawer";
 import { KeepFocus } from "@louver/ui/keep-focus";
+import { Menu } from "@louver/ui/menu";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as BrowserHost from "effect/ui/html/BrowserHost";
 import * as Html from "effect/ui/html/Html";
+import * as UiSchema from "effect/ui/UiSchema";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { styledPlace } from "#test/setup/browser-page.ts";
 
-const Place = Html.component({
-  message: Schema.Never,
-  model: Schema.Struct({}),
-  name: "Place",
-  props: Schema.Struct({ isLong: Schema.Boolean }),
+const PopupSchema = Schema.Literals(["dialog", "menu", "none"]);
+
+const Message = UiSchema.TaggedEnum({
+  Ignored: {},
+  Showed: { popup: PopupSchema },
+});
+
+const List = Html.component({
+  message: Message,
+  model: Schema.Struct({ popup: PopupSchema }),
+  name: "List",
+  props: Schema.Struct({
+    hasOther: Schema.Boolean,
+    hasRow: Schema.Boolean,
+    isInDrawer: Schema.Boolean,
+    news: Schema.String,
+  }),
 }).make({
-  init: () => ({}),
-  update: (state) => state.model,
-  view: (html) =>
-    html.div(
-      html.div
-        .onMount(KeepFocus())
-        .children(
-          html.props.isLong
-            ? html.div.key("long").children(html.button.children("Long list"))
-            : html.button.key("short").children("Short menu")
-        ),
-      html.button.children("Other"),
-      html.p.children("Text")
-    ),
+  init: () => ({ popup: "none" }),
+  update: {
+    Ignored: (state) => state.model,
+    Showed: (state, { popup }) => state.evolve({ popup }),
+  },
+  view: (html, { popup }) => {
+    const { hasOther, hasRow, isInDrawer, news } = html.props;
+
+    const toggled = (name: "dialog" | "menu") => (isOpen: boolean) =>
+      Message.Showed({ popup: isOpen ? name : "none" });
+
+    const Place = html.div.onMount(KeepFocus({ next: "h2" })).children(
+      html.h2.attr("tabindex", "-1").children("Title"),
+      html.p.children("Text"),
+      news !== "" && html.p.children(news),
+      html.div.children(
+        hasRow && [
+          Button(html, {
+            onPress: Message.Showed({ popup: "dialog" }),
+          }).children("Delete"),
+          Menu(html, {
+            isOpen: popup === "menu",
+            items: [{ label: "Rename", value: "rename" }],
+            onPick: () => Message.Ignored(),
+            onToggle: toggled("menu"),
+            trigger: html.button.children("Actions"),
+          }),
+        ]
+      )
+    );
+
+    return html.div.children(
+      isInDrawer
+        ? Drawer(html, {
+            children: () => [Place],
+            isOpen: true,
+            label: "Navigation",
+            onToggle: () => Message.Ignored(),
+            trigger: (button) => button.children("Open"),
+          })
+        : Place,
+      hasOther && Button(html, {}).children("Other"),
+      Dialog(html, {
+        children: () => [Button(html, {}).children("Inside")],
+        isOpen: popup === "dialog",
+        onToggle: toggled("dialog"),
+        title: "Question",
+      })
+    );
+  },
 });
 
 const nextFrame = Effect.callback<number>((resume) => {
@@ -36,78 +89,172 @@ const nextFrame = Effect.callback<number>((resume) => {
   });
 });
 
-const openPlace = Effect.gen(function* () {
+const before = {
+  hasOther: true,
+  hasRow: true,
+  isInDrawer: false,
+  news: "",
+};
+
+const withoutRow = { ...before, hasRow: false };
+
+const openList = Effect.gen(function* () {
   const container = yield* styledPlace;
 
-  const { setProps } = yield* BrowserHost.mountEffect(
-    Place,
-    { isLong: false },
-    container
-  );
+  const { setProps } = yield* BrowserHost.mountEffect(List, before, container);
 
-  return {
-    change: Effect.andThen(
+  return (next: typeof before) =>
+    Effect.andThen(
       Effect.sync(() => {
-        setProps({ isLong: true });
+        setProps(next);
       }),
       Effect.repeat(nextFrame, { times: 3 })
-    ),
-  };
+    );
 });
 
 const press = (name: string) =>
   Effect.promise(() => page.getByRole("button", { name }).click());
 
-it.live("gives the focus to the button that takes the place of another", () =>
+const focused = () => document.activeElement?.textContent;
+
+it.live("moves the focus from a button that goes away", () =>
   Effect.gen(function* () {
-    const { change } = yield* openPlace;
+    const change = yield* openList;
 
-    yield* press("Short menu");
+    yield* press("Delete");
 
-    yield* change;
+    yield* Effect.promise(() => expect.poll(focused).toBe("Inside"));
 
-    expect(document.activeElement?.textContent).toBe("Long list");
+    yield* Effect.promise(() => userEvent.keyboard("{Escape}"));
+
+    yield* Effect.promise(() => expect.poll(focused).toBe("Delete"));
+
+    yield* change(withoutRow);
+
+    expect(focused()).toBe("Title");
+  }).pipe(Effect.scoped)
+);
+
+it.live("moves the focus from a menu that goes away with its button", () =>
+  Effect.gen(function* () {
+    const change = yield* openList;
+
+    yield* press("Actions");
+
+    yield* Effect.promise(() => expect.poll(focused).toBe("Rename"));
+
+    yield* change(withoutRow);
+
+    expect(focused()).toBe("Title");
+  }).pipe(Effect.scoped)
+);
+
+it.live("moves the focus in a drawer, which is a dialog itself", () =>
+  Effect.gen(function* () {
+    const change = yield* openList;
+
+    yield* change({ ...before, isInDrawer: true });
+
+    yield* press("Actions");
+
+    yield* Effect.promise(() => expect.poll(focused).toBe("Rename"));
+
+    yield* change({ ...withoutRow, isInDrawer: true });
+
+    expect(focused()).toBe("Title");
   }).pipe(Effect.scoped)
 );
 
 it.live("does not take the focus from another place", () =>
   Effect.gen(function* () {
-    const { change } = yield* openPlace;
+    const change = yield* openList;
 
-    yield* press("Short menu");
+    yield* Effect.sync(() => {
+      page.getByRole("button", { name: "Delete" }).element().focus();
+    });
 
     yield* press("Other");
 
-    yield* change;
+    yield* change(withoutRow);
 
-    expect(document.activeElement?.textContent).toBe("Other");
+    expect(focused()).toBe("Other");
   }).pipe(Effect.scoped)
 );
 
-it.live("does not take the focus after a press on the page", () =>
+it.live("does not take the focus after a press on a text", () =>
   Effect.gen(function* () {
-    const { change } = yield* openPlace;
+    const change = yield* openList;
 
-    yield* press("Short menu");
+    yield* Effect.sync(() => {
+      page.getByRole("button", { name: "Delete" }).element().focus();
+    });
 
     yield* Effect.promise(() => page.getByText("Text").click());
 
-    yield* change;
+    yield* change(withoutRow);
 
     expect(document.activeElement).toBe(document.body);
   }).pipe(Effect.scoped)
+);
+
+it.live("moves the focus after a dialog whose button went away", () =>
+  Effect.gen(function* () {
+    const change = yield* openList;
+
+    yield* press("Delete");
+
+    yield* Effect.promise(() => expect.poll(focused).toBe("Inside"));
+
+    yield* change(withoutRow);
+
+    yield* press("Inside");
+
+    expect(focused()).toBe("Inside");
+
+    yield* Effect.promise(() => userEvent.keyboard("{Escape}"));
+
+    yield* Effect.promise(() => expect.poll(focused).toBe("Title"));
+  }).pipe(Effect.scoped)
+);
+
+it.live(
+  "moves the focus from a button that goes away while its dialog closes",
+  () =>
+    Effect.gen(function* () {
+      const change = yield* openList;
+
+      yield* press("Delete");
+
+      yield* Effect.promise(() => expect.poll(focused).toBe("Inside"));
+
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent("keydown", { bubbles: true, key: "Escape" })
+      );
+
+      yield* change(withoutRow);
+
+      yield* Effect.promise(() => expect.poll(focused).toBe("Title"));
+    }).pipe(Effect.scoped)
 );
 
 it.live("does not take the focus when nobody was there", () =>
   Effect.gen(function* () {
-    const { change } = yield* openPlace;
+    const change = yield* openList;
 
-    yield* change;
+    yield* change(withoutRow);
 
     expect(document.activeElement).toBe(document.body);
+  }).pipe(Effect.scoped)
+);
 
-    yield* Effect.promise(() => userEvent.tab());
+it.live("does not take the focus when something else goes away", () =>
+  Effect.gen(function* () {
+    const change = yield* openList;
 
-    expect(document.activeElement?.textContent).toBe("Long list");
+    yield* press("Other");
+
+    yield* change({ ...withoutRow, hasOther: false });
+
+    expect(document.activeElement).toBe(document.body);
   }).pipe(Effect.scoped)
 );

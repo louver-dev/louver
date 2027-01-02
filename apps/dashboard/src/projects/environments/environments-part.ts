@@ -120,15 +120,13 @@ const EnvironmentsPartNoDeps = Definition.make({
         : next;
     },
     DeletedEnvironment: (state, { id, isAsking, name }) => {
-      const dialog = isAsking ? "none" : state.model.dialog;
+      const next = state.evolve({
+        created: Option.filter((created) => created.id !== id),
+        dialog: (dialog) => (isAsking ? "none" : dialog),
+        news: Option.some(ChangeNews.Deleted({ name })),
+      });
 
-      return state
-        .evolve({
-          created: Option.filter((created) => created.id !== id),
-          dialog: () => dialog,
-          news: Option.some(ChangeNews.Deleted({ name })),
-        })
-        .run(...focusAfter(Title, dialog));
+      return isAsking ? next.run(...focusAfter(Title, "none")) : next;
     },
     LostRights: (state) => state.run(...focusAfter(Title, state.model.dialog)),
     PickedAction: (state, { action, environment }) =>

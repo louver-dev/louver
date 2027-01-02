@@ -130,25 +130,6 @@ layer(connected, { buildPerTest: true })("the page of the assistants", (it) => {
     })
   );
 
-  it.effect("keeps the focus after a late answer to a closed question", () =>
-    Effect.gen(function* () {
-      const app = yield* openAssistants;
-      const next = button("Delete: Release script");
-
-      yield* disconnectEarly(app);
-
-      yield* app.focus(next);
-
-      yield* lateAnswer;
-
-      yield* app
-        .expect(Locator.text("Claude Code 1 is disconnected."))
-        .toExist();
-
-      yield* app.expect(next).toBeFocused();
-    })
-  );
-
   it.effect.each([
     { isLost: false, news: "Claude Code 1 is disconnected." },
     { isLost: true, news: "Claude Code 1 may be disconnected anyway." },

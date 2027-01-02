@@ -115,14 +115,15 @@ const SdkKeysPartNoDeps = Html.component({
         newest: Option.some({ isMissed: false, item: sdkKey }),
       }),
     DeletedSdkKey: (state, { isAsking, name }) => {
-      const dialog = isAsking ? afterQuestion(state.model) : state.model.dialog;
+      const next = state.evolve({
+        news: Option.some(ChangeNews.Deleted({ name })),
+      });
 
-      return state
-        .evolve({
-          dialog: () => dialog,
-          news: Option.some(ChangeNews.Deleted({ name })),
-        })
-        .run(...focusAfter(Title, dialog));
+      const dialog = afterQuestion(state.model);
+
+      return isAsking
+        ? next.evolve({ dialog }).run(...focusAfter(Title, dialog))
+        : next;
     },
     FinishedCreation: (state) =>
       state

@@ -10,7 +10,7 @@ import * as Str from "effect/String";
 import { enterNewName } from "#test/setup/environments.ts";
 import { readTraces } from "#test/setup/history.ts";
 import { visit } from "#test/setup/late-code.ts";
-import { slowDown, shopTest as test } from "#test/setup/shop.ts";
+import { holdCall, slowDown, shopTest as test } from "#test/setup/shop.ts";
 
 const ok = HttpStatus.fromLiteral("Ok");
 const unauthorized = HttpStatus.fromLiteral("Unauthorized");
@@ -207,6 +207,37 @@ test.describe("the settings of a project", () => {
     await expect(openQuestion).toBeFocused();
 
     await expect(openQuestion).toHaveCSS("outline-style", "none");
+  });
+
+  test("the title of a list gets the focus when a late answer takes the focused row away", async ({
+    page,
+    shop: _shop,
+  }) => {
+    const openQuestion = page.getByRole("button", {
+      name: "Delete: Checkout",
+    });
+
+    await visit(page, "/projects/kiosk/settings?view=sdk-keys");
+
+    await createKey(page);
+
+    const { call } = await holdCall(page, "sdkKeys.delete");
+
+    await openQuestion.click();
+
+    await page.getByRole("button", { exact: true, name: "Delete" }).click();
+
+    const held = await call;
+
+    await page.getByRole("button", { name: "Cancel" }).click();
+
+    await expect(openQuestion).toBeFocused();
+
+    await held.continue();
+
+    await expect(openQuestion).toHaveCount(0);
+
+    await expect(page.getByRole("heading", { name: "SDK keys" })).toBeFocused();
   });
 
   test("the question before a project goes away keeps what it says until it is out of sight", async ({

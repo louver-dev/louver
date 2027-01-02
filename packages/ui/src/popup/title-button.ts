@@ -11,7 +11,7 @@ export interface TitleLook {
   readonly isRail: boolean;
 }
 
-/** The button of a menu or a list as the title of what stands below it, for example of the links in a navigation. It says what is picked, and it changes that. */
+/** The button of a menu or a list as the title of what stands below it, for example of the links in a navigation. It says what is picked, and it changes that. It has a `tabindex` for the same reason as `Button`. */
 export const TitleButton = <M>(
   html: Html.H<M>,
   options: TitleLook & {
@@ -23,6 +23,7 @@ export const TitleButton = <M>(
   const { element = html.button, icon, isRail, label } = options;
 
   return element
+    .attr("tabindex", "0")
     .attr("title", isRail ? label : undefined)
     .class(
       "mb-0.5 flex min-h-8.5 w-full items-center gap-2 rounded-md px-3 text-start font-semibold hover:bg-press aria-expanded:bg-press pointer-coarse:min-h-11",

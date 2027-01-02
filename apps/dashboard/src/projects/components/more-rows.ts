@@ -32,6 +32,16 @@ const Message = UiSchema.TaggedEnum({
   PressedMore: {},
 });
 
+const rowsLeft = ({
+  asked,
+  count,
+  found,
+}: {
+  readonly asked: number;
+  readonly count: number;
+  readonly found: number;
+}) => (asked === mostRows ? 0 : Math.min(found, mostRows) - count);
+
 const MoreButton = Html.ref("MoreRows", "button");
 
 const RowsToCome = Html.component({
@@ -61,21 +71,30 @@ const RowsToCome = Html.component({
       return Message.ArrivedList();
     }
 
-    return props.asked > previous.asked
-      ? Message.ArrivedRows({
-          place: Math.min(previous.count, props.count - 1),
-        })
-      : undefined;
+    if (props.asked > previous.asked) {
+      return Message.ArrivedRows({
+        place: Math.min(previous.count, props.count - 1),
+      });
+    }
+
+    return rowsLeft(props) > 0 ? undefined : Message.ArrivedList();
   },
   subscriptions: ({ model }) => [!model.hasRoom && Router.unsettled],
   update: {
-    ArrivedList: (state) => state.evolve({ isWaiting: false }),
+    ArrivedList: (state) =>
+      state.evolve({
+        isOnButton: (isOnButton) => isOnButton && rowsLeft(state.props) > 0,
+        isWaiting: false,
+      }),
     ArrivedRows: (state, { place }) => {
       const { isOnButton, isWaiting } = state.model;
       const arrived = state.evolve({ isWaiting: false });
+      const isLeaving = isWaiting || rowsLeft(state.props) <= 0;
 
-      return isOnButton && isWaiting
-        ? arrived.emit(Events.FocusedRow({ place }))
+      return isOnButton && isLeaving
+        ? arrived
+            .evolve({ isOnButton: false })
+            .emit(Events.FocusedRow({ place }))
         : arrived;
     },
     BlurredButton: (state) => state.evolve({ isOnButton: false }),
@@ -93,7 +112,7 @@ const RowsToCome = Html.component({
     const { i18n } = html.reads;
     const { asked, count, end, found, more, question, rowLook } = html.props;
     const isFull = asked === mostRows;
-    const left = isFull ? 0 : Math.min(found, mostRows) - count;
+    const left = rowsLeft(html.props);
 
     return html.div
       .class("flex grow flex-col [overflow-anchor:none]")
@@ -146,7 +165,7 @@ export const MoreRows = <M>(
     readonly end: string;
     /** The name of the button, such as "Show more flags". */
     readonly more: string;
-    /** The focus has to go to the row at this place, the first one that is new. It comes only when the person asked with the button and stayed there. */
+    /** The focus has to go to the row at this place, the first one that is new. It comes only when the person is on the button, and asked with it or the last rows came, which take it away. */
     readonly onFocus: (place: number) => M;
     /** The list needs more rows. It can come several times. */
     readonly onMore: M;
