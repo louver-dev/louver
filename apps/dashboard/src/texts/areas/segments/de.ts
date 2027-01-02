@@ -78,7 +78,7 @@ export const segmentsTextsDe: Translation<typeof segmentsTextsEn> = {
     title: "Dieses Segment gibt es nicht",
     toList: "Alle Segmente zeigen",
     withDraft:
-      "Jemand hat es gelöscht. Deine ungespeicherten Änderungen daran sind auch weg.",
+      "Jemand hat es gelöscht. Deine Änderungen daran lassen sich nicht mehr speichern.",
   },
   noEnvironment:
     "Wer zu einem Segment gehört, legst du für jede Umgebung fest, zum Beispiel für Staging oder Produktion.",

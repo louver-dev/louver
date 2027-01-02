@@ -79,22 +79,12 @@ const stories = {
     "finishLoad",
     "receive",
   ],
-  "knows its save after a reload without an answer": [
-    "editRules",
-    "save",
-    "serve",
-    "giveUp",
-    "undoRules",
-    "reload",
-    "startLoad",
-    "finishLoad",
-  ],
   "ends a save of a flag that is gone": [
     "editRules",
     "save",
     "othersDelete",
     "serve",
-    "missFlag",
+    "leave",
     "receive",
   ],
   "brings a draft back on top of a newer revision": [
@@ -123,16 +113,8 @@ describe("a step of a draft", () => {
       ...(["save", "serve", "receive", "startLoad", "finishLoad"] as const),
       ...(["othersSaveRules", "editSwitch", "startLoad"] as const),
       ...(["finishLoad", "takeOver", "discard", "bringBack"] as const),
-      ...([
-        "editRules",
-        "save",
-        "turnAway",
-        "receive",
-        "leave",
-        "comeBack",
-        "reload",
-      ] as const),
-      ...(["missFlag", "findFlag", "othersDelete", "missFlag"] as const)
+      ...(["editRules", "save", "turnAway", "receive"] as const),
+      ...(["leave", "comeBack", "othersDelete"] as const)
     );
 
     return Effect.promise(() =>

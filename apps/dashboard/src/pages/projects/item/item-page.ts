@@ -15,7 +15,6 @@ import {
 } from "#dashboard/components/page-state/guarded-page.ts";
 import { PageState } from "#dashboard/components/page-state/page-state.ts";
 import { NoEnvironment } from "#dashboard/flags/components/no-environment.ts";
-import { CheckedDrafts } from "#dashboard/flags/drafts/checked-drafts.ts";
 import { InEnvironment } from "#dashboard/projects/components/in-environment.ts";
 import {
   KeptCurrent,
@@ -191,7 +190,6 @@ export const itemPage = <
             Option.getOrUndefined
           ),
         }),
-        CheckedDrafts(html, { projectId: project.id, version }),
       ];
 
       return PageState(html, {

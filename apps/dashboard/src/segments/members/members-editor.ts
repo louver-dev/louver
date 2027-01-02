@@ -71,7 +71,7 @@ const Rules = (html: EditorHtml, view: EditorView) => {
 export const MembersEditor = Html.component(EditorLogic).make({
   view: (html, model) => {
     const { i18n } = html.reads;
-    const view = viewOf({ i18n, model, props: html.props });
+    const view = viewOf({ ...html.reads, model, props: html.props });
 
     return EditorFrame(html, view, [
       MembersFrame(html, {

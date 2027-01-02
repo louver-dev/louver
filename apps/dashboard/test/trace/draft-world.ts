@@ -3,7 +3,6 @@ import type { FlagConfig } from "@louver/core/ruleset/flag";
 import * as Arr from "effect/Array";
 import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
-import * as Rec from "effect/Record";
 
 import { ConfigEdit } from "#dashboard/flag-config/config-edit.ts";
 import { changesIn, isOutdated } from "#dashboard/flag-config/draft.ts";
@@ -20,10 +19,6 @@ import {
   startSave,
   stepEntry,
 } from "#dashboard/flag-config/drafts/draft-step.ts";
-import {
-  hearStored,
-  unwritten,
-} from "#dashboard/flag-config/drafts/kept-drafts.ts";
 import { editedFlag } from "#test/setup/flag-config.ts";
 
 export type Version = typeof CurrentConfigSchema.Type;
@@ -65,7 +60,7 @@ const flip = {
   switch: (config: FlagConfig) => ({ ...config, on: !config.on }),
 };
 
-export const editTo = (config: FlagConfig) => ({
+const editTo = (config: FlagConfig) => ({
   rules: ConfigEdit.PickedVariant({
     place: Option.some("r1"),
     variant: hasRuleOn(config) ? "off" : "on",
@@ -112,7 +107,7 @@ const withEntry = (world: World, entry: DraftEntry) =>
 const stepped = (world: World, step: typeof DraftStep.Type) =>
   withEntry(world, stepEntry(world.entry, step, world.loaded));
 
-const showsFlag = ({ entry, isAway }: World) => !entry.isMissing && !isAway;
+const showsFlag = ({ isAway }: World) => !isAway;
 
 const canLoad = (world: World) => !world.isDeleted && showsFlag(world);
 
@@ -121,11 +116,7 @@ const whenShown = <A>(world: World, value: Option.Option<A>) =>
 
 const shownDraft = (world: World) => whenShown(world, world.entry.draft);
 
-/** The configuration that a page shows, with the draft. */
-export const configShown = ({
-  entry,
-  loaded,
-}: Pick<World, "entry" | "loaded">) =>
+const configShown = ({ entry, loaded }: Pick<World, "entry" | "loaded">) =>
   Option.match(entry.draft, {
     onNone: () => loaded.config,
     onSome: (draft) => changesIn(draft).finished,
@@ -206,24 +197,6 @@ const whenDraft =
       Option.map(() => stepped(world, step))
     );
 
-const none = { entries: {}, stored: {} };
-
-const here = "project/flags/flag/environment";
-
-const openAgain = (world: World) => {
-  const entries = hearStored(
-    none,
-    Rec.getSomes(unwritten({ ...none, entries: { [here]: world.entry } }))
-  );
-
-  return {
-    ...world,
-    entry: Rec.get(entries, here).pipe(Option.getOrElse(() => emptyEntry)),
-    loaded: world.saved,
-    loading: Option.none(),
-  } satisfies World;
-};
-
 /** What can happen next. Each one is nothing when it cannot happen now. */
 export const actions = {
   bringBack: (world) =>
@@ -245,25 +218,12 @@ export const actions = {
     ),
   giveUp: (world) =>
     answered(world, SaveAnswer.Refused({ refusal: "unavailable" })),
-  findFlag: (world) =>
-    !world.isAway && world.entry.isMissing && !world.isDeleted
-      ? Option.some(withEntry(world, { ...world.entry, isMissing: false }))
-      : Option.none(),
   leave: (world) =>
     world.isAway
       ? Option.none()
       : Option.some({ ...world, isAway: true, loading: Option.none() }),
   loseLoad: (world) =>
     Option.map(world.loading, () => ({ ...world, loading: Option.none() })),
-  missFlag: (world) =>
-    showsFlag(world)
-      ? Option.some(
-          withEntry(
-            { ...world, loading: Option.none() },
-            { ...world.entry, isMissing: true }
-          )
-        )
-      : Option.none(),
   othersDelete: (world) =>
     world.isDeleted
       ? Option.none()
@@ -272,10 +232,6 @@ export const actions = {
   othersSaveSwitch: othersSave("switch"),
   receive: (world) =>
     Option.flatMap(world.answer, (answer) => answered(world, answer)),
-  reload: (world) =>
-    !world.isDeleted && !world.isAway && Option.isNone(world.entry.running)
-      ? Option.some(stepped(openAgain(world), DraftStep.Looked()))
-      : Option.none(),
   save: (world) =>
     Option.map(
       whenShown(world, startSave(world.entry)),

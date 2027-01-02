@@ -9,6 +9,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { CheckFieldSchema } from "#dashboard/flag-config/check-fields.ts";
 import { ConfigEdit } from "#dashboard/flag-config/config-edit.ts";
 import { DraftSchema } from "#dashboard/flag-config/draft.ts";
+import { DraftPlaceSchema } from "#dashboard/flag-config/drafts/all-drafts.ts";
 import { OwnerSchema } from "#dashboard/flag-config/drafts/owner.ts";
 import { EditableConditionSchema } from "#dashboard/flag-config/editable/condition.ts";
 import { KeySearchSchema } from "#dashboard/flag-config/targets/listed-keys.ts";
@@ -48,8 +49,6 @@ export const EditorModelSchema = Schema.Struct({
   keySearches: Schema.Record(Schema.String, KeySearchSchema),
   /** The fields that the person has left with a mistake, so that they say what is wrong. */
   left: Schema.Array(Schema.String),
-  /** The person or thing to add to the exceptions, while the form for it is open. */
-  newTarget: Schema.Option(TargetSchema),
   /** The control that gets the focus next: a field that is about to appear, or a button near one that goes away. */
   next: Schema.String,
 });
@@ -88,6 +87,8 @@ export const EditorPropsSchema = Schema.Struct({
   decidingRow: Schema.Option(Schema.String),
   draft: Schema.Option(DraftSchema),
   flag: OwnerSchema,
+  /** Where the configuration belongs. */
+  place: DraftPlaceSchema,
   /** Where a flag finds segments for its rules. Without it, a rule cannot ask for one. */
   scope: Schema.optionalKey(
     Schema.Struct({

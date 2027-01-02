@@ -10,7 +10,6 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { loadStatus } from "#dashboard/components/page-state/load.ts";
 import { PageState } from "#dashboard/components/page-state/page-state.ts";
-import { CheckedDrafts } from "#dashboard/flags/drafts/checked-drafts.ts";
 import { canManage } from "#dashboard/projects/can-manage.ts";
 import { ReloadSettings } from "#dashboard/projects/changes/change-problem.ts";
 import { GetOwnRole } from "#dashboard/projects/queries/project/get-own-role.ts";
@@ -24,7 +23,7 @@ import { SettingsContent } from "./settings-content.ts";
 
 const Message = UiSchema.TaggedEnum({ PressedRetry: {} });
 
-/** The settings of a project: its environments, SDK keys, members, and the project itself. The address says which part shows. */
+/** The settings of a project: its environments, SDK keys, members, and the project itself. The address says which part shows. The page asks for the version of the project only to hear when somebody deletes the project. */
 export const SettingsPage = Html.component({
   message: Message,
   model: Schema.Struct({ attempt: Schema.Natural }),
@@ -59,7 +58,7 @@ export const SettingsPage = Html.component({
   },
   view: (html, { attempt }) => {
     const { project, route, user } = html.props;
-    const { environments, role, version } = html.queries;
+    const { environments, role } = html.queries;
 
     const status = user.owner
       ? loadStatus(environments)
@@ -67,7 +66,7 @@ export const SettingsPage = Html.component({
 
     const page = AsyncResult.value(environments).pipe(
       Option.filter(() => status === "ready"),
-      Option.map((known) => [
+      Option.map((known) =>
         SettingsContent(html, {
           attempt,
           project,
@@ -77,9 +76,8 @@ export const SettingsPage = Html.component({
           environments: known,
           i18n: html.reads.i18n,
           onRetry: Message.PressedRetry(),
-        }),
-        CheckedDrafts(html, { projectId: project.id, version }),
-      ]),
+        })
+      ),
       Option.getOrUndefined
     );
 

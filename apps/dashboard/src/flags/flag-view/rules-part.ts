@@ -36,6 +36,7 @@ export const RulesPart = <M>(
     readonly onEdit: (edit: typeof ConfigEdit.Type) => M;
     /** The names of the rows whose fields are open now. */
     readonly onOpen: (open: readonly string[]) => M;
+    readonly place: (typeof EditorPropsSchema.Type)["place"];
     readonly open: readonly string[];
     readonly scope: NonNullable<(typeof EditorPropsSchema.Type)["scope"]>;
     readonly segments: readonly (typeof RuleSegmentSchema.Type)[];
@@ -52,6 +53,7 @@ export const RulesPart = <M>(
     flag,
     i18n,
     open,
+    place,
     scope,
     segments,
     used,
@@ -80,6 +82,7 @@ export const RulesPart = <M>(
         draft,
         flag,
         open,
+        place,
         scope,
         segments,
         used,

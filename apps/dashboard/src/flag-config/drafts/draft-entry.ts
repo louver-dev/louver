@@ -30,12 +30,8 @@ const SaveSchema = Schema.Struct({
 });
 
 export const DraftEntrySchema = Schema.Struct({
-  /** How often the tab has stopped believing that the place is gone, because another tab changed the draft. */
-  doubts: Schema.Natural,
   draft: Schema.Option(DraftSchema),
   flagKey: Schema.String,
-  /** Whether the server has told this tab that the flag or the segment is gone, or its environment. */
-  isMissing: Schema.Boolean,
   /** The newest revision that a page has loaded. */
   newest: Schema.Option(CurrentConfigSchema),
   outcome: Schema.Option(Outcome),
@@ -52,16 +48,14 @@ export const DraftEntrySchema = Schema.Struct({
 export type DraftEntry = typeof DraftEntrySchema.Type;
 
 export const emptyEntry: DraftEntry = {
-  doubts: 0,
   draft: Option.none(),
   flagKey: "",
-  isMissing: false,
   newest: Option.none(),
   outcome: Option.none(),
   running: Option.none(),
   unanswered: [],
 };
 
-/** Whether the person changed something and did not save it. */
-export const isUnsaved = ({ draft }: DraftEntry) =>
+/** Whether the draft has a change that the person can save or discard. */
+export const hasChange = ({ draft }: DraftEntry) =>
   Option.exists(draft, (known) => changesIn(known).isChanged);

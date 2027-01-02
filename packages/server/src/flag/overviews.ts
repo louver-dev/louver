@@ -5,7 +5,6 @@ import * as Layer from "effect/Layer";
 
 import { rememberItems } from "#server/watch/remember-items.ts";
 import type { ItemMemory } from "#server/watch/remember-items.ts";
-import { visibleItems } from "#server/watch/visible-items.ts";
 
 import { flagOverviewReader } from "./overview.ts";
 import type { FlagOverview } from "./overview.ts";
@@ -20,8 +19,3 @@ export class FlagOverviews extends Context.Service<
     flagOverviewReader.pipe(Effect.flatMap((read) => rememberItems(read)))
   );
 }
-
-/** Reads the flags of a project, as `visibleItems` does. */
-export const visibleOverviewReader = Effect.map(FlagOverviews, (memory) =>
-  visibleItems(memory)
-);

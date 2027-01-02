@@ -99,14 +99,6 @@ export const openApp = appProps.pipe(
   Effect.flatMap((props) => HtmlPlay.make(App, props))
 );
 
-/** Opens the dashboard at another address of the same browser, in a tab with a history of its own. */
-export const openTab = (url: string) =>
-  openApp.pipe(
-    Effect.provide(
-      Router.memory({ history: Router.memoryHistory(url), routes: AppRoute })
-    )
-  );
-
 const { label, role } = HtmlLocator;
 
 /** Saves the draft on the page of a flag or a segment in production. */

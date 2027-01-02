@@ -23,7 +23,7 @@ export const flagPageTextsEn = {
       title: "This flag does not exist",
       toList: "Show all flags",
       withDraft:
-        "Somebody deleted it. Your unsaved changes to it are gone too.",
+        "Somebody deleted it. You cannot save your changes to it any more.",
     },
     notConfigured:
       "Not configured in <environment>{{environment}}</environment> yet",

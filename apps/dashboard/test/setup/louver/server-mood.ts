@@ -153,7 +153,7 @@ const asksForKiosk = (request: HttpClientRequest.HttpClientRequest) =>
   request.pipe(textOf, Str.includes(`"projectId":"${kiosk.id}"`));
 
 const loadsFlags = (request: HttpClientRequest.HttpClientRequest) =>
-  /"(?:flags\.(?:byKey|existing|page)|segments\.uses)"/u.test(textOf(request));
+  /"(?:flags\.(?:byKey|page)|segments\.uses)"/u.test(textOf(request));
 
 const loadsEnvironments = (request: HttpClientRequest.HttpClientRequest) =>
   request.pipe(textOf, Str.includes('"environments.list"'));

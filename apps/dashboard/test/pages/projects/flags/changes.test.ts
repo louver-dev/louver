@@ -1,4 +1,4 @@
-import { expect, layer } from "@effect/vitest";
+import { layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
@@ -6,17 +6,11 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
-import {
-  PageLoads,
-  browserAt,
-  openApp,
-  openAppIn,
-} from "#test/setup/browser.ts";
+import { browserAt, openApp, openAppIn } from "#test/setup/browser.ts";
 import { lena } from "#test/setup/kiosk.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import {
   createNightCheckout,
-  deleteNewCheckout,
   flagPage,
   withNewCheckout,
 } from "#test/setup/new-checkout.ts";
@@ -25,7 +19,6 @@ import {
   arriveInStaging,
   goToStagingOffline,
 } from "#test/setup/pages/environment-links.ts";
-import { signOut } from "#test/setup/pages/signing-out.ts";
 import { english, german } from "#test/setup/translators.ts";
 
 const { role } = HtmlLocator;
@@ -166,39 +159,6 @@ layer(browserAt(list, withNewCheckout), { buildPerTest: true })(
 
           yield* app.expect(notice).toBeAbsent();
         })
-    );
-  }
-);
-
-layer(browserAt(flagPage, withNewCheckout))(
-  "a draft of a flag that somebody else deletes",
-  (it) => {
-    it.effect("is gone too while the person is at the list", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-        const loads = yield* PageLoads;
-        const router = yield* Router.Router;
-
-        yield* app.click(role("switch", { name: "The flag is on" }));
-
-        yield* router.navigate(list);
-
-        yield* app.expect(checkout).toExist();
-
-        yield* TestClock.adjust("1 minute");
-
-        yield* app
-          .expect(Locator.text("Draft").pipe(Locator.inside(role("table"))))
-          .toExist();
-
-        yield* deleteNewCheckout;
-
-        yield* app.expect(checkout).toBeAbsent();
-
-        yield* signOut(app);
-
-        expect(loads.all()).toStrictEqual(["/sign-in"]);
-      })
     );
   }
 );

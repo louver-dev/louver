@@ -98,6 +98,7 @@ const missingText = (i18n: Translator, kind: string) =>
 
 /**
  * Asks what a flag serves to one person, and why. It offers every attribute that the rules use.
+ * The browser history gets nothing of it, because a person types the keys of users.
  *
  * The caller keeps the `question`: `AskedQuestion` has the context for the next one, and after `ChangedField`
  * the answer does not fit the fields any more. `FoundDecidingRow` has the row of the rules that the answer
@@ -131,6 +132,7 @@ export const PersonCheck = Html.component({
     segmentConfigs: usedSegmentConfigs,
   },
   reads: { i18n: Texts },
+  restore: false,
 }).make({
   init: () => ({ hasTried: false, typed: [] }),
   update: {

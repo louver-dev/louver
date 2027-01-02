@@ -3,8 +3,8 @@ import {
   FlagConfigRefSchema,
 } from "@louver/contracts/flag/config";
 import { SegmentConfigRefSchema } from "@louver/contracts/segment/config";
-import { UserSchema } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
+import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import * as Rec from "effect/Record";
 import * as Schema from "effect/Schema";
@@ -14,18 +14,19 @@ import * as Component from "effect/ui/Component";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import {
-  ForgetDrafts,
-  KeepDrafts,
-  keptDrafts,
-} from "#dashboard/flag-config/drafts/stored/draft-storage.ts";
-import { SignOutSchema } from "#dashboard/flag-config/drafts/stored/draft-text.ts";
+import { TargetSchema } from "#dashboard/flag-config/targets/targets.ts";
 import { TabEvent, hearTab } from "#dashboard/session/tab-events.ts";
 import { warnBeforeLeaving } from "#dashboard/session/warn-before-leaving.ts";
 
-import { DraftPlaceSchema, isAbout, keyOf, shelfOf } from "./all-drafts.ts";
-import type { AllDraftsSchema, DraftPlace } from "./all-drafts.ts";
-import { emptyEntry, isUnsaved } from "./draft-entry.ts";
+import {
+  AllDraftsSchema,
+  DraftPlaceSchema,
+  isAbout,
+  keyOf,
+  shelfOf,
+} from "./all-drafts.ts";
+import type { DraftPlace } from "./all-drafts.ts";
+import { emptyEntry, hasChange } from "./draft-entry.ts";
 import type { DraftEntry } from "./draft-entry.ts";
 import {
   DraftStep,
@@ -34,13 +35,6 @@ import {
   startSave,
   stepEntry,
 } from "./draft-step.ts";
-import {
-  KeptDraftsSchema,
-  hearChecked,
-  hearStored,
-  isAtRisk,
-  unwritten,
-} from "./kept-drafts.ts";
 import { loadAfter, saveDraft } from "./save-draft.ts";
 
 /**
@@ -48,28 +42,13 @@ import { loadAfter, saveDraft } from "./save-draft.ts";
  * of either, and `current` is the newest revision that the page has loaded.
  *
  * - `CompletedSaveDraft`: the server has answered to a save.
- * - `CheckedPlaces`: the server has told this tab which of the `checked` places exist. The drafts of all others among them are out of sight until it finds them again. Other tabs do not hear of it.
- * - `ForgotDrafts`: the session is over. Throws all drafts away, and opens `href` after that. With a `signOut`, the browser keeps what another tab has changed since then.
- * - `CompletedForgetDrafts`: the browser has nothing more to throw away, so the page can leave for `href`.
- * - `CompletedKeepDrafts`: the browser keeps these places like this.
+ * - `ForgotDrafts`: the session is over. Throws all drafts away, and opens `href` after that.
  * - `LostSubject`: throws the drafts of a flag, a segment, an environment or a project away, because the person deleted it.
- * - `SignedIn`: the server says that this person is signed in.
  * - `PressedSave`: saves the draft. A page can close meanwhile.
- * - `RestoredDrafts`: what the browser keeps for this person now.
  * - `SteppedDraft`: changes the draft.
+ * - `TypedTarget`: keeps what the form for new exceptions or members has, first when it opens, and nothing once it closes.
  */
 export const DraftsMessage = UiSchema.TaggedEnum({
-  CheckedPlaces: {
-    checked: Schema.Array(DraftPlaceSchema),
-    existing: Schema.Array(DraftPlaceSchema),
-  },
-  CompletedForgetDrafts: { href: Schema.String },
-  CompletedKeepDrafts: {
-    drafts: Schema.Record(
-      Schema.String,
-      KeptDraftsSchema.fields.stored.value.pipe(Schema.Option)
-    ),
-  },
   CompletedSaveDraft: {
     answer: SaveAnswer,
     place: DraftPlaceSchema,
@@ -78,7 +57,7 @@ export const DraftsMessage = UiSchema.TaggedEnum({
       expectedRevision: Schema.Natural,
     }),
   },
-  ForgotDrafts: { href: Schema.String, signOut: Schema.Option(SignOutSchema) },
+  ForgotDrafts: { href: Schema.String },
   LostSubject: {
     id: Schema.Union([
       FlagConfigRefSchema.fields.environmentId,
@@ -88,13 +67,15 @@ export const DraftsMessage = UiSchema.TaggedEnum({
     ]),
   },
   PressedSave: { place: DraftPlaceSchema },
-  RestoredDrafts: { drafts: KeptDraftsSchema.fields.stored },
-  SignedIn: { userId: UserSchema.fields.id },
   SteppedDraft: {
     current: CurrentConfigSchema,
     flagKey: Schema.String,
     place: DraftPlaceSchema,
     step: DraftStep,
+  },
+  TypedTarget: {
+    place: DraftPlaceSchema,
+    target: Schema.Option(TargetSchema),
   },
 });
 
@@ -113,19 +94,34 @@ const changeAt = (
   change: (entry: DraftEntry) => DraftEntry
 ) => Rec.set(drafts.entries, keyOf(place), change(entryAt(drafts, place)));
 
-/** Whether the person changed something in this place and did not save it. */
+/** Whether the person has changes in this place that they can save. */
 export const hasDraft = (
   drafts: typeof AllDraftsSchema.Type,
   place: DraftPlace
-) => isUnsaved(entryAt(drafts, place));
+) => hasChange(entryAt(drafts, place));
 
-/** Whether there is a draft that the person can still need. That is every one, except where the server has told this tab that the flag, the segment or the environment is gone. */
-export const hasDrafts = (drafts: typeof AllDraftsSchema.Type) =>
-  Rec.some(drafts.entries, (entry) => !entry.isMissing && isUnsaved(entry));
+const isUnsaved = (entry: DraftEntry) =>
+  hasChange(entry) ||
+  (Option.isSome(entry.draft) &&
+    (Option.isSome(entry.running) ||
+      Arr.isReadonlyArrayNonEmpty(entry.unanswered)));
 
-/** Whether somebody deleted a flag for which the person had a draft, or a segment with `shelf: "segments"`. */
-export const hasLostDraft = (
-  drafts: typeof AllDraftsSchema.Type,
+const isFilled = ({
+  now,
+  start,
+}: (typeof AllDraftsSchema.Type)["newTargets"][string]) =>
+  !Equal.equals(now, start);
+
+/** Whether the end of the session would lose something anywhere: a change, one that the person took back while the server can still save it, or new exceptions or members that they did not add. */
+export const hasDrafts = ({
+  entries,
+  newTargets,
+}: typeof AllDraftsSchema.Type) =>
+  Rec.some(entries, isUnsaved) || Rec.some(newTargets, isFilled);
+
+/** Whether the person has changes, or filled in new exceptions or members, that they can save for a flag, or for a segment with `shelf: "segments"`. */
+export const hasDraftFor = (
+  { entries, newTargets }: typeof AllDraftsSchema.Type,
   {
     flagKey,
     projectId,
@@ -137,157 +133,109 @@ export const hasLostDraft = (
   }
 ) =>
   Rec.some(
-    drafts.entries,
+    entries,
     (entry, place) =>
-      entry.isMissing &&
-      isUnsaved(entry) &&
+      (hasChange(entry) ||
+        Option.exists(Rec.get(newTargets, place), isFilled)) &&
       entry.flagKey === flagKey &&
       Str.startsWith(shelfOf(projectId, shelf))(place)
   );
+
+const nothing = { entries: {}, newTargets: {} };
 
 const hearDeleted = hearTab(
   TabEvent.isAnyOf(["Deleted", "LeftProject"]),
   ({ id }) => DraftsMessage.LostSubject({ id })
 );
 
-const Definition = Component.define({
+/**
+ * Keeps the drafts of all flags and segments, and saves them. They survive a change of the page, a
+ * lost connection and the end of the session, but only in the memory of this tab, because they can have
+ * keys of real users. So the tab asks before it closes or loads again.
+ */
+export const Drafts = Component.define({
   message: DraftsMessage,
-  model: KeptDraftsSchema,
+  model: AllDraftsSchema,
   name: "Drafts",
   restore: false,
   shares: {
     receives: [
-      "CheckedPlaces",
       "ForgotDrafts",
       "LostSubject",
       "PressedSave",
-      "SignedIn",
       "SteppedDraft",
+      "TypedTarget",
     ],
-    value: ({ model: { entries, isRestored } }) => ({ entries, isRestored }),
+    value: ({ model }) => model,
   },
-});
-
-const keep = Definition.update((state) => {
-  const { entries, isRestored, stored, userId } = state.model;
-  const drafts = unwritten({ entries, stored });
-
-  return state.run(
-    ...userId.pipe(
-      Option.filter(() => isRestored && !Rec.isEmptyReadonlyRecord(drafts)),
-      Option.map((owner) =>
-        KeepDrafts.make({ drafts, userId: owner }).pipe(
-          Command.map((kept) =>
-            DraftsMessage.CompletedKeepDrafts({ drafts: kept })
-          )
-        )
-      ),
-      Option.toArray
-    )
-  );
-});
-
-/**
- * Keeps the drafts of all flags and segments, and saves them. They survive a change of the page, a
- * lost connection, the end of the session, a reload and a closed tab, because the browser keeps them
- * for 30 days. All tabs show the same draft of a place. If the browser cannot keep a draft, it asks
- * before the tab closes.
- */
-export const Drafts = Definition.make({
-  init: () => ({
-    entries: {},
-    isRestored: false,
-    stored: {},
-    userId: Option.none(),
-  }),
+}).make({
+  init: () => nothing,
   subscriptions: ({ model }) => [
     hearDeleted,
-    Option.isSome(model.userId) &&
-      keptDrafts(model.userId.value, (drafts) =>
-        DraftsMessage.RestoredDrafts({ drafts })
-      ),
-    isAtRisk(model) && warnBeforeLeaving,
+    hasDrafts(model) && warnBeforeLeaving,
   ],
   update: {
-    CheckedPlaces: (state, { checked, existing }) =>
-      state.evolve({
-        entries: hearChecked(state.model.entries, {
-          checked: Arr.map(checked, (place) => keyOf(place)),
-          existing: Arr.map(existing, (place) => keyOf(place)),
-        }),
-      }),
-
-    CompletedForgetDrafts: (state, { href }) =>
-      state.run(Router.Load.make({ href }).pipe(Command.asNoop)),
-
-    CompletedKeepDrafts: (state, { drafts }) =>
-      state.evolve({
-        stored: (stored) => ({
-          ...Rec.filter(stored, (_draft, place) => !Rec.has(drafts, place)),
-          ...Rec.getSomes(drafts),
-        }),
-      }),
-
-    CompletedSaveDraft: (state, { answer, place, request }) => {
-      const entries = changeAt(state.model, place, (entry) =>
-        answerSave(entry, request, answer)
-      );
-
-      return state
-        .combine(() => state.evolve({ entries }), keep)
-        .run(...loadAfter(place, answer));
-    },
-
-    ForgotDrafts: (state, { href, signOut }) =>
+    CompletedSaveDraft: (state, { answer, place, request }) =>
       state
-        .evolve({ entries: {}, stored: {} })
-        .run(
-          ForgetDrafts.make({ signOut, userId: state.model.userId }).pipe(
-            Command.map(() => DraftsMessage.CompletedForgetDrafts({ href }))
-          )
-        ),
+        .evolve({
+          entries: changeAt(state.model, place, (entry) =>
+            answerSave(entry, request, answer)
+          ),
+        })
+        .run(...loadAfter(place, answer)),
+
+    ForgotDrafts: (state, { href }) =>
+      state
+        .evolve(nothing)
+        .run(Router.Load.make({ href }).pipe(Command.asNoop)),
 
     LostSubject: (state, { id }) => {
-      const entries = Rec.filter(
-        state.model.entries,
-        (_entry, place) => !isAbout(place, id)
-      );
+      const { entries, newTargets } = state.model;
 
-      return state.combine(() => state.evolve({ entries }), keep);
+      return state.evolve({
+        entries: Rec.filter(entries, (_entry, place) => !isAbout(place, id)),
+        newTargets: Rec.filter(
+          newTargets,
+          (_target, place) => !isAbout(place, id)
+        ),
+      });
     },
 
     PressedSave: (state, { place }) =>
       Option.match(startSave(entryAt(state.model, place)), {
         onNone: () => state.model,
-        onSome: ({ entry, request }) => {
-          const entries = changeAt(state.model, place, () => entry);
-
-          const save = Command.map(saveDraft(place, request), (answer) =>
-            DraftsMessage.CompletedSaveDraft({ answer, place, request })
-          );
-
-          return state.combine(() => state.evolve({ entries }), keep).run(save);
-        },
+        onSome: ({ entry, request }) =>
+          state
+            .evolve({ entries: changeAt(state.model, place, () => entry) })
+            .run(
+              Command.map(saveDraft(place, request), (answer) =>
+                DraftsMessage.CompletedSaveDraft({ answer, place, request })
+              )
+            ),
       }),
 
-    RestoredDrafts: (state, { drafts }) => {
-      const entries = hearStored(state.model, drafts);
+    SteppedDraft: (state, { current, flagKey, place, step }) =>
+      state.evolve({
+        entries: changeAt(state.model, place, (entry) =>
+          stepEntry({ ...entry, flagKey }, step, current)
+        ),
+      }),
 
-      return state.combine(
-        () => state.evolve({ entries, isRestored: true, stored: drafts }),
-        keep
-      );
-    },
-
-    SignedIn: (state, { userId }) =>
-      state.evolve({ userId: Option.some(userId) }),
-
-    SteppedDraft: (state, { current, flagKey, place, step }) => {
-      const entries = changeAt(state.model, place, (entry) =>
-        stepEntry({ ...entry, flagKey }, step, current)
-      );
-
-      return state.combine(() => state.evolve({ entries }), keep);
-    },
+    TypedTarget: (state, { place, target }) =>
+      state.evolve({
+        newTargets: Option.match(target, {
+          onNone: () => Rec.remove(state.model.newTargets, keyOf(place)),
+          onSome: (now) =>
+            Rec.set(state.model.newTargets, keyOf(place), {
+              now,
+              start: Rec.get(state.model.newTargets, keyOf(place)).pipe(
+                Option.match({
+                  onNone: () => now,
+                  onSome: ({ start }) => start,
+                })
+              ),
+            }),
+        }),
+      }),
   },
 });

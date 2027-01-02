@@ -1,9 +1,5 @@
 import { RevisionConflict } from "@louver/contracts/flag/config";
 import {
-  ExistingSegmentsSchema,
-  SegmentPlaceSchema,
-} from "@louver/contracts/flag/list/existing";
-import {
   SegmentUsesSchema,
   UsesCallSchema,
 } from "@louver/contracts/flag/list/segment-uses";
@@ -49,11 +45,6 @@ const segmentMissing = [ProjectNotFound, SegmentNotFound];
 const configMissing = [EnvironmentNotFound, ...segmentMissing];
 
 export const segments = RpcGroup.make(
-  Rpc.make("existing", {
-    error: ProjectNotFound,
-    payload: ExistingSegmentsSchema,
-    success: Schema.Array(SegmentPlaceSchema),
-  }),
   Rpc.make("page", {
     error: ProjectNotFound,
     payload: {

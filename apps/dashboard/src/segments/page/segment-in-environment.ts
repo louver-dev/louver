@@ -97,7 +97,6 @@ export const SegmentInEnvironment = Html.component({
       html,
       {
         attempt,
-        drafts,
         place,
         loaded: config,
         onNews: Message.ArrivedConfig(),
