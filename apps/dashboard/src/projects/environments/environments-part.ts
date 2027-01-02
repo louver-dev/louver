@@ -22,7 +22,6 @@ import {
   changeNews,
   opening,
   whenBack,
-  whenRightsGo,
 } from "#dashboard/projects/changes/change-news.ts";
 import {
   ChangeProblemSchema,
@@ -53,7 +52,6 @@ const Message = UiSchema.TaggedEnum({
     isAsking: Schema.Boolean,
     name: Schema.String,
   },
-  LostRights: {},
   PickedAction: {
     action: Schema.Literals(["delete", "rename"]),
     environment: EnvironmentSchema,
@@ -104,7 +102,6 @@ const EnvironmentsPartNoDeps = Definition.make({
     openMenu: Option.none(),
     subject: Option.none(),
   }),
-  onPropsChange: whenRightsGo(() => Message.LostRights()),
   update: {
     ArrivedEnvironments: (state, { ids }) =>
       state.evolve({
@@ -128,7 +125,6 @@ const EnvironmentsPartNoDeps = Definition.make({
 
       return isAsking ? next.run(...focusAfter(Title, "none")) : next;
     },
-    LostRights: (state) => state.run(...focusAfter(Title, state.model.dialog)),
     PickedAction: (state, { action, environment }) =>
       state.evolve({
         ...opening(action),

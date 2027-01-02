@@ -1,4 +1,4 @@
-import { layer } from "@effect/vitest";
+import { describe, layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as Struct from "effect/Struct";
@@ -10,7 +10,7 @@ import { leaveFor, returnLater } from "#test/setup/away.ts";
 import { browserAt, comeBack, openApp } from "#test/setup/browser.ts";
 import { jonas, kiosk, lena } from "#test/setup/kiosk.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
-import { button, heading, menuItem } from "#test/setup/pages/by-name.ts";
+import { button, heading, link, menuItem } from "#test/setup/pages/by-name.ts";
 import { asSomebodyElse } from "#test/setup/segment-config.ts";
 
 const members = "/projects/kiosk/settings?view=members";
@@ -80,6 +80,34 @@ layer(browserAt("/profile", ownerWithRole))(
 
         yield* app.expect(readOnly).toExist();
       })
+    );
+  }
+);
+
+describe.each(["environments", "sdk-keys", "members", "project"])(
+  "an owner who loses the rights at the %s",
+  (view) => {
+    layer(browserAt(`/projects/kiosk/settings?view=${view}`, ownerWithRole))(
+      (it) => {
+        it.effect("stays where they are", () =>
+          Effect.gen(function* () {
+            const app = yield* openApp;
+            const place = link("Members");
+
+            yield* app.focus(place);
+
+            yield* asSomebodyElse((louver) =>
+              louver["users.setOwner"]({ owner: false, userId: lena.id })
+            );
+
+            yield* returnLater;
+
+            yield* app.expect(readOnly).toExist();
+
+            yield* app.expect(place).toBeFocused();
+          })
+        );
+      }
     );
   }
 );

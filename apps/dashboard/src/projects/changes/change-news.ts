@@ -66,12 +66,3 @@ export const changeNews = (
     Option.getOrUndefined
   );
 };
-
-/**
- * For `onPropsChange` of a part of the settings: gives the `message` when the person may not change
- * it any more. Its buttons are gone then, so put the focus on its title.
- */
-export const whenRightsGo =
-  <M>(message: () => M) =>
-  <P extends { readonly canManage: boolean }>(props: P, previous: P) =>
-    previous.canManage && !props.canManage ? message() : undefined;
