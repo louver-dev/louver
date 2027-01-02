@@ -5,6 +5,7 @@ import { serve } from "@louver/core/change/serve";
 import type { Json } from "@louver/core/json";
 import {
   array,
+  boolean,
   constantFrom,
   dictionary,
   integer,
@@ -78,10 +79,35 @@ const limit = oneof(
   constantFrom("none", true, false)
 );
 
-const manyLimits = array(
-  record({ share: constantFrom(0, 100), value: limit }),
-  { maxLength: 160, minLength: 100 }
+const moreLimits = array(
+  record({
+    isOldest: boolean(),
+    who: constantFrom<ServeOptions>(
+      { percent: 0, users: ["ada"] },
+      { percent: 100, users: ["ada"] },
+      { percent: 100 }
+    ),
+    other: limit,
+  }),
+  { maxLength: 20, minLength: 1 }
 );
+
+const serveLimit = (value: Json, who: ServeOptions) =>
+  serve(limits, { options: { ...who, replace: true }, value })("limits");
+
+const fullFlag = savedAfter(
+  ...Array.from({ length: 18 }, (_, index) => index + 1).flatMap((count) => [
+    serveLimit(`value-${count}`, {}),
+    serveLimit({ seats: count }, {}),
+    serveLimit(`${count} seats`, {}),
+  ])
+);
+
+const variantsIn = ({ flags }: typeof fullFlag) =>
+  flags["limits"]?.variants ?? [];
+
+const oldestIn = (saved: typeof fullFlag) =>
+  variantsIn(saved)[0]?.value ?? "none";
 
 describe(serve, () => {
   it.prop([users, percent, percent])(
@@ -140,29 +166,24 @@ describe(serve, () => {
     }
   );
 
-  it.prop([manyLimits])(
-    "never makes more than 50 variants, and gives everyone the right value",
+  it.prop([moreLimits])(
+    "keeps a full flag at 50 variants, and gives everyone the right value",
     (calls) => {
-      let saved = savedAfter();
+      let saved = fullFlag;
 
-      for (const { share, value } of calls) {
+      for (const { isOldest, other, who } of calls) {
+        const value = isOldest ? oldestIn(saved) : other;
         const others = value === true ? false : "none";
-
-        const step = serve(limits, {
-          options: { percent: share, replace: true, users: ["ada"] },
-          value,
-        })("limits");
+        const step = serveLimit(value, who);
 
         saved = apply(saved, step, { at, person: editor })?.next ?? saved;
 
-        const { length } = saved.flags["limits"]?.variants ?? [];
-
-        expect(length).toBeLessThanOrEqual(50);
+        expect(variantsIn(saved)).toHaveLength(50);
 
         expect(servedTo(saved, limits, { key: "ada" })).toStrictEqual(value);
 
         expect(servedTo(saved, limits, { key: "ben" })).toStrictEqual(
-          share === 0 ? others : value
+          who.percent === 0 ? others : value
         );
       }
     }
