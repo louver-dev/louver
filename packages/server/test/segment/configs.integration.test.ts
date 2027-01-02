@@ -10,7 +10,9 @@ import { onSqlite } from "#test/setup/databases.ts";
 import {
   Services,
   createTesters,
+  named,
   saveTwoPages,
+  testers,
   withMembers,
 } from "#test/setup/shop.ts";
 
@@ -47,6 +49,38 @@ onSqlite(Services, (it) => {
       const untouched = yield* segments.getConfig(segmentInStaging);
 
       assert.deepStrictEqual(untouched, empty);
+    })
+  );
+
+  it.effect("the history has only the members of one segment", () =>
+    Effect.gen(function* () {
+      const segments = yield* Segments;
+      const { segmentInProduction } = yield* createTesters;
+
+      const staff = yield* segments.create({
+        ...testers,
+        ...named("staff"),
+        projectId: segmentInProduction.projectId,
+      });
+
+      const save = (segmentId: typeof staff.id, member: string) =>
+        segments.saveConfig({
+          ...segmentInProduction,
+          config: withMembers(member),
+          expectedRevision: 0,
+          segmentId,
+        });
+
+      yield* save(segmentInProduction.segmentId, "ada");
+
+      yield* save(staff.id, "ben");
+
+      const history = yield* segments.history(segmentInProduction);
+
+      assert.deepStrictEqual(
+        Arr.map(history, ({ config }) => config),
+        [withMembers("ada")]
+      );
     })
   );
 

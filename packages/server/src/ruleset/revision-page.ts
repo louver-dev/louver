@@ -1,7 +1,6 @@
 import type { Queries } from "@louver/db/database";
 import type { SQL } from "drizzle-orm";
 import { and, desc, gte, lt, lte, or, sql } from "drizzle-orm";
-import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 
 import type { RevisionTables } from "./current-revisions.ts";
 
@@ -18,10 +17,7 @@ const fewestRevisions = 2;
  */
 export const revisionPage = <Config>(
   select: Queries["select"],
-  revisions: RevisionTables<string, Config>["revisions"] & {
-    readonly keyDeletedAt: AnySQLiteColumn<{ data: Date; notNull: false }>;
-    readonly revision: AnySQLiteColumn<{ data: number; notNull: true }>;
-  },
+  revisions: RevisionTables<string, Config>["revisions"],
   {
     before = Number.MAX_SAFE_INTEGER,
     saved,

@@ -1,42 +1,33 @@
-import type {
-  CurrentConfigSchema,
-  FlagConfigRefSchema,
-  FlagRevisionSchema,
-  RevisionConflict,
-} from "@louver/contracts/flag/config";
+import type { FlagConfigRefSchema } from "@louver/contracts/flag/config";
 import { FlagNotFound, VariantInUse } from "@louver/contracts/flag/flag";
 import { InvalidConfig } from "@louver/contracts/invalid-input";
-import type { Forbidden } from "@louver/contracts/project/access";
-import type { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { EnvironmentNotFound } from "@louver/contracts/project/environment";
 import { ProjectNotFound } from "@louver/contracts/project/project";
 import { findVariantUses } from "@louver/contracts/ruleset/flag";
 import { RulesetSchema } from "@louver/contracts/ruleset/ruleset";
-import type { Flag } from "@louver/core/ruleset/flag";
+import type { Flag, FlagConfig } from "@louver/core/ruleset/flag";
 import { Database } from "@louver/db/database";
 import { and, eq } from "drizzle-orm";
-import type { EffectDrizzleQueryError as QueryFailed } from "drizzle-orm/effect-core/errors";
 import * as Arr from "effect/Array";
-import * as Context from "effect/Context";
-import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
 import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
 
-import { Actor } from "#server/audit/actor.ts";
-import { Audit, events } from "#server/audit/audit.ts";
+import { events } from "#server/audit/audit.ts";
 import { issuesOf } from "#server/input/issues.ts";
-import { ProjectRows, nextRevision } from "#server/project/rows.ts";
+import { configStore } from "#server/ruleset/config-store.ts";
 import {
   emptySegment,
   isCurrentRevision,
   unconfigured,
 } from "#server/ruleset/current-config.ts";
-import { revisionPage } from "#server/ruleset/revision-page.ts";
+import { savedFlags } from "#server/ruleset/current-revisions.ts";
 
 const decodeRuleset = Schema.decodeEffect(RulesetSchema, { errors: "all" });
 const placeOfFlag = ["flags", "flag"];
+
+type ConfigRef = typeof FlagConfigRefSchema.Type;
 
 const requireValid = (flag: Flag, segmentKeys: readonly string[]) =>
   decodeRuleset({
@@ -52,230 +43,139 @@ const requireValid = (flag: Flag, segmentKeys: readonly string[]) =>
     )
   );
 
-type ConfigRef = typeof FlagConfigRefSchema.Type;
+/**
+ * The configuration of a flag in each environment.
+ *
+ * - `read`: a flag that nobody has configured is off and has revision 0.
+ * - `requireUnused`: fails if the current configuration of an environment uses one of the variants.
+ */
+export const flagConfigStore = Effect.gen(function* () {
+  const db = yield* Database;
 
-type CurrentConfig = typeof CurrentConfigSchema.Type;
+  const {
+    environments,
+    flagConfigs,
+    flagRevisions,
+    flags,
+    projects,
+    segments,
+  } = db.tables;
 
-type WriteRefused = Forbidden | RevisionConflict;
-
-type NotFound = EnvironmentNotFound | FlagNotFound | ProjectNotFound;
-
-/** The configuration of a flag in each environment. Only `save` checks the role of the caller. */
-export class FlagConfigs extends Context.Service<
-  FlagConfigs,
-  {
-    /** Returns the current configuration. A flag that nobody has configured is off and has revision 0. */
-    readonly read: (ref: ConfigRef) => Effect.Effect<
-      CurrentConfig & {
-        readonly environmentKey: (typeof EnvironmentSchema.Type)["key"];
-        readonly flag: Pick<Flag, "clientSide" | "salt" | "variants"> & {
-          readonly key: string;
-        };
-      },
-      NotFound | QueryFailed
-    >;
-    /** Returns one page of the saved revisions, newest first. A page with large configs is shorter. */
-    readonly history: (
-      ref: ConfigRef & { readonly before?: number }
-    ) => Effect.Effect<
-      readonly (typeof FlagRevisionSchema.Type)[],
-      NotFound | QueryFailed
-    >;
-    /** Fails if the current configuration of an environment uses one of the variants. */
-    readonly requireUnused: (
-      flagId: ConfigRef["flagId"],
-      variants: ReadonlySet<string>
-    ) => Effect.Effect<void, QueryFailed | VariantInUse>;
-    readonly save: (
-      input: ConfigRef &
-        Pick<CurrentConfig, "config"> & { readonly expectedRevision: number }
-    ) => Effect.Effect<CurrentConfig, InvalidConfig | NotFound | WriteRefused>;
-  }
->()("@louver/server/flag/configs/FlagConfigs") {
-  static readonly layer = Layer.effect(
-    this,
-    Effect.gen(function* () {
-      const db = yield* Database;
-      const audit = yield* Audit;
-      const { changeServed, writeProject } = yield* ProjectRows;
-
-      const {
-        environments,
-        flagConfigs,
-        flagRevisions,
+  const read = Effect.fnUntraced(function* ({
+    environmentId,
+    flagId,
+    projectId,
+  }: ConfigRef) {
+    const [row] = yield* db
+      .select({
+        config: flagRevisions.config,
+        environmentKey: environments.key,
+        flag: flags,
+        revision: flagRevisions.revision,
+      })
+      .from(projects)
+      .leftJoin(
         flags,
-        projects,
-        segments,
-      } = db.tables;
+        and(eq(flags.id, flagId), eq(flags.projectId, projects.id))
+      )
+      .leftJoin(
+        environments,
+        and(
+          eq(environments.id, environmentId),
+          eq(environments.projectId, projects.id)
+        )
+      )
+      .leftJoin(
+        flagConfigs,
+        and(
+          eq(flagConfigs.flagId, flags.id),
+          eq(flagConfigs.environmentId, environments.id)
+        )
+      )
+      .leftJoin(flagRevisions, isCurrentRevision(db.tables))
+      .where(eq(projects.id, projectId));
 
-      const read = Effect.fnUntraced(function* ({
+    if (row === undefined) {
+      return yield* new ProjectNotFound({ projectId });
+    }
+
+    const { config, environmentKey, flag, revision } = row;
+
+    if (flag === null) {
+      return yield* new FlagNotFound({ flagId });
+    }
+
+    if (environmentKey === null) {
+      return yield* new EnvironmentNotFound({ environmentId });
+    }
+
+    return {
+      config: config ?? unconfigured(flag.defaultVariants),
+      revision: revision ?? 0,
+      environmentKey,
+      flag,
+    };
+  });
+
+  const check = Effect.fnUntraced(function* (
+    config: FlagConfig,
+    { flag }: Effect.Success<ReturnType<typeof read>>,
+    { projectId }: ConfigRef
+  ) {
+    const known = yield* db
+      .select({ key: segments.key })
+      .from(segments)
+      .where(eq(segments.projectId, projectId));
+
+    yield* requireValid(
+      { ...config, ...Struct.pick(flag, ["clientSide", "salt", "variants"]) },
+      Arr.map(known, ({ key }) => key)
+    );
+
+    return config;
+  });
+
+  const store = yield* configStore({
+    check,
+    read,
+    eventOf: (ref: ConfigRef, { environmentKey, flag }, revision) =>
+      events["flagConfig.saved"].make({
+        ...Struct.pick(ref, ["environmentId", "flagId", "projectId"]),
+        environmentKey,
+        key: flag.key,
+        revision,
+      }),
+    idOf: ({ flagId }) => flagId,
+    tables: savedFlags(db.tables),
+  });
+
+  const requireUnused = Effect.fnUntraced(function* (
+    flagId: ConfigRef["flagId"],
+    variants: ReadonlySet<string>
+  ) {
+    const configs = yield* db
+      .select({
+        config: flagRevisions.config,
+        environmentId: flagConfigs.environmentId,
+      })
+      .from(flagConfigs)
+      .crossJoin(flagRevisions)
+      .where(and(eq(flagConfigs.flagId, flagId), isCurrentRevision(db.tables)))
+      .orderBy(flagConfigs.environmentId);
+
+    const uses = Arr.flatMap(configs, ({ config, environmentId }) => {
+      const used = new Set(
+        Arr.map(findVariantUses(config), ({ variant }) => variant)
+      );
+
+      return Array.from(used.intersection(variants), (variant) => ({
         environmentId,
-        flagId,
-        projectId,
-      }: ConfigRef) {
-        const [row] = yield* db
-          .select({
-            config: flagRevisions.config,
-            environmentKey: environments.key,
-            flag: flags,
-            revision: flagRevisions.revision,
-          })
-          .from(projects)
-          .leftJoin(
-            flags,
-            and(eq(flags.id, flagId), eq(flags.projectId, projects.id))
-          )
-          .leftJoin(
-            environments,
-            and(
-              eq(environments.id, environmentId),
-              eq(environments.projectId, projects.id)
-            )
-          )
-          .leftJoin(
-            flagConfigs,
-            and(
-              eq(flagConfigs.flagId, flags.id),
-              eq(flagConfigs.environmentId, environments.id)
-            )
-          )
-          .leftJoin(flagRevisions, isCurrentRevision(db.tables))
-          .where(eq(projects.id, projectId));
+        variant,
+      }));
+    });
 
-        if (row === undefined) {
-          return yield* new ProjectNotFound({ projectId });
-        }
+    return yield* uses.length === 0 ? Effect.void : new VariantInUse({ uses });
+  });
 
-        const { config, environmentKey, flag, revision } = row;
-
-        if (flag === null) {
-          return yield* new FlagNotFound({ flagId });
-        }
-
-        if (environmentKey === null) {
-          return yield* new EnvironmentNotFound({ environmentId });
-        }
-
-        return {
-          config: config ?? unconfigured(flag.defaultVariants),
-          revision: revision ?? 0,
-          environmentKey,
-          flag,
-        };
-      });
-
-      const history = Effect.fnUntraced(function* (
-        ref: ConfigRef & { readonly before?: number }
-      ) {
-        yield* read(ref);
-
-        const { before, environmentId, flagId } = ref;
-
-        return yield* revisionPage(db.select, flagRevisions, {
-          before,
-          saved: and(
-            eq(flagRevisions.flagId, flagId),
-            eq(flagRevisions.environmentId, environmentId)
-          ),
-        });
-      });
-
-      const write = Effect.fnUntraced(function* ({
-        config,
-        expectedRevision,
-        ...ref
-      }: ConfigRef &
-        Pick<CurrentConfig, "config"> & { readonly expectedRevision: number }) {
-        const { environmentKey, flag, revision: current } = yield* read(ref);
-
-        const revision = yield* nextRevision({
-          current,
-          expected: expectedRevision,
-        });
-
-        const { clientSide, salt, variants } = flag;
-
-        const { environmentId, flagId, projectId } = ref;
-
-        const known = yield* db
-          .select({ key: segments.key })
-          .from(segments)
-          .where(eq(segments.projectId, projectId));
-
-        yield* requireValid(
-          { ...config, clientSide, salt, variants },
-          Arr.map(known, ({ key }) => key)
-        );
-
-        yield* db.insert(flagRevisions).values({
-          actorId: yield* Actor,
-          createdAt: yield* DateTime.nowAsDate,
-          config,
-          environmentId,
-          flagId,
-          revision,
-        });
-
-        yield* db
-          .insert(flagConfigs)
-          .values({ environmentId, flagId, revision })
-          .onConflictDoUpdate({
-            set: { revision },
-            target: [flagConfigs.flagId, flagConfigs.environmentId],
-          });
-
-        yield* changeServed(projectId, environmentId);
-
-        yield* audit.record(
-          events["flagConfig.saved"].make({
-            ...ref,
-            environmentKey,
-            key: flag.key,
-            revision,
-          })
-        );
-
-        return { config, revision };
-      });
-
-      const requireUnused = Effect.fnUntraced(function* (
-        flagId: ConfigRef["flagId"],
-        variants: ReadonlySet<string>
-      ) {
-        const configs = yield* db
-          .select({
-            config: flagRevisions.config,
-            environmentId: flagConfigs.environmentId,
-          })
-          .from(flagConfigs)
-          .crossJoin(flagRevisions)
-          .where(
-            and(eq(flagConfigs.flagId, flagId), isCurrentRevision(db.tables))
-          )
-          .orderBy(flagConfigs.environmentId);
-
-        const uses = Arr.flatMap(configs, ({ config, environmentId }) => {
-          const used = new Set(
-            Arr.map(findVariantUses(config), ({ variant }) => variant)
-          );
-
-          return Array.from(used.intersection(variants), (variant) => ({
-            environmentId,
-            variant,
-          }));
-        });
-
-        return yield* uses.length === 0
-          ? Effect.void
-          : new VariantInUse({ uses });
-      });
-
-      return FlagConfigs.of({
-        history,
-        read,
-        requireUnused,
-        save: (input) => writeProject(input.projectId, "editor", write(input)),
-      });
-    })
-  ).pipe(Layer.provide(ProjectRows.layer));
-}
+  return { ...store, read, requireUnused };
+});

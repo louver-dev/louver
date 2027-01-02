@@ -32,10 +32,10 @@ import * as Layer from "effect/Layer";
 import * as Struct from "effect/Struct";
 
 import { Audit, events } from "#server/audit/audit.ts";
-import { requireVisible } from "#server/project/access.ts";
+import { readVisible } from "#server/project/read-visible.ts";
 import { ProjectRows, nextRevision } from "#server/project/rows.ts";
 
-import { FlagConfigs } from "./configs.ts";
+import { flagConfigStore } from "./configs.ts";
 import { decodeDetails, servesTheSame } from "./details.ts";
 import type { EvaluateFlag } from "./evaluator.ts";
 import { flagEvaluator } from "./evaluator.ts";
@@ -127,7 +127,7 @@ export class Flags extends Context.Service<
       const { changeServed, listOfProject, raiseVersions, writeProject } =
         yield* ProjectRows;
 
-      const configs = yield* FlagConfigs;
+      const configs = yield* flagConfigStore;
       const evaluate = yield* flagEvaluator;
       const readOverview = yield* visibleFlagsReader;
       const readPage = yield* flagPageReader;
@@ -155,12 +155,11 @@ export class Flags extends Context.Service<
         overview: Effect.fn("Flags.overview")(readOverview),
 
         page: Effect.fn("Flags.page")((input) =>
-          Effect.andThen(requireVisible(input.projectId), readPage(input))
+          readVisible(input.projectId, readPage(input))
         ),
 
-        get: Effect.fn("Flags.get")(
-          (flag) => Effect.andThen(requireVisible(flag.projectId), find(flag)),
-          Effect.catchTag("EffectDrizzleQueryError", Effect.die)
+        get: Effect.fn("Flags.get")((flag) =>
+          readVisible(flag.projectId, find(flag))
         ),
 
         create: Effect.fn("Flags.create")(({ key, projectId, ...details }) =>
@@ -264,38 +263,16 @@ export class Flags extends Context.Service<
           )
         ),
 
-        getConfig: Effect.fn("Flags.getConfig")(
-          function* (ref) {
-            yield* requireVisible(ref.projectId);
-
-            const { config, revision } = yield* configs.read(ref);
-
-            return { config, revision };
-          },
-          Effect.catchTag("EffectDrizzleQueryError", Effect.die)
-        ),
+        getConfig: Effect.fn("Flags.getConfig")(configs.get),
 
         saveConfig: Effect.fn("Flags.saveConfig")(configs.save),
 
-        history: Effect.fn("Flags.history")(
-          (input) =>
-            Effect.andThen(
-              requireVisible(input.projectId),
-              configs.history(input)
-            ),
-          Effect.catchTag("EffectDrizzleQueryError", Effect.die)
-        ),
+        history: Effect.fn("Flags.history")(configs.history),
 
         evaluate: Effect.fn("Flags.evaluate")((input) =>
-          Effect.andThen(requireVisible(input.projectId), evaluate(input))
+          readVisible(input.projectId, evaluate(input))
         ),
       });
     })
-  ).pipe(
-    Layer.provide([
-      FlagConfigs.layer,
-      ProjectRows.layer,
-      SecureRandom.layerWebCrypto,
-    ])
-  );
+  ).pipe(Layer.provide([ProjectRows.layer, SecureRandom.layerWebCrypto]));
 }

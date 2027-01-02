@@ -18,14 +18,12 @@ import * as Record from "effect/Record";
 import * as Stream from "effect/Stream";
 
 import { Audit, events } from "#server/audit/audit.ts";
-import { FlagConfigs } from "#server/flag/configs.ts";
 import { requireOwner } from "#server/project/access.ts";
 import {
   CallerSession,
   requireSession,
 } from "#server/project/caller-session.ts";
 import { ProjectRows } from "#server/project/rows.ts";
-import { SegmentConfigs } from "#server/segment/configs.ts";
 
 import { keyFinder } from "./find-key.ts";
 import type { CleanedVersion, KeyDeletion } from "./key-source.ts";
@@ -192,10 +190,8 @@ export class ContextKeys extends Context.Service<
   ).pipe(
     Layer.provide([
       Digest.layerWebCrypto,
-      FlagConfigs.layer,
       ProjectRows.layer,
       SecureRandom.layerWebCrypto,
-      SegmentConfigs.layer,
     ])
   );
 }

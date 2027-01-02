@@ -13,7 +13,7 @@ import * as Effect from "effect/Effect";
 
 import { segmentReader } from "#server/ruleset/read-segments.ts";
 
-import { FlagConfigs } from "./configs.ts";
+import { flagConfigStore } from "./configs.ts";
 
 /** Returns the variant that an environment serves to a context, and why. Do not call it in a transaction of your app, because a change at the same time can then mix old and new rules. */
 export type EvaluateFlag = (
@@ -27,7 +27,7 @@ export type EvaluateFlag = (
 
 /** Evaluates a flag with the same rules that the SDKs get. It does not check the role of the caller. */
 export const flagEvaluator = Effect.gen(function* () {
-  const configs = yield* FlagConfigs;
+  const configs = yield* flagConfigStore;
   const readSegments = yield* segmentReader;
   const db = yield* Database;
 
