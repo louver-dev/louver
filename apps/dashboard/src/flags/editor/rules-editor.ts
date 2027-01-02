@@ -5,6 +5,7 @@ import * as Str from "effect/String";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 
+import { loadAgain } from "#dashboard/components/page-state/load.ts";
 import { ConfigEdit } from "#dashboard/flag-config/config-edit.ts";
 import { Drafts, DraftsMessage } from "#dashboard/flag-config/drafts/drafts.ts";
 import {
@@ -20,6 +21,8 @@ import {
 } from "#dashboard/flag-config/targets/listed-keys.ts";
 import { withoutTarget } from "#dashboard/flag-config/targets/targets.ts";
 import type { TargetSchema } from "#dashboard/flag-config/targets/targets.ts";
+import { ListAttributes } from "#dashboard/projects/queries/project/list-attributes.ts";
+import { WatchVersion } from "#dashboard/projects/queries/project/watch-version.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
 import { submitTargetForm, targetField } from "./add-rows.ts";
@@ -54,7 +57,30 @@ const fieldsToFill = (props: typeof EditorPropsSchema.Type) =>
 const firstPartOf = ({ type }: EditableCondition) =>
   type === "segment" ? "segment" : "attribute";
 
+const typedIn = (edit: typeof ConfigEdit.Type) =>
+  ConfigEdit.guards.ChangedCondition(edit) && edit.typed !== undefined
+    ? conditionField(edit, edit.typed)
+    : "";
+
+const listAfter =
+  ({ field, isOpen }: { readonly field: string; readonly isOpen: boolean }) =>
+  (open: string) => {
+    if (isOpen) {
+      return field;
+    }
+
+    return open === field ? "" : open;
+  };
+
 const isIn = (row: string) => Str.startsWith(`${row}/`);
+
+const RefreshAttributes = loadAgain("flags/RefreshAttributes", ListAttributes);
+
+const ofFlag = ({
+  props,
+}: {
+  readonly props: Pick<typeof EditorPropsSchema.Type, "flag">;
+}) => ({ projectId: props.flag.projectId });
 
 /** Changes who gets what. It shows the draft, or the saved configuration without one, and keeps neither. What the person types into the form for new exceptions stays in `Drafts`, so it is still there when they come back. A component from it draws its panel with `viewOf`. */
 export const EditorLogic = Component.define({
@@ -63,6 +89,10 @@ export const EditorLogic = Component.define({
   model: EditorModelSchema,
   name: "RulesEditor",
   props: EditorPropsSchema,
+  queries: {
+    attributes: { args: ofFlag, query: ListAttributes },
+    version: { args: ofFlag, query: WatchVersion },
+  },
   reads: { drafts: Drafts, i18n: Texts },
 }).logic({
   init: ({ props }) => {
@@ -72,6 +102,8 @@ export const EditorLogic = Component.define({
       keySearches: {},
       left: missing,
       next: missing[0] ?? "",
+      openList: "",
+      typing: "",
     };
   },
   update: {
@@ -106,7 +138,10 @@ export const EditorLogic = Component.define({
           })
         ),
 
-    EditedConfig: (state, { edit }) => state.emit(emitEdit(edit)),
+    EditedConfig: (state, { edit }) =>
+      state.evolve({ typing: typedIn(edit) }).emit(emitEdit(edit)),
+
+    FoundOldAttributes: (state) => state.run(RefreshAttributes.make()),
 
     LeftField: (state, { field, row }) =>
       state.evolve({
@@ -118,6 +153,7 @@ export const EditorLogic = Component.define({
                 (known) => known === targetField || known !== field
               ),
         next: (next) => (next === field ? "" : next),
+        typing: (typing) => (typing === field ? "" : typing),
       }),
 
     PressedAddCondition: (state, { condition, index, rule }) =>
@@ -237,6 +273,9 @@ export const EditorLogic = Component.define({
             .run(focusNextButton),
       }),
 
+    ToggledList: (state, toggled) =>
+      state.evolve({ openList: listAfter(toggled) }),
+
     ToggledRow: (state, { names }) => {
       const { open } = state.props;
 
@@ -274,6 +313,11 @@ export const EditorLogic = Component.define({
       });
     },
 
+    TypedAttribute: (state, { edit, ...list }) =>
+      state
+        .evolve({ openList: listAfter(list), typing: typedIn(edit) })
+        .emit(emitEdit(edit)),
+
     TypedTarget: (state, { target }) =>
       state.send(Drafts, keepTarget(state.props, Option.some(target))),
   },
@@ -282,5 +326,8 @@ export const EditorLogic = Component.define({
 /** Changes who gets what from a flag. */
 export const RulesEditor = Html.component(EditorLogic).make({
   view: (html, model) =>
-    EditorPanel(html, viewOf({ ...html.reads, model, props: html.props })),
+    EditorPanel(
+      html,
+      viewOf({ ...html.reads, model, props: html.props, queries: html.queries })
+    ),
 });

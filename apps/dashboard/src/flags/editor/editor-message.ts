@@ -6,7 +6,7 @@ import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { CheckFieldSchema } from "#dashboard/flag-config/check-fields.ts";
+import { CheckFieldSchema } from "#dashboard/flag-config/attributes/check-fields.ts";
 import { ConfigEdit } from "#dashboard/flag-config/config-edit.ts";
 import { DraftSchema } from "#dashboard/flag-config/draft.ts";
 import { DraftPlaceSchema } from "#dashboard/flag-config/drafts/all-drafts.ts";
@@ -15,7 +15,7 @@ import { EditableConditionSchema } from "#dashboard/flag-config/editable/conditi
 import { KeySearchSchema } from "#dashboard/flag-config/targets/listed-keys.ts";
 import { TargetSchema } from "#dashboard/flag-config/targets/targets.ts";
 
-/** What a person can do in the editor. A `field` is the name of an input, unique in the editor. A submitted target has no `edit` while something is missing or wrong. The `next` of `PressedMoreKeys` is the name of the first button that appears. */
+/** What a person can do in the editor. A `field` is the name of an input, unique in the editor. A submitted target has no `edit` while something is missing or wrong. `isOpen` says whether the list of suggestions of the field is open. The `next` of `PressedMoreKeys` is the name of the first button that appears. */
 export const EditorMessage = UiSchema.TaggedEnum({
   AskedToComplete: {},
   ClearedKeySearch: { row: Schema.String },
@@ -24,6 +24,7 @@ export const EditorMessage = UiSchema.TaggedEnum({
     id: Schema.String,
   },
   EditedConfig: { edit: ConfigEdit },
+  FoundOldAttributes: {},
   LeftField: { field: Schema.String, row: Schema.String },
   PressedAddCondition: {
     condition: EditableConditionSchema,
@@ -39,8 +40,14 @@ export const EditorMessage = UiSchema.TaggedEnum({
   PressedRemoveTarget: { key: Schema.String, kind: Schema.String },
   SearchedKeys: { query: Schema.String, row: Schema.String },
   SubmittedTarget: { edit: Schema.Option(ConfigEdit) },
+  ToggledList: { field: Schema.String, isOpen: Schema.Boolean },
   ToggledRow: { names: Schema.Array(Schema.String) },
   ToggledTarget: {},
+  TypedAttribute: {
+    edit: ConfigEdit,
+    field: Schema.String,
+    isOpen: Schema.Boolean,
+  },
   TypedTarget: { target: TargetSchema },
 });
 
@@ -51,6 +58,10 @@ export const EditorModelSchema = Schema.Struct({
   left: Schema.Array(Schema.String),
   /** The control that gets the focus next: a field that is about to appear, or a button near one that goes away. */
   next: Schema.String,
+  /** The field whose list of suggestions is open, or an empty text. */
+  openList: Schema.String,
+  /** The field of a condition that the person types in, or an empty text. */
+  typing: Schema.String,
 });
 
 /** What the editor asks for. `EditedConfig` is a change for the draft, and `ChangedOpenRows` has the names of all rows whose fields are open now. */

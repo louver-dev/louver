@@ -8,7 +8,7 @@ import type { EditableConfig } from "#dashboard/flag-config/editable/config.ts";
 import { ruleRow } from "#dashboard/flag-config/rows.ts";
 import { editorTexts } from "#dashboard/texts/areas/editor/editor-texts.ts";
 
-import { ConditionFields } from "./condition-fields.ts";
+import { ConditionFields } from "./condition/condition-fields.ts";
 import { EditorMessage } from "./editor-message.ts";
 import type { EditorHtml, EditorView } from "./editor-view.ts";
 import { buttonNames, nextButton } from "./next-focus.ts";

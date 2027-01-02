@@ -10,6 +10,7 @@ import { SearchFrame } from "#ui/fields/search-field.ts";
 import type { SearchOptions } from "#ui/fields/search-field.ts";
 
 import { earlyEnter } from "./early-enter.ts";
+import { ListPopup } from "./list-popup.ts";
 
 /**
  * A search that shows its results in a list below the input and leads to the one that a person
@@ -105,59 +106,51 @@ export const SearchMenu = <M, R = never>(
       return Form(html, {
         children: [
           SearchFrame(html, combobox.input(input), options),
-          combobox
-            .positioner(html.div)
-            .class("m-0 overflow-visible border-0 bg-transparent p-0")
-            .children(
+          ListPopup(html, combobox, {
+            children: [
               combobox
-                .popup(html.div)
+                .empty(html.div)
                 .class(
-                  "max-h-[min(var(--available-height),32rem)] w-110 max-w-(--available-width) min-w-(--anchor-width) origin-(--transform-origin) overflow-y-auto overscroll-contain rounded-lg bg-panel p-1 text-ink shadow-lg ring ring-line outline-none max-tablet:w-(--anchor-width) forced-colors:border",
-                  "transition-opacity duration-100 ease-out data-ending-style:opacity-0 data-starting-style:opacity-0"
+                  "not-empty:px-2 not-empty:py-1.5 text-soft wrap-anywhere"
+                )
+                .children(options.none),
+              combobox
+                .list(html.div)
+                .attr("aria-label", options.label)
+                .class(
+                  "outline-none",
+                  onEarlyEnter !== undefined &&
+                    "[&:not(:has([data-highlighted]))_[data-first]]:bg-press"
                 )
                 .children(
-                  combobox
-                    .empty(html.div)
-                    .class(
-                      "not-empty:px-2 not-empty:py-1.5 text-soft wrap-anywhere"
-                    )
-                    .children(options.none),
-                  combobox
-                    .list(html.div)
-                    .attr("aria-label", options.label)
-                    .class(
-                      "outline-none",
-                      onEarlyEnter !== undefined &&
-                        "[&:not(:has([data-highlighted]))_[data-first]]:bg-press"
-                    )
-                    .children(
-                      Arr.map(options.groups, (group, index) =>
-                        group.label === undefined
-                          ? html.div
-                              .key(`${index}`)
-                              .attr("role", "presentation")
-                              .children(
-                                Arr.map(group.items, (item) => Result(item))
-                              )
-                          : combobox
-                              .group({
-                                element: html.div.key(`${index}`),
+                  Arr.map(options.groups, (group, index) =>
+                    group.label === undefined
+                      ? html.div
+                          .key(`${index}`)
+                          .attr("role", "presentation")
+                          .children(
+                            Arr.map(group.items, (item) => Result(item))
+                          )
+                      : combobox
+                          .group({
+                            element: html.div.key(`${index}`),
+                            group: group.label,
+                          })
+                          .children(
+                            combobox
+                              .groupLabel({
+                                element: html.div,
                                 group: group.label,
                               })
-                              .children(
-                                combobox
-                                  .groupLabel({
-                                    element: html.div,
-                                    group: group.label,
-                                  })
-                                  .class("px-2 py-1.5 text-sm text-soft")
-                                  .children(group.label),
-                                Arr.map(group.items, (item) => Result(item))
-                              )
-                      )
-                    )
-                )
-            ),
+                              .class("px-2 py-1.5 text-sm text-soft")
+                              .children(group.label),
+                            Arr.map(group.items, (item) => Result(item))
+                          )
+                  )
+                ),
+            ],
+            look: "max-h-[min(var(--available-height),32rem)] w-110 min-w-(--anchor-width) overflow-y-auto overscroll-contain p-1 max-tablet:w-(--anchor-width)",
+          }),
         ],
         element: html.form.class("contents"),
         onSubmit: options.onSubmit,

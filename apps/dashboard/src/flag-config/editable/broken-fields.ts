@@ -5,10 +5,11 @@ import * as Option from "effect/Option";
 import { everybodyRow, ruleRow } from "#dashboard/flag-config/rows.ts";
 
 import { gapOf } from "./condition.ts";
-import type { ConditionGap } from "./condition.ts";
 import type { EditableConfig } from "./config.ts";
 import { gapOfServe } from "./serve.ts";
 import type { EditableServe } from "./serve.ts";
+
+type ConditionGap = Option.Option.Value<ReturnType<typeof gapOf>>;
 
 /** A field of a condition. */
 export type ConditionPart = "attribute" | "kind" | "segment" | "value";

@@ -5,6 +5,7 @@ import { ManagementRpcs } from "@louver/rpc/management";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
+import { Attributes } from "#server/attribute/attributes.ts";
 import { namedRevisions } from "#server/audit/named-revisions.ts";
 import { ContextKeys } from "#server/context-key/context-keys.ts";
 import { Flags } from "#server/flag/flags.ts";
@@ -25,11 +26,15 @@ import { LiveVersions } from "#server/watch/live-versions.ts";
 
 export const ManagementHandlers = ManagementRpcs.toLayer(
   Effect.gen(function* () {
+    const attributes = yield* Attributes;
     const auditLog = yield* NamedAuditLog;
     const environments = yield* Environments;
-    const flags = yield* Flags;
-    const lists = yield* FlagLists;
-    const lookup = yield* FlagLookup;
+
+    const { flags, lists, lookup } = yield* Effect.all(
+      { flags: Flags, lists: FlagLists, lookup: FlagLookup },
+      { concurrency: 1 }
+    );
+
     const members = yield* Members;
     const named = yield* namedRevisions;
     const projectList = yield* ProjectList;
@@ -41,6 +46,7 @@ export const ManagementHandlers = ManagementRpcs.toLayer(
     const segmentUses = yield* SegmentUses;
 
     return ManagementRpcs.of({
+      "attributes.list": attributes.list,
       "auditLog.ofInstallation": auditLog.ofInstallation,
       "auditLog.ofProject": auditLog.ofProject,
       "environments.create": environments.create,
@@ -92,6 +98,7 @@ export const ManagementHandlers = ManagementRpcs.toLayer(
   })
 ).pipe(
   Layer.provide([
+    Attributes.layer,
     NamedAuditLog.layer.pipe(Layer.provide(AuditLog.layer)),
     Environments.layer,
     FlagLists.layer,

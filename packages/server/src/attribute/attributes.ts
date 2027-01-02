@@ -1,9 +1,11 @@
 import type { EnvironmentId, ProjectId } from "@louver/contracts/id";
+import type { ProjectNotFound } from "@louver/contracts/project/project";
 import type {
   AttributeDescriptionSchema,
   DescribedContextsSchema,
 } from "@louver/contracts/sdk/contexts";
 import { TooManyAttributes } from "@louver/contracts/sdk/contexts";
+import type { KnownAttributesSchema } from "@louver/contracts/sdk/known-attributes";
 import { Database } from "@louver/db/database";
 import { and, eq, lt } from "drizzle-orm";
 import * as Arr from "effect/Array";
@@ -20,6 +22,8 @@ import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 
 import { ProjectRows } from "#server/project/rows.ts";
+
+import { knownAttributesReader } from "./known-attributes.ts";
 
 const mostRows = 2000;
 const rowsAtOnce = 16;
@@ -57,6 +61,10 @@ export class Attributes extends Context.Service<
       environmentId: EnvironmentId,
       contexts: typeof DescribedContextsSchema.Type
     ) => Effect.Effect<void, TooManyAttributes>;
+    /** Returns what the apps of a project say about each attribute, sorted by kind and name. It fails with `ProjectNotFound` if the caller has no role in the project. */
+    readonly list: (project: {
+      readonly projectId: ProjectId;
+    }) => Effect.Effect<typeof KnownAttributesSchema.Type, ProjectNotFound>;
     /** Deletes what no app said for about 30 days. */
     readonly deleteOld: Effect.Effect<void>;
   }
@@ -67,6 +75,7 @@ export class Attributes extends Context.Service<
       const db = yield* Database;
       const { renewProject } = yield* ProjectRows;
       const { attributes, environments } = db.tables;
+      const readKnown = yield* knownAttributesReader;
 
       const compare = Effect.fnUntraced(function* (
         projectId: ProjectId,
@@ -222,6 +231,9 @@ export class Attributes extends Context.Service<
       });
 
       return Attributes.of({
+        list: Effect.fn("Attributes.list")(({ projectId }) =>
+          readKnown(projectId)
+        ),
         deleteOld: Effect.orDie(deleteOld),
         describe: (...asked) => {
           const [, contexts] = asked;

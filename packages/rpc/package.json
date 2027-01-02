@@ -5,6 +5,9 @@
   "license": "ISC",
   "type": "module",
   "sideEffects": false,
+  "imports": {
+    "#rpc/*": "./src/*"
+  },
   "exports": {
     "./app": "./src/app.ts",
     "./authenticated": "./src/authenticated.ts",

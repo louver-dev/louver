@@ -44,7 +44,7 @@ const CheckBox = <M>(
   options: {
     readonly isDisabled?: boolean | undefined;
     readonly isPicked: boolean;
-    readonly onPick: M;
+    readonly onPick: M | (() => M);
   }
 ) =>
   html.span.class("relative grid size-4 flex-none place-items-center").children(
@@ -118,7 +118,7 @@ export const CheckList = <M, S extends View.Content<M> = never>(
                 .children(
                   CheckBox(html, {
                     isPicked: item.isPicked,
-                    onPick: onPick(item.value),
+                    onPick: () => onPick(item.value),
                   }),
                   Texts(html, item)
                 )
@@ -174,7 +174,7 @@ export const Choices = <
                 "absolute inset-0 size-full cursor-pointer appearance-none outline-none forced-colors:static forced-colors:size-4 forced-colors:appearance-auto"
               )
               .checked(item.isPicked)
-              .on("change", options.onPick(item.value)),
+              .on("change", () => options.onPick(item.value)),
             Texts(html, item)
           )
       )

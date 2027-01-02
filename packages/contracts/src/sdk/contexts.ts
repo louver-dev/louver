@@ -11,9 +11,13 @@ const isNotKey = Schema.isPattern(/^(?!key$)/u, {
   expected: "another name than `key`, because every user has a key",
 });
 
-const AttributeTypeSchema = Schema.Literals(["boolean", "number", "text"]);
-
 /** What the values of an attribute are, if an app does not list them. */
+export const AttributeTypeSchema = Schema.Literals([
+  "boolean",
+  "number",
+  "text",
+]);
+
 export type AttributeType = typeof AttributeTypeSchema.Type;
 
 /** What an app says about an attribute of its users: its type, or all texts that it can have, at least one. */

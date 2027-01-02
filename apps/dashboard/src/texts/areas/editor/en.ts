@@ -93,6 +93,13 @@ export const editorTextsEn = {
     value: "Enter a value.",
   },
   inSegment: "is in the segment",
+  attributeList: {
+    close: "Close the list",
+    label: "Suggestions",
+    no: "No",
+    values: "Values that apps describe",
+    yes: "Yes",
+  },
   keys: {
     all: "All {{count}} keys",
     found_one: "{{count}} key found",
@@ -141,6 +148,13 @@ export const editorTextsEn = {
   targetMissing: "Enter at least one key.",
   targetVariant: "Gets",
   theyGet: "Then they get",
+  unknown: {
+    attribute: "No app describes “{{name}}”. Check the spelling.",
+    operator:
+      "This comparison never fits “{{name}}”, as apps describe it. Pick another one.",
+    quotes: "Apps describe “{{name}}” as text. Write {{values}}, with quotes.",
+    values: "No app describes the value {{values}} for “{{name}}”.",
+  },
   value: "Value",
   valueHint: "with commas",
   values: "Values",

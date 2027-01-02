@@ -14,6 +14,7 @@ import { NearEnd } from "#ui/near-end.ts";
 
 import { earlyEnter } from "./early-enter.ts";
 import { KeepHeight } from "./keep-height.ts";
+import { ListPopup } from "./list-popup.ts";
 import { popupContent } from "./popup-content.ts";
 import { TitleButton } from "./title-button.ts";
 import type { TitleLook } from "./title-button.ts";
@@ -192,76 +193,67 @@ const PickMenu = <M>(
                 })
               )
             ),
-        combobox
-          .positioner(html.div)
-          .class("m-0 overflow-visible border-0 bg-transparent p-0")
-          .children(
-            combobox
-              .popup(html.div)
-              .attrs({
-                "aria-label": options.label,
-                "data-arriving": options.isArriving === true ? "" : undefined,
-              })
-              .class(
-                "flex max-h-[min(var(--available-height),26rem)] data-[side=top]:min-h-[min(var(--kept-height,0px),var(--available-height),26rem)] w-(--anchor-width) max-w-(--available-width) min-w-70 origin-(--transform-origin) flex-col gap-1.5 rounded-lg bg-panel p-1.5 text-ink shadow-lg ring ring-line outline-none forced-colors:border",
-                "transition-opacity duration-100 ease-out data-ending-style:opacity-0 data-arriving:opacity-0 data-starting-style:opacity-0"
-              )
-              .onMount(KeepHeight())
+        ListPopup(html, combobox, {
+          children: popupContent(html, combobox, () => [
+            SearchFrame(
+              html,
+              combobox.input(html.input.attr("form", "")),
+              search
+            ),
+            html.div
+              .attr("tabindex", "-1")
+              .class("min-h-0 overflow-y-auto overscroll-contain")
               .children(
-                popupContent(html, combobox, () => [
-                  SearchFrame(
-                    html,
-                    combobox.input(html.input.attr("form", "")),
-                    search
-                  ),
-                  html.div
-                    .attr("tabindex", "-1")
-                    .class("min-h-0 overflow-y-auto overscroll-contain")
-                    .children(
-                      html.div.class("relative").children(
-                        combobox
-                          .list(html.div)
-                          .attr("aria-label", options.label)
-                          .class("outline-none")
-                          .children(Arr.map(items, (item) => Item(item))),
-                        onMore !== undefined &&
-                          NearEnd(html, {
-                            key: `more ${items.length} ${search.value}`,
-                            onMore,
-                          })
-                      )
-                    ),
+                html.div.class("relative").children(
                   combobox
-                    .status(html.div)
+                    .list(html.div)
+                    .attr("aria-label", options.label)
+                    .class("outline-none")
+                    .children(Arr.map(items, (item) => Item(item))),
+                  onMore !== undefined &&
+                    NearEnd(html, {
+                      key: `more ${items.length} ${search.value}`,
+                      onMore,
+                    })
+                )
+              ),
+            combobox
+              .status(html.div)
+              .class(
+                "px-2 pb-1 text-pretty text-soft empty:hidden",
+                !isEmpty && "text-sm"
+              )
+              .children(
+                isEmpty ? options.none : options.status,
+                busy !== undefined &&
+                  html.span.class("sr-only").children(` ${busy.label}`)
+              ),
+            options.create !== undefined &&
+              html.div
+                .class("-mx-1.5 border-t border-line px-1.5 pt-1.5")
+                .children(
+                  html.a
+                    .attr("href", options.create.href)
+                    .on("click", options.onToggle(false))
                     .class(
-                      "px-2 pb-1 text-pretty text-soft empty:hidden",
-                      !isEmpty && "text-sm"
+                      "flex min-h-8 items-center gap-2 rounded-sm px-2 py-1 font-medium text-ink no-underline hover:bg-press pointer-coarse:min-h-11"
                     )
                     .children(
-                      isEmpty ? options.none : options.status,
-                      busy !== undefined &&
-                        html.span.class("sr-only").children(` ${busy.label}`)
-                    ),
-                  options.create !== undefined &&
-                    html.div
-                      .class("-mx-1.5 border-t border-line px-1.5 pt-1.5")
-                      .children(
-                        html.a
-                          .attr("href", options.create.href)
-                          .on("click", options.onToggle(false))
-                          .class(
-                            "flex min-h-8 items-center gap-2 rounded-sm px-2 py-1 font-medium text-ink no-underline hover:bg-press pointer-coarse:min-h-11"
-                          )
-                          .children(
-                            Icon(html, "plus"),
-                            html.span
-                              .class("min-w-0 wrap-anywhere")
-                              .children(options.create.label)
-                          )
-                      ),
-                ])
-              )
-          )
+                      Icon(html, "plus"),
+                      html.span
+                        .class("min-w-0 wrap-anywhere")
+                        .children(options.create.label)
+                    )
+                ),
+          ]),
+          element: html.div
+            .attrs({
+              "aria-label": options.label,
+              "data-arriving": options.isArriving === true ? "" : undefined,
+            })
+            .onMount(KeepHeight()),
+          look: "flex max-h-[min(var(--available-height),26rem)] data-[side=top]:min-h-[min(var(--kept-height,0px),var(--available-height),26rem)] w-(--anchor-width) min-w-70 flex-col gap-1.5 p-1.5 data-arriving:opacity-0",
+        })
       );
     },
   });

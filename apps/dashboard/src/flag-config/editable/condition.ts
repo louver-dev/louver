@@ -7,7 +7,6 @@ import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
 import { readNumber, writeNumber } from "#dashboard/domain/written-number.ts";
-import type { NumberProblem } from "#dashboard/domain/written-number.ts";
 import {
   readText,
   readTexts,
@@ -46,18 +45,11 @@ export const EditableConditionSchema = Schema.Union([
 
 export type EditableCondition = typeof EditableConditionSchema.Type;
 
-type AttributeCondition = Extract<
+/** A condition about an attribute, while a person writes it. */
+export type AttributeCondition = Extract<
   EditableCondition,
   { readonly type: "attribute" }
 >;
-
-/** What a condition still needs before anybody can save it. */
-export type ConditionGap =
-  | "attribute"
-  | "kind"
-  | "segment"
-  | "value"
-  | NumberProblem;
 
 const isCondition = Schema.is(ConditionSchema);
 
@@ -131,22 +123,17 @@ export const finishCondition = (condition: EditableCondition) =>
     isCondition
   );
 
-/** What a condition still needs, or nothing if it is finished. */
-export const gapOf = (condition: EditableCondition) => {
-  if (Option.isSome(finishCondition(condition))) {
-    return Option.none();
-  }
-
+const firstGapIn = (condition: EditableCondition) => {
   if (condition.type === "segment") {
-    return Option.some<ConditionGap>("segment");
+    return "segment" as const;
   }
 
   if (!isKind(condition.kind)) {
-    return Option.some<ConditionGap>("kind");
+    return "kind" as const;
   }
 
   if (Str.isEmpty(readText(condition.attribute))) {
-    return Option.some<ConditionGap>("attribute");
+    return "attribute" as const;
   }
 
   return Result.getFailure(readNumber(condition.text)).pipe(
@@ -155,6 +142,12 @@ export const gapOf = (condition: EditableCondition) => {
         Str.isNonEmpty(Str.trim(condition.text)) &&
         Option.isNone(testOf(condition))
     ),
-    Option.orElseSome(() => "value" as const)
+    Option.getOrElse(() => "value" as const)
   );
 };
+
+/** What a condition still needs, or nothing if it is finished. */
+export const gapOf = (condition: EditableCondition) =>
+  Option.isSome(finishCondition(condition))
+    ? Option.none()
+    : Option.some(firstGapIn(condition));

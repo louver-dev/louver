@@ -10,6 +10,7 @@ import * as Str from "effect/String";
 import { enterNewName } from "#test/setup/environments.ts";
 import { readTraces } from "#test/setup/history.ts";
 import { visit } from "#test/setup/late-code.ts";
+import { createKey } from "#test/setup/sdk-key.ts";
 import { holdCall, slowDown, shopTest as test } from "#test/setup/shop.ts";
 
 const ok = HttpStatus.fromLiteral("Ok");
@@ -43,26 +44,6 @@ const createEnvironment = async (page: Page) => {
   await page.getByRole("link", { name: "Go to the SDK keys" }).click();
 
   await expect(page).toHaveURL(/env=preview/u);
-};
-
-const createKey = async (page: Page) => {
-  await page.getByRole("button", { name: "New SDK key" }).click();
-
-  await page.getByLabel("Name").fill("Checkout");
-
-  await page.getByLabel("Name").press("Enter");
-
-  await page.getByRole("button", { name: "Copy" }).click();
-
-  await expect(
-    page.getByRole("status").filter({ hasText: "Copied" })
-  ).toHaveCount(1);
-
-  const sdkKey = await page.getByLabel("SDK key", { exact: true }).inputValue();
-
-  await page.getByRole("button", { name: "Done" }).click();
-
-  return sdkKey;
 };
 
 const closeSlowly = async (
