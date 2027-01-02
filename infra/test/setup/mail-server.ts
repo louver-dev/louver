@@ -3,9 +3,10 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
-import { GenericContainer, Wait } from "testcontainers";
+import type { GenericContainer } from "testcontainers";
+import { Wait } from "testcontainers";
 
-import { startContainer } from "./image.ts";
+import { containerFrom, startContainer } from "./image.ts";
 
 const mailpit = "axllent/mailpit:v1.34.1";
 const smtpPort = 1025;
@@ -32,8 +33,10 @@ export const startMailServer = Effect.fnUntraced(function* (
   prepare: (container: GenericContainer) => GenericContainer = (container) =>
     container
 ) {
+  const mailServer = yield* containerFrom(mailpit);
+
   const container = yield* startContainer(
-    prepare(new GenericContainer(mailpit))
+    prepare(mailServer)
       .withEnvironment(settings)
       .withExposedPorts(smtpPort, webPort)
       .withWaitStrategy(Wait.forHttp("/readyz", webPort))

@@ -7,6 +7,10 @@ on:
 
 permissions: {}
 
+env:
+  # This container cleans up after tests that stop early. GitHub deletes the whole machine, so CI does not need it, and its download cannot fail.
+  TESTCONTAINERS_RYUK_DISABLED: "true"
+
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true

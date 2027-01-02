@@ -1,12 +1,7 @@
 import { createClient } from "@louver/js";
 import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 
-import {
-  color,
-  passSeconds,
-  serving,
-  startClient,
-} from "#test/setup/any-client.ts";
+import { color, serving, startClient } from "#test/setup/any-client.ts";
 import { startServer } from "#test/setup/browser-server.ts";
 
 const longestPause = 30_000;
@@ -90,15 +85,37 @@ const startOffline = async (clients = 1) => {
     }
   };
 
+  const finishRequests = async (): Promise<void> => {
+    const { promise: nextTask, resolve } = Promise.withResolvers<undefined>();
+
+    void scheduler.postTask(() => {
+      resolve(undefined);
+    });
+
+    await nextTask;
+
+    if (request.mock.settledResults.some(({ type }) => type === "incomplete")) {
+      await finishRequests();
+    }
+  };
+
+  const passSeconds = async (seconds: number): Promise<void> => {
+    if (seconds > 0) {
+      await vi.advanceTimersByTimeAsync(1000);
+
+      await finishRequests();
+
+      await passSeconds(seconds - 1);
+    }
+  };
+
   const flap = async (times: number) => {
     if (times > 0) {
       goOnline();
 
       await passSeconds(3);
 
-      if (failures < request.mock.calls.length) {
-        await failure();
-      }
+      expect(failures).toBe(request.mock.calls.length);
 
       await flap(times - 1);
     }
@@ -113,6 +130,7 @@ const startOffline = async (clients = 1) => {
     flap,
     latestWait,
     listeners,
+    passSeconds,
     request,
     server,
     timer,
@@ -156,8 +174,14 @@ const startOffline = async (clients = 1) => {
 
 describe(createClient, () => {
   it("connects again once, within a second, when the browser is online again", async () => {
-    const { expectFlags, failure, reachLongPause, request, server } =
-      await startOffline();
+    const {
+      expectFlags,
+      failure,
+      passSeconds,
+      reachLongPause,
+      request,
+      server,
+    } = await startOffline();
 
     await failure();
 
@@ -331,7 +355,7 @@ describe(createClient, () => {
   });
 
   it("opens no second connection when the browser is online again while Louver prepares the flags", async () => {
-    const { failure, listeners, reachLongPause, request, server } =
+    const { failure, listeners, passSeconds, reachLongPause, request, server } =
       await startOffline();
 
     await failure();

@@ -16,6 +16,21 @@ import * as TestClock from "effect/testing/TestClock";
 import { Flags, createMemory } from "./app.ts";
 import { forJs } from "./js-app.ts";
 
+const turnsToFinish = 10;
+
+const { subtle } = crypto;
+const digest = subtle.digest.bind(subtle);
+
+const hashes: ReturnType<typeof digest>[] = [];
+
+subtle.digest = (...input) => {
+  const hash = digest(...input);
+
+  hashes.push(hash);
+
+  return hash;
+};
+
 export const unknownKey = `louver_server_${Str.repeat(43)("a")}`;
 
 /** Shows everything in the spans or the messages of a log, also what their classes hide. */
@@ -133,7 +148,25 @@ export const connect = Effect.fnUntraced(function* (
   return { ...Context.get(context, Flags), ...recorded };
 });
 
-/** Lets time pass on the clock of the test, and waits for the promises of `fetch` after each step. */
+const finishWork = Effect.gen(function* () {
+  let turns = turnsToFinish;
+
+  while (turns > 0) {
+    yield* Effect.yieldNow;
+
+    const started = hashes.splice(0);
+
+    yield* Effect.forEach(
+      started,
+      (hash) => Effect.exit(Effect.promise(() => hash)),
+      { concurrency: 1, discard: true }
+    );
+
+    turns = started.length > 0 ? turnsToFinish : turns - 1;
+  }
+});
+
+/** Lets time pass on the clock of the test. After each step, it waits until the app and the server have done their work. Only the hash of an SDK key needs real time, because another thread computes it. One quiet turn of the event loop is enough today, and the other nine are a margin. */
 export const passSeconds = Effect.fnUntraced(function* (
   seconds: number,
   step = 1
@@ -141,6 +174,6 @@ export const passSeconds = Effect.fnUntraced(function* (
   for (let passed = 0; passed < seconds; passed += step) {
     yield* TestClock.adjust(`${step} seconds`);
 
-    yield* TestClock.withLive(Effect.sleep("2 millis"));
+    yield* finishWork;
   }
 });

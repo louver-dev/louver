@@ -2,12 +2,13 @@ import { createLouver } from "@louver/js";
 import { RefusedError } from "@louver/js/errors";
 import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 
-import { color, passSeconds } from "#test/setup/any-client.ts";
+import { color } from "#test/setup/any-client.ts";
 import { passTime, useFakeTime } from "#test/setup/database.ts";
 import { connect, recordRequests } from "#test/setup/handler/connect.ts";
 import { serveHandler } from "#test/setup/handler/serve.ts";
 import { openShop } from "#test/setup/handler/shop.ts";
-import { listen } from "#test/setup/listen.ts";
+import { listen } from "#test/setup/network/listen.ts";
+import { passSeconds } from "#test/setup/network/pass-seconds.ts";
 
 const urlWithoutEncryption = () => {
   const url = new URL("https://louver.invalid");

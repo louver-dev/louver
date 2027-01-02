@@ -4,7 +4,7 @@ import { text } from "node:stream/consumers";
 import type { Louver } from "@louver/js";
 import { onTestFinished } from "vite-plus/test";
 
-import { listen } from "#test/setup/listen.ts";
+import { listen } from "#test/setup/network/listen.ts";
 
 const sendRest = async (
   reader: ReadableStreamDefaultReader<Uint8Array>,

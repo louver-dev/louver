@@ -4,7 +4,7 @@ import { text } from "node:stream/consumers";
 
 import type { ServedUpdate } from "@louver/core/evaluation";
 
-import { listen } from "./listen.ts";
+import { listen } from "./network/listen.ts";
 
 /** An HTTP server that sends flags like Louver. It refuses a request that a browser may only send after a preflight. It can also send errors or close connections. With a `step`, each answer has another status, so a client reports each of them. */
 export const startServer = async () => {

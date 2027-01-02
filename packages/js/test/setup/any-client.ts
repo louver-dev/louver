@@ -1,8 +1,6 @@
 import { Flag, createClient } from "@louver/js";
 import { onTestFinished, vi } from "vite-plus/test";
 
-const { setTimeout: startRealTimer } = globalThis;
-
 export const color = Flag.string("color", { default: "grey" });
 
 export const serving = (value: string) => ({ flags: { color: value } });
@@ -25,18 +23,4 @@ export const startClient = (
   });
 
   return client;
-};
-
-export const passSeconds = async (seconds: number) => {
-  if (seconds > 0) {
-    await vi.advanceTimersByTimeAsync(1000);
-
-    const { promise, resolve } = Promise.withResolvers<undefined>();
-
-    startRealTimer(resolve, 5);
-
-    await promise;
-
-    await passSeconds(seconds - 1);
-  }
 };
