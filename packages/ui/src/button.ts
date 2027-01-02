@@ -52,8 +52,9 @@ const clickable = <M, R = never>(button: KitButton.ButtonElement<M, R>) =>
 /**
  * A button with a text. Chain the text and the attributes: `Button(html, { onPress }).children("Save")`.
  *
- * A `busy` button ignores presses and keeps the focus, for a request that is running. Pass
- * `element` to put the button on the trigger or the close button of a popup.
+ * A `busy` button ignores presses and keeps the focus, for a request that is running. So does one
+ * with `isDisabled`, for something that is not possible now. Say why beside it. Pass `element` to put
+ * the button on the trigger or the close button of a popup.
  *
  * It has a `tabindex`, because Safari gives a clicked button the focus only with one. So a dialog
  * can give the focus back to the button that opened it. A `tabindex` of your own stays.
@@ -63,6 +64,7 @@ export const Button = <M, R = never>(
   options: Look & {
     readonly busy?: boolean | undefined;
     readonly element?: KitButton.ButtonElement<M, R> | undefined;
+    readonly isDisabled?: boolean | undefined;
     readonly onPress?: M | undefined;
     readonly type?: "button" | "submit" | undefined;
   }
@@ -71,7 +73,7 @@ export const Button = <M, R = never>(
     element: clickable<M, R>(options.element ?? html.button),
     onPress: options.onPress,
     props: {
-      disabled: options.busy,
+      disabled: options.busy === true || options.isDisabled === true,
       focusableWhenDisabled: true,
       type: options.type,
     },

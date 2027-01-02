@@ -61,13 +61,13 @@ export interface Editor<
   ) => Promise<void>;
   /** Turns a flag off. Everyone gets its value for "off": what `turnOn` or `serve` gave to everyone else. The rules stay, but the next `turnOn` or `serve` replaces them. */
   readonly turnOff: (flag: FlagDefinition<unknown>) => Promise<void>;
-  /** Like `turnOn`, for a flag with other values. Everyone else gets the default value of the flag, or `false` if you serve `true` and the flag accepts `false`. Fails with a `RulesWouldBeLostError` from `@louver/js/errors` if the flag has rules that only `changeFlag` can make, or rules and exceptions for another value. */
+  /** Like `turnOn`, for a flag with other values. Everyone else gets the default value of the flag, or `false` if you serve `true` and the flag accepts `false`. A flag has at most 50 variants. One that already has more keeps them, but gets no more. If there is no room for a new value, the oldest values of earlier calls go, unless the flag still uses them, or `changeFlag` gave them an id that `serve` does not use. It uses the value itself, `on` and `off` for `true` and `false`, and `value-` with a number. If none can go, it fails with an `InvalidChangeError` from `@louver/js/errors`. Fails with a `RulesWouldBeLostError` from `@louver/js/errors` if the flag has rules that only `changeFlag` can make, or rules and exceptions for another value. */
   readonly serve: <Value>(
     flag: FlagDefinition<Value>,
     value: NoInfer<Value>,
     options?: ServeOptions<WhereFor<Described>>
   ) => Promise<void>;
-  /** Changes everything else: the name, description, tags, rules, exceptions and values, and if browsers can read the flag. `edit` gets a copy and returns the whole flag. It can run more than once, because Louver repeats it if somebody else was faster. Creates the flag if it does not exist. A new flag gives everyone its default value. */
+  /** Changes everything else: the name, description, tags, rules, exceptions and values, and if browsers can read the flag. `edit` gets a copy and returns the whole flag. It can run more than once, because Louver repeats it if somebody else was faster. Creates the flag if it does not exist. A new flag gives everyone its default value. A flag has at most 50 variants. One that already has more keeps them, but gets no more. */
   readonly changeFlag: (
     flag: FlagDefinition<unknown>,
     edit: (flag: SavedFlag) => SavedFlag

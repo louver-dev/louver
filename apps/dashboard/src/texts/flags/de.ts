@@ -53,6 +53,11 @@ export const flagTextsDe: Translation<typeof flagTextsEn> = {
     variant: "Variante {{number}}",
     variantTaken: "Eine andere Variante heißt schon so.",
     variants: "Varianten",
+    variantsFull: "Ein Flag hat höchstens {{most}} Varianten.",
+    variantsKept:
+      "Ein Flag hat höchstens {{most}} Varianten. Dieses ist älter und kann seine {{kept}} behalten, aber keine weiteren bekommen.",
+    variantsSpare:
+      "Dieses Flag kann höchstens {{most}} Varianten haben. Entferne {{spare}}, bevor du speicherst.",
     variantsHint: 'Schreibe jeden Wert als JSON: "blau", 42 oder {"größe": 3}.',
   },
   flags: {

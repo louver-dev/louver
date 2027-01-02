@@ -1,6 +1,8 @@
 import { it } from "@fast-check/vitest";
+import { apply } from "@louver/core/change/apply";
 import type { ServeOptions } from "@louver/core/change/serve";
 import { serve } from "@louver/core/change/serve";
+import type { Json } from "@louver/core/json";
 import {
   array,
   constantFrom,
@@ -12,7 +14,14 @@ import {
 } from "fast-check";
 import { describe, expect } from "vite-plus/test";
 
-import { checkout, savedAfter, servedTo, turnOn } from "#test/setup/changes.ts";
+import {
+  at,
+  checkout,
+  editor,
+  savedAfter,
+  servedTo,
+  turnOn,
+} from "#test/setup/changes.ts";
 
 const parts = 100_000;
 
@@ -51,6 +60,27 @@ const anyOptions = record(
     where: oneof(anyGroup, array(anyGroup, { minLength: 1 })),
   },
   { requiredKeys: [] }
+);
+
+const limits = {
+  default: "none",
+  key: "limits",
+  parse: (value: Json) => value,
+};
+
+const seats = integer({ max: 80, min: 1 });
+
+const limit = oneof(
+  seats.map((count) => `plan-${count}`),
+  seats.map((count) => `value-${count}`),
+  seats.map((count) => `${count} seats`),
+  seats.map((count) => ({ seats: count })),
+  constantFrom("none", true, false)
+);
+
+const manyLimits = array(
+  record({ share: constantFrom(0, 100), value: limit }),
+  { maxLength: 160, minLength: 100 }
 );
 
 describe(serve, () => {
@@ -107,6 +137,34 @@ describe(serve, () => {
       expect(savedAfter(turnOn(one), last).flags).toStrictEqual(
         savedAfter(last).flags
       );
+    }
+  );
+
+  it.prop([manyLimits])(
+    "never makes more than 50 variants, and gives everyone the right value",
+    (calls) => {
+      let saved = savedAfter();
+
+      for (const { share, value } of calls) {
+        const others = value === true ? false : "none";
+
+        const step = serve(limits, {
+          options: { percent: share, replace: true, users: ["ada"] },
+          value,
+        })("limits");
+
+        saved = apply(saved, step, { at, person: editor })?.next ?? saved;
+
+        const { length } = saved.flags["limits"]?.variants ?? [];
+
+        expect(length).toBeLessThanOrEqual(50);
+
+        expect(servedTo(saved, limits, { key: "ada" })).toStrictEqual(value);
+
+        expect(servedTo(saved, limits, { key: "ben" })).toStrictEqual(
+          share === 0 ? others : value
+        );
+      }
     }
   );
 });

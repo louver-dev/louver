@@ -9,7 +9,7 @@ import { isText } from "#core/scalar.ts";
 import { ForbiddenError } from "./forbidden-error.ts";
 import { InvalidChangeError } from "./invalid-change-error.ts";
 import type { Texts } from "./limits.ts";
-import { findLongTexts } from "./limits.ts";
+import { findLongTexts, findManyVariants } from "./limits.ts";
 import type { ChangeRecord, GivenPerson, Person, Step } from "./step.ts";
 
 type Changed = ChangeRecord["changed"];
@@ -83,6 +83,7 @@ const problemsOfChange = (
 
     return [
       ...findLongTexts(at, flag, old),
+      ...findManyVariants(at, flag, old),
       ...(old === undefined || old.salt === flag.salt
         ? []
         : [

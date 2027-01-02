@@ -71,7 +71,7 @@ const details = {
     })
   ).annotate({
     description:
-      'All values that the flag can have, for example [{"id": "blue", "value": "#0000ff"}, {"id": "red", "value": "#ff0000"}].',
+      'All values that the flag can have, at most 50, for example [{"id": "blue", "value": "#0000ff"}, {"id": "red", "value": "#ff0000"}].',
   }),
 };
 
