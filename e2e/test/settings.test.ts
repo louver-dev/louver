@@ -180,6 +180,35 @@ test.describe("the settings of a project", () => {
     await expect(name).toHaveValue("");
   });
 
+  test("the focus goes back to the button that somebody clicked, after a form and after a question", async ({
+    page,
+    shop: _shop,
+  }) => {
+    const openForm = page.getByRole("button", { name: "New SDK key" });
+
+    const openQuestion = page.getByRole("button", {
+      name: "Delete: Checkout",
+    });
+
+    await visit(page, "/projects/kiosk/settings?view=sdk-keys");
+
+    await openForm.click();
+
+    await page.getByLabel("Name").press("Escape");
+
+    await expect(openForm).toBeFocused();
+
+    await createKey(page);
+
+    await openQuestion.click();
+
+    await page.getByRole("button", { name: "Cancel" }).click();
+
+    await expect(openQuestion).toBeFocused();
+
+    await expect(openQuestion).toHaveCSS("outline-style", "none");
+  });
+
   test("the question before a project goes away keeps what it says until it is out of sight", async ({
     page,
     shop: _shop,
