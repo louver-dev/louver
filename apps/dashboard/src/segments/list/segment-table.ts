@@ -1,6 +1,5 @@
 import type { EntityKey } from "@louver/contracts/key";
 import type { SegmentRowSchema } from "@louver/contracts/segment/list/answer";
-import { Table } from "@louver/ui/table";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Command from "effect/ui/Command";
@@ -11,7 +10,7 @@ import type * as View from "effect/ui/View";
 import { NoHits } from "#dashboard/components/filters/searched-rows.ts";
 import { Page } from "#dashboard/components/page.ts";
 import { Empty } from "#dashboard/components/placeholder/empty.ts";
-import { MoreRows } from "#dashboard/projects/components/more-rows.ts";
+import { PagedRows } from "#dashboard/projects/components/paged-rows.ts";
 import type { ShownSegmentsSchema } from "#dashboard/projects/queries/segments/list-segments.ts";
 import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
@@ -113,7 +112,7 @@ export const SegmentTable = <M>(
   const { environmentName, firstNew, hasDraft, hrefOf, i18n, now, page } =
     options;
 
-  const { count: found, rows } = page;
+  const { rows } = page;
   const { text } = segmentsTexts(i18n);
   const count = rows.length;
 
@@ -122,14 +121,14 @@ export const SegmentTable = <M>(
       .id("segments-heading")
       .class("sr-only")
       .children(text("list.heading", { environment: environmentName })),
-    Table(html, {
+    ...PagedRows(html, {
+      page,
       columns: [
         text("columns.segment"),
         text("columns.members"),
         text("columns.uses"),
         text("columns.changed"),
       ],
-      count: found,
       labelledBy: "segments-heading",
       rows: Arr.map(rows, (segment, index) => ({
         cells: [
@@ -149,9 +148,6 @@ export const SegmentTable = <M>(
         tag: hasDraft(segment.id) ? i18n.text("draft.name") : undefined,
         title: segment.name,
       })),
-    }),
-    MoreRows(html, {
-      page,
       end: text("list.mostShown", { rows: i18n.number(count) }),
       more: text("list.more"),
       onFocus: options.onFocus,

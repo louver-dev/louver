@@ -3,7 +3,6 @@ import type { UserId } from "@louver/contracts/user/user";
 import { IconButton } from "@louver/ui/button";
 import { Menu } from "@louver/ui/menu";
 import type { MenuItem } from "@louver/ui/menu";
-import { Table } from "@louver/ui/table";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -11,7 +10,7 @@ import * as Command from "effect/ui/Command";
 import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 
-import { MoreRows } from "#dashboard/projects/components/more-rows.ts";
+import { PagedRows } from "#dashboard/projects/components/paged-rows.ts";
 import type { ShownUsersSchema } from "#dashboard/projects/queries/project/list-users.ts";
 import { usersTexts } from "#dashboard/texts/areas/users/users-texts.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
@@ -65,7 +64,7 @@ export const UserTable = <M>(
   const { firstNew, i18n, labelledBy, onPick, onToggle, openId, ownId, page } =
     options;
 
-  const { count: found, lastOwner, rows } = page;
+  const { lastOwner, rows } = page;
   const texts = usersTexts(i18n);
   const count = rows.length;
 
@@ -142,8 +141,9 @@ export const UserTable = <M>(
   };
 
   return html.div.class("@container kept-height").children(
-    Table(html, {
+    ...PagedRows(html, {
       labelledBy,
+      page,
       actionColumn: texts.text("actions"),
       columns: [
         texts.text("person"),
@@ -151,7 +151,6 @@ export const UserTable = <M>(
         texts.text("twoFactor"),
         texts.text("since"),
       ],
-      count: found,
       rows: Arr.map(rows, (user) => ({
         action: menu(user),
         cells: [
@@ -167,9 +166,6 @@ export const UserTable = <M>(
             ? texts.text("you", { name: user.name })
             : user.name,
       })),
-    }),
-    MoreRows(html, {
-      page,
       end: texts.text("list.mostShown", { rows: i18n.number(count) }),
       more: texts.text("list.more"),
       onFocus: options.onFocus,
